@@ -2,7 +2,7 @@
 
 **18 décembre 2026.** La place est une interprétation fictive de Biyem-Assi, à Yaoundé. Le tracé des rues, les habitants et la boutique « Chez Mado » ont été imaginés pour le jeu. Les volumes, les lettres de l’enseigne, les motifs et le feuillage sont originaux. La vidéo reçue sert de repère pour la lumière, la profondeur et la densité des détails. Il reste à confronter la proposition aux souvenirs des joueurs du quartier.
 
-Le terrain mesure désormais 36 × 20 m. Le moteur écarte les éléments du quartier dans le rapport 18/14 sur la longueur et 10/8 sur la largeur du terrain Blender. La hauteur reste la même. Les spectateurs reçoivent une compensation pour garder leurs proportions et les points de parole suivent leurs têtes.
+Le grand terrain mesure 42 × 24 m. Le moteur écarte les éléments du quartier dans le rapport 21/14 sur la longueur et 12/8 sur la largeur du terrain Blender. Les parties sans gardien utilisent les lignes intérieures d’une aire de 36 × 20 m. Voir [l’éclairage](eclairage.md) pour la nuit. La hauteur reste la même. Les spectateurs reçoivent une compensation pour garder leurs proportions et les points de parole suivent leurs têtes.
 
 ## Où intervenir
 

@@ -1,8 +1,7 @@
 import * as pc from 'playcanvas'
-import { PITCH } from './match.ts'
+import { PITCH, type Pitch } from './match.ts'
 
-const {halfLength:X,halfWidth:Z,spot,boxDepth,boxHalfWidth}=PITCH
-export const PX=44
+export const PX=39
 
 const {sin,cos,abs,min,max,sqrt,PI}=Math
 const tau=2*PI
@@ -13,7 +12,8 @@ const sat=(n:number)=>max(0,min(n,1))
 
 // Densité commune à la peinture et aux touffes. Les passages vers les buts,
 // les bancs et la boutique restent en terre. Les coins sont moins piétinés.
-export function verge(x:number,z:number){
+export function verge(x:number,z:number,pitch:Pitch=PITCH){
+  const {halfLength:X,halfWidth:Z}=pitch
   const a=abs(x),b=abs(z)
   const side=max(a-X,b-Z)
   if(side< -2.4||side>4.4)return 0
@@ -25,19 +25,26 @@ export function verge(x:number,z:number){
   return sat(.27+edge*.82)*sat(4.1-side)*sat(3.5-(b-Z))*(1-.98*trail)*(1-.91*access)
 }
 
-export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D){
+export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D,pitch:Pitch=PITCH){
+  const {halfLength:X,halfWidth:Z,spot,boxDepth,boxHalfWidth}=pitch
+  const turf=X===PITCH.halfLength
   const c=painter(2048,1536), rand=random(981)
   // Peindre le passage terre / herbe à basse résolution, puis ajouter le grain.
   const base=painter(512,384), d=base.createImageData(512,384)
   for(let i=0;i<512*384;i++){
     const x=(i%512-256)*4/PX,z=((i>>9)-192)*4/PX
-    const edge=verge(x,z)
-    const green=sat(edge+(rand()-.5)*min(.6,edge*2))
+    const edge=verge(x,z,pitch)
+    // Usure devant les cages et sur le couloir central, du trèfle sur les ailes.
+    const goals=sat(1-((abs(x)-X+1.3)/4.4)**2-(z/4.1)**2)
+    const centre=sat(1-x*x/13-z*z/10)
+    const patch=.059*sin(x*1.65+sin(z*3.6))+.045*cos(z*2.35+x*1.41)+.034*sin(x*5-z*4)
+    const grass=turf?.95+patch-.94*goals-.44*centre-.11*sat(1-abs(z)/3):0
+    const green=sat(max(edge,grass)+(rand()-.5)*min(.52,max(edge,grass)*2))
     const dry=sat(.3+.27*cos(x*.85-z*.66)+.18*sin(z*1.61)+rand()*.29)
     const dust=12*sat(1-abs(z)/5)+6*cos(z*2.17+x*.73)+rand()*18-9
-    d.data[4*i]=(199+dust)*(1-green)+(82+dry*59)*green
-    d.data[4*i+1]=(113+dust)*(1-green)+(107+dry*32)*green
-    d.data[4*i+2]=(67+dust*.73)*(1-green)+(45+dry*12)*green
+    d.data[4*i]=(199+dust)*(1-green)+(51+dry*58)*green
+    d.data[4*i+1]=(113+dust)*(1-green)+(131+dry*51)*green
+    d.data[4*i+2]=(67+dust*.73)*(1-green)+(52+dry*16)*green
     d.data[4*i+3]=255
   }
   base.putImageData(d,0,0)
@@ -47,9 +54,9 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     for(let i=0;i<data.data.length;i+=4){
       const light=rand()
       data.data[i]=light>.5?255:67
-      data.data[i+1]=light>.5?231:38
+      data.data[i+1]=light>.5?231:turf?80:38
       data.data[i+2]=light>.5?146:27
-      data.data[i+3]=abs(light-.5)*(n===2048?155:62)
+      data.data[i+3]=abs(light-.5)*(n===2048?132:55)
     }
     canvas.putImageData(data,0,0)
     c.drawImage(canvas.canvas,0,0,2048,1536)
@@ -94,7 +101,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
   const blades=['#37592eac','#c2bf59a6','#8b9b34ba','#5e892ebd','#dbbe6c70']
   for(let i=0;i<29500;i++){
     const x=(rand()-.5)*(2*X+8),z=(rand()-.5)*(2*Z+6)
-    if(rand()<verge(x,z)){
+    if(rand()<verge(x,z,pitch)){
       oval(x,z,.075+rand()*.13,.032+rand()*.05,.2,'#2e502774')
       c.strokeStyle=blades[i%5];c.lineWidth=.022;c.beginPath()
       for(let k=0;k<6;k++){
@@ -107,7 +114,22 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
       if(s>.048)oval(x+.01,z-.013,s,.012,0,'#ffe7b458')
     }
   }
-  c.lineWidth=.082;c.strokeStyle='#fff0ccde'
+  if(turf){
+    // Brins fins dans la peinture du sol. La zone de jeu reste libre.
+    for(let i=0;i<52000;i++){
+      const x=(rand()-.5)*2*X,z=(rand()-.5)*2*Z
+      if(Math.hypot((abs(x)-X+1.3)/4.4,z/4.1)+rand()*.27<.98)continue
+      const sweep=.043*sin(x*.91+cos(z*1.7))
+      c.strokeStyle=i%3?'#234f353d':'#eaed874a';c.lineWidth=.018
+      c.beginPath()
+      for(let j=-1;j<=1;j++){
+        const u=x+j*.035
+        c.moveTo(u,z);c.lineTo(u+sweep+.025*j,z-.046-rand()*.064)
+      }
+      c.stroke()
+    }
+  }
+  c.lineWidth=.092;c.strokeStyle='#fff0ccde'
   c.strokeRect(-X,-Z,X*2,Z*2); c.beginPath();c.moveTo(0,-Z);c.lineTo(0,Z);c.stroke()
   for (const [x,r] of [[0,2.9],[0,.1],[spot,.09],[-spot,.09]]){
     c.beginPath();c.arc(x,0,r,0,Math.PI*2);c.stroke()
@@ -124,8 +146,9 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     c.fillStyle='#ba663f63';c.fillRect((rand()-.5)*(2*X+1),(rand()-.5)*(2*Z+1),rand()*.04,.02)
   }
   // Ombres plus larges sous les manguiers, trouées de lumière sur les bords.
-  for(const [x,z,r] of [[-18,-9.4,4.5],[-8.2,-11,4],[18.7,-8.9,4.5],
+  for(const [xx,zz,r] of [[-18,-9.4,4.5],[-8.2,-11,4],[18.7,-8.9,4.5],
     [-19,2,4.2],[-12,10.9,5.6],[6.8,11.4,4.5],[18.8,9,4.1]]){
+    const x=xx*X/18,z=zz*Z/10
     haze(x,z,r*1.3,'#251c4264')
     for(let j=0;j<42;j++){
       const a=rand()*tau,d=sqrt(rand())*r*.88,u=x+cos(a)*d,v=z+sin(a)*d*.71
@@ -149,7 +172,8 @@ export function breeze(outer:pc.Entity,inner:pc.Entity,k:number){
   outer.setLocalScale(stretch,1/stretch,1)
   inner.setLocalEulerAngles(0,0,-45-turn)
 }
-export function makeGrass(app:pc.Application){
+export function makeGrass(app:pc.Application,pitch:Pitch=PITCH,parent:pc.Entity=app.root){
+  const {halfLength:X,halfWidth:Z}=pitch
   const rand=random(661)
   const material=new pc.StandardMaterial()
   material.diffuse.set(1,1,1);material.diffuseVertexColor=true
@@ -160,11 +184,11 @@ export function makeGrass(app:pc.Application){
   const green=[0x819832,0x649039,0xa5ad39,0x60954b,0x95ae46,0xb79948]
   const flowers=[0xffd755,0xff845b,0xfff5be,0xf06356]
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
-  for(let i=0;i<(mobile?8000:12100);i++){
+  for(let i=0;i<(mobile?7550:12100);i++){
     const end=i%3===0
     const x=end?(X+.2+rand()*3.6)*(rand()<.5?-1:1):(rand()-.5)*(2*X+2)
     const z=end?(rand()-.5)*2*Z:(Z+.17+rand()*2.92)*(rand()<.5?-1:1)
-    const density=verge(x,z)
+    const density=verge(x,z,pitch)
     if(rand()>density*.69 || (z< -Z-1.68&&abs(x)<X+1.4))continue
     const {p,n,colors,indices}=patches[Math.floor(abs(x*.8+z*.43+rand()*.8))%4]
     const scale=sat((max(abs(x)-X,abs(z)-Z)-.12)*1.18)
@@ -202,12 +226,31 @@ export function makeGrass(app:pc.Application){
       indices.push(start,start+1,start+2)
     }
   }
+  // Brins courts sur les ailes, à ras des lignes. Les mêmes quatre
+  // lots portent la pelouse et le pourtour sans appel de rendu en plus.
+  if(X===PITCH.halfLength)for(let i=0;i<(mobile?7300:15500);i++){
+    const x=(rand()-.5)*2*X,z=(rand()-.5)*2*Z
+    const wear=sat((Math.hypot((X-abs(x))*.95,z)-2.3)/2.2)*sat(Math.hypot(x,z)*.3)
+    if(rand()>wear||abs(x)<.07||abs(z)>Z-.09||abs(x)>X-.09)continue
+    const {p,n,colors,indices}=patches[i%4]
+    const density=.76+.14*cos(x*2-z*.5)+.08*sin(z*2-x*.67)
+    const shade=(.86+rand()*.31)*density
+    for(let j=0;j<3;j++){
+      const start=p.length/3,a=rand()*tau,h=(.045+rand()*.065)*density
+      const dx=.027*cos(a),dz=.027*sin(a),u=x+(j-1)*.044,v=z+rand()*.09
+      p.push(u-dx,-.001,v-dz,u+dx,-.001,v+dz,u+.032+dz*2,h,v-dx*2)
+      n.push(0,1,0,0,1,0,0,1,0)
+      colors.push(51*shade,98*shade,31*shade,255,58*shade,113*shade,41*shade,255,
+        153*shade,196*shade,67*shade,255)
+      indices.push(start,start+1,start+2)
+    }
+  }
   const wind=patches.map(({p,n,colors,indices},i)=>{
     const mesh=new pc.Mesh(app.graphicsDevice)
     mesh.setPositions(p);mesh.setNormals(n);mesh.setColors32(new Uint8Array(colors))
     mesh.setIndices(indices);mesh.update()
     const outer=new pc.Entity('Brise '+i),inner=new pc.Entity('Herbes et fleurs')
-    app.root.addChild(outer);outer.addChild(inner)
+    parent.addChild(outer);outer.addChild(inner)
     inner.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,material)],castShadows:false})
     return {outer,inner}
   })

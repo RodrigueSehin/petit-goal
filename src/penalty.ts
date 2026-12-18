@@ -1,10 +1,10 @@
 // Axe de tir fixe. La visée ne déplace ni le cadre ni la ligne d'horizon.
-export const DISTANCE=24, EYE=5.98, PITCH_TARGET=-.63
+export const DISTANCE=24, EYE=5.98, PITCH_TARGET=-.44
 const clamp=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x))
 export function penaltyLens(aspect:number){
-  // À 16/9, la cage occupe environ 34 % de l'image. Garder de la marge
+  // À 16/9, la cage occupe environ 37 % de l'image. Garder de la marge
   // pour l'élan à droite sur les écrans étroits.
-  const focal=Math.min(3.13,2.94*aspect)
+  const focal=Math.min(2.81,2.76*aspect)
   return {distance:DISTANCE,eye:EYE,target:PITCH_TARGET,fov:2*Math.atan(.5/focal)*180/Math.PI}
 }
 
@@ -32,5 +32,5 @@ export function penaltyCaption(w:number,h:number,barY:number,width:number,height
     return {x:w*.5,y:Math.min(underBar,safeTop+height+border+12)}
   // Dans ce cadre le ballon est à 70 % et le tireur sur la droite.
   // Le texte reste côté gauche, entre la cage et le ballon.
-  return {x:Math.max(width*.5+10,w*.31),y:h*.61}
+  return {x:Math.max(width*.5+10,w*.31),y:h*(w<=h?.557:.61)}
 }

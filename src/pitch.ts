@@ -1,7 +1,7 @@
 import * as pc from 'playcanvas'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
-import { PITCH } from './match'
+import { PITCH, SMALL_PITCH, type Pitch } from './match'
 
 // Toutes les textures sont dessinées localement. Même graine à chaque match.
 function painter(w: number, h = w) {
@@ -44,8 +44,22 @@ export function makePitch(app:pc.Application) {
     return e
   }
   obj('plane',mat('#b57748'),0,-.024,-15,125,1,100)
-  obj('plane',mat('#ffffff',paintField(painter)),0,0,0,2048/PX,1,1536/PX)
-  const updateGrass=makeGrass(app)
+  // Deux sols construits au premier usage. Les modes de rue gardent la latérite.
+  function surface(pitch:Pitch){
+    const ground=obj('plane',mat('#ffffff',paintField(painter,pitch)),0,0,0,2048/PX,1,1536/PX)
+    const edge=new pc.Entity('Lisière')
+    app.root.addChild(edge)
+    const wind=makeGrass(app,pitch,edge)
+    return {wind,show(on:boolean){ground.enabled=edge.enabled=on}}
+  }
+  const stadium=surface(PITCH)
+  let street:ReturnType<typeof surface>|undefined
+  function updateGrass(clock:number,small=false){
+    if(small&&!street)street=surface(SMALL_PITCH)
+    stadium.show(!small)
+    street?.show(small)
+    ;(small?street!:stadium).wind(clock)
+  }
   // Le fond, le toit et les deux côtés emploient une seule texture répétée
   // et un seul maillage dynamique par cage. Les nœuds sont plus clairs.
   const net=painter(256)
@@ -58,8 +72,8 @@ export function makePitch(app:pc.Application) {
     }
     net.stroke()
   }
-  weave('#553f2c56',3.3,1)
-  weave('#fff8dcef',2.4,0)
+  weave('#15344790',4,1)
+  weave('#fffbebfa',2.9,0)
   net.fillStyle='#fffef4'
   for(let i=0;i<8;i++)for(let j=0;j<8;j++){
     net.beginPath()
@@ -70,8 +84,9 @@ export function makePitch(app:pc.Application) {
   mesh.diffuseMap!.addressU=mesh.diffuseMap!.addressV=pc.ADDRESS_REPEAT
   mesh.opacityMap=mesh.diffuseMap;mesh.opacityMapChannel='a';mesh.depthWrite=false
   mesh.blendType=pc.BLEND_NORMAL;mesh.cull=pc.CULLFACE_NONE
-  mesh.emissive.set(.25,.237,.207);mesh.update()
+  mesh.emissive.set(.41,.412,.395);mesh.update()
   const bar=mat('#fff7df'), bands=mat('#18664e')
+  bar.emissive.set(.31,.31,.3);bar.update()
   const frames=new pc.Entity('Cages')
   app.root.addChild(frames)
   function buildGoal(s:-1|1) {
@@ -100,6 +115,7 @@ export function makePitch(app:pc.Application) {
     cloth.setIndices(model.indices)
     function resize(w:number,h:number){
       const small=w<=1.25, diameter=small?(w>1?.078:.065):.106
+      support.setLocalPosition(s*(small?SMALL_PITCH:PITCH).halfLength,0,0)
       const top=netDepth(w,1)
       baseBar.enabled=small
       baseBar.setLocalPosition(s,diameter*.41,0)

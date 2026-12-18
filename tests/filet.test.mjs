@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GoalNet, contact, netDepth, ballDepth } from '../src/net.ts'
 
 const near=(value,target)=>assert.ok(Math.abs(value-target)<1e-5,`${value} ≠ ${target}`)
-const sizes=[[2.4,1.9],[1.25,1.1],[.825,.85]]
+const sizes=[[2.9,2.6],[1.25,1.1],[.825,.85]]
 const rest=(net,w,h)=>net.step(w,h,0,0,0,1/60,false)
 
 // Comparer les exemplaires d'une même couture entre toit, fond et flancs.

@@ -136,7 +136,7 @@ export class GoalNet {
     const tilt=sin(this.angle), lift=cos(this.angle)-1
     const fall=goal?2.1*max(0,t-.15)**2:0
     const centerY=goal?max(.222,this.hitY-.65*fall):this.hitY
-    const scale=.39+.18*w
+    const scale=.39+.18*min(2.4,w)
     const positions=this.positions
     for(let i=0;i<positions.length;i+=3){
       const d=this.rest[i], v=this.rest[i+1], u=this.rest[i+2]

@@ -3,6 +3,7 @@ import * as pc from 'playcanvas'
 // Les pigments viennent des sommets du GLB. On conserve les normales, les ombres,
 // les plis et les déformations faciales calculés pour chaque image du jeu.
 const ink=`
+uniform float pgNight;
 vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) {
   vec3 n=normalize(litArgs_worldNormal);
   vec3 v=normalize(dViewDirW);
@@ -28,6 +29,10 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   // Préserver les contours dessinés et le blanc des yeux en contre-jour.
   color=mix(color,albedo*vec3(.53,.41,.63),1.-smoothstep(.006,.019,value));
   color=mix(color,max(color,albedo*.91),smoothstep(.69,.9,value));
+  // Un liseré froid et un peu de lumière indirecte rendent les passes
+  // lisibles la nuit, sans remonter toute la luminosité du terrain.
+  color+=pgNight*(albedo*vec3(.26,.33,.37)+vec3(.12,.19,.25)
+    *(1.-smoothstep(.29,.53,facing))*smoothstep(-.1,.59,n.y)*smoothstep(.007,.05,value));
   color=mix(color,vec3(.012,.005,.02),line*.96);
   return max(color,vec3(.0065,.003,.011));
 }`

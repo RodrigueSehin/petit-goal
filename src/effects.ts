@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas'
 import { crowd } from './neighborhood'
-import { type Match, PITCH } from './match'
+import { type Match } from './match'
 import { SIGNATURES } from './signatures'
 import { penaltyCaption } from './penalty'
 import { drawTrail } from './trail'
@@ -18,7 +18,7 @@ export function createEffects(cam:pc.CameraComponent){
   }
   let stroke=-1
   let fan=-1, prior:Caption|null=null, dust:Particle[]=[],trail:Point[]=[], left=0
-  return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean,slide?:{x:number,z:number,drop:number,glide:number})=>{
+  return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean,slide?:{x:number,z:number,drop:number,glide:number},contact?:Point,lesson?:number,partner=-1)=>{
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,1.5), k=clamp(h/740,.63,1.4)
     if(c.canvas.width!==Math.floor(w*dpr)||c.canvas.height!==Math.floor(h*dpr)){
       c.canvas.width=Math.floor(w*dpr);c.canvas.height=Math.floor(h*dpr)
@@ -26,6 +26,53 @@ export function createEffects(cam:pc.CameraComponent){
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
     if(reset||m.restartKind){dust=[];trail=[];left=0;stroke=-1}
     const b=m.ball, p=m.players[m.active]
+    if(!goal&&lesson!==undefined&&lesson<6&&!m.restartKind){
+      // Craie projetée dans le plan du terrain. Le repère s'efface
+      // dès que la consigne est remplie ou que le ballon est en vol.
+      c.save();c.lineJoin='round';c.lineCap='round'
+      c.shadowColor='#003528';c.shadowBlur=3
+      const mark=(path:Point[],color:string,width:number)=>{
+        c.strokeStyle=color;c.lineWidth=k*width;c.beginPath()
+        for(const [i,pt] of path.entries()){
+          const v=project(pt)
+          if(i)c.lineTo(v.x,v.y)
+          else c.moveTo(v.x,v.y)
+        }
+        c.stroke()
+      }
+      const green='#7effd9',gold='#ffe444'
+      if((lesson===0||lesson===3)&&m.owner===m.active){
+        const target=lesson===0?-2:0
+        if(p.x<target){
+          for(let i=0;i<3;i++){
+            const x=p.x+1.4+i*.69
+            if(x>target)break
+            mark([[x,.03,p.z-.38],[x+.29,.03,p.z],[x,.03,p.z+.38]],i===1?gold:'#fff9dd',4)
+          }
+          if(target-p.x<8){
+            c.setLineDash([9*k,6*k])
+            mark([[target,.04,p.z-2.4],[target,.04,p.z+2.4]],green,5)
+          }
+        }
+      }else if((lesson===1||lesson===2)&&m.owner===m.active){
+        const receiver=m.players[lesson===1?1:partner]
+        if(receiver){
+          const pts:Point[]=[]
+          for(let j=0;j<=48;j++){
+            const a=j*Math.PI/24
+            pts.push([receiver.x+.86*Math.cos(a),.05,receiver.z+.86*Math.sin(a)])
+          }
+          mark(pts,green,3)
+        }
+      }else if((lesson===4||lesson===5)&&m.owner>=0&&m.owner<3){
+        const x=m.pitch.halfLength
+        for(const side of [-1,1]){
+          const z=m.goalHalfWidth*side
+          mark([[x,1.86,z],[x,2.6,z],[x,2.6,z-side*.85]],gold,5)
+        }
+      }
+      c.restore()
+    }
     if(!goal){
       if(m.events.includes('boost')&&stroke!==m.boostPlayer){stroke=m.boostPlayer;trail=[]}
       if(m.boosted){left=.19;stroke=m.boostPlayer}
@@ -61,7 +108,7 @@ export function createEffects(cam:pc.CameraComponent){
           else c.moveTo(pt.x,pt.y)
         }
         c.closePath();c.stroke();c.restore()
-        const at=project([PITCH.halfLength,m.crossbar*.43,m.penaltyAim])
+        const at=project([m.pitch.halfLength,m.crossbar*.43,m.penaltyAim])
         c.save();c.strokeStyle='#ffe131';c.lineWidth=2.7;c.shadowColor='#121313';c.shadowBlur=3
         c.beginPath();c.arc(at.x,at.y,11*k,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.fillRect(at.x-2,at.y-2,4,4)
         c.restore()
@@ -105,6 +152,35 @@ export function createEffects(cam:pc.CameraComponent){
         c.restore()
       }
     }
+    if(goal&&goal<.62&&contact){
+      const {x,y}=project(contact)
+      const progress=clamp((goal-.056)/.52,0,1),radius=Math.min(w,h)
+      c.save();c.translate(x,y);c.globalCompositeOperation='lighter'
+      for(let i=0;i<34;i++){
+        c.rotate(2.39996)
+        const size=radius*(.092+(.32+i%4*.09)*progress)
+        c.globalAlpha=Math.sin(progress*Math.PI)*.71
+        c.fillStyle=['#ffb92a','#fffce9','#58ecb7'][i%3]
+        c.beginPath();c.moveTo(size,0)
+        c.lineTo(size*(1.13+i%5*.13),-k*(2+i%3));c.lineTo(size*1.08,k)
+        c.closePath();c.fill()
+      }
+      c.restore()
+    }
+    if(goal>=.86&&goal<3.48&&contact){
+      c.save()
+      for(let i=0;i<48;i++){
+        const t=(goal-.86)*.61-(i%11)*.046
+        if(t<0||t>1)continue
+        const side=i%2?-1:1
+        const x=w*(.5+side*(.22+.26*(i*.383%1)+.05*Math.sin(7*t+i)))
+        c.fillStyle=['#f7be1a','#ff6046','#4afdc4','#fff7b7'][i%4]
+        c.globalAlpha=Math.min(1,5*(1-t))
+        c.save();c.translate(x,h*(1.1*t-.04));c.rotate(i+t*9)
+        c.fillRect(-4*k,0,10*k,5*k*Math.cos(i+11*t));c.restore()
+      }
+      c.restore()
+    }
     if(!speech)return
     const fanLine=speech.actor<0
     let at
@@ -128,7 +204,7 @@ export function createEffects(cam:pc.CameraComponent){
     let y=offset?(goal&&w<=550?h*.2:h*.29):Math.max(height+10,at!.y-14)
     if(y<78+height&&(w<=h||x<235||x>w-230))y=82+height
     if(spot){
-      const bar=project([Math.sign(b.x)*PITCH.halfLength,m.crossbar,0])
+      const bar=project([Math.sign(b.x)*m.pitch.halfLength,m.crossbar,0])
       const anchor=penaltyCaption(w,h,bar.y,width,height)
       x=anchor.x
       y=anchor.y

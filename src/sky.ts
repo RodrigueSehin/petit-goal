@@ -1,4 +1,4 @@
-import { blockX, blockZ } from './neighborhood'
+import { makeLanterns } from './lanterns'
 import * as pc from 'playcanvas'
 
 // Panorama continu construit une seule fois. Le bruit est périodique sur l’azimut.
@@ -12,68 +12,134 @@ function skyMaps(device:pc.GraphicsDevice) {
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const values=Float32Array.from({length:65536},rand)
   function noise(x:number,y:number,period:number){
-    const i=x|0,j=y|0,a=i%period,b=(i+1)%period
+    const i=Math.floor(x),j=Math.floor(y),a=i%period,b=(i+1)%period
     const row=j*227&65535,next=(j+1)*227&65535
     const u=smooth(x-i)
     return lerp(lerp(values[row+a&65535],values[row+b&65535],u),
       lerp(values[next+a&65535],values[next+b&65535],u),smooth(y-j))
   }
-  const cloud=new Float32Array(W*H)
-  for(let y=0;y<337;y++){
-    const warp=1+.9*sat((y-130)/165)
-    for(let x=0;x<W;x++){
-      let d=0
-      for(let j=0;j<6;j++){
-        const k=18<<j
-        d+=noise(x*k/W,(y*warp+77)*k/W,k)*(.53/(1<<j))
+  // Chaque groupe porte un socle étiré et plusieurs bourgeons de vapeur.
+  // Les lobes s’unissent dans un champ de relief avant l’érosion de leur bord.
+  const relief=new Float32Array(W*H)
+  function puff(cx:number,cy:number,rx:number,ry:number){
+    for(let y=Math.max(0,Math.floor(cy-ry));y<cy+ry&&y<H;y++){
+      const height=1-((y-cy)/ry)**2
+      for(let x=Math.floor(cx-rx);x<cx+rx;x++){
+        const i=y*W+((x+W)%W)
+        const volume=Math.max(0,height-((x-cx)/rx)**2)*ry
+        const old=relief[i]
+        relief[i]=Math.max(old,volume)+Math.min(old,volume)*.075
       }
-      cloud[y*W+x]=sat((d-.515)*7)*sat((339-y)*.021)
+    }
+  }
+  function cumulus(x:number,y:number,w:number,h:number){
+    puff(x,y,w,.245*h)
+    for(let i=-5;i<=5;i++){
+      const u=i*.17
+      const r=h*(.18+.45*rand())*(1-.74*u*u)
+      const top=y-r*(.52+.48*rand())
+      puff(x+u*w,top,r*.96+w*.116,r)
+      for(let j=0;j<4;j++){
+        const a=rand()*Math.PI
+        puff(x+u*w+r*Math.cos(a),top-r*.84*Math.sin(a),r*.4,r*(.27+.22*rand()))
+      }
+    }
+  }
+  for(let i=0;i<13;i++)cumulus((i+rand())*W/13,126+rand()*87,62+rand()*87,33+rand()*62)
+  for(let i=0;i<21;i++)cumulus((i+rand())*W/21,255+rand()*39,35+rand()*86,21+rand()*38)
+  cumulus(885,271,106,58)
+  cumulus(1152,257,95,63)
+  const cloud=new Float32Array(W*H)
+  const sunX=1004,sunY=258
+  for(let y=0;y<318;y++){
+    for(let x=0;x<W;x++){
+      const u=x/W
+      const a=noise(u*32,y*.022+46,32)-.5
+      const b=noise(u*96,y*.049+11,96)-.5
+      const grain=noise(u*288,y*.185+18,288)-.5
+      const px=(x+13*a+5*b+3*grain+W)%W,py=Math.max(0,y+9*b+5*a+2*grain)
+      const i=Math.floor(px),j=Math.floor(py),next=(i+1)%W,row=j*W
+      const density=lerp(lerp(relief[row+i],relief[row+next],px-i),
+        lerp(relief[row+W+i],relief[row+W+next],px-i),py-j)
+      cloud[y*W+x]=sat(density*.55)*Math.max(0,density+5*a+4*b+3*grain-2.7)
     }
   }
   return [false,true].map(dusk=>{
     const canvas=document.createElement('canvas')
     canvas.width=W;canvas.height=H
     const c=canvas.getContext('2d')!
-    const fill=c.createLinearGradient(0,0,0,352)
-    const palette=dusk?['#293365','#605586','#d17578','#ffbf73','#f89e67']:['#247ec5','#5ab6e6','#9fd8ec','#ffe7b9','#ffdfad']
-    ;[0,.34,.64,.85,1].forEach((t,i)=>fill.addColorStop(t,palette[i]))
+    const fill=c.createLinearGradient(0,0,0,329)
+    const palette=dusk
+      ? ['#030824','#06113b','#0c2368','#233e8e','#674894','#de707f','#ffac73']
+      : ['#115da5','#1677c4','#3a9bd7','#58b6e5','#92d6ec','#d0ebeb','#ffdfae']
+    ;[0,.39,.64,.78,.86,.93,1].forEach((t,i)=>fill.addColorStop(t,palette[i]))
     c.fillStyle=fill;c.fillRect(0,0,W,H)
     const data=c.getImageData(0,0,W,H)
-    const sunX=W*.435,sunY=dusk?263:176
-    const halo=dusk?[255,178,96]:[255,249,202]
-    const base=dusk?[88,67,101]:[164,191,210]
-    const bright=dusk?[255,195,120]:[255,254,232]
-    for(let y=0;y<339;y++)for(let x=0;x<W;x++){
+    const halo=dusk?[124,167,246]:[255,248,201]
+    const base=dusk?[22,31,79]:[138,166,196]
+    const bright=dusk?[84,99,178]:[255,254,231]
+    const sunset=[255,138,132]
+    for(let y=0;y<317;y++)for(let x=0;x<W;x++){
       const p=y*W+x
-      const d=cloud[p],light=sat(.87-d*.57+(d-cloud[p+4*W])*1.75)
-      const distance=Math.sqrt((x-sunX)**2+(y-sunY)**2)
-      const glow=Math.exp(-.011*distance)
-      const corona=.78*glow+.19*Math.exp(-.045*distance)
-      const disc=sat(10-distance)*sat(1-d*1.4)
-      const dust=(rand()-.5)*2
+      const d=cloud[p]
+      const distance=Math.sqrt((x-sunX)**2+(.97*(y-sunY))**2)
+      const glow=Math.exp(-distance*(dusk?.022:.011))
+      const corona=(dusk?.48:.83)*glow+.19*Math.exp(-.065*distance)
+      const disc=smooth(sat((dusk?10.25:12.25)-distance))
+      const alpha=smooth(sat(d*.28))*smooth(sat((distance-11)/36))*(dusk?.68:.985)
+      const above=y<3?0:cloud[p-3*W]
+      const slope=(cloud[p+3*W]-above)*.052
+      const light=sat(.68+slope+glow*.47-.007*d)
+      const blush=dusk?smooth(sat((y-237)/75))*.62:0
+      const dust=(rand()-.5)*2.2
       for(let j=0;j<3;j++){
         const index=4*p+j
         let v=lerp(data.data[index],halo[j],corona)
-        v=lerp(v,lerp(base[j],bright[j],sat(light+glow*.48)),d*.89)
-        data.data[index]=lerp(v,255-j*9,disc)+dust
+        const lit=lerp(lerp(base[j],bright[j],light),sunset[j],blush)
+        v=lerp(v,lit,alpha)
+        data.data[index]=lerp(v,dusk?232+j*11:255-j*9,disc)+dust
       }
     }
     c.putImageData(data,0,0)
-    // Étage lointain noyé dans la brume, puis petites crêtes boisées et toitures.
-    const ridges=dusk?['#bc7374','#81566e','#51455d','#34384a']:['#cca997','#9b9e99','#708e89','#4f7870']
+    if(dusk){
+      // Quelques mers visibles sur le disque, sans bord dur.
+      for(const [x,y,r] of [[-4,-3,3],[1,-5,1.95],[-3,2,1.3],[4,2,2.66],[1,5,1.53]]){
+        const gradient=c.createRadialGradient(sunX+x,sunY+y,0,sunX+x,sunY+y,r)
+        gradient.addColorStop(0,'#778bc852');gradient.addColorStop(1,'#778bc800')
+        c.fillStyle=gradient;c.fillRect(sunX+x-r,sunY+y-r,r*2,r*2)
+      }
+      for(let i=0;i<1930;i++){
+        const x=rand()*W,y=rand()*285
+        const gap=Math.hypot(x-sunX,y-sunY)
+        if(gap<17||(gap>29&&cloud[Math.floor(y)*W+Math.floor(x)]>2))continue
+        const power=rand()**5,r=.42+.95*power
+        c.globalAlpha=(.58+.42*power)*sat((292-y)/37)
+        c.fillStyle=rand()<.21?'#ffe3b9':'#deefff'
+        c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
+        if(power>.82){
+          c.globalAlpha*=.45
+          c.fillRect(x-.4,y-3.1,.8,6.2);c.fillRect(x-2.66,y-.4,5.32,.8)
+        }
+      }
+      c.globalAlpha=1
+    }
+    // La silhouette reste identique quand on bascule la lumière.
+    seed=1835
+    const ridges=dusk?['#935179','#5a406f','#30355f','#191f43']:['#d1b19f','#9aa7a7','#789694','#537972']
     for(let k=0;k<4;k++){
       const path=new Path2D()
       path.moveTo(0,H)
       c.fillStyle=ridges[k]
       for(let x=0;x<=W;x++){
-        const y=269+18*k-31*noise(x/256,51+k*7,8)-19*noise(x/64,92+k*7,32)
-          -4*noise(x/8,55+k,256)-rand()*(k+1)*.86
+        const y=316+10*k-17*noise(x/256,51+k*7,8)-12*noise(x/64,92+k*7,32)
+          -3*noise(x/8,55+k,256)-rand()*(k+1)*.6
         path.lineTo(x,y)
-        if(k>0&&rand()<.043){
-          c.fillRect(x,y-1.6,1+rand()*3,5)
-          if(rand()<.48){
+        if(k>0&&rand()<.085){
+          const h=1+rand()*3
+          c.fillRect(x,y-h,1+rand()*3,h+3)
+          if(rand()<.52){
             c.fillStyle=dusk?'#ffcf81':'#efd0a8'
-            c.fillRect(x,y-1.3,.89,.83)
+            c.fillRect(x+.36,y-h+.31,.88,.85)
             c.fillStyle=ridges[k]
           }
         }
@@ -104,32 +170,23 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   const sky=new pc.Entity('Collines')
   sky.addComponent('render',{meshInstances:[new pc.MeshInstance(pano,mat)],castShadows:false,receiveShadows:false})
   app.root.addChild(sky)
-  // Mêmes coordonnées que les ampoules de pole() dans scripts/neighborhood.py.
-  const bulbs=new pc.Entity('Lampadaires')
-  app.root.addChild(bulbs)
-  const warm=new pc.StandardMaterial()
-  warm.emissive.set(1,.81,.39);warm.useLighting=false;warm.update()
-  for(const [x,y,z] of [[-17.09,6.36,-10.21],[-2.23,5.53,-10.86],[21.25,6.24,-9.28]]){
-    const lamp=new pc.Entity()
-    bulbs.addChild(lamp)
-    lamp.setPosition(x*blockX,y-.04,z*blockZ);lamp.setLocalScale(.45,.235,.78)
-    lamp.addComponent('render',{type:'sphere',material:warm,castShadows:false})
-    lamp.addComponent('light',{type:'omni',range:9.6,intensity:1.7,color:new pc.Color(1,.72,.32),castShadows:false})
-  }
+  const bulbs=makeLanterns(app,cam)
   const color=(v:string)=>new pc.Color().fromString(v)
   function timeOfDay(dusk:boolean){
+    app.graphicsDevice.scope.resolve('pgNight').setValue(Number(dusk))
     bulbs.enabled=dusk
     mat.emissiveMap=maps[Number(dusk)];mat.update()
     const fog=app.scene.fog
-    fog.start=dusk?24:30;fog.end=dusk?66:76
-    fog.color=color(dusk?'#c87e85':'#ffe4c2')
-    app.scene.ambientLight=color(dusk?'#8684ab':'#a8b1c7')
-    cam.camera!.clearColor=color(dusk?'#293365':'#247ec5')
-    sun.setLocalEulerAngles(dusk?27:48,-42,0)
-    sun.light!.color=color(dusk?'#ffae73':'#ffe2b6')
-    sun.light!.intensity=dusk?1.27:1.67
-    rim.light!.color=color(dusk?'#aab5ff':'#deeaff')
-    rim.light!.intensity=dusk?.33:.41
+    fog.start=dusk?17:30;fog.end=dusk?66:76
+    fog.color=color(dusk?'#273460':'#ffe4c2')
+    app.scene.ambientLight=color(dusk?'#364c78':'#a8b1c7')
+    cam.camera!.clearColor=color(dusk?'#030824':'#115da5')
+    sun.setLocalEulerAngles(dusk?32:48,-42,0)
+    sun.light!.color=color(dusk?'#74bdff':'#ffe2b6')
+    sun.light!.intensity=dusk?.63:1.67
+    sun.light!.shadowIntensity=dusk?.81:.78
+    rim.light!.color=color(dusk?'#a3cdff':'#deeaff')
+    rim.light!.intensity=dusk?.26:.41
   }
   return timeOfDay
 }

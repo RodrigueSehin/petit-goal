@@ -1,3 +1,4 @@
+import { PITCH, SMALL_PITCH } from '../src/match.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
@@ -18,21 +19,21 @@ test('terrain • la brise incline les brins sans déplacer les racines',()=>{
 test('terrain • les angles verdissent et la bouche des buts reste dégagée',()=>{
   assert.equal(verge(0,0),0)
   for(const side of [-1,1]){
-    assert.ok(verge(18*side,10)>.6)
-    assert.ok(verge(19*side,0)<.05)
+    assert.ok(verge(21*side,12)>.6)
+    assert.ok(verge(22*side,0)<.05)
   }
 })
 
-for(const mobile of [true,false])test('terrain • quatre groupes hors jeu '+(mobile?'tactile':'ordinateur'),()=>{
+for(const pitch of [PITCH,SMALL_PITCH])for(const mobile of [true,false])test('terrain '+pitch.halfLength*2+' m • quatre groupes, dégagement des chaussures '+(mobile?'tactile':'ordinateur'),()=>{
   const old=globalThis.matchMedia
   globalThis.matchMedia=()=>({matches:mobile})
   const canvas={id:'terrain',width:100,height:100}
   const app=new pc.Application(canvas,{graphicsDevice:new pc.NullGraphicsDevice(canvas)})
   try{
-    const update=makeGrass(app)
+    const update=makeGrass(app,pitch)
     update(2.82)
     assert.equal(app.root.children.length,4)
-    let total=0
+    let total=0,short=0,high=0
     for(const group of app.root.children){
       const grass=group.children[0]
       const mesh=grass.render.meshInstances[0].mesh
@@ -41,10 +42,18 @@ for(const mobile of [true,false])test('terrain • quatre groupes hors jeu '+(mo
       assert.ok(mesh.getPositions(p)<65535)
       for(let i=0;i<p.length;i+=3){
         // Marge conservatrice à l'inclinaison maximale du vent.
-        assert.ok(Math.abs(p[i])-Math.abs(p[i+1])*.15>18.08||Math.abs(p[i+2])>10.08)
+        const outside=Math.abs(p[i])-Math.abs(p[i+1])*.15>pitch.halfLength+.08||Math.abs(p[i+2])>pitch.halfWidth+.08
+        if(!outside){
+          assert.equal(pitch,PITCH)
+          assert.ok(p[i+1]<.114)
+          if(p[i+1]>0)short++
+        }else if(p[i+1]>.15)high++
       }
     }
-    assert.ok(total>20000&&total<(mobile?30000:65000))
+    assert.ok(high>800)
+    if(pitch===PITCH)assert.ok(short>(mobile?15000:36000))
+    else assert.equal(short,0)
+    assert.ok(total-short>20000&&total-short<(mobile?30000:65000))
   }finally{
     app.destroy()
     if(old)globalThis.matchMedia=old
