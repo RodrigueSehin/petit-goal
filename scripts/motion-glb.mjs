@@ -1,7 +1,7 @@
 // Compile the Blender source meshes into one weighted garment/body and two detailed
 // head draws per actor. Vertex colours and named expressions survive the conversion.
 import {MeshoptEncoder as codec,MeshoptSimplifier as simplify} from 'meshoptimizer'
-import {solidify,dye} from './doublure.mjs'
+import {solidify,dye,corrections} from './doublure.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -134,15 +134,20 @@ for(let id=0;id<8;id++){
  joint('Body','Root',delta('Body'))
  joint('Spine','Body',[0,.16,0])
  joint('Chest','Spine',[0,.22,0])
- joint('HemFront','Body',[0,.13,.1]);joint('HemBack','Body',[0,.13,-.1])
+ for(let k=0;k<8;k++){
+  const a=Math.PI*k/4
+  joint('Hem'+k,'Body',[.224*Math.sin(a),.309,.149*Math.cos(a)])
+  joint('Hem'+k+'Tip','Hem'+k,[.016*Math.sin(a),-.128,.014*Math.cos(a)])
+ }
  for(const s of ['L','R']){
   const x=s==='L'?1:-1
   joint('Thigh'+s,'Body',delta('Thigh'+s));joint('Shin'+s,'Thigh'+s,delta('Shin'+s))
   joint('Foot'+s,'Shin'+s,[0,-.391,0]);joint('Toe'+s,'Foot'+s,[0,-.055,.12])
-  joint('Short'+s,'Thigh'+s,[0,-.12,0])
+  joint('Short'+s,'Thigh'+s,[.017*x,-.11,.082])
+  joint('Rear'+s,'Thigh'+s,[.017*x,-.11,-.079])
   joint('Arm'+s,'Body',delta('Arm'+s));joint('Forearm'+s,'Arm'+s,delta('Forearm'+s))
   joint('Hand'+s,'Forearm'+s,[.02*x,-.226,.025])
-  joint('Sleeve'+s,'Arm'+s,[.03*x,-.085,0])
+  joint('Sleeve'+s,'Arm'+s,[.03*x,-.023,0])
  }
  joint('Neck','Body',[0,.477,.006])
  const head=joint('Head','Body',delta('Head'),prefix+'Head')
@@ -275,6 +280,13 @@ for(let id=0;id<8;id++){
     JOINTS_0:attr(new Uint8Array(joints),'VEC4'),WEIGHTS_0:attr(new Uint8Array(weights),'VEC4',true)}
    const p={attributes,material:0,indices:attr(new Uint16Array(indices),'SCALAR',false,'TRIANGLES')}
    const extras={counts}
+   const morphs={}
+   for(const i of seen.keys())for(const [key,delta] of Object.entries(corrections(part,all[i])))
+    (morphs[key]??=[]).push(...delta.map(round))
+   if(Object.keys(morphs).length){
+    extras.targetNames=Object.keys(morphs)
+    p.targets=Object.values(morphs).map(d=>({POSITION:attr(new Float32Array(d),'VEC3',false,'ATTRIBUTES',true)}))
+   }
    if(!low)extras.loops=Object.fromEntries(Object.entries(loops).filter(([,row])=>row.every(i=>seen.has(i))).map(([k,row])=>[k,row.map(i=>seen.get(i))]))
    target.mesh=add(gltf.meshes,{primitives:[p],name:target.name,extras})
    triangles+=indices.length/3

@@ -120,6 +120,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   dress()
   const rigs=names.map((_,i)=>rig(players,i))
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
+  const idleCloth={x:0,z:0,vx:0,vz:0}
   const effects=createEffects(cam.camera!,rigs)
   const stroke=rays(app)
   const protect=protectPlay(cam.camera!)
@@ -168,6 +169,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right
       playRally(reduced.matches?.12:clock,ratio)
+      for(const r of rigs)if(r.entity.enabled)r.cloth?.(idleCloth,dt,r.stride,false,false)
       for(const r of rigs)if(r.entity.enabled){r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
@@ -344,6 +346,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     if(close)for(const [i,rig] of rigs.entries()){
       if(!rig.entity.enabled)continue
+      rig.cloth?.(idleCloth,dt,rig.stride,true,false)
       for(let j=0;j<2;j++)rig.grip(j,celebrationGrip(variant,lensTime,j,i===hero))
     }
     const tick=metrics?performance.now():0
@@ -507,7 +510,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         stridePose(r,{...p,x,z,vx:end*4.8*(1-u),vz:0},0,clock,dt,false)
         emotion(r,true,Math.max(0,u-.49),i)
       }
-      const soles=r.cloth?.(p,dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge)
+      const soles=r.cloth?.(p,first?.2:dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge)
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
@@ -591,6 +594,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
     r.neck(dt);r.lod(false)
+    r.cloth?.(idleCloth,dt,r.stride,false,false)
     wasMenu=true
   }
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la

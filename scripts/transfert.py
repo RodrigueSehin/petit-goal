@@ -1,0 +1,87 @@
+"""Transfert de poids sur le patron extérieur avant de coudre la doublure."""
+import sys
+from math import pi,cos,sin
+import bpy
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from patron import clamp
+
+def object_from(name,mesh):
+    data=bpy.data.meshes.new(name)
+    data.from_pydata([v['p'] for v in mesh.v],[],mesh.faces)
+    data.update()
+    ob=bpy.data.objects.new(name,data)
+    bpy.context.collection.objects.link(ob)
+    return ob
+
+def weights(body,pieces):
+    source=object_from('Peau de référence',body)
+    groups=sorted({k for v in body.v for k in v['w']})
+    for name in groups:source.vertex_groups.new(name=name)
+    for i,v in enumerate(body.v):
+        for bone,value in v['w'].items():
+            if value>0:source.vertex_groups[bone].add([i],value,'REPLACE')
+    for group,faces in body.groups.items():
+        mask=source.vertex_groups.new(name=group)
+        mask.add(list({i for f in faces for i in body.faces[f]}),1,'REPLACE')
+    for name,m in pieces.items():
+        dest=object_from(name,m)
+        bpy.ops.object.select_all(action='DESELECT')
+        dest.select_set(True)
+        bpy.context.view_layer.objects.active=dest
+        for bone in groups:dest.vertex_groups.new(name=bone)
+        mod=dest.modifiers.new('Interpolation sur peau','DATA_TRANSFER')
+        mod.object=source
+        mod.use_vert_data=True
+        mod.data_types_verts={'VGROUP_WEIGHTS'}
+        mod.vert_mapping='POLYINTERP_NEAREST'
+        mod.layers_vgroup_select_src='ALL'
+        mod.layers_vgroup_select_dst='NAME'
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.object.vertex_group_smooth(group_select_mode='ALL',factor=.47,repeat=6)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for i,v in enumerate(m.v):
+            # Protéger les coutures proches d’une autre partie du corps.
+            # Une manche sous l’aisselle est souvent plus près du thorax.
+            original=v['w']
+            transferred={dest.vertex_groups[g.group].name:g.weight for g in dest.data.vertices[i].groups}
+            allowed={k:w for k,w in transferred.items() if k in original and w>0}
+            total=sum(allowed.values())
+            if total:
+                v['w']={k:.22*val+.78*allowed.get(k,0)/total for k,val in original.items()}
+            distribute(v)
+        bpy.data.objects.remove(dest,do_unlink=True)
+    bpy.data.objects.remove(source,do_unlink=True)
+
+def distribute(v):
+    x,y,z=v['p']
+    zone=v.get('zone','belt')
+    a=v.get('a',0)
+    j=v.get('row',0)
+    s=zone[-1]
+    secondary={}
+    amount=0
+    if zone=='chest':
+        amount=.56*clamp((1.19-y)/.235)
+        sector=(a%(2*pi))*4/pi
+        previous=int(sector)
+        for k,w in [(previous,1-(sector-previous)),(previous+1,sector-previous)]:
+            secondary['Hem'+str(k%8)+('Tip' if y<1.06 else '')]=w
+    elif zone.startswith('arm'):
+        amount=.53*clamp((j-.7)/4)
+        secondary={'Sleeve'+s:1}
+    elif zone.startswith('leg'):
+        amount=.54*clamp((j-.5)/4)
+        secondary={'Short'+s:.5+.5*cos(a),'Rear'+s:.5-.5*cos(a)}
+    v['w']={**{k:w*(1-amount) for k,w in v['w'].items()},**{k:w*amount for k,w in secondary.items()}}
+
+if __name__=='__main__':
+    import json
+    import os
+    import sys
+    from pathlib import Path
+    path=Path(sys.argv[-1])
+    from patron import assemble
+    path.write_text(json.dumps(assemble(json.loads(path.read_text())),separators=(',',':')))

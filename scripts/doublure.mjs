@@ -33,3 +33,25 @@ export function dye(v){
  if(tag<0)throw Error(v.tag)
  return [Math.round(255*clamp(v.c)),tag,v.row??0,255]
 }
+
+export function corrections(part,v){
+ const [x,y,z]=v.p
+ const ramp=clamp((1.18-y)/.23)
+ const edge=clamp(1-Math.abs(y-1.215)/.09)
+ const front=clamp(z/.112)
+ const arm=v.zone?.startsWith('arm')
+ const chest=v.zone==='chest'
+ if(part==='Jersey')return {
+  Overhead:chest?[Math.sign(x)*.009*edge,.052*ramp+.023*edge,-.008*edge*front]
+   :arm?[0,.018*edge,Math.sign(z)*.008*edge]:[0,0,0],
+  Lean:chest?[0,.01*ramp,.03*front*ramp]:[0,0,0],
+  KickL:chest?[0,.125*ramp*front*clamp((x+.09)/.16),.018*ramp*front]:[0,0,0],
+  KickR:chest?[0,.125*ramp*front*clamp((.09-x)/.16),.018*ramp*front]:[0,0,0]
+ }
+ if(part==='Shorts'){
+  const leg=clamp((.858-y)/.225)
+  const stretch=[.011*leg*Math.sign(x),.035*leg*clamp(-z/.1),-.017*leg*(1-front)]
+  return {KickL:x>0?stretch:[0,0,0],KickR:x<0?stretch:[0,0,0]}
+ }
+ return {}
+}

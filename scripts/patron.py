@@ -83,11 +83,11 @@ def skin(jaw):
         ridge=.005*exp(-((y-1.36-.02*abs(x))/.023)**2)*max(0,z)
         return m.point(x*rx,y-.009*abs(x)**2*clamp((y-1.3)*12),z*rz+ridge,{'Body':1-w,'Chest':w},.94+ridge*12)
     rows,holes=trunk(m,[(.83,.174,.101),(.906,.171,.105),(.996,.165,.106),(1.066,.162,.104),(1.154,.172,.112),(1.206,.187,.117),
-                        (1.251,.192,.121),(1.296,.198,.119),(1.335,.195,.111),(1.368,.177,.101),(1.379,.125,.091)],ribs)
+                        (1.251,.192,.121),(1.296,.198,.119),(1.335,.181,.097),(1.368,.177,.087),(1.376,.115,.08)],ribs)
     # Garder le plastron et les clavicules sous le V.
-    m.groups['cache_maillot']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<1.251]
+    m.groups['cache_maillot']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<1.30 or (min(abs(m.v[i]['p'][0]) for i in f)>.107 and min(m.v[i]['p'][1] for i in f)<1.36)]
     current=rows[-1]
-    for j,(y,rx,rz,shift,neck,head) in enumerate([(1.393,.091,.074,.004,.25,0),(1.416,.078,.067,.007,.63,.06),
+    for j,(y,rx,rz,shift,neck,head) in enumerate([(1.391,.085,.07,.004,.25,0),(1.416,.078,.067,.007,.63,.06),
           (1.438,.076,.067,.008,.73,.21),(1.456,.079,.072,.01,.47,.53),(1.47,.089,.081,.014,.15,.85)]):
         def neckring(a,i):
             x,z=sin(a),cos(a)
@@ -108,8 +108,8 @@ def skin(jaw):
     inner=crotch(m,rows[0],.795,.048,'skin')
     for s,label in [(1,'L'),(-1,'R')]:
         arm=holes[s]
-        for j,(y,x,z,r,d) in enumerate([(1.313,.222,0,.057,.065),(1.247,.232,0,.059,.061),(1.196,.249,0,.057,.058),
-          (1.164,.262,-.002,.055,.057),(1.121,.281,.002,.052,.054),(1.079,.295,.001,.046,.047),
+        for j,(y,x,z,r,d) in enumerate([(1.313,.222,0,.057,.065),(1.247,.232,0,.059,.061),(1.178,.274,0,.052,.053),
+          (1.162,.277,-.002,.054,.056),(1.121,.281,.002,.052,.054),(1.079,.295,.001,.046,.047),
           (1.049,.303,.001,.044,.045),(1.026,.309,.003,.046,.046),(1.006,.315,.008,.049,.049),(.979,.323,.017,.052,.054),
           (.944,.33,.035,.047,.051),(.893,.339,.057,.036,.041),(.855,.342,.07,.032,.037),(.837,.344,.079,.032,.036)]):
             elbow=clamp((1.097-y)/.101)
@@ -117,11 +117,11 @@ def skin(jaw):
             ring=m.ring('bras'+label+str(j),16,lambda a,i:m.point(s*x+sin(a)*r,y+sin(a)*s*r*(.24 if j<6 else 0),z+d*cos(a),ws,.73 if j<=2 else .97+.05*cos(a)))
             start=len(m.faces)
             m.sew(ring,arm)
-            if j<2:m.groups['cache_maillot']+=list(range(start,len(m.faces)))
+            if j<3:m.groups['cache_maillot']+=list(range(start,len(m.faces)))
             arm=ring
         leg=inner[s]
         for j,(y,x,z,r,d) in enumerate([(.794,.096,0,.083,.09),(.713,.106,.004,.078,.086),(.646,.113,.012,.073,.078),
-          (.614,.116,.016,.07,.076),(.581,.118,.017,.067,.073),(.547,.12,.019,.064,.071),(.506,.121,.019,.057,.065),
+          (.619,.116,.016,.066,.07),(.581,.118,.017,.067,.073),(.547,.12,.019,.064,.071),(.506,.121,.019,.057,.065),
           (.48,.12236,.016,.055,.063),(.459,.12236,.016,.054,.061),(.435,.12236,.015,.051,.059),
           (.412,.12236,.008,.052,.059),(.379,.125,.002,.059,.067),(.346,.126,-.004,.062,.07),
           (.296,.127,-.012,.053,.061),(.243,.125,-.013,.041,.05),(.17,.12236,-.021,.038,.046),(.099,.12236,-.019,.034,.042)]):
@@ -130,7 +130,7 @@ def skin(jaw):
             ring=m.ring('jambe'+label+str(j),16,lambda a,i:m.point(s*x+sin(a)*r,y+.042*max(-cos(a),0)**2*clamp((y-.54)*12),z+d*cos(a),ws,.75 if j<3 else .98+.05*cos(a)))
             start=len(m.faces)
             m.sew(ring,leg)
-            if j<2:m.groups.setdefault('cache_short',[]).extend(range(start,len(m.faces)))
+            if j<4:m.groups.setdefault('cache_short',[]).extend(range(start,len(m.faces)))
             leg=ring
     m.groups['cache_chaussettes']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<.412]
     m.check(5)
@@ -142,4 +142,13 @@ def assemble(data):
     return [dict(Skin=skin(jaw).export(),**clothes) for jaw in data]
 
 if __name__=='__main__':
-    json.dump(assemble(json.load(sys.stdin)),sys.stdout,separators=(',',':'))
+    import tempfile,subprocess,os,shutil
+    from pathlib import Path
+    blender=os.getenv('BLENDER') or shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/'patron.json'
+        path.write_text(sys.stdin.read())
+        subprocess.run([blender,'-b','--factory-startup','-t','3','--python-exit-code','1',
+                        '-P',str(Path(__file__).with_name('transfert.py')),'--',str(path)],
+                       stdout=sys.stderr,check=True)
+        sys.stdout.write(path.read_text())

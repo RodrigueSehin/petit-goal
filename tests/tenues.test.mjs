@@ -42,3 +42,43 @@ test('Aisance au repos • six ouvertures, distance à la cuisse, au bassin et a
   console.log(s,'écarts en mètres',{sleeve,thigh,gap,shoulder})
  }
 })
+
+import {tailoring} from '../src/tailoring.ts'
+import {testFit} from '../scripts/fit-probe.mjs'
+test('Arêtes du tissu contre peau et short • cinq clips à 60 Hz et 24 matchs à graines fixes',()=>{
+ const fit=testFit()
+ console.log('Contrôle sur les triangles',fit)
+ assert.equal(fit.poses,5*60+24)
+ assert.equal(fit.contacts,0)
+})
+test('Battement des bords du tissu et dépassement sur arrêt net',()=>{
+ const r=sample(0),shirt=r.mesh('Jersey'),short=r.mesh('Shorts')
+ const motion=tailoring(r.entity,[shirt.morph,short.morph])
+ const at=()=>[shirt.point(shirt.loops.ourlet[0]).z,shirt.point(shirt.loops.ourlet[12]).z,
+   shirt.point(shirt.loops.reversL[0]).z,short.point(short.loops.ouvertureL[0]).z]
+ const rest=at()
+ function exercise(speed){
+  const rows=[]
+  motion({vx:0,vz:0},.2,0,false)
+  for(let k=0;k<180;k++){
+   const t=k/60
+   motion({vx:0,vz:t<2?speed:0},1/60,t*(5+speed*1.47),true)
+   r.update()
+   rows.push(at().map((v,j)=>v-rest[j]))
+  }
+  return rows
+ }
+ const sprint=exercise(5.8),run=exercise(4.35)
+ const swing=(rows,j)=>{
+  const sequence=rows.slice(45,120).map(row=>row[j])
+  return Math.max(...sequence)-Math.min(...sequence)
+ }
+ const hem=swing(sprint,1),sleeve=swing(run,2),leg=swing(run,3)
+ const stop=sprint.slice(120).map(row=>row[0])
+ const beyond=Math.max(...stop),settle=(1+stop.findLastIndex(v=>Math.abs(v)>.002))/60
+ console.log('Mètres et secondes',{hem,sleeve,leg,beyond,settle})
+ assert.ok(hem>=.04&&hem<=.15&&sleeve>=.02&&leg>=.02)
+ assert.ok(beyond>=.03&&settle>=.3&&settle<=.6)
+ motion({vx:0,vz:0},.8,0,true);r.update()
+ assert.deepEqual(at(),rest)
+})

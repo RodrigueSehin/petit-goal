@@ -8,7 +8,7 @@ bpy.ops.import_scene.gltf(filepath=str(Path(args[0]).resolve()),import_pack_imag
 arms=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(arms)==8, len(arms)
 for obj in arms:
-    assert {b.name for b in obj.data.bones} >= {'ShinR','FootL','HemFront','ShortR'}
+    assert {b.name for b in obj.data.bones} >= {'ShinR','FootL','Hem0Tip','ShortR'}
     obj.show_in_front=True
     obj.data.display_type='STICK'
 for ob in bpy.context.scene.objects:

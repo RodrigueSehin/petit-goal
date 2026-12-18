@@ -21,3 +21,7 @@ Critères dans l’ordre geste, contact et posture. Tour 1 **à reprendre**, tac
 ## 5. Coupe
 
 Volumes, séparation peau–vêtement, détails et finition. Tour 1 **à reprendre**, 3 / 5 / 3 / 3. Col crénelé, épaules raides, panneaux du short trop plans. Tour 2 **à reprendre**, 4 / 4 / 4 / 3. Épaules et col corrigés. Plis de l’entrejambe à reprendre en frappe et au tacle. Le contrôle se poursuit avec le même patron animé.
+
+## 6. Ressorts et déformation
+
+Tour 1 **à reprendre**. Volumes 4, séparation 4, détails 4, finition 3, naturel 3. En course le pan se soulève mais le short se tend en pointe pendant la frappe. Les retouches de l’entrejambe demandent une vérification commune aux étapes 5 et 6.

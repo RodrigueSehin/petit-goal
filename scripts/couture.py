@@ -46,23 +46,23 @@ def jersey():
         elif j==0:color='hem'
         elif i in (6,18):color='stripe'
         else:color='main'
-        depth=(rz+fold)*z+.033*max(0,z)**4*clamp((j-8)/4)
+        depth=(rz+fold)*z+.043*max(0,z)**2*clamp((j-8)/4)
         return m.point((rx+fold)*x,y,depth,w,.92+fold*16 if j!=0 else .65,color,
             zone='chest',a=a,row=j)
     rows,holes=trunk(m,[(.938,.256,.176),(.948,.258,.179),(.955,.257,.174),(.999,.244,.166),
-         (1.108,.224,.155),(1.207,.218,.148),(1.252,.222,.148),(1.297,.229,.149),(1.341,.219,.139),
+         (1.108,.209,.155),(1.207,.193,.148),(1.252,.222,.148),(1.297,.229,.149),(1.341,.219,.139),
          (1.379,.175,.124),(1.39,.124,.118),(1.397,.115,.109),(1.405,.098,.095)],ribs)
     m.loops['ourlet']=rows[0]
     m.loops['col']=rows[-1]
     for s,label in [(1,'L'),(-1,'R')]:
         arm=holes[s]
-        for j,(y,x,r,d,t) in enumerate([(1.316,.237,.076,.09,.5),(1.274,.248,.086,.096,.89),
+        for j,(y,x,r,d,t) in enumerate([(1.306,.224,.066,.086,.59),(1.274,.246,.082,.094,.89),
               (1.216,.265,.086,.092,1),(1.169,.279,.089,.094,1),(1.157,.283,.093,.098,1),
               (1.143,.288,.095,.1,1),(1.137,.29,.096,.101,1)]):
             def cover(a,i):
                 fold=.004*cos(3*a+6*j)*sin(pi*j/6)
                 side=sin(a)*s
-                h=y+side*r*(.74 if j==0 else .28)+.005*cos(a*3)
+                h=y+side*r*(.81 if j==0 else .43 if j==1 else .28)+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
                 return m.point(s*x+sin(a)*(r+fold),h,(d+fold)*cos(a),{'Arm'+label:t,'Chest':1-t},
                                .89+side*.11+fold*16,('trim' if j>=4 else 'main'),zone='arm'+label,a=a,row=j)
             ring=m.ring('manche'+label+str(j),16,cover)
@@ -118,8 +118,10 @@ def socks():
 
 def outfits(body):
     out={}
-    for part,generate in [('Jersey',jersey),('Shorts',shorts),('Socks',socks)]:
-        m,stroke=generate()
+    from transfert import weights
+    pieces={part:generate() for part,generate in [('Jersey',jersey),('Shorts',shorts),('Socks',socks)]}
+    weights(body,{part:m for part,(m,_) in pieces.items()})
+    for part,(m,stroke) in pieces.items():
         garment=m.export()
         garment['shell']=len(m.faces)
         if stroke:stroke()
