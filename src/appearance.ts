@@ -2,10 +2,11 @@ import * as pc from 'playcanvas'
 import { channels, club, member, sideOf, squads, type Member, type Club } from './squads.ts'
 import { kitFor } from './kits.ts'
 import { changeHair } from './haircuts.ts'
+import { cuirChevelu } from './cheveux/crane.ts'
 
 const clamp=(x:number)=>Math.min(1,Math.max(0,x))
-const zone=(p:number,c:number,r:number)=>{const d=clamp(1-Math.abs(p-c)/r);return d*d*(3-2*d)}
-const builds={compact:[1.05,.95],solide:[1.09,1.04],vif:[.93,.97],élancé:[.95,1.07]}
+export const zone=(p:number,c:number,r:number)=>{const d=clamp(1-Math.abs(p-c)/r);return d*d*(3-2*d)}
+export const builds={compact:[1.05,.95],solide:[1.09,1.04],vif:[.93,.97],élancé:[.95,1.07]}
 
 // Déplacement continu de la coque et des traits. La lumière, les paupières
 // et le dessin de la bouche sont déjà présents dans les positions d’origine.
@@ -138,6 +139,9 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const glove=part==='Surface'&&keeper?linear('#fff1cd'):null
     const grip=glove?linear(kitFor(id,true).shirt):null
     const [wide,tall]=builds[player.build]
+    // Calotte de la tête : dégradé, lisière et raies peints selon la coupe (src/cheveux/crane.ts).
+    const scalp=part==='Skin'||part==='Head'?cuirChevelu(mi.node,id):null
+    const lift=part==='Skin'?1.448:0,back=part==='Skin'?.013:0
     const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
     for(let i=0;i<src.length;i+=6){
       const x=src[i],y=src[i+1],z=src[i+2]
@@ -160,6 +164,7 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
       }
       const r=src[i+3],g=src[i+4],b=src[i+5]
       let tone=fabric?fabric(r,g,b):dye(x,y,r,g,b)
+      if(scalp)tone=scalp(x,y-lift,z-back,r,g,b)??tone
       if(glove&&grip&&y>.5){
         if(y>.812||r<.02)tone=[.021,.011,.045]
         else if(y>.793||y<.705||Math.abs(x)>.366&&y>.753)tone=grip

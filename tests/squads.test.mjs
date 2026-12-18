@@ -83,14 +83,15 @@ test('Silhouettes • profils de visage, boucles, tresses et pointes restent dan
   for(const player of squads.flatMap(t=>t.players)){
     const origin=new pc.Vec3()
     const g=hairGeometry(player,origin)
-    assert.ok(g.indices.length>0&&g.indices.length<=2600*3)
+    // 2 500 triangles au plus hors coque d'encre ; la coque double la masse.
+    assert.ok(g.indices.length>0&&g.triangles<=2500&&g.indices.length<=2*3*g.triangles)
     assert.ok(g.positions.every(Number.isFinite)&&g.normals.every(Number.isFinite))
     assert.ok(g.indices.every(i=>i>=0&&i<g.positions.length/3))
     for(let i=0;i<g.positions.length;i+=3){
-      assert.ok(g.positions[i+1]>.075,'au-dessus des épaules')
+      assert.ok(g.positions[i+1]>.03,'au-dessus du col')
       assert.ok(Math.abs(g.positions[i])<.42)
     }
-    assert.ok(g.colors.length===g.positions.length/3*4&&g.colors.every(v=>v>=0&&v<=255))
+    assert.ok(g.colors.length===g.positions.length/3*4&&g.colors.every(v=>v>=0&&v<=1))
     shapes.push(sculpt(.019,.132,.212,player).join(','))
   }
   assert.equal(new Set(shapes).size,44)

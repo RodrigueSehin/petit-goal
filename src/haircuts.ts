@@ -1,175 +1,426 @@
 import * as pc from 'playcanvas'
-import { Hinge } from './tailoring.ts'
-import { channels, member, type Member } from './squads.ts'
+import { member, type Member } from './squads.ts'
+import { sculpt, builds, zone } from './appearance.ts'
+import { Coiffe, add, sub, norme, croix, dist, type Lot } from './cheveux/maillage.ts'
+import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete } from './cheveux/crane.ts'
+import type { Chaine, Reglage, Volume } from './cheveux/chaines.ts'
+import { installer, coiffure } from './cheveux/rendu.ts'
 
+// Douze familles de coupes, construites à l'exécution dans le repère « tête »
+// (src/cheveux/crane.ts) puis posées sur chaque crâne avec la déformation du
+// visage. Une solution par famille :
+//   afro, boucles, chignon, couettes : masse de touffes inégales, un os de masse ;
+//   tresses, queue, locks, vanilles : mèches rattachées à des chaînes simulées ;
+//   court, taper, crête, cornrows : immobiles, le dégradé est peint sur le crâne.
+
+/** Ampleur indicative du mouvement d'une coupe : 0 pour les coupes immobiles. */
 export function hairSwing(id:number){
   switch(member(id).hair){
-    case 'cornrows':case 'court':return 0
-    case 'taper':case 'crête':return 1.25
+    case 'cornrows':case 'court':case 'taper':case 'crête':return 0
     case 'locks':case 'tresses':case 'queue':return 6.45
-    case 'chignon':case 'couettes':return 4.85
-    default:return 3.34
+    case 'vanilles':return 4.2
+    case 'chignon':case 'couettes':return 2.4
+    default:return 1
   }
 }
 const tau=2*Math.PI
 const {sin,cos}=Math
-type Point=[number,number,number]
-const vec=(p:Point)=>new pc.Vec3(...p)
-const up=new pc.Vec3(0,1,0),side=new pc.Vec3(1,0,0)
 
-// Une seule géométrie opaque par coiffure. Les mèches sont construites
-// dans le repère de la tête puis transférées autour du pivot du GLB.
-export function hairGeometry(m:Member,pivot:pc.Vec3){
-  const positions:number[]=[],normals:number[]=[],colors:number[]=[],indices:number[]=[]
-  const tint=channels(m.dye).map(v=>Math.max(.004,Math.pow((v/255+.055)/1.055,2.4)))
-  const seed=m.face.jaw*23
-  const point=(p:pc.Vec3,n:pc.Vec3,t:number,gold=false)=>{
-    // Implantation commune, proportions et raie individuelles.
-    const rise=Math.max(0,p.y-.28)
-    const bias=rise*.16*m.face.jaw
-    const side=1+.065*m.face.skull
-    positions.push(p.x*side+bias-pivot.x,p.y+rise*.122*m.face.cheeks-pivot.y,
-      p.z*(1+.056*m.face.jaw)-pivot.z)
-    normals.push(n.x,n.y,n.z)
-    if(gold)colors.push(239,125,8,255)
-    else colors.push(...tint.map(x=>Math.min(255,Math.round(255*x*t))),255)
-  }
-  function link(count:number){
-    const j=positions.length/3-count
-    for(let a=0;a<count;a++){
-      const i=j+a,k=j+(a+1)%count
-      indices.push(i-count,k-count,i,i,k-count,k)
-    }
-  }
-  function puff([x,y,z]:Point,[w,h,d]:Point,segments:number,bands:number,fibre=0){
-    for(let j=0;j<=bands;j++){
-      const lat=-Math.PI/2+Math.PI*j/bands
-      for(let k=0;k<segments;k++){
-        const a=k*tau/segments
-        const q=1+fibre*sin(a*7+seed+j)*cos(a*5-j*2)*cos(lat)
-        const n=new pc.Vec3(sin(a)*cos(lat),sin(lat),cos(a)*cos(lat))
-        const p=new pc.Vec3(x+n.x*w*q,y+n.y*h*q,z+n.z*d*q)
-        point(p,n,.86+.38*sin(lat)+.11*sin(a*3+lat*7)+fibre*1.8*cos(j*3+k*5))
-      }
-      if(j)link(segments)
-    }
-  }
-  function lock(path:Point[],radii:number[],base:number,facets=5,braided=false,band=-1){
-    let normal=new pc.Vec3()
-    const axis=new pc.Vec3(),binormal=new pc.Vec3()
-    for(let j=0;j<path.length;j++){
-      const center=vec(path[j])
-      axis.sub2(vec(path[Math.min(j+1,path.length-1)]),vec(path[Math.max(j-1,0)])).normalize()
-      if(!j)normal.cross(axis,Math.abs(axis.y)<.87?up:side).normalize()
-      binormal.cross(axis,normal).normalize()
-      normal.cross(binormal,axis).normalize()
-      for(let k=0;k<facets;k++){
-        const a=k*tau/facets+(braided?.46*(j%2):0)
-        const n=normal.clone().mulScalar(cos(a)).addScaled(binormal,sin(a))
-        const p=center.clone().addScaled(n,radii[j])
-        const shine=(braided?cos(2*a+3*j):cos(a))*.31+.33*n.y+.98
-        point(p,n,base*shine,j===band||j===band+1&&band>0)
-      }
-      if(j)link(facets)
-    }
-  }
-  const style=m.hair
-  const tied=['queue','tresses','chignon','couettes'].includes(style)
-  if(tied){
-    const twin=style==='couettes'
-    if(style==='chignon'||twin)for(const dir of twin?[-1,1]:[0]){
-      const x=dir*.161,y=twin?.499:.599,z=twin?-.093:-.129
-      const r=twin?.136:.178
-      puff([x,y,z],[r,r*.91,r],13,7,.132)
-      for(let k=0;k<17;k++){
-        const a=tau*k/17+seed
-        const dx=r*.85*sin(a),dz=r*.85*cos(a)
-        const dy=.055*sin(k*3)
-        puff([x+dx,y+dy,z+dz],[.047,.064,.051],6,4,.121)
-        if(k%3===1)lock([[x+dx,y+.05,z+dz],[x+dx*1.25,y+.079,z+dz*1.22],[x+dx*1.39,y+.043,z+dz*1.32],[x+dx*1.24,y+.033,z+dz*1.26]],[.004,.011,.007,.0005],1.55,4)
-      }
-    }
-    if(style==='queue'||style==='tresses'){
-      const braid=style==='tresses',count=braid?14:11
-      for(let k=0;k<count;k++){
-        const a=tau*k/count,dx=.116*sin(a),dz=.07*cos(a)
-        const t=.028*cos(a*3+seed)
-        lock([[0,.45,-.14],[dx*.55,.51,-.192],[dx*.81,.524,-.241+dz*.45],
-          [dx,.5,-.292+dz],[dx,.44,-.331+dz],[dx,.379,-.345+dz],
-          [dx+t,.319,-.358+dz],[dx+t,.266+t,-.386+dz],[dx+.032,.209+t,-.405+dz]],
-          braid?[.014,.018,.019,.02,.018,.017,.016,.012,.002]:[.021,.04,.044,.046,.044,.038,.03,.017,.001],
-          1+.37*cos(k*4),6,braid,braid&&k%3===0?6:-1)
-      }
-    }
-    for(const sign of [-1,1]){
-      const x=.195*sign
-      lock([[x*.74,.333,.151],[x,.3,.121],[x*1.08,.223,.102],[x*1.14,.18,.12],[x*1.22,.196,.13]],[.006,.019,.012,.008,.0007],1.5,5,true)
-    }
-  }else if(style==='cornrows'){
-    for(let k=-5;k<=5;k++){
-      const a=k*.242,dx=.227*sin(a),dy=cos(a)
-      const path:Point[]=[],r=[]
-      for(let j=0;j<17;j++){
-        const b=.41+j*.193
-        path.push([dx*(1-.21*Math.sin(b)),.247+.244*Math.sin(b)*dy,.242*Math.cos(b)*dy-.005])
-        r.push((j===0||j===16?.008:.022)+.002*Math.cos(j*3))
-      }
-      lock(path,r,1.13,6,true)
-    }
-  }else if(style==='court'||style==='taper'){
-    const taper=style==='taper'
-    puff([0,.390,.003],[.187,taper?.135:.091,.191],28,9,.052)
-    if(taper)for(let k=0;k<25;k++){
-      const a=k*2.4+seed,r=.13*Math.sqrt(k/25),x=r*cos(a),z=.02+r*sin(a)
-      const h=.576+.025*cos(7*a)-.34*r
-      lock([[x-.05,.408,z],[x-.044,h-.069,z],[x-.012,h-.023,z+.009],
-        [x+.033,h,z+.026],[x+.065,h-.016,z+.058],[x+.031,h-.024,z+.088]],
-        [.029,.044,.046,.034,.017,.001],1.05+.25*cos(k*4),5)
-    }
-    for(let k=0;k<27;k++){
-      const a=tau*k/27,x=.165*sin(a),z=.165*cos(a),y=.415+.013*cos(k*1.94)
-      lock([[x*.92,y-.031,z*.9],[x*1.05,y+.009,z*1.05],[x*1.06,y+.022,z*1.06],[x*.93,y+.017,z*.96]],[.01,.014,.011,.001],.92+.6*sin(k*4),4)
-    }
-  }else if(style==='boucles'||style==='afro'){
-    const full=style==='afro',r=full?.247:.215
-    puff([0,.368,-.013],[r,.167,r],18,8,.077)
-    for(let k=0;k<38;k++){
-      const a=k*2.4+seed,l=.31+k*.044,x=r*cos(a)*sin(l),z=r*sin(a)*sin(l)
-      const y=.368+.153*cos(l)+.023*sin(k*17.3)
-      puff([x,y,z-.01],[.047,.053,.048],6,4,.145)
-      if(k%2===0)lock([[x,y+.023,z],[x*1.15,y+.056,z*1.18],[x*1.26,y+.029,z*1.29],[x*1.12,y+.017,z*1.13]],[.002,.01,.007,.0005],1.35,4)
-    }
-  }else {
-    const long=style==='locks',crest=style==='crête'
-    for(let i=0;i<22;i++){
-      const a=tau*i/22,dx=(crest?.09:.239)*sin(a),dz=.266*cos(a)
-      const top=.532+.047*cos(a*5+seed),end=long?.278-.054*sin(a*3)+.067*Math.max(0,cos(a)):crest?top+.021:.364+.023*cos(a*5)
-      const w=.031+.008*sin(a*7)
-      lock([[0,.425,0],[dx*.47,top-.046,dz*.53],[dx*.78,top-.016,dz*.79],
-        [dx,.75*top+.25*end,dz],[dx+.014,.55*top+.45*end,dz*1.06],
-        [dx,.29*top+.71*end,dz*1.13],[dx-.019,end,dz*1.06]],
-        [.012,w*1.4,w*1.29,w*1.12,w,w*.72,.003],1.02+.38*sin(i*5),6,true,long&&i%7===0?4:-1)
-    }
-  }
-  return {positions,normals,indices,colors}
+// Réglages des chaînes par famille. La pesanteur est stylisée (trois fois la
+// vraie) : une tresse de 35 cm oscille vers 1,8 Hz et ne flotte pas.
+const REGLAGES:Record<string,Reglage>={
+  tresses:{frequence:.75,amortissement:.27,gravite:30,air:.006,limite:62,secousse:.3},
+  queue:{frequence:.95,amortissement:.3,gravite:28,air:.007,limite:58,secousse:.3},
+  locks:{frequence:1.25,amortissement:.36,gravite:30,air:.0045,limite:42,secousse:.3},
+  vanilles:{frequence:3,amortissement:.45,gravite:14,air:.002,limite:22,secousse:.4},
+  chignon:{frequence:4.6,amortissement:.62,gravite:5,air:0,limite:8,secousse:.6},
+  couettes:{frequence:4.8,amortissement:.6,gravite:5,air:0,limite:9,secousse:.6},
+  afro:{frequence:6.5,amortissement:.8,gravite:0,air:0,limite:1.5,secousse:1},
+  boucles:{frequence:5,amortissement:.65,gravite:0,air:0,limite:2.6,secousse:1},
 }
-// Assouplir les pointes en fonction de leur distance à la racine.
-// Les tresses longues restent derrière la nuque et au-dessus de l’épaule.
-export function hairTargets(model:ReturnType<typeof hairGeometry>,pivot:pc.Vec3){
- const a=new Float32Array(model.positions.length),b=new Float32Array(a.length)
- for(let i=0;i<a.length;i+=3){
-  const x=model.positions[i]+pivot.x,y=model.positions[i+1]+pivot.y,z=model.positions[i+2]+pivot.z
-  const r=Math.hypot(x,z)
-  const tip=Math.min(1,Math.max(0,(Math.max(r,y-.26)-.198)/.184))
-  const drop=Math.min(.069*tip,Math.max(0,y-.112))
-  a[i+1]=drop
-  a[i+2]=Math.sign(z)*Math.min(.043*tip,Math.max(0,r-.19))
-  b[i]=Math.min(.075*tip,Math.max(0,r-.196))
-  b[i+1]=Math.min(.022*tip,Math.max(0,y-drop-.1))*Math.sign(x)
- }
- return [a,b]
+/** Chaque chaîne reçoit un réglage un peu différent : les mèches ne bougent pas en bloc. */
+const varier=(r:Reglage,h:()=>number):Reglage=>({...r,frequence:r.frequence*(.85+.3*h()),
+  amortissement:r.amortissement*(.8+.4*h()),gravite:r.gravite*(.86+.28*h()),air:r.air*(.7+.6*h())})
+
+// Volumes de collision. Tête : crâne et cou, dans le repère tête. Buste :
+// épaules, haut du dos et base du cou, ajustés sur le maillot (au plus 11 mm
+// de tissu hors des volumes côté dos, sonde sur motion.glb).
+const CRANE:Volume={a:[CENTRE[0],CENTRE[1],CENTRE[2]],r:.252,repere:0}
+const COU:Volume={a:[0,.02,-.01],b:[0,-.13,-.01],r:.1,repere:0}
+const BUSTE:Volume[]=[
+  {a:[.05,.045,-.02],b:[.34,-.062,-.02],r:.092,repere:1},
+  {a:[-.05,.045,-.02],b:[-.34,-.062,-.02],r:.092,repere:1},
+  {a:[0,0,-.035],b:[0,-.17,-.02],r:.155,repere:1},
+  {a:[0,.055,0],r:.11,repere:1},
+]
+
+/** Chemin d'une mèche qui part du crâne et retombe : raide à la racine, lourde vers la pointe. */
+function retombee(depart:V3,dir:V3,n:number,pas:number,raideur:number,ecart:number,vers:V3=[0,0,0]){
+  const chemin:V3[]=[depart]
+  let p=depart,d=norme(dir),tenue=raideur
+  for(let j=0;j<n;j++){
+    d=norme([d[0]*tenue+vers[0],d[1]*tenue-(1-tenue)+vers[1],d[2]*tenue+vers[2]])
+    p=add(p,d,pas)
+    // Reste hors du crâne.
+    const v=sub(p,CENTRE),l=Math.hypot(v[0],v[1],v[2])||1
+    if(p[1]>.12){
+      const r=rayon(v[0]/l,v[1]/l,v[2]/l)+ecart
+      if(l<r)p=add(CENTRE,v,r/l)
+    }
+    chemin.push(p)
+    tenue*=raideur
+  }
+  return chemin
 }
 
+/** Touffes inégales réparties sur une boule : chignon, couettes. */
+function pompon(c:Coiffe,centre:V3,r:number,nombre:number,chaine:number,base:V3){
+  const h=c.hasard
+  const at=(p:V3)=>c.attache(chaine,p)
+  c.coque(centre,[r*.86,r*.82,r*.86],10,6,{ton:(lat)=>.62+.25*sin(lat),at,grain:.05})
+  for(let k=0;k<nombre;k++){
+    // Spirale de Fibonacci, puis désordre : aucune rangée ne se lit.
+    const y=1-2*(k+.5)/nombre,ray=Math.sqrt(1-y*y),a=k*2.39996+h()*.9
+    const n=norme([ray*cos(a)+.12*(h()-.5),y+.12*(h()-.5),ray*sin(a)+.12*(h()-.5)])
+    const taille=r*(.3+.26*h())
+    const p=add(centre,n,r*(.8+.07*h()))
+    // Le dessous du pompon, serré par l'attache, reste plus sombre.
+    const ton=(.82+.3*h())*(.72+.28*clamp01((p[1]-base[1])/(r*1.2)))
+    c.touffe(p,n,taille,taille*(.5+.25*h()),{segments:taille>r*.42?7:6,ton,fonte:.62,centre,at:at(p)})
+  }
+}
+
+/** Deux mèches fines devant les oreilles, pour les coiffures attachées. */
+function pattes(c:Coiffe){
+  for(const s of [-1,1]){
+    const x=.195*s
+    c.meche([[x*.74,.333,.151],[x,.3,.121],[x*1.08,.223,.102],[x*1.14,.18,.12],[x*1.22,.196,.13]],[.006,.017,.012,.008,.0007],{facettes:4,style:'vanille',ton:1.3})
+  }
+}
+
+function attachees(c:Coiffe,style:Member['hair']){
+  const h=c.hasard,graine=c.m.face.jaw*23
+  if(style==='chignon'){
+    const centre:V3=[0,.6,-.129],base:V3=[0,.475,-.11]
+    const ch=c.chaine([base,centre],.12,REGLAGES.chignon)
+    pompon(c,centre,.188,34,ch,base)
+  }else if(style==='couettes'){
+    for(const s of [-1,1]){
+      const centre:V3=[s*.164,.5,-.093],base:V3=[s*.105,.43,-.07]
+      const ch=c.chaine([base,centre],.09,REGLAGES.couettes)
+      pompon(c,centre,.143,20,ch,base)
+    }
+  }else{
+    // Queue de cheval ou tresses : la gerbe monte de l'attache, passe par-dessus et retombe.
+    const tresse=style==='tresses',nombre=tresse?13:9
+    const reglage=tresse?REGLAGES.tresses:REGLAGES.queue
+    const large=tresse?.116:.095,profond=tresse?.07:.06,recul=tresse?-.372:-.368
+    const guides=tresse?6:5
+    const chaines:number[]=[]
+    for(let g=0;g<guides;g++){
+      const a=tau*(g+.5)/guides,dx=large*sin(a),dz=profond*cos(a)
+      // La chaîne pend à la verticale de sa racine : la pose de repos est l'équilibre.
+      chaines.push(c.chaine([[dx,.478,recul+dz],[dx,.36,recul+dz],[dx,.242,recul+dz],[dx,.124,recul+dz]],tresse?.022:.04,varier(reglage,h)))
+    }
+    for(let k=0;k<nombre;k++){
+      const a=tau*k/nombre+.2,dx=large*sin(a),dz=profond*cos(a)
+      const t=.028*cos(a*3+graine),long=h()
+      const bas=tresse?.075+.085*long:.07+.06*long
+      const chemin:V3[]=[[0,.45,-.14],[dx*.55,.51,-.192],[dx*.81,.527,-.245+dz*.45],[dx,.5,-.3+dz]]
+      const rangs=tresse?9:7
+      for(let j=1;j<=rangs;j++){
+        const u=j/rangs,y=mix(.5,bas,u**.92)
+        chemin.push([dx+t*u+.012*sin(u*5+k),y,mix(-.3,recul,lisse(0,.28,u))+dz+.01*cos(u*4+k*2)])
+      }
+      // Chaque mèche suit la chaîne la plus proche de sa retombée.
+      let proche=0,ecart=9
+      for(const [g,i] of chaines.entries()){
+        const q=c.chaines[i].points[2],d=Math.hypot(q[0]-dx,q[2]-(recul+dz))
+        if(d<ecart){ecart=d;proche=g}
+      }
+      const n=chemin.length
+      const rayons=chemin.map((_,j)=>{
+        const u=j/(n-1)
+        if(tresse)return j===0?.013:j===n-1?.003:(.0185-.004*u)*(.92+.16*long)
+        return j===0?.02:j===n-1?.002:.043*Math.sin(Math.PI*Math.min(1,.18+u*.86))**.6*(.9+.2*long)
+      })
+      c.meche(chemin,rayons,{facettes:tresse?5:6,style:tresse?'tresse':'lisse',ton:1+.3*cos(k*4),
+        bague:tresse&&k%3===0?n-4:-1,chaine:chaines[proche],alea:h(),libre:3,gain:.84+.16*h()})
+    }
+  }
+  pattes(c)
+}
+
+function nattes(c:Coiffe){
+  // Nattes collées : treize rangées du front à la nuque, la peau visible
+  // entre elles. La rangée du bord suit la lisière au-dessus de l'oreille,
+  // celle du milieu passe par le sommet ; les autres s'intercalent.
+  const h=c.hasard,rang=6
+  const vers=(az:number,y:number):V3=>{
+    const s=Math.max(-.95,Math.min(.95,(y-CENTRE[1])/.26)),co=Math.sqrt(1-s*s)
+    return [Math.sin(az*Math.PI/180)*co,s,Math.cos(az*Math.PI/180)*co]
+  }
+  for(let k=-rang;k<=rang;k++){
+    const s=k/rang,cote=Math.abs(s)
+    const azF=s*80,azB=180-s*62
+    const F=vers(azF,lisiere(Math.abs(azF))+.014),B=vers(azB,lisiere(Math.min(azB,360-azB))+.026)
+    // Point de passage : le sommet pour la rangée du milieu, le dessus de l'oreille pour celle du bord.
+    const el=(90-86*cote)*Math.PI/180,T:V3=norme([Math.sign(s)*Math.cos(el),Math.sin(el),-.08*Math.cos(el)-.04])
+    // Arc de cercle sur le crâne par les trois points : les rangées restent parallèles.
+    let nP=norme(croix(sub(T,F),sub(B,F)))
+    if(Math.abs(s)<1e-6)nP=[1,0,0]
+    const dP=nP[0]*F[0]+nP[1]*F[1]+nP[2]*F[2],c0:V3=[nP[0]*dP,nP[1]*dP,nP[2]*dP]
+    const e1=norme(sub(F,c0)),ro=dist(F,c0)
+    let e2=croix(nP,e1)
+    const angle=(p:V3)=>{const q=sub(p,c0);return Math.atan2(q[0]*e2[0]+q[1]*e2[1]+q[2]*e2[2],q[0]*e1[0]+q[1]*e1[1]+q[2]*e1[2])}
+    if(angle(T)<0)e2=[-e2[0],-e2[1],-e2[2]]
+    let fin=angle(B)
+    if(fin<angle(T))fin+=2*Math.PI
+    const chemin:V3[]=[],rayons:number[]=[],n=15
+    for(let j=0;j<n;j++){
+      const u=j/(n-1),t=fin*u
+      const dir=norme([c0[0]+ro*(Math.cos(t)*e1[0]+Math.sin(t)*e2[0]),c0[1]+ro*(Math.cos(t)*e1[1]+Math.sin(t)*e2[1]),c0[2]+ro*(Math.cos(t)*e1[2]+Math.sin(t)*e2[2])])
+      const r=rayon(dir[0],dir[1],dir[2])+.005+(j===n-1?.012:0)
+      chemin.push([CENTRE[0]+dir[0]*r,CENTRE[1]+dir[1]*r,CENTRE[2]+dir[2]*r])
+      // Les rangées se resserrent vers la nuque.
+      rayons.push(j===0?.009:j===n-1?.006:(.0262-.005*u)*(1-.12*cote)+.002*cos(j*3))
+    }
+    c.meche(chemin,rayons,{facettes:5,style:'tresse',ton:1.08+.12*h(),racine:.86})
+  }
+}
+
+function ras(c:Coiffe,haut:boolean){
+  // Coupe courte et taper : petites mèches couchées sur le dessus du crâne.
+  const h=c.hasard,graine=c.m.face.jaw*23
+  const sens=c.m.face.skull>0?1:-1
+  const nombre=haut?30:52
+  for(let k=0;k<nombre;k++){
+    const u=(k+.5)/nombre,el=mix(88,haut?40:27,u**.8),az=k*137.5+graine*40
+    const {p,n}=surCrane(az,el,-.006)
+    // Pas de mèche sous la lisière du front.
+    if(p[1]<lisiere(azimut(p[0],p[2]))+.03)continue
+    const avant:V3=norme([.25*sens,-.1,1])
+    const axe=norme(add(n,avant,.55))
+    const taille=.05+.022*h()
+    c.touffe(p,axe,taille,taille*(haut?.5:.42),{segments:6,ton:.9+.25*h(),fonte:.3,ancre:.5})
+  }
+  if(haut){
+    // Dessus du taper : mèches plus longues, jetées vers l'avant et sur le côté.
+    for(let k=0;k<25;k++){
+      const a=k*2.4+graine,r=.13*Math.sqrt(k/25),x=r*cos(a),z=.02+r*sin(a)
+      const top=.576+.025*cos(7*a)-.34*r
+      c.meche([[x-.05*sens,.43,z],[x-.044*sens,top-.069,z],[x-.012*sens,top-.023,z+.009],
+        [x+.033*sens,top,z+.026],[x+.065*sens,top-.016,z+.058],[x+.031*sens,top-.024,z+.088]],
+        [.029,.044,.046,.034,.017,.001],{facettes:5,ton:1.05+.25*cos(k*4),racine:.6})
+    }
+  }
+  // Bord du front : courtes mèches qui cassent la ligne sans la brouiller.
+  const bord=haut?13:11
+  for(let k=0;k<bord;k++){
+    const az=mix(-44,44,k/(bord-1)),el=Math.asin(clamp01((lisiere(Math.abs(az))+.022-CENTRE[1])/.266))*180/Math.PI
+    const {p,n}=surCrane(az,el,-.004)
+    const bas=norme([sin(az*Math.PI/180)*.5+.2*sens,-.55,.65])
+    c.meche([add(p,n,-.004),add(add(p,n,.013),bas,.01),add(add(p,n,.011),bas,.022+.01*h())],[.02,.017,.002],{facettes:4,ton:1.05+.2*h(),racine:.8})
+  }
+}
+
+function crete(c:Coiffe){
+  // Crête : deux rangs de pointes le long de la ligne médiane, du front à l'occiput.
+  const h=c.hasard,graine=c.m.face.jaw*23
+  const rangs=11
+  // Point de la ligne médiane décalé de x, à l'angle phi (0 devant, 180 derrière) par-dessus le crâne.
+  const ligne=(x:number,phi:number,recul:number)=>{
+    const ro=Math.sqrt(.26*.26-x*x),f=phi*Math.PI/180
+    const n=norme([x,ro*sin(f),ro*cos(f)]),r=rayon(n[0],n[1],n[2])+recul
+    return {p:[CENTRE[0]+n[0]*r,CENTRE[1]+n[1]*r,CENTRE[2]+n[2]*r] as V3,n}
+  }
+  // Corps de la crête : touffes serrées, plus hautes au milieu.
+  for(let k=0;k<16;k++){
+    const u=(k+.5)/16
+    const {p,n}=ligne((k%2?.036:-.036)+.012*(h()-.5),mix(32,160,u),-.004)
+    const taille=.05+.016*h()
+    c.touffe(p,add(n,[0,.3,-.15]),taille,taille*(.75+.5*sin(Math.PI*u)),{segments:6,ton:.86+.24*h(),fonte:.4})
+  }
+  // Pointes torsadées, penchées vers l'arrière.
+  for(let k=0;k<rangs;k++)for(const s of [-1,1]){
+    const u=k/(rangs-1)
+    const {p,n}=ligne(s*(.022+.01*sin(u*Math.PI)),mix(38,156,u)+(s>0?0:5.5),.006)
+    const haut=(.07+.055*sin(Math.PI*clamp01(u*1.15))+.02*cos(k*2.1+graine))*(1+.12*(h()-.5))
+    const dir=norme([n[0]+.12*s,n[1]+.1,n[2]-.4])
+    const milieu=add(add(p,dir,haut*.55),[0,.008,0])
+    const pointe=add(add(p,dir,haut),[.01*s,0,-.016])
+    c.meche([add(p,n,-.02),add(p,dir,haut*.2),milieu,add(milieu,sub(pointe,milieu),.6),pointe],[.026,.032,.026,.016,.002],
+      {facettes:5,style:'vanille',ton:1+.3*sin(k*5+s),racine:.66})
+  }
+}
+
+function crepus(c:Coiffe,ample:boolean){
+  // Afro et boucles : une masse dense près du crâne, des touffes de tailles
+  // inégales en surface. Un seul os : la masse frémit, elle ne ballotte pas.
+  const h=c.hasard,graine=c.m.face.jaw*23
+  const r=ample?.252:.218,centre:V3=[0,.368,-.013]
+  const haut=.172
+  const ch=c.chaine([[CENTRE[0],CENTRE[1],CENTRE[2]],[0,.5,-.2]],.02,ample?REGLAGES.afro:REGLAGES.boucles)
+  const tenue=(p:V3)=>c.attache(ch,[0,.5,-.2],lisse(.27,.52,p[1]))
+  c.coque(centre,[r,haut,r],18,6,{bas:-.35,ton:(lat,a)=>.6+.3*sin(lat)+.05*sin(a*3+lat*7),grain:.05,at:tenue})
+  const nombre=ample?52:46
+  for(let k=0;k<nombre;k++){
+    const u=(k+.5)/nombre
+    // Du sommet jusqu'à la lisière, en spirale irrégulière.
+    const lat=mix(1.5,-.3,u**.9),a=k*2.39996+graine+.5*(h()-.5)
+    const n:V3=[cos(a)*cos(lat),sin(lat),sin(a)*cos(lat)]
+    const p:V3=[centre[0]+n[0]*r*1.02,centre[1]+n[1]*haut*1.04,centre[2]+n[2]*r*1.02]
+    // Le visage reste dégagé : pas de touffe sous la ligne du front.
+    const az=azimut(p[0],p[2])
+    if(p[1]<lisiere(az)+(az<60?.035:.0))continue
+    const gros=h()
+    const taille=ample?.04+.034*gros:.036+.024*gros
+    const axe=norme(add(norme([n[0]/r,n[1]/haut,n[2]/r]),[0,.15,0]))
+    c.touffe(p,axe,taille,taille*(ample?.62:.78),{segments:taille>.058?7:6,ton:.84+.34*h(),fonte:ample?.72:.56,centre,at:tenue(p)})
+  }
+  // Nuque et arrière des oreilles : la masse descend jusqu'à la lisière en s'amincissant.
+  for(let k=0;k<13;k++){
+    const az=mix(104,256,(k+.5)/13)+(h()-.5)*8,bas=lisiere(Math.min(az,360-az))
+    const el=Math.asin(Math.max(-.5,(bas+.045+.06*(k%2)+.02*h()-CENTRE[1])/.262))*180/Math.PI
+    const {p,n}=surCrane(az,el,-.004)
+    const taille=(ample?.046:.04)+.014*h()
+    c.touffe(p,add(n,[0,.2,0]),taille,taille*.5,{segments:6,ton:.8+.25*h(),fonte:.6,centre,at:tenue(p)})
+  }
+}
+
+function pendantes(c:Coiffe,longues:boolean){
+  // Locks et vanilles : racines réparties sur le crâne, par rangs décalés ;
+  // les mèches suivent le crâne puis retombent. Six chaînes guident les
+  // mèches voisines.
+  const h=c.hasard,graine=c.m.face.jaw*23
+  const reglage=longues?REGLAGES.locks:REGLAGES.vanilles
+  type Racine={az:number,el:number}
+  const racines:Racine[]=[]
+  const rangs:[number,number,number,number][]=longues?
+    [[78,5,0,360],[55,10,0,360],[30,13,55,305]]:[[80,6,0,360],[58,11,0,360],[36,13,48,312]]
+  for(const [el,nombre,de,a] of rangs)for(let k=0;k<nombre;k++){
+    const az=de+(a-de)*(k+.5)/nombre+(h()-.5)*9+(el>60?graine*30:0)
+    racines.push({az,el:el+(h()-.5)*7})
+  }
+  const guides=longues?[75,112,150,210,248,285]:[60,115,160,200,245,300]
+  const chaines:{i:number,az:number}[]=[]
+  const chemins:{chemin:V3[],az:number,libre:number}[]=[]
+  for(const {az,el} of racines){
+    const {p,n}=surCrane(az,el,-.012)
+    const a=((az%360)+360)%360,face=Math.min(a,360-a),devant=1-lisse(46,78,face)
+    // Hauteur de la pointe : courte au-dessus du front, longue sur les côtés et la nuque.
+    const bas=longues?mix(mix(.105,.165,h()),.41,devant):mix(.25,.4,devant)+.05*h()
+    const longueur=Math.max(.1,p[1]-bas+(longues?.07:.05)+(el>60?.09:0))
+    const etapes=longues?(longueur<.22?4:7):5
+    const pas=Math.min(longues?.07:.058,Math.max(.028,longueur/etapes))
+    // Départ couché sur le crâne, dans le sens de la pente ; au-dessus du front, vers la tempe.
+    const cote=a<180?1:-1,az0=az*Math.PI/180
+    const pente=norme([n[0]*n[1]+.06*sin(az0),-(n[0]*n[0]+n[2]*n[2]),n[2]*n[1]+.06*cos(az0)])
+    const depart=add(add(pente,n,longues?.5:.62),[cote*.9*devant,0,-.5*devant])
+    const chemin=retombee(p,depart,etapes,pas,longues?.8:.8,longues?.024:.02,[cote*.22*devant,0,-.1*devant])
+    chemins.push({chemin,az:a,libre:Math.max(1,Math.round(etapes*(longues?.42:.5)))})
+  }
+  for(const az of guides){
+    // Le guide prend la retombée de la mèche la plus proche de son azimut, sur les rangs bas.
+    let meilleur=chemins[0],ecart=999
+    for(const m of chemins){
+      const d=Math.abs(((m.az-az+540)%360)-180)+(m.chemin[0][1]>.44?40:0)
+      if(d<ecart){ecart=d;meilleur=m}
+    }
+    const ch=meilleur.chemin,n=ch.length-1,de=meilleur.libre
+    const noeuds=longues?3:2
+    const points:V3[]=[]
+    for(let k=0;k<=noeuds;k++){
+      const f=de+(n-de)*k/noeuds,i=Math.min(n-1,Math.floor(f)),t=f-i
+      points.push(add(ch[i],sub(ch[i+1],ch[i]),t))
+    }
+    chaines.push({i:c.chaine(points,longues?.027:.022,varier(reglage,h)),az})
+  }
+  for(const m of chemins){
+    const ch=m.chemin,n=ch.length
+    let proche=chaines[0],ecart=9
+    for(const g of chaines){
+      const q=c.chaines[g.i].points[1],d=dist(q,ch[Math.min(n-1,m.libre+1)])
+      if(d<ecart){ecart=d;proche=g}
+    }
+    const gros=longues?.0245+.007*h():.0225+.005*h()
+    const rayons=ch.map((_,j)=>j===0?gros*.6:j===n-1?(longues?gros*.8:.004):gros*(1.1-.26*j/(n-1)))
+    // Trop loin de toute chaîne : la mèche reste solidaire de la tête.
+    c.meche(ch,rayons,{facettes:5,style:longues?'lock':'vanille',ton:.96+.34*h(),
+      chaine:ecart<.2?proche.i:-1,rond:longues,alea:h(),racine:.62,libre:Math.max(1,m.libre-1),
+      gain:clamp01(1.25-ecart/.16)*(.86+.14*h())})
+  }
+}
+
+function construire(m:Member){
+  const c=new Coiffe(m)
+  switch(m.hair){
+    case 'queue':case 'tresses':case 'chignon':case 'couettes':attachees(c,m.hair);break
+    case 'cornrows':nattes(c);break
+    case 'court':ras(c,false);break
+    case 'taper':ras(c,true);break
+    case 'crête':crete(c);break
+    case 'afro':crepus(c,true);break
+    case 'boucles':crepus(c,false);break
+    case 'locks':pendantes(c,true);break
+    case 'vanilles':pendantes(c,false);break
+  }
+  return c
+}
+
+export type Modele=Lot&{
+  /** Triangles hors coque d'encre, cartes comprises. */
+  triangles:number
+  /** Sommets avant la coque d'encre. */
+  sommets:number
+  chaines:Chaine[]
+  volumes:Volume[]
+  /** Nœuds de chaîne créés sous Hair (os hors nœud Hair). */
+  noeuds:number
+  cartes:Lot|null
+  coupe:Member['hair']
+}
+
+const ENCRE=[3/255,1/255,5/255]
+/**
+ * Géométrie d'une coiffure dans le repère du nœud Hair. `pivot` : position
+ * locale de Hair sous Head ; `echelle` : échelle de l'os Head.
+ */
+export function hairGeometry(m:Member,pivot:{x:number,y:number,z:number},echelle:V3=ECHELLE):Modele{
+  const c=construire(m),l=c.masse
+  const [sx,sy,sz]=echelle,tall=builds[m.build][1]
+  // Même déformation que le maillage de la tête : traits du profil et carrure.
+  const poser=(x:number,y:number,z:number):V3=>{
+    const bx=x*sx,by=y*sy,bz=z*sz
+    const [a,b,d]=sculpt(bx,by,bz,m)
+    return [a/sx-pivot.x,(b+(tall-1)*.39*zone(by+1.448,1.678,.42))/sy-pivot.y,d/sz-pivot.z]
+  }
+  for(const lot of [l,c.cartes])for(let i=0;i<lot.positions.length;i+=3){
+    const p=poser(lot.positions[i],lot.positions[i+1],lot.positions[i+2])
+    lot.positions[i]=p[0];lot.positions[i+1]=p[1];lot.positions[i+2]=p[2]
+  }
+  const chaines=c.chaines.map(ch=>({...ch,points:ch.points.map(p=>poser(p[0],p[1],p[2]))}))
+  const deplacer=(p:V3):V3=>[p[0]-pivot.x,p[1]-pivot.y,p[2]-pivot.z]
+  const volumes:Volume[]=[...[CRANE,COU].map((v):Volume=>({...v,a:deplacer(v.a),b:v.b&&deplacer(v.b)})),...BUSTE]
+  const triangles=c.triangles,sommets=l.positions.length/3
+  // Coque inversée de trois millimètres pour le trait d'encre des mèches.
+  const count=l.indices.length
+  for(let i=0;i<sommets;i++){
+    for(let k=3*i;k<3*i+3;k++){
+      l.positions.push(l.positions[k]+.0034*l.normals[k])
+      l.normals.push(-l.normals[k])
+    }
+    l.colors.push(ENCRE[0],ENCRE[1],ENCRE[2],1)
+    l.fibres.push(l.fibres[4*i],l.fibres[4*i+1],l.fibres[4*i+2],-1)
+    for(let k=4*i;k<4*i+4;k++){l.os.push(l.os[k]);l.poids.push(l.poids[k])}
+    l.uvs.push(0,0)
+  }
+  for(let j=0;j<count;j+=3)l.indices.push(sommets+l.indices[j+2],sommets+l.indices[j+1],sommets+l.indices[j])
+  return {...l,triangles,sommets,chaines:chaines.length&&c.os>1?chaines:[],volumes,noeuds:c.os-1,
+    cartes:c.cartes.indices.length?c.cartes:null,coupe:m.hair}
+}
+
+/** Reconstruit la coiffure d'un emplacement quand son profil change. */
 export function changeHair(mi:pc.MeshInstance,id:number){
   const original=mi.mesh!,pivot=mi.node.getLocalPosition().clone()
   let current:Member|undefined
@@ -178,46 +429,18 @@ export function changeHair(mi:pc.MeshInstance,id:number){
     if(current===player)return
     current=player
     const last=mi.mesh
-    const model=hairGeometry(player,pivot)
-    const cut=new pc.Mesh(original.device)
-    // Coque inversée de trois millimètres pour conserver le profil des mèches.
-    const vertexCount=model.positions.length/3,count=model.indices.length
-    for(let i=0;i<vertexCount;i++){
-      for(let k=3*i;k<3*i+3;k++){
-        model.positions.push(model.positions[k]+.0032*model.normals[k])
-        model.normals.push(-model.normals[k])
-      }
-      model.colors.push(3,1,5,255)
-    }
-    for(let j=0;j<count;j+=3)
-      model.indices.push(vertexCount+model.indices[j+2],vertexCount+model.indices[j+1],vertexCount+model.indices[j])
-    cut.setPositions(model.positions);cut.setNormals(model.normals)
-    cut.setColors32(model.colors);cut.setIndices(model.indices)
-    cut.update(pc.PRIMITIVE_TRIANGLES)
-    mi.morphInstance=null
-    if(hairSwing(id)>0&&typeof document!=='undefined'){
-      const targets=hairTargets(model,pivot).map((d,i)=>new pc.MorphTarget({name:i?'Sway':'Loft',deltaPositions:d}))
-      cut.morph=new pc.Morph(targets,cut.device)
-      mi.morphInstance=new pc.MorphInstance(cut.morph)
-    }
-    mi.mesh=cut
-    if(last&&last!==original)last.destroy()
+    const model=hairGeometry(player,pivot,echelleTete(mi.node,id))
+    installer(mi,model)
+    if(last&&last!==original&&last!==mi.mesh)last.destroy()
   }
 }
+
+/**
+ * Mouvement des cheveux d'un personnage. La fonction rendue est appelée à
+ * chaque image avec la durée écoulée ; les deux signaux historiques (élan
+ * vertical et balancement) donnent une impulsion légère aux masses crépues.
+ */
 export function locks(node:pc.Entity,id:number){
- const a=new Hinge(3.5,.44,8),b=new Hinge(3,.49,7)
- let acc=0
- return (dt:number,rise:number,swing:number)=>{
-  const gain=hairSwing(id)
-  if(dt>.12||!gain){a.clear();b.clear();acc=0}
-  else acc+=dt
-  while(acc+1e-9>=1/120){
-   acc-=1/120
-   a.solve(gain*rise);b.solve(gain*swing)
-  }
-  const morph=node.render?.meshInstances[0].morphInstance
-  morph?.setWeight(0,a.angle/8)
-  morph?.setWeight(1,b.angle/7)
-  node.setLocalEulerAngles(a.angle*.53,b.angle*.33,b.angle*.52)
- }
+  const etat=coiffure(node,id)
+  return (dt:number,rise=0,swing=0)=>etat.demander(dt,rise,swing)
 }
