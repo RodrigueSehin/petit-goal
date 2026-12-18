@@ -1,0 +1,271 @@
+/* L’enseigne de Chez Mado. Le jeu seul habille les outils partagés. */
+body[data-view=play] {
+  --md-frame: #073b3e;
+  --md-edge: #03272e;
+  --md-sea: #34c1a2;
+  --md-mango: #ffcc39;
+  --md-ivory: #fff2d0;
+  --md-stud: radial-gradient(circle at 34% 27%, #fff4cb 0 12%, #e8bd59 32%, #bb741e 67%, #74451c 83%);
+  --md-enamel: linear-gradient(115deg, transparent 12%, #fff7c709 12% 24%, transparent 24%),
+               linear-gradient(#156059, var(--md-frame) 47%, #043235);
+  --md-top: max(2.8vh, 13px, calc(env(safe-area-inset-top) + 9px));
+  --md-left: max(2.25vw, 12px, calc(env(safe-area-inset-left) + 9px));
+  --md-right: max(2.25vw, 10px, calc(env(safe-area-inset-right) + 6px));
+  --md-unit: clamp(10px, min(1.27vw, 1.91vh), 19px);
+  --md-tool: clamp(40px, min(3.83vw, 6vh), 60px);
+}
+
+/* Les deux plaques colorées pointent vers le losange central. */
+body[data-view=play] .score {
+  position: absolute;
+  top: var(--md-top);
+  left: var(--md-left);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1em;
+  gap: 0 .18em;
+  width: 9.2em;
+  height: 4.24em;
+  margin: 0;
+  padding: .22em .24em .09em;
+  font-size: var(--md-unit);
+  background: var(--md-enamel);
+  border: max(1.5px, .13em) solid var(--md-edge);
+  border-radius: .43em;
+  box-shadow: inset 0 0 0 1px var(--md-sea),
+              0 .18em var(--md-edge), 0 .29em .16em #051e2959;
+  transform: none;
+}
+body[data-view=play] .score :is(#us,#them) {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  color: #fffdf1;
+  font: 400 2.12em/1 var(--display);
+  letter-spacing: .015em;
+  text-shadow: 0 .055em #08282e50;
+  border-radius: .075em;
+  background: linear-gradient(115deg, #ffffff15 0 31%, transparent 32%),
+              linear-gradient(0deg, #06182421, transparent 65%),
+              var(--md-team);
+  box-shadow: inset 0 -.075em #081e352b, inset 0 .045em #fff5;
+}
+body[data-view=play] .score #us {
+  --md-team: #008b7a;
+  clip-path: polygon(0 0,100% 0,100% 24%,88% 50%,100% 76%,100% 100%,0 100%);
+}
+body[data-view=play] .score #them {
+  --md-team: #e54732;
+  grid-column: 2;
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 76%,12% 50%,0 24%);
+}
+body[data-view=play] .score::after {
+  content: "";
+  position: absolute;
+  top: 37%;
+  left: 50%;
+  width: .44em;
+  height: .44em;
+  background: var(--md-mango);
+  box-shadow: 0 0 0 .09em var(--md-edge);
+  transform: translate(-50%,-50%) rotate(45deg);
+}
+/* Filets en chevron sur le bord extérieur de chaque plaque. */
+body[data-view=play] .score strong::before {
+  content: "";
+  position: absolute;
+  top: 21%;
+  bottom: 21%;
+  width: .23em;
+  background: #fff9de57;
+  clip-path: polygon(0 0,100% 50%,0 100%,0 73%,45% 50%,0 27%);
+}
+body[data-view=play] .score #us::before { left: .08em }
+body[data-view=play] .score #them::before { right: .08em; transform: scaleX(-1) }
+body[data-view=play] .score span {
+  grid-row: 2;
+  place-self: center;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  color: var(--md-ivory);
+  background: transparent;
+  box-shadow: none;
+  font: 700 max(9px, .8em)/1 var(--bold);
+  letter-spacing: .055em;
+  text-shadow: 0 1px var(--md-edge);
+}
+body[data-view=play] .score span:first-child { grid-column: 1 }
+body[data-view=play] .score span:last-child { grid-column: 2 }
+body[data-view=play] .score sup {
+  font-size: .78em;
+  color: var(--md-mango);
+  vertical-align: baseline;
+}
+
+/* L’horloge est gravée sur une réglette qui s’allonge avec les libellés. */
+body[data-view=play] #timer {
+  position: absolute;
+  top: calc(var(--md-top) + var(--md-unit) * .7);
+  left: calc(var(--md-left) + var(--md-unit) * 9.86);
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  width: max-content;
+  height: 2.2em;
+  padding: 0 .94em 0 .55em;
+  margin: 0;
+  background: var(--md-enamel);
+  color: var(--md-ivory);
+  border: max(1.5px, .105em) solid var(--md-edge);
+  border-radius: .32em;
+  box-shadow: inset 0 0 0 1px #eebe61, 0 .13em var(--md-edge), 0 .23em .1em #07121f42;
+  font: 700 calc(var(--md-unit) * 1.28)/1 var(--bold);
+  letter-spacing: .025em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: none;
+}
+body[data-view=play] #timer::before {
+  content: "";
+  width: 1.2em;
+  height: 1.34em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 30'%3E%3Cg stroke='%23ffcc39' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M13 6V2m-3 0h6m4 7 2-2'/%3E%3Ccircle cx='13' cy='17' r='10.6'/%3E%3Cpath stroke='%23fff2d0' d='M13 10v7l4 2'/%3E%3C/g%3E%3Ccircle cx='13' cy='17' r='1.5' fill='%23ffcc39'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* Les rivets sont décoratifs. Les six cibles tactiles restent jointives. */
+body[data-view=play] #timer::after,
+body[data-view=play] #tools::before,
+body[data-view=play] #tools::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: max(3px,.23em);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--md-stud);
+  box-shadow: 0 0 0 1px var(--md-edge), 0 1.5px #fff5;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+body[data-view=play] #timer::after { right: .37em }
+body[data-view=play] #tools {
+  top: var(--md-top);
+  right: var(--md-right);
+  gap: 0;
+  padding: 0 4px;
+  isolation: isolate;
+  background: var(--md-enamel);
+  border-radius: calc(var(--md-tool) * .14);
+  box-shadow: inset 0 0 0 1px var(--md-sea), 0 0 0 2px var(--md-edge),
+              0 4px var(--md-edge), 0 6px 4px #07121f42;
+}
+body[data-view=play] #tools::before { left: 3px }
+body[data-view=play] #tools::after { right: 3px }
+body[data-view=play] #tools button {
+  position: relative;
+  color: var(--md-ivory);
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  min-width: var(--md-tool);
+  height: var(--md-tool);
+  transform: none;
+  font-size: calc(var(--md-tool) * .4);
+  isolation: isolate;
+}
+body[data-view=play] #tools button:not(#sound)::after {
+  content: "";
+  position: absolute;
+  left: -.13em;
+  top: 19%;
+  height: 62%;
+  width: .26em;
+  color: #57c1a8ba;
+  background: currentColor;
+  clip-path: polygon(38% 0,62% 0,62% 37%,100% 50%,62% 63%,62% 100%,38% 100%,38% 63%,0 50%,38% 37%);
+}
+body[data-view=play] #tools button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 12% 10%;
+  border-radius: .19em;
+}
+body[data-view=play] #tools button svg {
+  width: 1.22em;
+  height: 1.22em;
+  transform: none;
+  stroke-width: 2.45;
+}
+body[data-view=play] #tools #pause svg { width: 24px; height: 24px }
+body[data-view=play] #tools #dusk svg { fill: var(--md-mango); color: var(--md-mango) }
+body[data-view=play] #tools #sound:has(use[href="#silent"]) { color: #ff9a7c }
+body[data-view=play] #tools :is(#tactile,#camera)[aria-pressed=true],
+body[data-view=play] #tools #pause { color: var(--md-edge) }
+body[data-view=play] #tools :is(#tactile,#camera)[aria-pressed=true]::before,
+body[data-view=play] #tools #pause::before {
+  background: linear-gradient(110deg, #fff3 0 29%, transparent 30%), var(--md-sea);
+  box-shadow: inset 0 1px #fffb, inset 0 -2px #051e2936, 0 1px 1px #041a20a6;
+}
+body[data-view=play] #tools #pause::before { background-color: var(--md-mango) }
+body[data-view=play] #tools button:focus-visible { outline: 2px solid var(--md-ivory); outline-offset: -3px }
+body[data-view=play] #tools button:active { transform: translateY(2px) }
+@media (hover:hover) {
+  body[data-view=play] #tools button:hover::before { background-color: #208070 }
+  body[data-view=play] #tools button:hover svg { transform: scale(1.1) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-view=play] #tools button svg { transition: transform .14s ease-out }
+  body[data-view=play] #hud.celebrate .score { animation: md-goal .42s ease-out both }
+  @keyframes md-goal {
+    0%,100% { transform: none }
+    40% { transform: translateY(-.19em) scale(1.07) }
+  }
+}
+
+/* La fiche du porteur reste sous le tableau sur les tablettes et les écrans courts. */
+@media (orientation:landscape) {
+  body[data-view=play].touch:not(.penos) #activeCard {
+    top: calc(var(--md-top) + 5.25 * var(--md-unit) + 5px);
+  }
+}
+@media (orientation:portrait) {
+  body[data-view=play]:not(.practising):not(.penos) #activeCard {
+    top: calc(var(--md-top) + max(64px, 5.25 * var(--md-unit) + 5px));
+  }
+}
+@media (pointer:coarse) and (min-width: 640px) {
+  body[data-view=play] { --md-tool: clamp(44px, min(3.83vw, 6vh), 60px) }
+}
+@media (max-width: 639px) {
+  body[data-view=play] { --md-tool: clamp(30px,9.9vw,40px) }
+  body[data-view=play] #timer {
+    top: calc(var(--md-top) + var(--md-tool) + 12px);
+    left: auto;
+    right: var(--md-right);
+  }
+}
+@media (max-width: 374px), (max-height: 580px) {
+  body[data-view=play] .score sup {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+}
+@media (max-aspect-ratio:1/1) {
+  body[data-view=play].practising {
+    --md-drills: calc(max(2.6vh, env(safe-area-inset-top)) + 116px);
+  }
+  body[data-view=play].practising #tools { top: var(--md-drills) }
+  body[data-view=play].practising:not(.penos) #restart {
+    top: max(27%, var(--md-drills) + var(--md-tool) + 9px);
+  }
+}
