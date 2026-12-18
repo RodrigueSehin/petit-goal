@@ -33,6 +33,14 @@ Le [lien direct](../src/duoLink.ts) échange les paramètres ICE locaux, l’emp
 
 Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, puis `npm run build`. Le dossier **dist** contient la version statique à héberger sur un site HTTPS. Pour un hébergement statique, choisir la racine du projet, une version compatible de Node et la commande de build ci-dessus. Sélectionner **dist** comme répertoire de sortie. Vérifier le chargement des modèles et des voix, puis faire ouvrir la même adresse aux deux joueurs. Le chemin WebRTC utilise le site HTTPS, le chemin WebSocket reste réservé aux pages locales du lanceur. Cette procédure ne publie rien automatiquement.
 
+## Une séance à deux en 0.7.0
+
+Sur chaque appareil, une nouvelle partie propose La Santé. En face-à-face, les rôles de tireur et de gardien alternent. Chaque équipe peut classer ses quatre noms. Sur le même clavier, J1 utilise les flèches et K, J2 ZQSD et G. Après le résultat, J1 confirme la revanche avec Entrée, J2 avec F. Deux appareils doivent tous deux voter pour la revanche.
+
+La visée libre ne sort pas de l’appareil du tireur. Au relâchement, l’invité envoie sa décision à l’hôte. Le gardien transmet son axe et l’instant de son impulsion. L’hôte arbitre et diffuse la frappe validée une fois, puis la graine de dispersion et les états de jeu. Une reconnexion renvoie la frappe en cours. Les deux postes peuvent reconstruire la même trajectoire pour la relecture. La charge d’une spéciale en jeu courant occupe un octet réservé du paquet existant, sans nouvelle trame.
+
+Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la même issue sur les deux postes avec 150 ms de retard dans chaque direction, y compris après permutation des côtés. Les deux machines physiques restent à vérifier avec la grille ci-dessous.
+
 ## Dépannage
 
 - Après cinq secondes sans réponse, vérifier le réseau, attendre que les deux jeux aient fini de charger et désactiver l’isolation des clients uniquement sur son propre réseau. Essayer le partage de connexion d’un téléphone. Préférer le 5 GHz à proximité du point d’accès.

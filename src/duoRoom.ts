@@ -1,4 +1,5 @@
-import type { Match, MatchEvent } from './match.ts'
+import {situation,applySituation,kickCommand,orderChange} from './shootout/link.ts'
+import type { Match, MatchEvent, Input, Side } from './match.ts'
 import type { Route } from './duoLink.ts'
 import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup,
   type Setup, type PeerInput } from './duoProtocol.ts'
@@ -27,6 +28,12 @@ export class Room {
   private accumulator=0
   private lostAt:number|null=null
   private ready=false
+  private remoteAction:Partial<Input>={}
+  private votes=[false,false]
+  private presenting=false
+  seen=false
+  skipReplay=false
+  get waitingRematch(){return this.votes[0]}
   private running=false
   private deliberate=false
   private background=false
@@ -38,6 +45,7 @@ export class Room {
   private time=0
   private inputId=0
   private frameId=0
+  private sentShot?:NonNullable<Match['spot']>
   private keys=new PeerKeys()
   private events=new Events()
   private waiting:MatchEvent[]=[]
@@ -117,6 +125,7 @@ export class Room {
       else {
         this.keys=new PeerKeys()
         this.events=new Events()
+        this.sentShot=undefined
         this.send('sync',{round:this.round,whistle:this.game?.whistle??''})
         this.announce(true)
         this.hooks.status('Connexion rétablie. Reprends le match.')
@@ -146,9 +155,26 @@ export class Room {
       this.keys=new PeerKeys()
       this.hooks.pause(!!m.stop)
     }
-    if(m.kind==='again'&&!this.guest&&this.game?.phase==='end')this.restart(true)
+    if(!this.game||this.round!==m.round)return
+    const g=this.game
+    if(m.kind==='again'&&!this.guest&&g.phase==='end'){
+      this.votes[1]=true
+      if(this.votes[0])this.restart(true)
+    }
+    if(m.kind==='situation'&&this.guest)applySituation(g,m.data)
+    if(m.kind==='decision'&&!this.guest&&g.spot&&m.player===g.spot.player&&m.n===g.series.history.length)
+      this.remoteAction={...this.remoteAction,...kickCommand(g,this.setup!.flipped?0:1,m)}
+    if(m.kind==='rank'&&!this.guest&&this.setup?.mode==='versus')orderChange(g,this.setup.flipped?0:1,m.from,m.to)
+    if(m.kind==='advance'){
+      if(g.series.intro&&this.seen)g.series.skip()
+      else if(g.spot?.result)this.skipReplay=true
+    }
   }
   private begin(){
+    this.votes=[false,false]
+    this.sentShot=undefined
+    this.skipReplay=this.presenting=false
+    this.remoteAction={}
     this.accumulator=this.frameId=this.inputId=this.time=this.effort=0
     this.keys=new PeerKeys()
     this.events=new Events()
@@ -158,11 +184,24 @@ export class Room {
     if(this.guest)this.viewer=new Playback(this.game,this.round)
     this.hooks.status('')
   }
+  advance(){
+    if(this.game?.series.intro&&this.seen&&!this.guest)this.game.series.skip()
+    this.send('advance',{round:this.round})
+  }
+  rank(side:Side,from:number,to:number){
+    if(!this.game)return
+    if(this.guest)this.send('rank',{round:this.round,from,to})
+    else orderChange(this.game,side,from,to)
+  }
   restart(flip:boolean){
     if(!this.setup||!this.ready)return
+    if(flip){
+      this.votes[0]=true
+      if(this.guest)this.send('again',{round:this.round})
+      if(!this.votes[1])return
+    }
     if(this.guest){
-      this.hooks.status(flip?'En attente de l’hôte…':'Seul l’hôte peut recommencer ce match.')
-      if(flip)this.send('again')
+      this.hooks.status('Seul l’hôte peut recommencer ce match.')
       return
     }
     if(flip&&this.setup.mode==='versus')this.setup={...this.setup,flipped:!this.setup.flipped}
@@ -207,9 +246,19 @@ export class Room {
     this.send('pause',{stop})
     if(stop&&!this.guest)this.announce(true)
   }
-  input(now:number){return this.keys.read(now)}
+  input(now:number){
+    const i=this.keys.read(now)
+    if(!this.game?.spot)return i
+    const result={...i,pass:false,shoot:false,line:i.x,...this.remoteAction}
+    this.remoteAction={}
+    return result
+  }
   show(dt:number,keys:PeerInput,who:1|2,now:number){
     if(!this.game||!this.viewer)return
+    const g=this.game
+    if(g.spot&&(keys.shot||keys.dive||keys.feint))
+      this.send('decision',{round:this.round,n:g.series.history.length,player:g.spot.player,shot:keys.shot,dive:keys.dive,feint:!!keys.feint})
+    if(g.spot)keys={...keys,shoot:false,pass:false,x:keys.line??0,z:0}
     this.accumulator+=dt*120
     let first=true
     const edge=keys.shoot||keys.pass||keys.swap||keys.lob||keys.through
@@ -237,7 +286,12 @@ export class Room {
   private announce(reliable:boolean){
     if(!this.game)return
     for(const packet of this.events.packets())this.link?.send(packet)
-    this.link?.send(framePacket(this.game,++this.frameId,this.keys.seq,this.effort,this.round),!reliable)
+    const g=this.game
+    const updating=!!(g.spot||g.shootout||g.phase==='end')
+    if(updating||this.presenting)this.send('situation',{round:this.round,data:situation(g,this.sentShot)})
+    this.sentShot=g.spot?.committed?g.spot:undefined
+    this.presenting=updating
+    this.link?.send(framePacket(this.game,++this.frameId,this.keys.seq,this.effort,this.round,this.setup?.flipped),!reliable)
   }
   private terminate(msg:string){
     this.close(false)

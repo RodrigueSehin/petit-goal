@@ -1,7 +1,8 @@
 import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
+import { chargeByte, receiveCharge } from './specials/visual.ts'
 
-export const PROTOCOL = 1
-export const GAME_VERSION = '0.6.0'
+export const PROTOCOL = 2
+export const GAME_VERSION = '0.7.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
   mode: Duel, rule: number, level: number, flipped: boolean,
@@ -62,7 +63,7 @@ const pairs=['score','penaltyScore','penaltyShots'] as const
 const header=55,playerBytes=13
 // Instantané complet et indépendant. Une perte ne casse jamais les suivants.
 // Vitesses du ballon en 1/3 m/s, des joueurs en 1/14 m/s, positions au millimètre.
-export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0){
+export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,flipped=false){
   const view=new DataView(new ArrayBuffer(header+playerBytes*m.players.length))
   let i=0
   const byte=(v:number)=>view.setUint8(i++,clamp(Math.round(v),0,255))
@@ -78,10 +79,13 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0){
   for(const k of roles)axis(m[k])
   byte(m.restartTime*40);byte(m.throwWindup*255);byte(m.throwTime*250);byte(m.missTime*100)
   byte(m.boostCooldown*20);byte(d.away*20);byte(d.age*60);byte(d.stride*40)
-  axis(d.green*127);axis(d.red*127);axis(m.penaltyAim*32);byte(approach*255)
+  // Avant l'indice corporel, la visée reste privée, même pendant l'élan.
+  const hidden=m.spot&&(m.spot.strike<0||!m.spot.committed)
+  axis(d.green*127);axis(d.red*127);axis(hidden?0:m.penaltyAim*32);byte(approach*255)
   const b=m.ball
   pos(b.x);pos(b.y);pos(b.z);axis(b.vx*3);axis(b.vy*3);axis(b.vz*3)
   byte((m.whistleTime||0)*40);byte(round%256)
+  byte(chargeByte(m,flipped)) // dernier octet réservé de l’en-tête
   i=header
   for(const p of m.players){
     pos(p.x);pos(p.z);axis(p.vx*14);axis(p.vz*14)
@@ -123,6 +127,7 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
   b.x=pos();b.y=pos();b.z=pos();b.vx=axis()/3;b.vy=axis()/3;b.vz=axis()/3
   m.whistleTime=byte()/40
   const round=byte()
+  receiveCharge(m,byte())
   i=header
   for(const p of m.players){
     p.x=pos();p.z=pos();p.vx=axis()/14;p.vz=axis()/14

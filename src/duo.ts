@@ -3,7 +3,9 @@ import QR from 'qrcode'
 import { Approach } from './approach'
 import { Charge } from './charge'
 import { Controls, pads, type ControlsState } from './controls'
-import type { Match } from './match'
+import type {PenaltyDesk} from './shootout/desk'
+import {orderChange} from './shootout/link'
+import type { Match, Side } from './match'
 import { DirectLink, launcherRole, wifiSocket, type Route } from './duoLink'
 import { Room, isolated } from './duoRoom'
 import type { Setup, Duel } from './duoProtocol'
@@ -361,7 +363,31 @@ export class Duo {
     }
     return false
   }
-  update(game:Match,input:ControlsState,dt:number,power:Charge,approach:Approach){
+  get waiting(){return this.room?.waitingRematch??false}
+  get partnerConfirm(){return !!this.keys?.confirm}
+  get skipReplay(){const s=this.room?.skipReplay;if(this.room)this.room.skipReplay=false;return !!s}
+  seen(){if(this.room)this.room.seen=true}
+  skip(game:Match){if(this.room)this.room.advance();else game.series.skip()}
+  rank(game:Match,team:Side,from:number,to:number){
+    if(this.room)this.room.rank(team,from,to)
+    else orderChange(game,team,from,to)
+  }
+  update(game:Match,input:ControlsState,dt:number,power:Charge,approach:Approach,desk:PenaltyDesk){
+    if(game.spot){
+      power.clear();this.power.clear()
+      const now=performance.now(),side=this.active?.flipped?1:0
+      if(this.room?.guest){
+        const cmd=this.mode==='versus'?desk.read(game,this.secondSeat?1:0,input,dt):input
+        this.room.show(dt,{...input,...cmd},this.secondSeat?2:1,now)
+        return
+      }
+      const primary=desk.read(game,this.mode==='coop'?0:side,input,dt)
+      const remote=this.room?.input(now)??(this.keys&&this.mode==='versus'?desk.read(game,side?0:1,this.keys,dt):undefined)
+      if(side)game.update(dt,remote,primary)
+      else game.update(dt,primary,remote)
+      this.room?.publish(dt,this.progress(game,approach))
+      return
+    }
     if(!this.active){
       game.update(dt,approach.apply(game,power.apply(game,input,dt),dt))
       return
@@ -379,6 +405,8 @@ export class Duo {
     this.room?.publish(dt,this.progress(game,approach))
   }
   progress(game:Match,approach:Approach){
+    const s=game.spot
+    if(s)return s.strike<0?0:Math.min(1,Math.max(0,1-(s.strike-s.tick)/72))
     return this.stepIn??(game.restartTeam===1&&this.mode==='versus'?this.approach.progress(game):approach.progress(game))
   }
   hud(game:Match,names:string[]){
