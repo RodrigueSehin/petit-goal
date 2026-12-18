@@ -221,3 +221,51 @@ test('Arrêt • après un sprint les pieds se rassemblent en un ou deux pas, un
  // Un arrêt en pleine foulée laisse au moins un pied loin de sa place dans la plupart des cas.
  assert.ok(total>=lignes.length/2)
 })
+test('Demi-tour • un pied tenu ne glisse pas pendant que le corps pivote, un appui déplacé est rejoint par un pas',()=>{
+ const deg=180/Math.PI,bilans=[]
+ for(const id of [0,3,6])for(const instant of [1,1.04,1.08,1.12,1.16,1.2]){
+  // Vitesse inversée en 0,08 s, cap affiché qui tourne à 16 par seconde comme dans scene.ts.
+  const r=joueur(id),p={id,x:0,z:0,vx:0,vz:5.6},dt=1/60
+  let angle=0,pire=0,tenus=0,tourne=0,cheville=0,appui=0,pivot=0
+  for(let f=0;f<60*2;f++){
+   const t=f*dt
+   p.vz=t<instant?5.6:t<instant+.08?5.6-11.2*(t-instant)/.08:-5.6
+   p.z+=p.vz*dt
+   const cible=p.vz>=0?0:Math.PI,turn=Math.atan2(Math.sin(cible-angle),Math.cos(cible-angle))
+   angle+=turn*Math.min(1,dt*16)
+   r.debut();r.entity.setLocalPosition(0,0,p.z);r.entity.setLocalEulerAngles(0,angle*deg,0);r.angle=angle
+   stridePose(r,p,turn,t,dt,false)
+   r.graph(Math.abs(p.vz),r.stride/(2*Math.PI),dt,turn)
+   r.contexte.vitesse={x:0,z:p.vz};r.contexte.horloge=t;r.contexte.coupure=f===0
+   r.finir(dt,true)
+   const pendant=t>instant&&t<instant+.45,pivote=angle>20/deg&&angle<150/deg
+   if(pivote)pivot++
+   let pose=false
+   for(const l of r.feet){
+    l.lock.place(l.shin,l.foot,l.toe,p,dt,true,false,()=>0)
+    const c=[l.lock.arriere.clone(),l.lock.avant.clone()]
+    if(pendant){
+     if(l.lock.locked&&l.tenu&&!l.lock.justLanded){
+      pire=Math.max(pire,Math.min(...c.map((x,i)=>Math.hypot(x.x-l.tenu[i].x,x.z-l.tenu[i].z))));tenus++
+      tourne=Math.max(tourne,Math.abs(Math.atan2(Math.sin(l.lock.yaw-l.cap),Math.cos(l.lock.yaw-l.cap)))*deg)
+     }
+     const lp=l.foot.getLocalPosition()
+     cheville=Math.max(cheville,Math.hypot(lp.x,lp.y+.391,lp.z))
+     assert.ok(l.lock.height>-.008)
+    }
+    if(pivote&&l.lock.locked)pose=true
+    l.tenu=l.lock.locked?c:null;l.cap=l.lock.yaw
+   }
+   if(pivote&&pose)appui++
+  }
+  bilans.push({pire,tourne,cheville,part:appui/Math.max(1,pivot),tenus})
+  // Pendant le demi-tour, un pied tenu reste où il est (moins de 12 mm) et garde son orientation (moins de 8° par image).
+  assert.ok(pire<.012&&tourne<8&&cheville<.015,'demi-tour '+id+' '+instant+' '+pire+' '+tourne+' '+cheville)
+ }
+ const avecPivot=bilans.filter(b=>b.part>.6).length
+ console.log('Demi-tour •',bilans.length,'cas, un pied posé pendant la rotation dans',avecPivot,'cas ; pied tenu déplacé de',(1000*Math.max(...bilans.map(b=>b.pire))).toFixed(0),
+  'mm au pire, tourné de',Math.max(...bilans.map(b=>b.tourne)).toFixed(1),'° par image au plus, cheville étirée de',(1000*Math.max(...bilans.map(b=>b.cheville))).toFixed(1),'mm au plus')
+ // Mesure, pas exigence : la foulée déplace son appui pendant que le cap tourne, et le pied le rejoint par petits pas.
+ // Le corps ne pivote sur un pied resté posé que dans une minorité de cas.
+ assert.ok(avecPivot>=1)
+})

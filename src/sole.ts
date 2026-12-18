@@ -66,6 +66,8 @@ export function shoeVertices(entity:Entity){
 /** Pas de rassemblement à l'arrêt : distance qui le déclenche (m), durée (s), hauteur du pied (m), et longueur
  * qui manque à la jambe avant qu'il parte (en deçà, le talon ou la pointe se lève de quelques degrés). */
 export const PAS={seuil:.15,duree:.2,hauteur:.038,marge:.012}
+/** Appui déplacé pendant qu'il est tenu (demi-tour, joueur poussé) : le pied le rejoint en un petit pas au lieu de sauter. */
+export const REPRISE={duree:.1,hauteur:.022,portee:.4}
 /** Jambe tendue au plus à cette part de sa longueur ; au-delà le talon ou la pointe se lève, jusqu'à `angle` degrés. */
 export const APPUI={portee:.992,angle:40}
 // Un seul pied à la fois fait son pas de rassemblement. Clé : le bassin du personnage.
@@ -106,7 +108,7 @@ export class Contact extends FootLock {
  private supportAngle=0
  // Avant-pied : le point de la semelle sous l'articulation des orteils.
  private plante=new Vec3()
- private pas:null|{x:number,z:number,yaw:number,t:number}=null
+ private pas:null|{x:number,z:number,yaw:number,t:number,repos:boolean}=null
  constructor(points:Point[]){
   super()
   if(points.length<5)throw Error('Semelle absente')
@@ -144,7 +146,7 @@ export class Contact extends FootLock {
   this.angle=0
   let leve=0
   const corps=shin.parent!.parent!
-  if(!standing&&this.pas){this.pas=null;if(enPas.get(corps)===this)enPas.delete(corps)}
+  if(this.pas&&(this.pas.repos?!standing:standing||!pose?.planted)){this.pas=null;if(enPas.get(corps)===this)enPas.delete(corps)}
   if(contact){
     const q=shin.getRotation()
     q.transformVector(Vec3.BACK,forward)
@@ -166,19 +168,23 @@ export class Contact extends FootLock {
       // Hauteur de la cheville pied à plat : 8,4 cm au-dessus de la semelle.
       const loin=ecart>PAS.seuil||hip.distance(essai.set(this.point.x,ground(this.point.x,this.point.z)-this.heel.y,this.point.z))>jambe+PAS.marge
       if(!this.pas&&seul&&loin&&ecart>.02){
-        this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0}
+        this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0,repos:true}
         enPas.set(corps,this)
       }
-      if(this.pas){
-        const s=this.pas
-        s.t=Math.min(1,s.t+dt/PAS.duree)
-        const u=lisse(s.t)
-        this.point.x=s.x+(this.ankle.x-s.x)*u;this.point.z=s.z+(this.ankle.z-s.z)*u
-        this.supportAngle=s.yaw+tourne(this.yaw-s.yaw)*u
-        leve=PAS.hauteur*Math.sin(Math.PI*s.t)
-        same=true
-        if(s.t>=1){this.pas=null;enPas.delete(corps)}
-      }
+    }else if(free&&pose?.planted&&kept&&!same&&!this.pas&&dt>0&&ecart<REPRISE.portee){
+      // En course, l'appui tenu vient d'être déplacé : le pied y va en un petit pas.
+      this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0,repos:false}
+    }
+    if(this.pas&&dt>0){
+      const s=this.pas,regle=s.repos?PAS:REPRISE
+      s.t+=dt/regle.duree
+      if(s.t>.999)s.t=1
+      const u=lisse(s.t)
+      this.point.x=s.x+(this.ankle.x-s.x)*u;this.point.z=s.z+(this.ankle.z-s.z)*u
+      this.supportAngle=s.yaw+tourne(this.yaw-s.yaw)*u
+      leve=regle.hauteur*Math.sin(Math.PI*s.t)
+      same=true
+      if(s.t>=1){this.pas=null;if(enPas.get(corps)===this)enPas.delete(corps)}
     }
     if(same){
       this.ankle.x=this.point.x;this.ankle.z=this.point.z
