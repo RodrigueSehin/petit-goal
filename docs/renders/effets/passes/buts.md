@@ -57,7 +57,25 @@ Solution retenue : les **partitions** (`buts-partitions.ts`). Chaque effet est c
 - Ce que cela change à l'image : deux variantes par clé (rang du but pair ou impair) au lieu d'un tirage par but ; les décalages le long du rayon caméra → ballon propres à chaque pièce (± 15 cm de côté) disparaissent, toutes suivent celui de l'étoile.
 - Demandes de l'orchestrateur traitées en même temps : le camp d'une réaction de tribune ne se lit plus sur le dernier tireur (non transmis à l'invité) mais sur le côté du terrain et sur `m.rush.team` ; les essais passent par les vrais événements `rush` et `combo` ; le comportement sur les buts de séance n'a pas changé (le son du but part toujours au contact, c'est lui que la famille « penalties » guette).
 
-Clips du palier A : voir la fin de ce journal.
+## Clips « après »
+
+Filmés depuis le dépôt, toutes familles en place, après la passe 4 : [`apres/A/buts`](../apres/A/buts) (quatre buts), [`apres/A/celebrations`](../apres/A/celebrations) (les cinq variantes), [`apres/stades`](../apres/stades) (l'éclatement à 0,27 s dans les dix stades, de jour et de nuit) et les planches `apres/planches/but-*.webp`.
+
+| Clip | Stade | Particules en pointe | Ballon couvert pendant le jeu (max, moyenne) |
+| --- | --- | ---: | --- |
+| `but-ordinaire` | Biyem-Assi, nuit | 108 | 0,9 %, 0,04 % |
+| `but-speciale` | Douala, nuit | 166 | 70 %, 3,2 % |
+| `but-combo-equipe` | Kribi, jour | 254 | 97 %, 3,8 % |
+| `but-decisif` | Tokyo, nuit | 331 | 0,9 %, 0,04 % |
+| `celebration-glissade` | Tokyo, nuit | 140 | 2,8 %, 0,3 % |
+| `celebration-poing-leve` | Londres, jour | 111 | 0 % |
+| `celebration-avion` | Rio, nuit | 128 | 1,8 %, 0,2 % |
+| `celebration-pas-croises` | Biyem-Assi, jour | 108 | 1 %, 0,1 % |
+| `celebration-en-cadence` | Douala, jour | 130 | 1,8 %, 0,2 % |
+
+La mesure de couverture ne porte que sur le jeu (`m.phase==='play'`), donc avant le but : les 70 % et 97 % de `but-speciale` et `but-combo-equipe` viennent du sillage de la spéciale et des marques du combo d'équipe, pas de cette famille (qui ne dessine alors que la tribune, hors du terrain). Aucune particule refusée dans les neuf clips.
+
+Jugement sur les clips et les vingt images de stades : l'étoile blanche est tenue sur l'arrêt sur image avec le ballon dans son trou ; à 0,27 s le ballon a glissé d'une vingtaine de centimètres vers le bord du trou mais reste entier devant tout ; l'anneau épais est encore lourd à cet instant dans les dix stades (il meurt deux images plus tard) ; de jour (Londres, Douala, Biyem-Assi) confettis, drapeaux et fumigène se lisent sans manger les visages ; à Rio de nuit les serpentins jaunes ressortent bien. Défaut vu et laissé : l'image `goal+0.08` du banc montre parfois un tampon périmé pendant l'arrêt sur image (le banc rend lui-même pendant que la scène sort tôt) ; ce n'est pas le jeu.
 
 ## Décisions prises sans consigne
 
