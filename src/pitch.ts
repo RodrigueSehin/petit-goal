@@ -71,6 +71,17 @@ function paintField(){
   for(let i=0;i<12000;i++){
     c.fillStyle='#ba663f63';c.fillRect(rand()*29-14.5,rand()*17-8.5,rand()*.04,.02)
   }
+  // Lumière filtrée par la canopée sur la touche.
+  for(let j=0;j<190;j++){
+    const x=rand()*34-17,z=(j%2?-1:1)*(6.9+rand()*4.5)
+    const gradient=c.createRadialGradient(x,z,0,x,z,1.3)
+    gradient.addColorStop(0,'#38234718');gradient.addColorStop(1,'#38234700')
+    c.fillStyle=gradient;c.fillRect(x-1.3,z-1.3,2.6,2.6)
+    for(let i=0;i<16;i++){
+      c.fillStyle=rand()>.63?'#ffea951d':'#331e3e11';c.beginPath()
+      c.ellipse(x+rand()*2-1,z+rand()*2-1,rand()*.29+.04,.08+rand()*.06,rand()*.9,0,Math.PI*2);c.fill()
+    }
+  }
   return c
 }
 // Les sommets d'un icosaèdre définissent les douze panneaux noirs du ballon.
@@ -103,8 +114,26 @@ export function makePitch(app:pc.Application) {
   }
   obj('plane',mat('#b57748'),0,-.024,-15,125,1,100)
   obj('plane',mat('#ffffff',paintField()),0,0,0,2048/48,1,1536/48)
+  // Fond peint fixé au-delà des immeubles, sans brume additionnelle.
+  const air=painter(2048,640)
+  const grad=air.createLinearGradient(0,0,0,640)
+  grad.addColorStop(0,'#489edd');grad.addColorStop(.44,'#86cde0');grad.addColorStop(.72,'#ffe5b4');grad.addColorStop(1,'#ffaf7a')
+  air.fillStyle=grad;air.fillRect(0,0,2048,640)
+  for(let i=0;i<28;i++){
+    const x=(i*819.3)%2048,y=136+(i*61)%251
+    for(let j=0;j<36;j++){
+      air.beginPath()
+      air.fillStyle=j<15?'#ffe0bc40':'#fffbdd4a'
+      air.ellipse(x+Math.sin(j*92+i)*97,y-(j<15?0:18)-Math.cos(j*1.62+i)*12,35+26*Math.sin(j*7.1+i),8+(j*6.3)%21,0,0,Math.PI*2)
+      air.fill()
+    }
+  }
+  const sky=mat('#000000',undefined,true)
+  sky.emissiveMap=texture(app,air);sky.emissive.set(1,1,1);sky.useFog=false;sky.cull=pc.CULLFACE_NONE;sky.update()
+  obj('plane',sky,0,12,-51,166,1,52).setLocalEulerAngles(90,0,0)
+  for(const side of [-1,1])obj('plane',sky,side*49,12,0,140,1,52).setLocalEulerAngles(90,90,0)
   const net=painter(512,256)
-  net.strokeStyle='#fff2d2da';net.lineWidth=1.5
+  net.strokeStyle='#fff2d2da';net.lineWidth=2.25
   for(let i=0;i<=24;i++){
     net.beginPath();net.moveTo(i*512/24,0);net.lineTo(i*512/24,256);net.stroke()
     net.beginPath();net.moveTo(0,i*256/10);net.lineTo(512,i*256/10);net.stroke()
@@ -113,16 +142,56 @@ export function makePitch(app:pc.Application) {
   mesh.opacityMap=mesh.diffuseMap;mesh.opacityMapChannel='a';mesh.depthWrite=false
   mesh.blendType=pc.BLEND_NORMAL;mesh.cull=pc.CULLFACE_NONE;mesh.update()
   const bar=mat('#fff7df'), bands=mat('#18664e')
+  const frames=new pc.Entity('Cages')
+  app.root.addChild(frames)
+  const assemble=(...args:Parameters<typeof obj>)=>{
+    const e=obj(...args);e.reparent(frames);return e
+  }
+  const backs=new Map<number,(y:number,z:number,amp:number)=>void>()
   for(const s of [-1,1]){
     for (const z of [-1.8,1.8]){
-      obj('cylinder',bar,s*14,.735,z,.104,1.47,.104,true)
-      obj('cylinder',bar,s*15,.72,z,.047,1.43,.047)
-      for(const h of [.16,1.22])obj('cylinder',bands,s*14,h,z,.107,.16,.107)
-      obj('plane',mesh,s*14.5,.72,z,1,1,1.44).setLocalEulerAngles(90,0,0)
+      assemble('cylinder',bar,s*14,.735,z,.104,1.47,.104,true)
+      assemble('cylinder',bar,s*15,.72,z,.047,1.43,.047)
+      for(const h of [.16,1.22])assemble('cylinder',bands,s*14,h,z,.107,.16,.107)
+      assemble('plane',mesh,s*14.5,.72,z,1,1,1.44).setLocalEulerAngles(90,0,0)
     }
-    obj('cylinder',bar,s*14,1.46,0,.105,3.7,.105,true).setLocalEulerAngles(90,0,0)
-    obj('plane',mesh,s*15,.72,0,3.6,1,1.44).setLocalEulerAngles(90,90,0)
-    obj('plane',mesh,s*14.5,1.45,0,3.6,1,1).setLocalEulerAngles(0,90,0)
+    assemble('cylinder',bar,s*14,1.46,0,.105,3.7,.105,true).setLocalEulerAngles(90,0,0)
+    const cloth=new pc.Mesh(app.graphicsDevice)
+    const points:number[]=[],uv:number[]=[],indices:number[]=[],normals:number[]=[]
+    for(let j=0;j<=16;j++)for(let i=0;i<=36;i++){
+      points.push(s*15,1.45*j/16,3.6*(i/36-.5))
+      uv.push(i/36,j/16);normals.push(-s,0,0)
+      const p=j*37+i
+      if(i*j)indices.push(p-38,p-37,p,p-38,p,p-1)
+    }
+    cloth.setPositions(points);cloth.setUvs(0,uv);cloth.setNormals(normals);cloth.setIndices(indices);cloth.update()
+    const back=new pc.Entity('Filet')
+    back.addComponent('render',{meshInstances:[new pc.MeshInstance(cloth,mesh)],castShadows:false})
+    frames.addChild(back)
+    backs.set(s,(y,z,amp)=>{
+      for(let i=0;i<points.length;i+=3){
+        const yy=points[i+1],zz=points[i+2]
+        const pin=Math.min(1,yy*7,(1.45-yy)*7,(1.8-Math.abs(zz))*5)
+        const distance=(yy-y)**2+(zz-z)**2
+        points[i]=s*(15+pin*amp*Math.exp(-distance*1.8))
+      }
+      cloth.setPositions(points);cloth.update()
+    })
+    assemble('plane',mesh,s*14.5,1.45,0,3.6,1,1).setLocalEulerAngles(0,90,0)
+  }
+  let last=0,impactY=0,impactZ=0
+  function netMotion(w:number,h:number,t:number,side:number,y:number,z:number){
+    const sy=h/1.45,sz=w/1.8
+    frames.setLocalScale(1,sy,sz)
+    if(last && (t<=0||t>1.4||side!==last)){
+      backs.get(last)!(0,0,0);last=0
+    }
+    if(t<=0||t>1.4)return 0
+    if(!last){last=side;impactY=Math.max(.2,y)/sy;impactZ=z/sz}
+    const x=Math.max(0,t-.065)
+    const wave=Math.sin(x*18)*Math.exp(-x*4.95)*.89*(1-Math.max(0,x-1)*3)
+    backs.get(side)!(impactY,impactZ,wave)
+    return wave
   }
   const ball=obj('sphere',mat('#ffffff',ballPaint()),0,.2,0,.423,.423,.423,true)
   const disk=painter(128)
@@ -140,5 +209,5 @@ export function makePitch(app:pc.Application) {
   const marker=mat('#fffcdf',circle,true)
   marker.emissiveMap=marker.diffuseMap;marker.emissive.set(.59,.59,.55);marker.opacityMap=marker.diffuseMap;marker.opacityMapChannel='a';marker.alphaTest=.3;marker.update()
   const ring=obj('plane',marker,0,.028,0,1.58,1,1.58)
-  return {ball,shadows,ring}
+  return {ball,shadows,ring,netMotion,frames}
 }
