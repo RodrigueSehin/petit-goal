@@ -3,17 +3,25 @@ import { printing,personalize } from './shirtPrint.ts'
 import { digits } from './digits.ts'
 import { styleMesh } from './appearance.ts'
 import { club, sideOf, matchShirts } from './squads.ts'
+import { tissu } from './encre/tissu.ts'
+import { yeux } from './encre/yeux.ts'
+import { cheveux } from './encre/cheveux.ts'
+
+// Trois chantiers ajoutent du shader chacun dans son module de src/encre/.
+// Tant que ces modules sont vides, le texte du shader ne change pas.
+const encres=[tissu,yeux,cheveux]
+const inserer=(champ:'declarations'|'lumiere'|'couleur')=>encres.map(e=>e[champ]).join('')
 
 // Les pigments viennent des sommets du GLB. On conserve les normales, les ombres,
 // les plis et les déformations faciales calculés pour chaque image du jeu.
 const ink=`
-uniform float pgNight;
+uniform float pgNight;${inserer('declarations')}
 vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) {
   vec3 n=normalize(litArgs_worldNormal);
   vec3 v=normalize(dViewDirW);
   float facing=max(0.,dot(n,v));
   float light=dot(dDiffuseLight,vec3(.35,.52,.13));
-  float band=light*.77+.23*(.5+.5*dot(n,normalize(vec3(-.4,.88,.75))));
+  float band=light*.77+.23*(.5+.5*dot(n,normalize(vec3(-.4,.88,.75))));${inserer('lumiere')}
   float aa=clamp(fwidth(band)*.53,.002,.042);
   float fill=smoothstep(.48-aa,.48+aa,band);
   float bright=smoothstep(.83-aa,.83+aa,band);
@@ -41,7 +49,7 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   // Un liseré froid et un peu de lumière indirecte rendent les passes
   // lisibles la nuit, sans remonter toute la luminosité du terrain.
   color+=pgNight*(albedo*vec3(.26,.33,.37)+vec3(.12,.19,.25)
-    *(1.-smoothstep(.29,.53,facing))*smoothstep(-.1,.59,n.y)*smoothstep(.007,.05,value));
+    *(1.-smoothstep(.29,.53,facing))*smoothstep(-.1,.59,n.y)*smoothstep(.007,.05,value));${inserer('couleur')}
   color=mix(color,vec3(.012,.005,.02),line*.96);
   return max(color,vec3(.0065,.003,.011));
 }`
@@ -70,6 +78,7 @@ export function makeInk(root:pc.Entity){
     mat.shaderChunksVersion='2.25'
     const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
     chunks.set('combinePS',ink)
+    for(const e of encres)for(const [nom,code] of Object.entries(e.morceaux))chunks.set(nom,code)
     if(print&&atlas){
       mat.diffuseMap=atlas
       mat.diffuseVertexColor=true
