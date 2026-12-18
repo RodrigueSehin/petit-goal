@@ -442,6 +442,10 @@ if (process.env.PETIT_GOAL_SOAK !== '0') {
             const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
             m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
             checkDelivery(m,frame)
+            assert.ok(m.attendants.length===6)
+            if(m.phase==='play'&&!m.restartKind&&!m.penaltyActive){
+              assert.ok(Math.abs(m.ball.x)<m.pitch.halfLength+1,'aucun ballon abandonné au fond')
+            }
             assert.ok(!m.events.includes('card') && !m.events.includes('foul'))
             if(m.events.includes('penalty'))assert.ok(m.shootout)
             if(m.restartKind==='throw'){

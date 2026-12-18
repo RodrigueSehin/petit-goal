@@ -64,7 +64,7 @@ function leafletMap(device:pc.GraphicsDevice){
 }
 
 export class Foliage{
-  private geometry=new Scenery()
+  readonly geometry=new Scenery()
   private uv:number[]=[]
   stripe(k:number,col:number,a:XYZ,b:XYZ,side:XYZ,start=0,end=1){
     const edge=(at:XYZ,t:number):XYZ=>[at[0]+side[0]*t,at[1]+side[1]*t,at[2]+side[2]*t]

@@ -19,7 +19,7 @@ test('la pointe rencontre la balle sur les poses de contact des deux côtés',()
  assert.ok(count>=90,'Contacts '+count+'/100')
 })
 test('Biyem-Assi, 24 matchs complets sans commande de tacle, mêmes scores et mêmes événements au même pas',()=>{
- const references=JSON.parse(readFileSync(new URL('fixtures/no-lunges-080.json',import.meta.url)))
+ const references=JSON.parse(readFileSync(new URL('fixtures/no-lunges-090.json',import.meta.url)))
  assert.equal(references.length,24)
  for(const item of references)assert.deepEqual(reference(item.seed,true),item)
 })

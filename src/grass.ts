@@ -28,11 +28,11 @@ export function verge(x:number,z:number,pitch:Pitch=PITCH){
 export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D,pitch:Pitch=PITCH){
   const {halfLength:X,halfWidth:Z,spot,boxDepth,boxHalfWidth}=pitch
   const turf=X===PITCH.halfLength
-  const c=painter(2048,1536), rand=random(981)
+  const c=painter(2560,1536), rand=random(981)
   // Peindre le passage terre / herbe à basse résolution, puis ajouter le grain.
-  const base=painter(512,384), d=base.createImageData(512,384)
-  for(let i=0;i<512*384;i++){
-    const x=(i%512-256)*4/PX,z=((i>>9)-192)*4/PX
+  const base=painter(640,384), d=base.createImageData(640,384)
+  for(let i=0;i<640*384;i++){
+    const x=(i%640-320)*4/PX,z=((Math.floor(i/640))-192)*4/PX
     const edge=verge(x,z,pitch)
     // Usure devant les cages et sur le couloir central, du trèfle sur les ailes.
     const goals=sat(1-((abs(x)-X+1.3)/4.4)**2-(z/4.1)**2)
@@ -48,7 +48,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     d.data[4*i+3]=255
   }
   base.putImageData(d,0,0)
-  c.drawImage(base.canvas,0,0,2048,1536)
+  c.drawImage(base.canvas,0,0,2560,1536)
   for(const n of [16,56,176,580,2048]){
     const canvas=painter(n,n*.75), data=canvas.createImageData(n,n*.75)
     for(let i=0;i<data.data.length;i+=4){
@@ -59,9 +59,9 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
       data.data[i+3]=abs(light-.5)*(n===2048?132:55)
     }
     canvas.putImageData(data,0,0)
-    c.drawImage(canvas.canvas,0,0,2048,1536)
+    c.drawImage(canvas.canvas,0,0,2560,1536)
   }
-  c.translate(1024,768);c.scale(PX,PX)
+  c.translate(1280,768);c.scale(PX,PX)
   const oval=(x:number,z:number,a:number,b:number,r:number,color:string)=>{
     c.fillStyle=color;c.beginPath();c.ellipse(x,z,a,b,r,0,tau);c.fill()
   }

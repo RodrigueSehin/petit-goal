@@ -51,7 +51,7 @@ export function makePitch(app:pc.Application,capacity:number) {
   const outside=obj('plane',soil,0,-.024,-15,125,1,100)
   // Deux sols construits au premier usage. Les modes de rue gardent la latérite.
   function surface(pitch:Pitch){
-    const ground=obj('plane',mat('#ffffff',paintField(painter,pitch)),0,0,0,2048/PX,1,1536/PX)
+    const ground=obj('plane',mat('#ffffff',paintField(painter,pitch)),0,0,0,2560/PX,1,1536/PX)
     const edge=new pc.Entity('Lisière')
     app.root.addChild(edge)
     const wind=makeGrass(app,pitch,edge)
@@ -61,7 +61,7 @@ export function makePitch(app:pc.Application,capacity:number) {
   let street:ReturnType<typeof surface>|undefined
   // Un seul emplacement GPU pour les neuf autres revêtements.
   const coating=mat('#ffffff')
-  const court=obj('plane',coating,0,0,0,2048/PX,1,1536/PX)
+  const court=obj('plane',coating,0,0,0,2560/PX,1,1536/PX)
   let key=''
   function updateGrass(clock:number,small=false,id:StadiumId='biyem'){
     const next=id+Number(small)
@@ -79,7 +79,7 @@ export function makePitch(app:pc.Application,capacity:number) {
       bands.update()
       court.enabled=id!=='biyem'
       const old=coating.diffuseMap
-      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1024,768),small?SMALL_PITCH:PITCH,style,PX/2)):null
+      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1280,768),small?SMALL_PITCH:PITCH,style,PX/2)):null
       coating.update()
       old?.destroy()
     }
@@ -145,22 +145,22 @@ export function makePitch(app:pc.Application,capacity:number) {
     function resize(w:number,h:number){
       const small=w<=1.25, diameter=small?(w>1?.078:.065):.106
       support.setLocalPosition(s*(small?SMALL_PITCH:PITCH).halfLength,0,0)
-      const top=netDepth(w,1)
+      const top=netDepth(w,1),foot=netDepth(w,0)
       baseBar.enabled=small
-      baseBar.setLocalPosition(s,diameter*.41,0)
+      baseBar.setLocalPosition(s*foot,diameter*.41,0)
       baseBar.setLocalScale(.79*diameter,2*w+.79*diameter,.79*diameter)
       for(const {edge,front,back,tape,base} of posts){
         front.setLocalPosition(0,h*.5,edge*w)
         front.setLocalScale(diameter,h+diameter*.36,diameter)
         base.enabled=small
-        base.setLocalPosition(s*.5,diameter*.41,edge*w)
+        base.setLocalPosition(s*foot*.5,diameter*.41,edge*w)
         base.setLocalEulerAngles(0,0,90)
-        base.setLocalScale(.8*diameter,1+diameter*.52,.8*diameter)
+        base.setLocalScale(.8*diameter,foot+diameter*.52,.8*diameter)
         // Entretoise diagonale fine allant du pied arrière à la traverse.
-        back.setLocalPosition(s*(1+top)*.5,h*.5,edge*w)
-        back.setLocalEulerAngles(0,0,s*Math.atan2(1-top,h)*180/Math.PI)
+        back.setLocalPosition(s*(foot+top)*.5,h*.5,edge*w)
+        back.setLocalEulerAngles(0,0,s*Math.atan2(foot-top,h)*180/Math.PI)
         const brace=small?.027:.043
-        back.setLocalScale(brace,Math.hypot(1-top,h),brace)
+        back.setLocalScale(brace,Math.hypot(foot-top,h),brace)
         tape.forEach((mark,i)=>{
           mark.enabled=!small
           mark.setLocalPosition(0,h*(i?.84:.12),edge*w)

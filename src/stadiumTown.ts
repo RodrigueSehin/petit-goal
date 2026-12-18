@@ -6,6 +6,7 @@ import { facade, palm as makePalm, pine, vendor, cloth as washing, transport } f
 
 import {Foliage} from './stadiumFoliage.ts'
 import {localPerson} from './extras.ts'
+import {limitX,endLine} from './perimeter.ts'
 import {placeLayers} from './stadiumLayers.ts'
 
 const {sin,cos,PI}=Math
@@ -653,8 +654,8 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     for(const s of [-1,1])g.box(0,.34,-23.1+s*.81,144,.089,.115,0x506493)
 
     for(const s of [-1,1]){
-      g.at(s*(X+2.48),0,0,-s*PI/2,()=>fence(0,4.72,Z+.5,0x276677))
-      lit.box(s*(X+2.48),4.72,0,.085,.08,2*Z+1,0x38c9d9)
+      g.at(s*(X+6.96),0,0,-s*PI/2,()=>fence(0,4.72,Z+.5,0x276677))
+      lit.box(s*(X+6.96),4.72,0,.085,.08,2*Z+1,0x38c9d9)
       lit.box(s*X*.5,4.72,-Z-3.77,X,.075,.08,0xf95fbc)
     }
     transit('rail',0x34568c,-23.1,.393,19,.57)
@@ -771,9 +772,9 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     for(const s of [-1,1]){
       lit.box(s*X/2,2.8,30.1,X,.067,.06,0x3adbde)
       for(let k=0;k<5;k++)g.box(s*k*X*.25,1.4,30.1,.1,2.8,.1,iron)
-      lit.box(s*(X+1.24),4.72,-Z-3.77,2.48,.074,.074,0xf95fbc)
-      lit.box(s*(X+2.48),4.72,-Z-2.12,.074,.074,3.32,0x38c9d9)
-      g.box(s*(X+2.48),2.36,-Z-3.77,.14,4.72,.14,iron)
+      lit.box(s*(X+3.48),4.72,-Z-3.77,6.96,.074,.074,0xf95fbc)
+      lit.box(s*(X+6.96),4.72,-Z-2.12,.074,.074,3.32,0x38c9d9)
+      g.box(s*(X+6.96),2.36,-Z-3.77,.14,4.72,.14,iron)
     }
   }
   const details=placeLayers({g,wind,lit,id,X,Z,random,motion})
@@ -792,6 +793,8 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       e.render!.enabled=u<1
     },true)
   }
+  for(const mesh of [g,wind,lit,leaves.geometry])mesh.recess(X,Z,limitX(id,X))
+  endLine(g,id,X,Z)
   g.illuminate(details.probes,venue.light)
   wind.illuminate(details.probes,venue.light)
   leaves.build(app,root,flutter)

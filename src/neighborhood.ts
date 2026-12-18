@@ -15,7 +15,7 @@ const {sin,cos,min}=Math
 export function animateNeighborhood(root: Entity,app?: Application) {
   const backdrop=root.children.filter(c=>!/^Fan\d+/.test(c.name)&&!/^Swift\d+/.test(c.name))
   let town:ReturnType<typeof buildTown>|undefined,selected=''
-  root.setLocalScale(blockX,1,blockZ)
+  root.setLocalScale(blockX*1.043,1,blockZ)
   const find = (name: string) => root.findByName(name) as Entity | null
   // Le GLB de la boutique contient encore ses silhouettes d'origine.
   // Conserver les ancres (scripts de vérification), sans superposer les rendus.

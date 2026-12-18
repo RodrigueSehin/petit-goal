@@ -1,3 +1,4 @@
+import {limitX} from './perimeter.ts'
 // Simulation autonome. Les distances sont en mètres, les durées en secondes.
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
 import { attendants, Delivery, origins, returnHome, type Attendant, type Retrieval } from './retrieval.ts'
@@ -1796,13 +1797,28 @@ export class Match {
         b.z = Math.sign(b.z) * (this.Z - R)
         if (b.vz * b.z > 0) { b.vz *= -wall; bounced = true }
       }
-      if (!this.inGoalMouth() && Math.abs(b.x) > this.X - R) {
-        b.x = Math.sign(b.x) * (this.X - R)
+      // Un tir qui longe la cage reste libre jusqu'au muret. Ne pas
+      // compter comme but un retour qui entrerait par le dos du filet.
+      const end=limitX(this.stadium.id,this.X)-R
+      const behind=Math.abs(b.x)>this.X+R+Math.abs(b.vx)*STEP+.001 || Math.abs(b.x)>this.X&&b.x*b.vx<0
+      if (behind && Math.abs(b.z)<this.goalHalfWidth+R && Math.abs(b.x)<this.X+2.3){
+        b.z=Math.sign(b.z||1)*(this.goalHalfWidth+R)
+        if(b.vz*b.z<0)b.vz*=-.48
+      }
+      if ((!this.inGoalMouth()||behind) && Math.abs(b.x) > end) {
+        b.x = Math.sign(b.x) * end
         if (b.vx * b.x > 0) { b.vx *= -wall; bounced = true }
       }
       if (bounced && this.owner < 0) {
         this.receiver = -1
         this.boosted = false
+      }
+      if((!this.inGoalMouth()||behind)&&Math.abs(b.x)>=this.X+R){
+        if(Math.abs(b.vx)>1.2)return true
+        // Une balle qui n'a plus assez de vitesse pour revenir est rendue.
+        b.x=Math.sign(b.x)*(this.X+R)
+        this.out(lastTeam===(b.x>0?0:1)?'goalKick':'corner',lastTeam===0?1:0,true)
+        return true
       }
     }
     // Les lignes appartiennent au terrain. Attendre la sortie du ballon entier.
@@ -1847,7 +1863,7 @@ export class Match {
     if (this.age > this.receiverTime) this.receiver = -1
     const b = this.ball
     const speed = this.advanceBall()
-    if (Math.abs(b.x) > this.X - R && b.x * b.vx > 0 && this.onFrame()) {
+    if (Math.abs(b.x) > this.X - R && Math.abs(b.x)<this.X+.41 && b.x * b.vx > 0 && this.onFrame()) {
       b.x = Math.sign(b.x) * (this.X - R)
       b.vx *= -0.73
       this.receiver = -1

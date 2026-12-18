@@ -31,6 +31,17 @@ export class Scenery {
       }
     }
   }
+  // Laisser une bande libre derrière les deux cages. Les éléments au-delà
+  // de la rue conservent leur implantation et leur centre de rotation.
+  recess(X:number,Z:number,edge:number){
+    for(let j=0;j<this.xyz.length;j+=3){
+      const x=Math.abs(this.xyz[j]),z=Math.abs(this.xyz[j+2])
+      if(x<X-.5||z>Z+3.25||x>edge+5)continue
+      const mix=Math.min(1,(Z+3.25-z)/2.75)
+      const mapped=edge+.15+(x-X+.5)*4.85/(edge+5-X+.5)
+      this.xyz[j]+=Math.sign(this.xyz[j])*mix*(mapped-x)
+    }
+  }
   private xyz:number[]=[]
   private colors:number[]=[]
   private normals:number[]=[]

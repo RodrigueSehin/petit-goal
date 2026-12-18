@@ -82,7 +82,7 @@ for(const [w,h] of sizes) {
       assert.ok(Math.abs(tilt)*h>.015)
       for(let i=0;i<base.length;i+=3){
         // Les coins au fond ne bougent pas avant l'arrivée de l'onde.
-        if(base[i]===side)near(net.positions[i],base[i])
+        if(Math.abs(base[i]-side*netDepth(w,base[i+1]/h))<1e-5)near(net.positions[i],base[i])
         // La face avant suit exactement la rotation du cadre.
         if(base[i]===0){
           near(net.positions[i],-Math.sin(tilt)*base[i+1])
@@ -124,7 +124,7 @@ for(const [w,h] of sizes) {
       seams(base,net.positions)
       let lift=0
       for(let i=1;i<base.length;i+=3)lift=Math.max(lift,net.positions[i]-base[i])
-      // La casquette triangulaire fait 14 cm, le toit rectangulaire 1 m.
+      // La hauteur de réaction suit la profondeur de la casquette.
       const depth=netDepth(w,1)
       assert.ok(lift>.14*depth&&lift<.27*depth)
       results.push(lift)
@@ -157,8 +157,8 @@ test('les petites cages ont un fond oblique, une base profonde et un sommet cour
       for(const j of [0,1,2])if(Math.abs(y-j/2)<1e-5)
         depths[j]=Math.max(depths[j],net.positions[i])
     }
-    near(depths[0],1)
-    near(depths[1],w<2?.57:1)
-    near(depths[2],w<2?.14:1)
+    near(depths[0],.8*h)
+    near(depths[1],.62*h)
+    near(depths[2],.44*h)
   }
 })

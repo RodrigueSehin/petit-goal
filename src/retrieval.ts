@@ -20,8 +20,9 @@ const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 const lerp=(a:number,b:number,u:number)=>a+(b-a)*u
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 const margin=1.35
+const runOff=(p:Pitch)=>p.goalHalfWidth>1.25?3.52:1.75
 const norm=(u:number,length:number)=>(u%length+length)%length
-function loop(p:Pitch){return 4*(p.halfLength+p.halfWidth+2*margin)}
+function loop(p:Pitch){return 4*(p.halfLength+p.halfWidth+margin+runOff(p))}
 function delta(p:Pitch,to:number,from:number){
   const n=loop(p)
   return norm(to-from+n/2,n)-n/2
@@ -29,7 +30,7 @@ function delta(p:Pitch,to:number,from:number){
 // Abscisse sur les quatre bords, en partant du coin opposé à gauche.
 // Un départ derrière le filet ne coupe jamais en diagonale à travers le jeu.
 function border(p:Pitch,s:number){
-  const a=p.halfLength+margin,b=p.halfWidth+margin
+  const a=p.halfLength+runOff(p),b=p.halfWidth+margin
   s=norm(s,loop(p))
   if(s<2*a)return {x:s-a,z:-b,fx:0,fz:1}
   s-=2*a
@@ -39,7 +40,7 @@ function border(p:Pitch,s:number){
   return {x:-a,z:b-(s-2*a),fx:1,fz:0}
 }
 function locate(p:Pitch,pt:Point){
-  const a=p.halfLength+margin,b=p.halfWidth+margin
+  const a=p.halfLength+runOff(p),b=p.halfWidth+margin
   if(Math.abs(pt.z)-b>Math.abs(pt.x)-a)
     return pt.z<0?a+pt.x:3*a+2*b-pt.x
   return pt.x>0?2*a+b+pt.z:4*a+3*b-pt.z
@@ -49,7 +50,7 @@ function face(p:Position,other:Point){
   if(d>.001){p.fx=(other.x-p.x)/d;p.fz=(other.z-p.z)/d}
 }
 export function attendants(p:Pitch):Attendant[]{
-  const a=p.halfLength+margin,b=p.halfWidth+margin
+  const a=p.halfLength+runOff(p),b=p.halfWidth+margin
   return [.5*a,1.5*a,2*a+b,2.5*a+2*b,3.5*a+2*b,4*a+3*b].map((s,id)=>({
     id,home:s,place:s,...border(p,s),phase:'idle',speed:0,bend:0,raise:0,stride:0
   }))

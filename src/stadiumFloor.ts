@@ -20,7 +20,7 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   c.fillStyle=stadium.soil;c.fillRect(0,0,c.canvas.width,c.canvas.height)
   c.translate(c.canvas.width/2,c.canvas.height/2);c.scale(px,px)
   if(id==='naples'){
-    for(let j=-60;j<60;j++)for(let i=-49;i<49;i++){
+    for(let j=-60;j<60;j++)for(let i=-60;i<60;i++){
       const x=(i+(j%2)*.5)*.57,z=j*.34
       c.fillStyle=['#675e5e','#74696b','#766b67','#706469','#826e64'][Math.floor(rand()*5)]
       c.fillRect(x,z,.557,.325)
@@ -46,7 +46,7 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     oval(0,0,2.91,2.91,blue?'#087763':rio?'#f3cb68':'#53757e')
   }else{
     for(let i=0;i<4800;i++){
-      const x=(rand()-.5)*54,z=(rand()-.5)*40
+      const x=(rand()-.5)*66,z=(rand()-.5)*40
       const size=.09+rand()**4*1.42
       const meadow=id==='dschang'||id==='buenos'
       const shadow=meadow?rand()<.5?'#ffdf9e0a':'#39291f0e':rand()<.5?'#fff69827':'#58272e1d'

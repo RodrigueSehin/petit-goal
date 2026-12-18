@@ -80,3 +80,7 @@ Le point de départ est le commit `21a1fe6` de la 0.5.2. Le document initial vis
 ### 0.9 · Étape 1
 
 Départ au commit 3a6cb64, rapport 0.8 livré. Je garde les éléments hors périmètre en l’état, sauf les voix des tribunes demandées séparément par LN. Captures locales déterministes par PlayCanvas, exports WebM muets, poses des actions pilotées par la simulation, gabarits de partage locaux. Le tournage est un outil Vite à part, absent du jeu publié. La campagne reste activée à chaque étape.
+
+### 0.9 · Étape 2
+
+Profondeurs de 0,8 et 0,44 hauteur, bordure spécifique à chaque ville et couloir arrière à 3,52 m. Grillage éloigné de la caméra à Tokyo. Lors d’un penalty, l’enfant se range hors de l’axe sans modifier la simulation. Les durées de remise changent avec les trajets des enfants. Les témoins 080 restent consultables. Dans les 24 matchs par série, 16 journaux ordinaires et 19 sans fente changent, dont un score par série. Les témoins 090 suivent cette évolution.

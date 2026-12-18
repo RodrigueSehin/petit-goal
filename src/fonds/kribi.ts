@@ -1,0 +1,7 @@
+export default {
+  setback: 7.2,
+  tone: 0xdfad74,
+  edge: 0x218da2,
+  feature: 'filet',
+  landmark: 'Chutes de la Lobé',
+} as const

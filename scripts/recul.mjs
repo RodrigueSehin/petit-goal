@@ -49,7 +49,7 @@ export function survey(){
     }
     // Le muret de Chez Mado vient du GLB construit dans neighborhood.py.
     if(venue.id==='biyem'){
-     const curb=(sign<0?18.52:18.59)*1.5-X-.11
+     const curb=(sign<0?18.52:18.59)*1.5*1.043-X-.11
      if(curb<gap){gap=curb;obstacle='Muret de la boutique'}
     }
     const base=netDepth(w,0),top=netDepth(w,1)

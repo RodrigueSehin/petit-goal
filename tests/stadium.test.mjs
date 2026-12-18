@@ -1,3 +1,4 @@
+import {limitX} from '../src/perimeter.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
@@ -75,7 +76,10 @@ test('Stades • les quatre murs de Peckham amortissent le tir, les deux cages r
     const {halfLength:x,halfWidth:z}=m.pitch
     Object.assign(m.ball,{x:sign*x,z:sign*z,vx:sign*6,vz:sign*12})
     assert.ok(!m.crossedLine(0))
-    assert.equal(m.ball.vx,-sign*6*.76);assert.equal(m.ball.vz,-sign*12*.76)
+    assert.equal(m.ball.vx,sign*6);assert.equal(m.ball.vz,-sign*12*.76)
+    m.ball.x=sign*limitX('london',x)
+    assert.ok(m.crossedLine(0))
+    assert.equal(m.ball.vx,-sign*6*.76)
     assert.equal(m.restartKind,null)
     Object.assign(m.ball,{x:sign*(x+.2),z:0,vx:sign*3,vz:0})
     assert.ok(m.crossedLine(0))

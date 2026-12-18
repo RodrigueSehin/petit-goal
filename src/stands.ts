@@ -227,8 +227,10 @@ export function buildStands(app:pc.Application,parent:pc.Entity,venue:StadiumId,
     showChildren=!!m?.attendants&&!gallery
     const ball=m?.ball
     for(const p of seats){
-      const runner=p.child&&showChildren?m!.attendants?.[p.id-36]:undefined
+      let runner=p.child&&showChildren?m!.attendants?.[p.id-36]:undefined
       if(p.child&&!runner)continue
+      // Le couloir de sécurité reste dégagé dans l’axe du tireur.
+      if(m?.spot&&runner?.phase==="idle"&&Math.abs(runner.z)<1.5)runner={...runner,z:runner.x>0?4.2:-4.2}
       poseFan(data,p,poses[p.id],time,dt,ball?.x??0,ball?.y??.18,ball?.z??0,p.local?undefined:event,runner,!!m?.retrieval?.spare)
     }
     palette.upload()

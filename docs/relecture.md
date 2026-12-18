@@ -94,3 +94,7 @@ La [grille matérielle](reseau.md#grille-de-validation-réelle) et le [bilan](re
 ### 0.9 · Étape 1
 
 Validé sur pièces. Premier passage, stades 4, tirs 5, défense 4, sorties 3, commandes 3, pause 5, décors 5, partage 4, célébrations 5. Ajout des deux orientations tactiles et des distances de sortie. Deuxième lecture, stades 5, sorties 5, commandes 4, pause 5, décors 4, partage 4, célébrations 4, tirs et défense 3 sur les vignettes. Avec les planches resserrées, films, CSV et vingt cas défensifs, tirs et défense 4. Les temps viennent des relevés à 120 Hz et non des vignettes.
+
+### 0.9 · Étape 2
+
+Deux passages. Grillage de Tokyo à 3 en décor et figurant dans l’axe au premier. Après correction, validé sur les quarante vues. Notes dans l’ordre cage, espace, décor et lisibilité. Biyem 4555, Buenos Aires 4545, Douala 4554, Dschang 4555, Kribi 4554, Londres 4545, Naples 4455, Paris 4555, Rio 4554 et Tokyo 4555. Les montants contrastent moins à Douala, Kribi et Rio.

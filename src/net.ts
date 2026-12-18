@@ -1,5 +1,5 @@
 // Géométrie de la cage dans un repère centré au pied de la ligne de but.
-// X va vers le fond sur 1 mètre, Y correspond au sol / à la barre, Z aux côtés.
+// X décrit la fraction de profondeur, Y correspond au sol / à la barre, Z aux côtés.
 type Side = -1 | 1
 const {abs, exp, max, min, sin, cos, sqrt, PI} = Math
 const clamp=(x:number,lo:number,hi:number)=>min(hi,max(lo,x))
@@ -12,10 +12,11 @@ export const contact = .065
 // Les petites cages sont pliantes. Leur diagonale rejoint le cadre au sol.
 // La très courte casquette garde un raccord souple derrière la barre.
 export function netDepth(half:number,heightFraction:number){
-  return half>1.25 ? 1 : 1-.86*heightFraction
+  const height=half>1.25?2.6:half>1?1.1:.85
+  return height*(.8-.36*heightFraction)
 }
 export function ballDepth(half:number,h:number,y:number,t:number,pulse:number){
-  const touch=netDepth(half,y/h)-(half>1.25?.22:.325)
+  const touch=netDepth(half,y/h)-(half>1.25?.255:.273)
   return touch*(.54+.46*min(1,t/contact))+pulse-max(0,t-.23)*.75
 }
 const goalDuration=1.12
@@ -89,7 +90,7 @@ export class GoalNet {
     // voisine de 14 cm dans les petites cages comme dans les grandes.
     const width=Math.round(2*w/.143), height=Math.round(h/.143)
     const top=netDepth(w,1)
-    const slope=Math.round(Math.hypot(1-top,h)/.143)
+    const slope=Math.round(Math.hypot(netDepth(w,0)-top,h)/.143)
     for(let i=0;i<this.patch.length;i++){
       const d=this.rest[3*i], v=this.rest[3*i+1], u=(1+this.rest[3*i+2])*.5
       this.uv[2*i]=(.5+(this.patch[i]<2 ? u*width : d*netDepth(w,v)*7))/8
@@ -169,7 +170,7 @@ export class GoalNet {
           dy+=wave*v*v*v*netDepth(w,1)
         }
       }
-      positions[i]=this.side*(d*netDepth(w,v)+dx)-py*tilt*(1-d*netDepth(w,v))
+      positions[i]=this.side*(d*netDepth(w,v)+dx)-py*tilt*(1-d)
       positions[i+1]=py+dy+py*lift*(1-d)
       positions[i+2]=pz+dz
     }
