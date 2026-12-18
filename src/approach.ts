@@ -15,12 +15,12 @@ export class Approach {
     const t=this.current===m&&(this.remaining>0||this.launched)?this.remaining:m.restartTime
     return Math.max(0,Math.min(1,1-t/STEP_IN))
   }
-  apply(m:Match,input:Input,dt:number):Input{
+  apply(m:Match,input:Input,dt:number,team=0):Input{
     if(this.current!==m||m.restartKind!=='penalty'||this.kicker!==m.restartPlayer){
       this.remaining=0;this.launched=false
       this.current=m;this.kicker=m.restartPlayer
     }
-    if(m.restartKind!=='penalty'||m.restartTeam!==0)return input
+    if(m.restartKind!=='penalty'||m.restartTeam!==team)return input
     // À plus de 120 Hz, l’impulsion peut attendre le prochain pas physique.
     if(this.launched)return {...input,x:this.aim,shoot:false}
     if(this.remaining<=0){

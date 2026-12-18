@@ -37,7 +37,7 @@ export function wifiNetwork(ports, interfaces) {
   return null
 }
 
-function macWifi() {
+export function macWifi() {
   if (process.platform !== 'darwin') throw new Error('Le lanceur Wi-Fi est prévu pour macOS.')
   let hardware
   try {
@@ -54,7 +54,7 @@ function macWifi() {
   return network
 }
 
-function subnet(ip, prefix) {
+export function subnet(ip, prefix) {
   const bits = ip.split('.').reduce((acc, part) => (acc << 8) | Number(part), 0)
   return bits >>> (32 - prefix)
 }
@@ -71,7 +71,7 @@ export function isGame(html) {
   return html.includes('<title>Petit Goal') && html.includes('window.__pg')
 }
 
-async function readPage() {
+export async function readPage() {
   let file
   try {
     file = await open(page, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)

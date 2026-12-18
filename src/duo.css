@@ -1,0 +1,86 @@
+/* Salle de jeu à deux. L’enseigne réunit les deux cercles des joueurs. */
+body:not([data-view=home]) #duo{display:none}
+#tools #duo{padding-inline:.78em}
+#duo b{color:#65f3e8;font:400 1.06em/1 var(--display);text-shadow:-1px 1px #092328}
+#duoDesk{
+  color:var(--paper);font:700 clamp(14px,min(1.5vw,2.25dvh),20px)/1.18 var(--bold);
+  position:fixed;margin:auto;width:min(30.5em,94vw);max-width:none;max-height:94dvh;overflow:auto;padding:1.1em 1.6em 1.5em;
+  border:.19em solid #06282b;border-radius:1.1em;scrollbar-width:thin;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 9% 24%,#1c7467,#064249 55%,#06262f);
+  box-shadow:inset 0 0 0 .12em #80d7b6,inset 0 0 0 .32em #073a3a,inset 0 0 0 .4em #dfbe76,0 .35em #051b21,0 .9em 4em #00141faf
+}
+#duoDesk::backdrop{background:#052327a8;backdrop-filter:blur(7px)}
+.duoTop{display:flex;align-items:center;gap:.9em;letter-spacing:.09em;text-transform:uppercase;font-size:.9em;color:#ffebae}
+.duoTop:after{content:"";order:1;flex:1;height:.85em;background:url('./mado.svg') center/auto 100%;border-radius:.5em}
+.duoTop #duoCancel{order:2;width:1.85em;height:1.85em;border-radius:50%;font-size:1.42em}
+#duoDesk h2{font:400 2.5em/1.15 "Permanent Marker",var(--display);transform:rotate(-2deg);margin:0 0 .5em;color:#fff3db;text-shadow:.02em .06em #d86834,.055em .1em #052030}
+#duoDesk button{padding:.53em .65em;background:#042631c9;border:1px solid #afeede66;border-radius:.54em;box-shadow:0 .15em #021e26;font-size:1em}
+#duoDesk button:hover,#duoDesk button:focus-visible{outline:2px solid #fff9e9;outline-offset:2px}
+#duoDesk button:disabled{cursor:default;opacity:.57}
+.duoModes,.duoTabs{display:grid;grid-template-columns:1fr 1fr;gap:.75em;margin:.86em 0}
+#duoDesk .duoModes button{flex-direction:column;gap:.24em;padding:.75em .2em}
+.duoModes b{font:400 1.35em var(--display);text-transform:uppercase;letter-spacing:.02em;transform:skew(-6deg)}
+.duoModes small{font-size:.94em}
+#duoDesk .duoModes button[aria-pressed=true],#duoDesk .duoLaunch{
+  color:#092c32;background:linear-gradient(160deg,#ffe476,#ffbd24);
+  border-color:#fff0a0;box-shadow:0 .2em #a95625,0 .32em #06232c
+}
+#duoDesk .duoLaunch{width:100%;text-transform:uppercase;font:400 1.35em var(--display);letter-spacing:.035em;transform:skew(-5deg)}
+#duoDesk .duoTabs button[aria-pressed=true],#duoDesk #duoSubmit{color:#082933;background:#70e6c1}
+.duoTable{display:grid;grid-template-columns:1.3fr .92fr 1fr;align-items:baseline;background:#05242c91;padding:.58em .72em;border-radius:.62em}
+.duoTable>*{padding:.32em 0;border-bottom:1px solid #dbf9dc29}
+.duoTable b{text-align:center}
+.duoTable .one{color:#ffda47}
+.duoTable .two{color:#71e9fc}
+#duoDesk p{line-height:1.3;margin:.87em 0}
+#duoDesk p:empty{display:none}
+#duoDesk #duoMessage{color:#ffde65;margin-bottom:0}
+#duoDesk textarea{display:block;resize:none;width:100%;padding:.6em;font-size:16px;user-select:text;-webkit-user-select:text;margin-top:.42em;background:#05232c;color:white;border:1px solid #b6efde;border-radius:.4em}
+#duoQR,#duoVideo{display:block;width:min(100%,29dvh)!important;height:auto!important;margin:.75em auto;border-radius:.45em}
+#duoDesk #duoCopy{margin:.72em auto}
+#duoStatus,#duoBadge{position:fixed;padding:.38em .84em;background:#062532ed;color:#fff0c9;font:700 clamp(12px,1.8dvh,18px)/1.2 var(--bold);border-radius:.5em;pointer-events:none}
+#duoStatus{z-index:100;bottom:max(2.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:90vw;width:max-content;text-align:center;color:var(--sun)}
+#duoBadge{left:50%;transform:translateX(-50%);top:max(9.3dvh,calc(env(safe-area-inset-top) + 54px));color:#7bebff;border:1px solid #7bebffaf;text-transform:uppercase;letter-spacing:.03em}
+body:not([data-view=play]) #duoBadge,.celebrate #duoBadge{display:none}
+#duoTouch{display:none}
+@media (max-width:1020px), (max-aspect-ratio:5/4){
+  #tools #duo{padding:0}
+  #duo span{display:none}
+}
+@media (max-width:540px){
+  body[data-view=home] #home header{display:none}
+  body[data-view=home] #tools{left:50%;transform:translateX(-50%);right:auto;width:max-content}
+  #duoDesk{padding:1em 1.1em 1.3em}
+  #duoDesk h2{font-size:2.12em}
+}
+@media(max-height:490px) and (min-width:580px){
+  #duoDesk{width:min(45em,94vw);padding:1em 1.45em 1.26em}
+  #duoDesk h2{margin:0;font-size:1.85em}
+  #duoSelect{display:grid;grid-template-columns:1fr 1.35fr;column-gap:1.2em;align-items:start}
+  #duoSelect .duoTabs{grid-column:1;margin-top:0}
+  #duoShared,#duoLan,#duoHost{grid-row:1/4;grid-column:2}
+  #duoDesk #duoGo{font-size:1.1em;padding:.42em}
+  #duoDesk #duoPads,#duoDesk #duoScreen{margin:.35em 0;font-size:.85em}
+  #duoDesk .duoModes{grid-template-columns:1fr}
+  #duoDesk .duoModes button{padding:.46em}
+  .duoTable>*{padding:.16em 0}
+}
+@media(min-width:900px) and (min-height:520px){
+  .twoSticks.touch #touch,.twoSticks.touch #duoTouch{
+    position:fixed;display:flex;flex-direction:row;width:45vw;left:3vw;right:auto;bottom:max(4vh,env(safe-area-inset-bottom));
+    font-size:min(1.45vw,2.1vh);pointer-events:none;align-items:end;justify-content:space-between
+  }
+  .twoSticks.touch #duoTouch{left:auto;right:3vw}
+  .twoSticks.touch .celebrate #duoTouch{visibility:hidden}
+  #duoStick{width:10.5em;aspect-ratio:1;display:grid;place-items:center;background:#042734a1;border-radius:50%;border:2px solid #7decff;pointer-events:auto;touch-action:none}
+  #duoNub{width:44%;aspect-ratio:1;border-radius:50%;background:#81ebff;box-shadow:0 .24em 0 #209ac3}
+  .duoActions{display:grid;grid-template-columns:repeat(3,1fr);gap:.42em}
+  .duoActions button{width:4.7em;height:4.7em;border:2px solid #adf4ff;pointer-events:auto;touch-action:none;background:#092c36bb;border-radius:50%;font:700 1em var(--bold);text-transform:uppercase}
+  .duoActions [data-second=shoot]{background:#7ce4ff;color:#0a2930}
+  .duoActions .pressed{filter:brightness(1.4);transform:scale(.96)}
+}
+
+#cyan{position:absolute;top:0;left:0;filter:drop-shadow(0 2px 2px #032138);pointer-events:none}
+#cyan:after,#cyan:before{content:'';position:absolute;width:26px;height:20px;left:-13px;bottom:0;clip-path:polygon(0 0,100% 0,50% 100%);background:#031625}
+#cyan:after{width:18px;height:13px;left:-9px;bottom:4px;background:#16f4ff}
+@media(max-height:510px){#cyan:before{width:20px;height:16px;left:-10px}#cyan:after{width:14px;height:10px;left:-7px;bottom:3px}}

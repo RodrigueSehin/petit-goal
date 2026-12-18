@@ -8,8 +8,8 @@ export class Charge {
   private aimZ = 0
   clear(){ this.owner=-1; this.value=0; this.aimX=this.aimZ=0 }
 
-  apply(m:Match, input:Input & {shootHeld:boolean}, dt:number):Input {
-    const can=m.canBoost
+  apply(m:Match, input:Input & {shootHeld:boolean}, dt:number,second=false):Input {
+    const can=second?m.secondBoost:m.canBoost
     const passing=input.pass||input.through||input.lob
     if(!can || passing || this.owner!==m.owner)this.clear()
     if(passing && can && input.shoot)return {...input,shoot:false,boost:false}

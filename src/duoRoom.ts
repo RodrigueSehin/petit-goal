@@ -1,0 +1,253 @@
+import type { Match, MatchEvent } from './match.ts'
+import type { Route } from './duoLink.ts'
+import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup,
+  type Setup, type PeerInput } from './duoProtocol.ts'
+
+export const incompatible='Mettez le jeu à jour sur les deux appareils.'
+export const isolated='Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.'
+interface Hooks {
+  status:(message:string)=>void
+  start:(setup:Setup)=>Match
+  pause:(stop:boolean)=>void
+  end:(message:string)=>void
+}
+export interface Pipe { send(data:ArrayBuffer|string,fast?:boolean):void, close():void }
+const caption=(text:string)=>text.replace(/[<>&]/g,'').slice(0,120)
+const validEvents=new Set(['pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','foul','card'])
+export class Room {
+  readonly role:Route
+  private hooks:Hooks
+  private game?:Match
+  private viewer?:Playback
+  private setup?:Setup
+  private id=''
+  private link?:Pipe
+  private effort=0
+  private round=0
+  private accumulator=0
+  private lostAt:number|null=null
+  private ready=false
+  private running=false
+  private deliberate=false
+  private background=false
+  private remoteHidden=false
+  private synchronising=false
+  private last=0
+  private ping=0
+  private timer=0
+  private time=0
+  private inputId=0
+  private frameId=0
+  private keys=new PeerKeys()
+  private events=new Events()
+  private waiting:MatchEvent[]=[]
+  constructor(role:Route,hooks:Hooks,setup?:Setup){
+    this.role=role;this.hooks=hooks;this.setup=setup
+    if(role==='host')this.id=crypto.randomUUID?.()??crypto.getRandomValues(new Uint32Array(4)).join('-')
+  }
+  get guest(){return this.role==='guest'}
+  get stepIn(){return this.viewer?.approach??0}
+  get disconnected(){return this.lostAt!==null}
+  attach(pipe:Pipe){
+    this.link=pipe
+    this.last=performance.now()
+    this.timer=window.setInterval(()=>this.check(performance.now()),500)
+  }
+  private send(kind:string,fields:object={}){
+    this.link?.send(JSON.stringify({kind,session:this.id,...fields}))
+  }
+  private hello(){
+    this.send('hello',{version:GAME_VERSION,protocol:PROTOCOL})
+  }
+  receive=(raw:string|ArrayBuffer,now=performance.now())=>{
+    if(!this.link)return
+    if(typeof raw!=='string'){
+      if(!this.running||!this.ready||!(raw instanceof ArrayBuffer))return
+      if(this.guest?this.viewer?.push(raw,now):this.keys.accept(raw,now)){
+        this.last=now
+        if(this.synchronising&&this.viewer&&this.game){
+          this.viewer.draw(this.game,now,0,this.keys.read(now),2)
+          this.synchronising=false
+        }
+      }
+      return
+    }
+    if(raw.length>4096)return
+    let m
+    try{m=JSON.parse(raw)}catch{return}
+    if(!m || typeof m.kind!=='string')return
+    if(m.kind==='linked'){
+      this.last=now
+      if(this.guest)this.hello()
+      return
+    }
+    if(m.kind==='lost'){this.drop(now);return}
+    if(m.kind==='left'){this.terminate('L’autre joueur a quitté le match.');return}
+    if(m.kind==='mismatch'){this.terminate(incompatible);return}
+    if(m.kind==='hello'&&!this.guest){
+      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){
+        this.send('mismatch');this.terminate(incompatible);return
+      }
+      if(!this.setup||this.ready)return
+      if(this.running&&m.session&&m.session!==this.id)return
+      this.last=now
+      this.send('setup',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL,rejoin:this.running,round:this.round})
+      return
+    }
+    if(m.kind==='setup'&&this.guest&&validSetup(m.setup)){
+      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(incompatible);return}
+      if(typeof m.session!=='string'||!m.session||m.session.length>80)return
+      if(this.running&&this.id!==m.session)return
+      if(!Number.isSafeInteger(m.round)||m.round<0||m.round<this.round)return
+      const newRound=m.round!==this.round
+      this.round=m.round
+      this.id=m.session;this.setup=m.setup
+      this.ready=true;this.last=now;this.lostAt=null
+      if(!this.running||newRound)this.begin()
+      this.send('ready',{round:this.round})
+      if(m.rejoin)this.hooks.pause(true)
+      return
+    }
+    if(m.session!==this.id||!this.id)return
+    this.last=now
+    if(m.kind==='ready'&&!this.guest&&!this.ready&&m.round===this.round){
+      this.ready=true;this.lostAt=null
+      this.remoteHidden=false
+      if(!this.running)this.begin()
+      else {
+        this.keys=new PeerKeys()
+        this.events=new Events()
+        this.send('sync',{round:this.round,whistle:this.game?.whistle??''})
+        this.announce(true)
+        this.hooks.status('Connexion rétablie. Reprends le match.')
+      }
+      return
+    }
+    if(!this.running)return
+    if(m.kind==='sync'&&this.guest&&this.game&&m.round===this.round){
+      this.events=new Events();this.waiting.length=0
+      this.viewer=new Playback(this.game,this.round)
+      this.synchronising=true
+      if(typeof m.whistle==='string')this.game.whistle=caption(m.whistle)
+    }
+    if(m.kind==='events'&&m.round===this.round&&this.guest&&Array.isArray(m.events)&&m.events.every((v:unknown)=>typeof v==='string'&&validEvents.has(v))){
+      const ack=this.events.receive(m.seq,m.events,events=>this.waiting.push(...events))
+      if(this.game&&typeof m.whistle==='string')this.game.whistle=caption(m.whistle)
+      this.send('ack',{ack,round:this.round})
+    }
+    if(m.kind==='ack'&&m.round===this.round&&!this.guest&&Number.isInteger(m.ack))this.events.ack(m.ack)
+    if(m.kind==='hidden'){
+      this.remoteHidden=!!m.hidden
+      if(this.remoteHidden){this.hooks.pause(true);this.pause(true)}
+      else this.hooks.status('De retour sur le terrain. Reprends le match.')
+    }
+    if(m.kind==='pause'&&(m.stop||this.canResume())){
+      if(!m.stop)this.hooks.status('')
+      this.keys=new PeerKeys()
+      this.hooks.pause(!!m.stop)
+    }
+    if(m.kind==='again'&&!this.guest&&this.game?.phase==='end')this.restart(true)
+  }
+  private begin(){
+    this.accumulator=this.frameId=this.inputId=this.time=this.effort=0
+    this.keys=new PeerKeys()
+    this.events=new Events()
+    this.waiting.length=0
+    this.running=true
+    this.game=this.hooks.start(this.setup!)
+    if(this.guest)this.viewer=new Playback(this.game,this.round)
+    this.hooks.status('')
+  }
+  restart(flip:boolean){
+    if(!this.setup||!this.ready)return
+    if(this.guest){
+      this.hooks.status(flip?'En attente de l’hôte…':'Seul l’hôte peut recommencer ce match.')
+      if(flip)this.send('again')
+      return
+    }
+    if(flip&&this.setup.mode==='versus')this.setup={...this.setup,flipped:!this.setup.flipped}
+    this.round++
+    this.send('setup',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL,rejoin:false,round:this.round})
+    this.begin()
+  }
+  private drop(now:number){
+    if(this.deliberate||this.lostAt!==null)return
+    this.lostAt=now;this.ready=false
+    if(this.running)this.hooks.pause(true)
+    this.hooks.status(this.running?'Connexion perdue. Retour possible pendant 30 s.':isolated)
+  }
+  check(now:number){
+    if(this.deliberate)return
+    if(this.lostAt!==null&&now-this.lostAt>=30000){
+      this.terminate('Connexion interrompue pendant 30 s.');return
+    }
+    if(this.running&&now-this.last>=5000)this.drop(now)
+    if(now-this.ping>=1000){
+      this.ping=now
+      if(this.ready){
+        this.send('ping')
+        if(!this.guest)for(const packet of this.events.packets())this.link?.send(packet)
+      }else if(this.guest)this.hello()
+    }
+  }
+  visible(visible:boolean){
+    this.background=!visible
+    this.send('hidden',{hidden:this.background})
+    if(this.background&&this.running){this.hooks.pause(true);this.pause(true)}
+  }
+  canResume(){
+    if(!this.ready||this.background||this.remoteHidden){
+      this.hooks.status('Attends le retour de ton partenaire.')
+      return false
+    }
+    return true
+  }
+  pause(stop:boolean){
+    this.keys=new PeerKeys()
+    this.send('pause',{stop})
+    if(stop&&!this.guest)this.announce(true)
+  }
+  input(now:number){return this.keys.read(now)}
+  show(dt:number,keys:PeerInput,who:1|2,now:number){
+    if(!this.game||!this.viewer)return
+    this.accumulator+=dt*120
+    let first=true
+    const edge=keys.shoot||keys.pass||keys.swap||keys.lob||keys.through
+    while(this.accumulator>=1-1e-7||first&&edge){
+      const input=first?keys:{...keys,shoot:false,pass:false,swap:false,lob:false,through:false}
+      this.link?.send(inputPacket(input,++this.inputId))
+      this.viewer.sent(this.inputId,input)
+      this.accumulator--
+      first=false
+    }
+    this.game.events.splice(0,this.game.events.length,...this.waiting)
+    this.waiting.length=0
+    this.viewer.draw(this.game,now,dt,keys,who)
+  }
+  publish(dt:number,approach:number){
+    if(!this.game||this.guest)return
+    this.time+=dt
+    this.effort=approach
+    this.events.add(this.game.events,this.id,this.round,this.game.whistle)
+    if(this.time>=.05-1e-7||this.game.events.length){
+      if(this.time>=.05-1e-7)this.time-=.05
+      this.announce(this.game.phase==='end')
+    }
+  }
+  private announce(reliable:boolean){
+    if(!this.game)return
+    for(const packet of this.events.packets())this.link?.send(packet)
+    this.link?.send(framePacket(this.game,++this.frameId,this.keys.seq,this.effort,this.round),!reliable)
+  }
+  private terminate(msg:string){
+    this.close(false)
+    this.hooks.end(msg)
+  }
+  close(notify=true){
+    if(notify)this.send('left')
+    this.deliberate=true
+    clearInterval(this.timer)
+    this.link?.close()
+    this.link=undefined
+  }
+}

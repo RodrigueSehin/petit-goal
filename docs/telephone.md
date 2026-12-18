@@ -1,5 +1,7 @@
 # Jouer sur son téléphone depuis le Mac
 
+Pour une partie avec deux joueurs humains, voir le [lanceur à deux et les codes Wi-Fi](reseau.md). Le lanceur décrit ci-dessous reste dédié au test individuel.
+
 Le lanceur est facultatif. Il envoie au téléphone la version autonome du jeu sur le Wi-Fi, à la demande. Chaque appareil dispute ensuite sa propre partie face à l’IA.
 
 ## Première utilisation

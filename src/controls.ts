@@ -13,6 +13,9 @@ export type ControlsState = Input & {
 const trigger: Partial<Record<string, Trigger>> = {
   KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
 }
+const secondTrigger: Partial<Record<string,Trigger>> = {
+  KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
+}
 const motion = new Set([
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'KeyW', 'KeyA', 'KeyZ', 'KeyQ', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight',
@@ -33,7 +36,7 @@ function nameOfPad(id: string): Pad {
   return /dualsense|dualshock|playstation|sony|054c|^wireless controller/i.test(id) ? 'ps' : 'xbox'
 }
 
-function pads() {
+export function pads() {
   // Le navigateur peut interdire cette API dans une iframe ou en contexte non sécurisé.
   try {
     const list = navigator.getGamepads?.() ?? []
@@ -73,18 +76,23 @@ export class Controls {
   private edges = emptyEdges()
   private pointers = new Map<number, Touch>()
   private touch = neutral
-  private nub = document.querySelector<HTMLElement>('#nub')
+  private nub: HTMLElement | null
+  private second: boolean
+  shared = false
   private previous?: ReturnType<typeof sample>
   private navX: Axis = 0
   private navY: Axis = 0
   private listeners = new AbortController()
 
-  constructor() {
+  constructor(second = false) {
+    this.second = second
+    this.nub = document.querySelector<HTMLElement>(second ? '#duoNub' : '#nub')
     const opt = { signal: this.listeners.signal }
     window.addEventListener('keydown', e => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
       if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))) return
-      const action = trigger[e.code]
+      if (e.defaultPrevented && !second) return
+      const action = (second ? secondTrigger : trigger)[e.code]
       if (!action && !motion.has(e.code)) return
       e.preventDefault()
       if (e.repeat || this.buttons.has(e.code)) return
@@ -95,10 +103,10 @@ export class Controls {
     window.addEventListener('blur', () => this.clear(), opt)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear() }, opt)
 
-    const stick = document.querySelector<HTMLElement>('#stick')
+    const stick = document.querySelector<HTMLElement>(second ? '#duoStick' : '#stick')
     if (stick) this.bind({ element: stick, action: 'stick' })
-    for (const element of document.querySelectorAll<HTMLElement>('[data-action]')) {
-      const action = element.dataset.action
+    for (const element of document.querySelectorAll<HTMLElement>(second ? '[data-second]' : '[data-action]')) {
+      const action = second ? element.dataset.second : element.dataset.action
       if (action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
         this.bind({ element, action })
       }
@@ -162,6 +170,13 @@ export class Controls {
 
   private poll() {
     const list = pads().map(sample)
+    // Une manette seule revient à J2. Deux manettes sont classées par numéro
+    // de port. Un débranchement est détecté à la lecture suivante.
+    if (this.shared || this.second) {
+      const chosen = this.second ? list[list.length > 1 ? 1 : 0] : list.length > 1 ? list[0] : undefined
+      this.pad = chosen?.label ?? null
+      return chosen
+    }
     const current = list.find(p => p.key === this.previous?.key)
     const chosen = current?.engaged ? current : list.find(p => p.engaged) ?? current ?? list[0]
     this.pad = chosen?.label ?? null
@@ -181,7 +196,11 @@ export class Controls {
   }
 
   read(): ControlsState {
-    const down = (code: string) => this.buttons.has(code)
+    const down = (code: string) => {
+      if (!this.buttons.has(code)) return false
+      if (!this.second && !this.shared) return true
+      return this.second === /^(Key[WAZQSDG]|ShiftLeft)$/.test(code)
+    }
     const keys = vector(
       Number(down('ArrowRight') || down('KeyD')) - Number(down('ArrowLeft') || down('KeyA') || down('KeyQ')),
       Number(down('ArrowDown') || down('KeyS')) - Number(down('ArrowUp') || down('KeyW') || down('KeyZ')),
@@ -205,7 +224,7 @@ export class Controls {
     this.navigate(stick)
     return {
       x: axis.x, z: axis.z,
-      shootHeld: down('KeyK') || down('Space') || this.held('shoot') || !!activePad?.shoot,
+      shootHeld: down('KeyK') || down('KeyG') || down('Space') || this.held('shoot') || !!activePad?.shoot,
       pass: edges.pass || confirm, shoot: edges.shoot || back,
       through: edges.through || (!!activePad?.through && !old?.through),
       lob: edges.lob || (!!activePad?.lob && !old?.lob),

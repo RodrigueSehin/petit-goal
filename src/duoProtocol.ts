@@ -1,0 +1,225 @@
+import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
+
+export const PROTOCOL = 1
+export const GAME_VERSION = '0.6.0'
+export type Duel = 'versus' | 'coop'
+export type Setup = {
+  mode: Duel, rule: number, level: number, flipped: boolean,
+  fixture: { home: number, away: number, ground: number }
+}
+export type PeerInput = Input & { shootHeld: boolean }
+export const idle = ():PeerInput => ({x:0,z:0,pass:false,shoot:false,sprint:false,swap:false,shootHeld:false})
+const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
+const uint=(n:unknown,max:number)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
+export function validSetup(v:unknown):v is Setup{
+  const s=v as Partial<Setup> | null
+  return !!(s && (s.mode==='versus'||s.mode==='coop') && uint(s.rule,3) && uint(s.level,2)
+    && typeof s.flipped==='boolean' && s.fixture && uint(s.fixture.home,10)
+    && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,9))
+}
+const flags=['pass','shoot','sprint','swap','through','lob','shootHeld'] as const
+export function inputPacket(input:PeerInput,seq:number){
+  const out=new DataView(new ArrayBuffer(8))
+  out.setUint8(0,PROTOCOL)
+  out.setUint32(1,seq)
+  out.setInt8(5,Math.round(clamp(input.x,-1,1)*127))
+  out.setInt8(6,Math.round(clamp(input.z,-1,1)*127))
+  out.setUint8(7,flags.reduce((bits,k,i)=>bits|(Number(!!input[k])<<i),0))
+  return out.buffer
+}
+
+export class PeerKeys {
+  seq=0
+  private current=idle()
+  private last=0
+  accept(bytes:ArrayBuffer,now:number){
+    if(bytes.byteLength!==8)return false
+    const view=new DataView(bytes),seq=view.getUint32(1)
+    if(view.getUint8(0)!==PROTOCOL||seq<=this.seq)return false
+    this.seq=seq
+    this.last=now
+    const b=view.getUint8(7),k=this.current
+    k.x=clamp(view.getInt8(5)/127,-1,1)
+    k.z=clamp(view.getInt8(6)/127,-1,1)
+    for(const [i,key] of flags.entries()){
+      const on=!!(b & (1<<i))
+      k[key]=key==='sprint'||key==='shootHeld'?on:k[key]||on
+    }
+    return true
+  }
+  read(now:number){
+    if(now-this.last>450)this.current=idle()
+    const value={...this.current}
+    this.current.shoot=this.current.pass=this.current.swap=this.current.through=this.current.lob=false
+    return value
+  }
+}
+
+const phases=['play','goal','end'] as const
+const restarts:(RestartKind|null)[]=[null,'throw','goalKick','corner','penalty','freeKick']
+const roles=['active','secondActive','owner','receiver','scorer','goalPlayer','restartTeam','restartPlayer','thrower','keeper','boostPlayer'] as const
+const pairs=['score','penaltyScore','penaltyShots'] as const
+const header=55,playerBytes=13
+// Instantané complet et indépendant. Une perte ne casse jamais les suivants.
+// Vitesses du ballon en 1/3 m/s, des joueurs en 1/14 m/s, positions au millimètre.
+export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0){
+  const view=new DataView(new ArrayBuffer(header+playerBytes*m.players.length))
+  let i=0
+  const byte=(v:number)=>view.setUint8(i++,clamp(Math.round(v),0,255))
+  const axis=(v:number)=>view.setInt8(i++,clamp(Math.round(v),-127,127))
+  const pos=(v:number)=>{view.setInt16(i,clamp(Math.round(v*1000),-32768,32767));i+=2}
+  const wide=(v:number)=>{view.setUint32(i,v);i+=4}
+  const d=m.duoPose
+  byte(PROTOCOL);wide(seq);wide(ack)
+  byte(phases.indexOf(m.phase));byte(restarts.indexOf(m.restartKind))
+  byte(+m.shootout|(+m.boosted<<1)|(+d.flight<<2)|(+d.caught<<3)|(+d.running<<4)|(+d.returning<<5)|(+d.pending<<6))
+  view.setUint16(i,Math.round(m.time*120));i+=2
+  for(const k of pairs){byte(m[k][0]);byte(m[k][1])}
+  for(const k of roles)axis(m[k])
+  byte(m.restartTime*40);byte(m.throwWindup*255);byte(m.throwTime*250);byte(m.missTime*100)
+  byte(m.boostCooldown*20);byte(d.away*20);byte(d.age*60);byte(d.stride*40)
+  axis(d.green*127);axis(d.red*127);axis(m.penaltyAim*32);byte(approach*255)
+  const b=m.ball
+  pos(b.x);pos(b.y);pos(b.z);axis(b.vx*3);axis(b.vy*3);axis(b.vz*3)
+  byte((m.whistleTime||0)*40);byte(round%256)
+  i=header
+  for(const p of m.players){
+    pos(p.x);pos(p.z);axis(p.vx*14);axis(p.vz*14)
+    axis(Math.atan2(p.fz,p.fx)*40)
+    byte(p.kick*255/.32);byte((p.tackleFoot?128:0)|Math.round(p.lunge*200));byte(p.recovery*100)
+    byte(Math.ceil((m.ban?.[p.id]??0)*2));byte((p.slide??0)*240)
+    byte((m.yellow?.[p.id]?128:0)|((p.tackleFoot??1)<0?64:0)|clamp(Math.round((p.stumble??0)*60),0,63))
+  }
+  return view.buffer
+}
+export function decodePacket(m:Match,bytes:ArrayBuffer){
+  if(bytes.byteLength!==header+playerBytes*m.players.length)return null
+  const view=new DataView(bytes)
+  let i=0
+  const byte=()=>view.getUint8(i++),axis=()=>view.getInt8(i++)
+  const pos=()=>{const v=view.getInt16(i);i+=2;return v/1000}
+  const wide=()=>{const v=view.getUint32(i);i+=4;return v}
+  if(byte()!==PROTOCOL)return null
+  const seq=wide(),ack=wide(),phase=phases[byte()],kind=restarts[byte()],bits=byte()
+  if(!phase||kind===undefined)return null
+  m.phase=phase;m.restartKind=kind;m.shootout=!!(bits&1);m.boosted=!!(bits&2)
+  m.time=view.getUint16(i)/120;i+=2
+  for(const k of pairs){m[k][0]=byte();m[k][1]=byte()}
+  for(const k of roles){
+    const id=axis()
+    if(id < (k==='active'?0:-1)||id>=(k==='scorer'||k==='restartTeam'?2:m.players.length))return null
+    m[k]=id
+  }
+  if(m.restartKind && m.restartPlayer<0)return null
+  m.restartTime=byte()/40;m.throwWindup=byte()/255;m.throwTime=byte()/250;m.missTime=byte()/100
+  m.boostCooldown=byte()/20
+  m.duoPose={
+    away:byte()/20,age:byte()/60,stride:byte()/40,green:axis()/127,red:axis()/127,
+    flight:!!(bits&4),caught:!!(bits&8),running:!!(bits&16),returning:!!(bits&32),pending:!!(bits&64)
+  }
+  m.penaltyAim=axis()/32
+  const approach=byte()/255
+  const b=m.ball
+  b.x=pos();b.y=pos();b.z=pos();b.vx=axis()/3;b.vy=axis()/3;b.vz=axis()/3
+  m.whistleTime=byte()/40
+  const round=byte()
+  i=header
+  for(const p of m.players){
+    p.x=pos();p.z=pos();p.vx=axis()/14;p.vz=axis()/14
+    const face=axis()/40
+    p.fx=Math.cos(face);p.fz=Math.sin(face)
+    p.kick=byte()*.32/255;const tackle=byte();p.lunge=(tackle&127)/200;p.recovery=byte()/100
+    m.ban[p.id]=byte()/2;p.slide=byte()/240
+    const pose=byte()
+    m.yellow[p.id]=pose>>7;p.tackleFoot=tackle&128?(pose&64?-1:1):0;p.stumble=(pose&63)/60
+  }
+  return {seq,ack,approach,round}
+}
+
+export class Playback {
+  private queue:{arrived:number,bytes:ArrayBuffer}[]=[]
+  private latest=0
+  private round:number
+  private pending:{seq:number,x:number,z:number}[]=[]
+  sent(seq:number,k:PeerInput){
+    this.pending.push({seq,x:k.x,z:k.z})
+    if(this.pending.length>48)this.pending.shift()
+  }
+  private preview:Match
+  private correction={id:-1,x:0,z:0}
+  approach=0
+  constructor(game:Match,round=0){this.preview=new Match(game.options);this.round=round}
+  push(bytes:ArrayBuffer,now:number){
+    const packet=decodePacket(this.preview,bytes)
+    if(!packet||packet.seq<=this.latest||packet.round!==this.round%256)return false
+    this.latest=packet.seq
+    this.queue.push({arrived:now,bytes})
+    if(this.queue.length>12)this.queue.shift()
+    return true
+  }
+  draw(game:Match,now:number,dt:number,keys:PeerInput,who:1|2){
+    const q=this.queue,at=now-100
+    while(q.length>1&&q[1].arrived<=at)q.shift()
+    if(!q.length)return
+    const packet=decodePacket(game,q[0].bytes)!
+    this.approach=packet.approach
+    while(this.pending.length&&this.pending[0].seq<=packet.ack)this.pending.shift()
+    const next=this.preview
+    if(q.length>1&&decodePacket(next,q[1].bytes)&&game.phase===next.phase&&game.restartKind===next.restartKind&&
+       game.penaltyActive===next.penaltyActive){
+      const mix=clamp((at-q[0].arrived)/Math.max(1,q[1].arrived-q[0].arrived),0,1)
+      for(const p of game.players){
+        const t=next.players[p.id]
+        p.x+=(t.x-p.x)*mix;p.z+=(t.z-p.z)*mix
+        p.vx+=(t.vx-p.vx)*mix;p.vz+=(t.vz-p.vz)*mix
+      }
+      for(const k of ['x','y','z'] as const)game.ball[k]+=(next.ball[k]-game.ball[k])*mix
+    }
+    // Prédiction strictement visuelle. Amortir la correction du propriétaire,
+    // jamais celle du score, du tir ou d'une remise en jeu.
+    const p=game.players[who===1?game.active:game.secondActive],c=this.correction
+    if(!p||game.phase!=='play'||game.restartKind||game.awaitingKickoff||game.penaltyActive||p.recovery>0||game.catchPose>0){
+      c.id=-1;return
+    }
+    const speed=(keys.sprint?5.8:4.35)*(game.owner===p.id?.9:1)
+    const dx=p.x,dz=p.z
+    if(c.id!==p.id||Math.hypot(dx-c.x,dz-c.z)>1.65){
+      c.id=p.id;c.x=dx;c.z=dz
+    }
+    const follow=1-Math.exp(-dt*14)
+    c.x+=keys.x*speed*dt;c.z+=keys.z*speed*dt
+    // Après acquittement, rejouer au plus 150 ms des déplacements encore
+    // en transit pour éviter d’extrapoler à travers une collision.
+    let targetX=dx,targetZ=dz
+    for(let i=Math.max(this.pending.length-18,0);i<this.pending.length;i++){
+      targetX+=this.pending[i].x*speed/120;targetZ+=this.pending[i].z*speed/120
+    }
+    c.x+=(targetX-c.x)*follow;c.z+=(targetZ-c.z)*follow
+    p.x=clamp(c.x,-game.pitch.halfLength,game.pitch.halfLength)
+    p.z=clamp(c.z,-game.pitch.halfWidth,game.pitch.halfWidth)
+    if(game.owner===p.id){game.ball.x+=p.x-dx;game.ball.z+=p.z-dz}
+  }
+}
+
+// Doublons éliminés même si le dernier accusé s’est perdu.
+export class Events {
+  private serial=0
+  private read=0
+  private sent=new Map<number,string>()
+  private pending=new Map<number,MatchEvent[]>()
+  add(events:MatchEvent[],session='',round=0,whistle=''){
+    if(events.length)this.sent.set(++this.serial,JSON.stringify({kind:'events',seq:this.serial,events,session,round,whistle}))
+  }
+  packets(){return this.sent.values()}
+  ack(last:number){for(const seq of this.sent.keys())if(seq<=last)this.sent.delete(seq)}
+  receive(seq:number,events:MatchEvent[],onEvent:(events:MatchEvent[])=>void){
+    if(!uint(seq,this.read+64)||!Array.isArray(events)||events.length>24)return this.read
+    if(seq>this.read)this.pending.set(seq,events)
+    while(this.pending.has(this.read+1)){
+      const item=this.pending.get(++this.read)!
+      this.pending.delete(this.read)
+      onEvent(item)
+    }
+    return this.read
+  }
+}
