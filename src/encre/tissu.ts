@@ -12,6 +12,10 @@
 export const BORDS=6
 /** Nom du paramètre : BORDS × 3 vec4, posés par src/tailoring.ts sur chaque maillage du personnage. */
 export const PARAMETRE='tissuBords[0]'
+/** Plis de tension, posés sur chaque maillage : bras gauche en avant, bras
+ * droit en avant, buste tourné (signé, vers la gauche du joueur en positif),
+ * buste penché. De 0 à 1 (−1 à 1 pour le buste tourné). */
+export const PLIS='tissuPlis'
 
 // Ombre de contact. Un bord de vêtement est un disque : centre e (monde) et
 // rayon e.w ; axe a qui entre dans le vêtement et longueur d'ombre a.w hors
@@ -34,6 +38,48 @@ float tissuContact(){
   }
   return o;
 }`
+// Plis de tension dessinés (matériaux marqués TISSU_PATRON par src/ink.ts :
+// maillot, maillot de gardien et short, seuls maillages à porter l'UV du
+// patron en mètres : x vers la gauche du joueur, y en hauteur ;
+// l'alpha du pigment vaut 1 au dos, 0,5 devant). Chaque pli est une onde le
+// long du patron : l'ombre part d'un bord net et s'éteint, comme un pli dessiné.
+// Le poids de chaque famille vient de la pose (src/tailoring.ts) : rien au repos.
+const plis=`
+uniform vec4 tissuPlis;
+#ifdef TISSU_PATRON
+float tissuOnde(float s,float poids){
+  // Un pli : bord net du côté de la crête, ombre qui s'éteint sur 40 % du pas.
+  float w=fract(s),aa=clamp(fwidth(s),.005,.25);
+  return poids*smoothstep(0.,aa+.04,w)*(1.-smoothstep(.14,.45,w));
+}
+float tissuPlisOmbre(){
+  vec2 p=vUv0;
+  float dos=step(.72,vVertexColor.a),devant=step(.35,vVertexColor.a)*(1.-dos);
+  float tronc=devant+dos,cote=dos>.5?-1.:1.;
+  // Le numéro du dos garde sa lecture : plis atténués sur son cartouche.
+  float numero=1.-.7*dos*(1.-smoothstep(.1,.15,abs(p.x)))*(1.-smoothstep(.13,.18,abs(p.y-1.172)));
+  // Buste tourné : trois diagonales de l'épaule vers la hanche opposée, tous les 70 mm.
+  float t=tissuPlis.z;
+  float s=(p.y-1.+.9*sign(t)*cote*p.x)/.07;
+  float zone=smoothstep(.99,1.06,p.y)*(1.-smoothstep(1.25,1.32,p.y))*(1.-smoothstep(.14,.21,abs(p.x)))*(1.-smoothstep(1.2,1.7,abs(s-2.2)));
+  float o=tissuOnde(s,abs(t)*zone*tronc);
+  // Bras en avant : plis de compression devant l'aisselle, tous les 50 mm,
+  // et lignes de tension au dos, de l'omoplate vers la colonne.
+  for(int k=0;k<2;k++){
+    float sx=k==0?1.:-1.,poids=k==0?tissuPlis.x:tissuPlis.y,x=p.x*sx;
+    float aisselle=smoothstep(.1,.16,x)*smoothstep(1.17,1.21,p.y)*(1.-smoothstep(1.28,1.31,p.y));
+    o=max(o,tissuOnde((p.y-1.17)/.05,poids*aisselle*devant));
+    float omoplate=smoothstep(.0,.05,x)*(1.-smoothstep(.15,.2,x))*smoothstep(1.16,1.22,p.y)*(1.-smoothstep(1.3,1.34,p.y));
+    o=max(o,tissuOnde((p.y-1.2+.35*x)/.06,.8*poids*omoplate*dos));
+  }
+  // Buste penché : deux plis de compression en travers du ventre.
+  float ventre=smoothstep(1.03,1.07,p.y)*(1.-smoothstep(1.15,1.19,p.y))*(1.-smoothstep(.1,.17,abs(p.x)));
+  o=max(o,tissuOnde((p.y-1.05+.08*p.x*p.x/.02)/.055,tissuPlis.w*ventre*devant));
+  return o*numero;
+}
+#else
+float tissuPlisOmbre(){return 0.;}
+#endif`
 const lumiere=`
   tissuOmbre=tissuContact();
   band=mix(band,min(band,.34),tissuOmbre);`
@@ -43,11 +89,12 @@ const lumiere=`
 // Le fond d'une ouverture est encore plus sombre que l'ombre portée.
 const couleur=`
   color*=mix(vec3(1.),vec3(.54,.48,.63),smoothstep(.5,.62,tissuOmbre));
-  color*=1.-.2*smoothstep(.93,1.,tissuOmbre);`
+  color*=1.-.2*smoothstep(.93,1.,tissuOmbre);
+  color*=mix(vec3(1.),vec3(.74,.7,.8),tissuPlisOmbre());`
 
 export const tissu={
  /** Uniformes, varyings et fonctions GLSL, avant combineColor. */
- declarations,
+ declarations:declarations+plis,
  /** Dans combineColor, après le calcul de `band` et avant ses seuils : peut modifier `band`. */
  lumiere,
  /** Dans combineColor, avant le trait de silhouette et le retour : peut modifier `color`. */

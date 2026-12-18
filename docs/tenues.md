@@ -30,7 +30,67 @@ Le modèle léger garde toutes les ouvertures et leurs tranches. Il est choisi �
 
 ### Ligne d'épaules (prompt 6)
 
-La ligne d'épaule du maillot et du maillot de gardien descend à 20° du point de col au sommet de la tête de manche (8,1° avant), puis s'arrondit sur le deltoïde : segments à 15,7°, 21,7°, 39,2° et 67,3°. La tête de manche descend de 37 mm, l'anneau suivant de 17 mm, le haut de l'emmanchure de 4 mm. La carrure (demi-largeur 0,3933 m), le col, l'aisselle et le bord de manche ne changent pas. La peau suit : 17,75° de la base du cou au deltoïde. Raisons et mesures dans [decisions.md](decisions.md#squelette-détail). Les os de tissu du haut (`Drape`, `Yoke`, `Back`, `Collar`, `Bib`) existent dans le squelette et n'ont pas encore de poids.
+La ligne d'épaule du maillot et du maillot de gardien descend à 20° du point de col au sommet de la tête de manche (8,1° avant), puis s'arrondit sur le deltoïde : segments à 15,7°, 21,7°, 39,2° et 67,3°. La tête de manche descend de 37 mm, l'anneau suivant de 17 mm, le haut de l'emmanchure de 4 mm. Le col, l'aisselle et la hauteur du col ne changent pas à cette étape. La peau suit : 17,75° de la base du cou au deltoïde. Raisons et mesures dans [decisions.md](decisions.md#squelette-détail). La suite (coupe, ouvertures, os de tissu, plis) est dans la section « Maillot porté ».
+
+## Maillot porté (prompt 6, chantier « tenues »)
+
+But : qu'on voie un maillot porté par-dessus le corps, à la distance de jeu. Les valeurs « avant » sont celles du commit `21a26ac`.
+
+### Coupe et aisance
+
+`scripts/couture.py` mesure l'aisance à la compilation, en distance du vêtement à la surface du corps entier (parties cachées comprises), et la range dans le modèle (`extras.aisance` du maillage `P0_Jersey`). `tests/tenues.test.mjs` la relit.
+
+| Zone | Aisance (mm) | Remarque |
+|---|---:|---|
+| Dessus d'épaule | 11,6 | appui, ligne à 21,1° (fixée à l'étape du squelette) |
+| Poitrine, omoplates | 21,3 | 30 avant : le tissu s'appuie puis pend |
+| Ventre, reins | 49,5 et 50,1 | espace visible, seuil de lecture 28 mm |
+| Flanc en diagonale (45°) | 32 | section en tube : +7 % de rayon sur les diagonales |
+| Flanc sous le bras | 2,2 | le bras est à 13 mm du torse : rien à gagner là |
+| Taille | 64,3 | |
+| Ourlet sur le short | 52 à 66 | bas arrondi de 9 mm |
+| Col : côtés, nuque, pointe du V | 18 ; 27,5 ; 24 environ | encolure élargie, bord-côte de 25 mm en relief de 4 mm |
+| Manche : dehors, dedans, devant, derrière | 34,9 ; 17,5 ; 46,6 ; 47,5 | 55 partout avant ; bord coupé en biais, revers en relief de 3 mm |
+| Short : devant, dehors, derrière, dedans | 26 ; 56,7 ; 72,8 ; 44,4 | 54 partout avant : il pend des hanches et des fesses |
+
+Tours du maillot : 1,125 m sous le bras, 1,217 m au ventre, 1,359 m à la taille, 1,397 m à l'ourlet (ligne en A). Demi-largeur du maillot 0,3752 m (0,3933 avant). Quatre coutures raglan en trait d'encre vont du col vers l'aisselle. La ceinture du short est froncée (7 mm plus étroite que le tissu dessous). Le maillot de gardien garde ses manches longues : du biceps au coude, six anneaux aux hauteurs de ceux de la peau, à 30 mm d'elle, avec les mêmes poids, pour que la manche plie comme le bras ; la tache de peau qui traversait le pli du coude en course a disparu des planches `g2-course-*`.
+
+### Ouvertures
+
+- **Ombre de contact.** Six bords par personnage (deux revers, deux jambes de short, col, ourlet) sont décrits dans le repère de l'os qui les porte et envoyés au shader en repère monde, juste avant le rendu (`src/tailoring.ts`, `src/encre/tissu.ts`). L'ombre suit donc le tissu. Elle a un bord net et multiplie la couleur finale : elle se voit aussi sur un personnage à contre-jour et sur un short blanc. Longueurs : 78 mm sous l'ourlet, 57 mm sous le short, 51 mm sous le revers, 18 mm au col (2 px = 32 mm sur téléphone). Les manches longues du gardien n'ont pas d'ombre de revers.
+- **Tranche et doublure.** La doublure s'épaissit sur 30 mm près de chaque bord (13 mm à l'ourlet et au short, 10 mm au col, 9 mm aux manches, 5 mm ailleurs) et prend deux tons : 34 % du pigment près du bord, 24,5 % au fond.
+- **Trait d'encre.** La coque d'encre dépasse de 7 mm chaque bord libre : col, revers, ourlet et jambes du short sont cernés comme la silhouette.
+
+### Os de tissu et particules
+
+Poids (`scripts/transfert.py`) : le bas du maillot tient à `Drape` (plus à `Body`), l'épaule à `YokeL/R` avec le même champ que la part de clavicule de la peau, le col à `Collar` (62 %), le dos à `BackL/R` (40 % au plus), le devant à `Bib` (42 % au plus), l'ourlet à `Hem` et `HemTip` (80 %, 56 avant). La manche tient à `Sleeve`, le repère du bras sans sa torsion. Aucun poids de vêtement sur `Clavicle`, `ArmTwist` ni `ForearmTwist`.
+
+Pilotes (`src/drape.ts`), lus sur les rotations réelles des os :
+
+| Os | Pilote | Retard |
+|---|---|---|
+| `Drape` | 85 % du lacet de `Chest` par rapport à `Body`, 30 % de son balancement, déport du bas des côtes borné à 40 mm | ressort critique, demi-vie 90 ms |
+| `YokeL/R` | rotation de la clavicule autour du pivot de la clavicule, plus 0,2° par degré d'élévation du bras au-delà de 45° (14° au plus) et 6° vers l'avant | aucun à la montée, 70 ms à la descente |
+| `BackL/R` | −8° bras devant, +6° bras derrière, 2,5° de battement à chaque appui | 80 ms |
+| `Collar` | monte de la moitié de la levée des épaules (15 mm au plus), avance de 12 mm buste penché | |
+| `Bib` | s'écarte du ventre de 9° buste penché, rebond à chaque appui | ressort critique, 110 ms |
+
+Bas du maillot : 16 particules (8 à mi-hauteur, 8 sur l'ourlet) sous 8 ancres portées par `Drape`, dans le repère de `Body`, à 120 Hz, une itération par sous-pas, trois sous-pas au plus. Verlet (87 % de la vitesse gardée, 3 % de rappel vers le repos par sous-pas), 56 contraintes de distance (verticales et anneaux rigides à l'étirement, diagonales à 50 %, flexion à 10 %), une longe par particule de l'ourlet (chemin au repos + 3 %), cinq capsules (bassin, ventre, côtes, deux avant-bras) avec 40 % de frottement, bornes de 40 et 90 mm autour du repos. Les particules donnent leur direction à `Hem k` et `Hem k Tip`, débattement borné à 25°. Le niveau léger (plus de 26 m, ou téléphone à quatre cœurs) n'a pas de particules : pilotes sans retard, charnières d'avant. Manches et short gardent leurs six ressorts.
+
+Bras levé au-dessus de 75°, la manche courte glisse vers l'épaule (60 mm à 130°) au lieu d'aller toucher l'oreille.
+
+### Plis de tension
+
+- Clé de pose ajoutée au maillot de gardien : `ElbowL/R` (coude plié de 40 à 110°, le creux du coude bourre vers l'avant). Les clés `Reach` et `Twist` (dos plaqué, plis diagonaux en relief de 8 mm) ont été essayées puis retirées : 50 ko de modèle, et la somme des trois fichiers de modèles dépassait la limite de 4,9 Mo de `tests/motion.test.mjs`, pour un relief qui ne se voit pas à la distance de jeu.
+- Plis dessinés par le shader, sans texture : une onde le long du patron (UV en mètres) ; l'ombre de chaque pli part d'un bord net et s'éteint sur 40 % du pas, et assombrit le tissu de 26 % au plus. Trois diagonales pour le buste tourné, deux à trois plis devant l'aisselle et sur l'omoplate pour le bras en avant, deux en travers du ventre buste penché ; atténués sur le cartouche du numéro. Quatre poids par personnage, les mêmes rampes que les clés. Rien au repos. `src/ink.ts` marque le matériau du maillot et du short d'une définition (`TISSU_PATRON`) : c'est le seul ajout fait hors de `src/encre/tissu.ts`. La mesure de l'étirement dans le shader (variante B de la recherche) n'a pas été essayée.
+
+### Contrôles
+
+`motion.glb` pèse 1 956 ko (1 913 au départ de l'étape 4, budget 2 600 ; il reste 48 ko avant la limite de 4,9 Mo que `tests/motion.test.mjs` fixe à la somme des trois fichiers de modèles). Maillot de gardien : 2 880 triangles hors encre (budget relevé de 2 500 à 2 900 pour les anneaux du coude et le poignet). Coût par image : voir [bench-cloth.md](bench-cloth.md).
+
+`tests/tenues.test.mjs` : aisance par zone ; ouvertures sur sept poses de référence (repos, bras levés, bras devant, buste penché, buste tourné, épaules levées, cuisse levée) ; ombre de chaque bord placée sur le bord ; glissement de l'ourlet (57 mm pour 15° de buste, demi-réponse 0,13 s) ; épaule du maillot qui suit la clavicule (49 mm pour 20°, retombée en 0,08 s) ; niveau léger ; plis ; 324 poses d'origine et 240 poses de gestes élargis (bras levés devant et sur le côté, buste tourné, clavicules, buste penché, bassin, frappe, garde ; maillot de gardien compris) sans traversée.
+
+Limites connues : sous la manche longue, la peau du bras n'est pas croisée avec le maillot (le pli du coude enterre l'avant-bras de la manche dans le bras) ; elle se juge sur les planches. Au-delà de 135° sur le côté, la cloche de la manche courte touche l'oreille. Gardien au sprint avec 22° de buste imposés : cinq arêtes de manche frôlent la cuisse levée. L'ombre de l'ourlet ne se voit pas sur un short sombre.
 
 ## Mouvement
 

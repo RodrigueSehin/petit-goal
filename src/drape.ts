@@ -93,7 +93,7 @@ export function drape(root:GraphNode){
  const spine=node('Spine')!,chest=node('Chest')!,pelvis=node('Pelvis')!
  const collar=node('Collar')!,bib=node('Bib')!
  const cotes=['L','R'].map((s,i)=>({signe:i?-1:1,yoke:node('Yoke'+s)!,back:node('Back'+s)!,clav:node('Clavicle'+s)!,
-  arm:node('Arm'+s)!,fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,
+  arm:node('Arm'+s)!,fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,devant:0,
   epaule:new Vec3((i?-1:1)*EPAULE[0],EPAULE[1],EPAULE[2]),
   coude:new Vec3(),d0:new Vec3((i?-1:1)*(EPAULE[0]-EMPIECEMENT[0]),EPAULE[1]-EMPIECEMENT[1],0),
   pivot:new Vec3((i?-1:1)*EMPIECEMENT[0],EMPIECEMENT[1],0),capsule:{a:new Vec3(),b:new Vec3(),r:.045} as Capsule}))
@@ -155,7 +155,7 @@ export function drape(root:GraphNode){
    qB.mul2(qClav,c.arm.getLocalRotation()).transformVector(c.coude,vC)
    const elevation=Math.acos(clamp(-vC.y,-1,1))
    const monte=clamp(.2*(elevation-45*deg),0,14*deg),devant=clamp(vC.z-c.coude.z,-1,1)
-   c.elevation=elevation
+   c.elevation=elevation;c.devant=devant
    // Part de la clavicule : sans retard à la montée, 70 ms à la descente.
    vA.sub2(c.epaule,tClav)
    qClav.transformVector(vA,vD)
@@ -338,5 +338,7 @@ export function drape(root:GraphNode){
   get lacet(){return yaw.x},
   /** Levée de chaque épaule du maillot, mètres, et élévation de chaque bras, radians. */
   levee:(k:number)=>cotes[k].leve,elevation:(k:number)=>cotes[k].elevation,
+  /** Part du bras tournée vers l'avant, de −1 à 1 (sinus de la flexion). */
+  devant:(k:number)=>cotes[k].devant,
   particules:x,cible}
 }

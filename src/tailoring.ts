@@ -1,6 +1,6 @@
 import {AppBase,Quat,Vec3,type GraphNode,type Entity,type MorphInstance,type MeshInstance} from 'playcanvas'
 import {corpsDe} from './corps/index.ts'
-import {BORDS,PARAMETRE} from './encre/tissu.ts'
+import {BORDS,PARAMETRE,PLIS} from './encre/tissu.ts'
 import {drape,type Etat} from './drape.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
@@ -83,7 +83,8 @@ function contacts(root:GraphNode){
  // des bords du maillage dessiné juste avant avec le même matériau. Les
  // coiffures changent de maillage en cours de partie, d'où la relecture.
  function distribuer(){
-  const receveurs=new Map<MeshInstance,Float32Array>()
+  const receveurs=new Map<MeshInstance,Float32Array>(),maillots=new Set<MeshInstance>()
+  for(const key of ['Jersey','JerseyLow','Keeper','KeeperLow'])for(const m of part(key)?.meshInstances??[])maillots.add(m)
   for(const m of part('Skin')?.meshInstances??[])receveurs.set(m,peau)
   for(const key of ['Shorts','ShortsLow'])for(const m of part(key)?.meshInstances??[])receveurs.set(m,short)
   const e=root as Entity
@@ -92,9 +93,11 @@ function contacts(root:GraphNode){
    if(tous.has(m))continue
    tous.add(m)
    m.setParameter(PARAMETRE,receveurs.get(m)??vide)
+   // Les plis ne se dessinent que sur les maillots ; les autres maillages reçoivent zéro.
+   m.setParameter(PLIS,maillots.has(m)?plis:sansPlis)
   }
  }
- const etat={ourlet:0}
+ const etat={ourlet:0},plis=new Float32Array(4),sansPlis=new Float32Array(4)
  const calculer=()=>{
   if(age--<=0){distribuer();age=90}
   // Les manches longues du gardien couvrent le bras : pas d'ombre de revers.
@@ -121,7 +124,7 @@ function contacts(root:GraphNode){
  // Sans application (tests, banc), ils le sont à la fin du tissu.
  const app=(root as Entity).findComponents?AppBase.getApplication():undefined
  app?.on('prerender',()=>{if((root as Entity).enabled)calculer()})
- return Object.assign(()=>{if(!app)calculer()},{peau,short,etat})
+ return Object.assign(()=>{if(!app)calculer()},{peau,short,etat,plis})
 }
 /** Part de l'angle des ressorts de manche appliquée à l'os : la manche lui
  * appartient en entier depuis qu'elle ne suit plus la torsion du bras. */
@@ -147,7 +150,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   lower:node('Forearm'+s),axis:node('Forearm'+s).getLocalPosition().clone().normalize(),home:node('Sleeve'+s).getLocalPosition().clone(),
   shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,18),c:new Hinge(2.65,.47,18)}))
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
- const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0}
+ const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0,ReachL:0,ReachR:0,TwistL:0,TwistR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
  const thighLimit=barrier(clearance(0,-.321,.1165,-.4,0,.084),.22,18)
  let vx=0,vz=0,acc=0,clock=0,active=false,lastCycle=0,cap=0
@@ -251,6 +254,18 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   // Pli du coude de la manche longue, de 40 à 110° de flexion.
   correct.ElbowL=clamp((tilt(arms[0].lower)-40)/70)
   correct.ElbowR=clamp((tilt(arms[1].lower)-40)/70)
+  // Plis de tension dessinés par le shader : bras en avant de 30 à 80° (sinus
+  // 0,5 à 0,98), buste tourné contre le bassin de 6 à 20° (Drape en suit 85 %).
+  // Pas de clé de déformation pour eux : 50 ko de modèle pour 8 mm de relief
+  // qu'on ne voit pas à la distance de jeu.
+  if(tissu){
+   correct.ReachL=clamp((tissu.devant(0)-.5)/.48);correct.ReachR=clamp((tissu.devant(1)-.5)/.48)
+   const turned=tissu.lacet*deg/.85
+   correct.TwistL=clamp((turned-6)/14);correct.TwistR=clamp((-turned-6)/14)
+   ombres.plis[0]=correct.ReachL;ombres.plis[1]=correct.ReachR
+   // Les plis du ventre se creusent à chaque appui au lieu de rester dessinés.
+   ombres.plis[2]=correct.TwistL-correct.TwistR;ombres.plis[3]=correct.Lean*(1-.3*run*(1+Math.sin(2*cycle)))
+  }
   const folded=1-.63*Math.min(correct.KickL,correct.KickR)
   for(const s of shapes){
    const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length>=4?folded:1
@@ -262,7 +277,9 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   ombres()
  },{
   /** Bords d'ombre envoyés au shader : BORDS × 12 nombres pour la peau, autant pour le short. */
-  bords:{peau:ombres.peau,short:ombres.short}
+  bords:{peau:ombres.peau,short:ombres.short},
+  /** Poids des plis de tension envoyés au shader (bras gauche, bras droit, buste tourné, buste penché). */
+  plis:ombres.plis
  })
 }
 export function clothTargets(root:Entity){

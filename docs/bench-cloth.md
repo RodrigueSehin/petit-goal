@@ -64,3 +64,20 @@ Le squelette passe de 50 à 66 os et le banc chronomètre maintenant la couche c
 | Lointain | Corps, ressorts, correctifs et matrices | 0,098 à 0,149 | 0,130 à 0,195 | 0,145 à 0,166 | 0,181 à 0,248 |
 
 Le p95 le plus haut relevé, 0,307 ms, reste sous le budget de 0,5 ms sur une machine environ deux fois plus lente que le Mac de référence. La mesure sur le Mac reste à refaire. Les sommes de contrôle valent 103 073 191 et 47 716 939 (elles changent avec la ligne d'épaules) ; le SHA-256 de `public/models/motion.glb` est `787118965add0adffcde9bd02cefabf7e7e97c71d5df34500613ca6a7ecd6c50`.
+
+## Os de tissu et particules (étape 4 du prompt 6, chantier « tenues »)
+
+Le tissu calcule en plus, par joueur et par image : les pilotes de `Drape`, `Yoke`, `Back`, `Collar` et `Bib`, 16 particules et 56 contraintes pour le bas du maillot (deux sous-pas), cinq capsules, et six bords d'ombre de contact. Le niveau lointain n'a pas de particules. Le banc passe maintenant `leger` et `gardien` à `tailoring`.
+
+Mesures du 18 décembre 2026 sur le poste du prompt 6 (Linux x86_64, 2 cœurs partagés entre cinq chantiers, charge moyenne de 5 à 13 pendant les essais, Node 22.23), pas sur le Mac. Dans ces conditions le p95 n'a pas de sens : celui du code de départ varie lui-même de 0,41 à 1,42 ms d'un lancement à l'autre. Seules les moyennes se comparent. Millisecondes par image pour huit joueurs.
+
+| Mesure | Départ (`21a26ac`) | Avec os de tissu et particules | Écart |
+|---|---:|---:|---:|
+| Tissu seul, niveau proche, meilleure de 12 séries de 600 images | 0,039 | 0,125 | +0,086 |
+| Tissu seul, niveau lointain, même mesure | 0,039 | 0,085 | +0,046 |
+| Couche corps, tissu et matrices, niveau proche, même mesure | 0,114 | 0,218 | +0,104 |
+| `bench-cloth`, cumul solveur et matrices, niveau proche, moyenne de deux lancements | 0,34 à 0,46 | 0,44 à 0,63 | ×1,3 à 1,4 |
+
+Rapport avec le Mac : la recherche tissu donne un facteur 2,1 entre cette machine au calme et le Mac de LN pour le solveur d'avant (0,073 ms contre 0,035). Sous la charge des essais ci-dessus, le facteur mesuré est de 4,5 à 6 (cumul de départ 0,34 à 0,46 ms ici, 0,077 ms sur le Mac). En appliquant le rapport des moyennes (×1,3 à 1,4) au p95 du Mac (0,177 à 0,266 ms), l'estimation est de 0,25 à 0,37 ms au 95ᵉ percentile, sous le budget de 0,5 ms. C'est une estimation : la valeur est à mesurer sur le Mac avec `npm run bench-cloth`.
+
+Le niveau lointain coûte encore 0,046 ms de plus qu'au départ : pilotes et bords d'ombre y restent calculés.

@@ -86,6 +86,8 @@ export function makeInk(root:pc.Entity){
     if(print&&atlas){
       mat.diffuseMap=atlas
       mat.diffuseVertexColor=true
+      // Maillot et short portent l'UV du patron : src/encre/tissu.ts y dessine les plis.
+      mat.setDefine('TISSU_PATRON',true)
       chunks.set('diffusePS',printing)
     }else if(team>=0)chunks.set('diffusePS',keeperCloth(team===1))
     mat.update()

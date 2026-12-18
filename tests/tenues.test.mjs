@@ -227,3 +227,20 @@ test('Traversées sur les gestes élargis • bras levés, buste tourné, clavic
  assert.ok(fit.poses>=240)
  assert.equal(fit.contacts,0)
 })
+test('Plis de tension • nuls au repos, pilotés par le bras en avant, le buste tourné et le buste penché',()=>{
+ const {motion,frame}=atelier()
+ frame(5)
+ assert.deepEqual([...motion.plis],[0,0,0,0])
+ // Bras gauche tendu devant à 75° : le dessin du côté gauche seulement.
+ frame(30,r=>r.limbs[0].upper.setLocalEulerAngles(-75,0,0))
+ assert.ok(motion.plis[0]>.8&&motion.plis[1]===0,String(motion.plis[0]))
+ frame(30)
+ // Buste tourné de 18° d'un côté puis de l'autre : diagonales, signe du côté.
+ frame(40,null,r=>r.get('Chest').setLocalEulerAngles(0,18,0))
+ assert.ok(motion.plis[2]>.5)
+ frame(40,null,r=>r.get('Chest').setLocalEulerAngles(0,-18,0))
+ assert.ok(motion.plis[2]<-.5)
+ // Buste penché : plis du ventre.
+ frame(20,r=>r.body.setLocalEulerAngles(22,0,0))
+ assert.ok(motion.plis[3]>.9)
+})
