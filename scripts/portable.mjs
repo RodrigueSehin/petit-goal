@@ -26,6 +26,7 @@ html=html.replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/,(_,p
  const content=read(path).replaceAll(/<\/script/gi,'<\\/script')
  return '<script type="module">'+bootstrap+'\n'+content+'\n</script>'
 })
+html=html.replace('src="./duel-anime.webp"','src="data:image/webp;base64,'+read('duel-anime.webp','base64')+'"')
 html=html.replace('src="./duel.webp"','src="data:image/webp;base64,'+read('duel.webp','base64')+'"')
 const licenses=list('licenses').map(f=>read('licenses/'+f)).join('\n\n').replaceAll('&','&amp;').replaceAll('<','&lt;')
 html=html.replace('</body>',()=>'<template id="licenses"><pre>'+licenses+'</pre></template></body>')

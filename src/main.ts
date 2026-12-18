@@ -1,4 +1,6 @@
 import './style.css'
+import './arcade.css'
+import { roster, playerCard, impact } from './roster'
 import { stage, reveal, spin } from './loading'
 import { Match, type MatchOptions } from './match'
 import { workshop } from './workshop'
@@ -12,12 +14,12 @@ const el=(id:string)=>document.getElementById(id)!
 const set=(id:string,s:string)=>{if(el(id).textContent!==s)el(id).textContent=s}
 const localDev=import.meta.env.DEV&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 const rules:[MatchOptions['rule'],string,string][]=[
-  ['three','Petit Goal','La première équipe à 3 buts gagne.'],
-  ['sunday','2-0 du dimanche','À 2-0, c’est fini. Sinon, 3 min puis pénos si égalité.'],
-  ['timed','La Santé','3 minutes au chrono. Égalité ? Tirs au but.'],
-  ['mini','Mini Goal','Cages de 1,65 m × 85 cm. Premier à 3 buts.'],
+  ['three','Petit Goal','Le premier à 3 buts gagne.'],
+  ['sunday','2-0 du dimanche','2-0 ou 3 min. Égalité ? Pénos.'],
+  ['timed','La Santé','3 min au chrono. Égalité ? Pénos.'],
+  ['mini','Mini Goal','Cages de 1,65 m. Premier à 3 buts.'],
 ]
-if(localDev)rules.push(['timed','Test pénos · Dev','Séance directe. Trois tirs chacun, puis mort subite.'])
+if(localDev)rules.push(['timed','Test pénos · Dev','Trois tirs chacun, puis mort subite.'])
 const levels=['Débutant','Confirmé','Expert']
 const power=new Charge()
 const approach=new Approach()
@@ -28,13 +30,28 @@ const modal=el('overlay')
 const tips=el('tips')
 const pref=(key:string)=>{try{return localStorage.getItem('pg.'+key)}catch{return null}}
 function save(k:string,v:string|number){try{localStorage.setItem('pg.'+k,String(v))}catch{}}
-const pick=(k:string,d:number)=>{const n=Number(pref(k)??d);return Number.isInteger(n)&&n>=0&&n<(k==='mode'?rules.length:3)?n:d}
-let index=pick('mode',0),difficulty=pick('level',1),enabled=false,view=0
+const pick=(k:string,d:number)=>{const n=Number(pref(k)??d);return Number.isInteger(n)&&n>=0&&n<3?n:d}
+let index=0,difficulty=pick('level',1),enabled=false,view=0
 if(localDev&&new URLSearchParams(location.search).has('penos'))index=4
 const testThrow=localDev&&new URLSearchParams(location.search).get('touche')
 if(testThrow)index=0
 let portrait=1
-const names=['Junior','Aïcha','Yvan','Loïc','Mélissa','Brice']
+const displayPlayer=roster(id=>{portrait=id;showPlayer(0)})
+let anime=pref('look')!=='classic'
+let style:((enabled:boolean)=>void)|undefined
+function applyLook(){
+  document.body.dataset.look=anime?'anime':'classic'
+  for(const id of ['look','galleryLook']){
+    const button=el(id)
+    button.querySelector('b')!.textContent=anime?'Animé':'3D'
+    button.setAttribute('aria-label',anime?'Style animé, passer en 3D':'Style 3D, passer en animé')
+  }
+  style?.(anime)
+}
+el('look').onclick=el('galleryLook').onclick=()=>{
+  anime=!anime;save('look',anime?'anime':'classic');applyLook()
+}
+applyLook()
 let game=new Match(), state:'lineup'|'home'|'play'|'pause'|'end'|'guide'='home',count=0
 let lastPad:Controls['pad']=null,previous='',choice=2,showFocus=false,ready=false
 const detectTouch=()=>matchMedia('(any-pointer:coarse), (hover:none)').matches||navigator.maxTouchPoints>0||innerWidth<=640
@@ -69,15 +86,17 @@ let menuDirty=true, menuTime=0
 function change(row:number,delta:number){
   if(row===0)index=(index+delta+rules.length)%rules.length
   if(row===1)difficulty=(difficulty+delta+3)%3
-  set('skill','IA  ·  '+['Pressing léger','Jeu équilibré','Pressing intense'][difficulty])
-  set('rule',rules[index][1]);set('desc',rules[index][2]);set('level',levels[difficulty])
-  document.querySelectorAll('.bars i').forEach((e,i)=>e.classList.toggle('on',i<=difficulty))
-  save('mode',index===4?0:index);save('level',difficulty)
+  const [rule,title,description]=rules[index]
+  set('rule',title);set('desc',description)
+  set('teamSize',index===4?'Tirs au but':rule==='timed'||rule==='sunday'?'Grands buts · Avec gardien':'Petits buts · Sans gardien')
+  document.querySelectorAll('[data-level]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===difficulty)))
+  save('level',difficulty)
 }
 change(0,0)
-for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]')) b.onclick=()=>change(b.closest('#rules')?0:1,Number(b.dataset.step))
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function buttons(){
-  return state==='home'?['rules','levels','start','roster','guide','sound']:['continue','retry','leave'].filter(n=>!el(n).hidden)
+  return state==='home'?['rules','levels','start','look','roster','guide','sound']:['continue','retry','leave'].filter(n=>!el(n).hidden)
 }
 function highlight(){
   document.querySelectorAll('.focused').forEach(i=>i.classList.remove('focused'))
@@ -85,8 +104,7 @@ function highlight(){
 }
 function showPlayer(step:number){
   portrait=(portrait+step+6)%6
-  set('club',(portrait<3?'LES VERTS':'LES ROUGES')+'   /   0'+(portrait+1)+' SUR 06')
-  set('name',names[portrait])
+  displayPlayer(portrait)
 }
 el('roster').onclick=()=>{mode('lineup');showPlayer(0)}
 el('return').onclick=home
@@ -118,6 +136,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Tab'){showFocus=false;highlight()}
 })
 function mode(s:typeof state){
+  el('rush').hidden=true
   state=s;choice=s==='home'?2:0;modal.hidden=['home','play','lineup'].includes(s)
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?'home':s
@@ -154,7 +173,7 @@ function panel(s:'guide'|'end'|'pause'){
   if(s==='pause')audio.pause(true)
   set('title',s==='guide'?'Commandes':s==='pause'?'Pause':a>b?'Victoire !':a<b?'Défaite':'Match nul')
   el('details').innerHTML=s==='guide'?
-    '<p>Tu joues en vert et tu attaques vers la droite. Le cercle indique ton joueur. Le chevron blanc indique ta cible. Une passe transfère le contrôle.</p>'+
+    '<p>Tu joues en vert et tu attaques vers la droite. Le cercle indique ton joueur. Le chevron blanc indique ta cible. Une passe transfère le contrôle.</p><p>Petit Goal et Mini Goal se jouent sans gardien. Pour le 2-0 et La Santé, Yvan et Brice gardent les cages. Après un arrêt, passe ou dégage avec Tir dans les 3 secondes.</p>'+
     '<div>Stick tactile<button id="stickSide"></button></div><div>Taille des commandes<button id="buttonSize"></button></div>'+
     [['Déplacement','Flèches / ZQSD / Stick G'],['Passe ou pressing','J · ✕ / A'],['Profondeur (Percée)','I · △ / Y'],['Passe lobée','U · □ / X'],['Caméra','V · R1 / RB'],['Jour ou soir','N · Lune'],['Tir ou tacle','K ou Espace · ◯ / B'],['Tir boosté','Maintenir Tir 0,58 s'],['Changer','L · L1 / LB'],['Accélérer','Maj · R2 / RT'],['Pause','Échap · Options / Menu']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+
     '<p>PS5 ou Xbox en USB ou Bluetooth. Appuie sur une touche pour activer la manette. Au tactile, combine le stick et les boutons. L’icône de main affiche ces commandes en match. Aux tirs au but, vise ou déplace le gardien avec ← →. En touche, oriente puis passe.</p>':
@@ -191,14 +210,19 @@ function hud(){
   const {rule}=game.options
   const shootout=game.shootout, restart=game.restartKind, team=game.restartTeam
   const spot=shootout||game.penaltyActive
-  set('timer',shootout?'Pénos  '+game.penaltyScore.join(' – ')+'   ·   Tir '+Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):rule==='mini'?'Mini Goal  ·  3 buts':rule==='three'?'Premier à 3':rules[index][1]+'  ·  '+Math.floor(time/60)+':'+String(time%60).padStart(2,'0'))
+  const title=rule==='sunday'?rules[1][1]:rules[2][1]
+  set('timer',shootout?'Pénos  '+game.penaltyScore.join(' – ')+'   ·   Tir '+Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):rule==='mini'?'Mini Goal  ·  3 buts':rule==='three'?'Premier à 3':title+'  ·  '+Math.floor(time/60)+':'+String(time%60).padStart(2,'0'))
   const action=restart?{throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:shootout?'Péno':'Faute grave · Péno'}[restart]:''
   const key=touch?'Tir':controls.pad==='ps'?'◯':controls.pad==='xbox'?'B':'K'
-  const cmd=restart==='penalty'?(team===0?'← → Vise  ·  '+key+' pour tirer':game.keeper>=0?'← → Garde le but':'Tir adverse'):(team===0?'Oriente et passe':'Aux Rouges')
-  set('restart',count>0||game.throwWindup>0||approach.progress(game)>0?'':game.missTime>0?'Tir manqué !':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
+  const goalie=game.isKeeper(game.active)
+  const release=game.keeperRelease
+  const relaunch=goalie&&(release>0||restart==='goalKick'&&team===0)
+  const cmd=relaunch?'Passe ou dégage':restart==='penalty'?(team===0?'← → Vise  ·  '+key+' pour tirer':game.keeper>=0?'← → Garde le but':'Tir adverse'):(team===0?'Oriente et passe':'Aux Rouges')
+  set('restart',count>0||game.phase!=='play'||game.throwWindup>0||approach.progress(game)>0?'':game.missTime>0?'Tir manqué !':release>0?'Relance  ·  Passe ou dégage  ·  '+Math.ceil(release)+' s':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
+  playerCard(game,spot)
   const cd=game.boostCooldown
-  el('power').hidden=!!(spot||restart||count>0||game.phase!=='play'||game.missTime)
-  set('charge',cd>0?'Boost  ·  '+Math.ceil(cd)+' s':power.value?'Frappe !':'Boost  ·  Maintiens tir')
+  el('power').hidden=!!(goalie||spot||restart||count>0||game.phase!=='play'||game.missTime)
+  set('charge',cd>0?'Boost  ·  '+Math.ceil(cd)+' s':power.value?'Frappe !':'Maintiens tir · Boost')
   el('power').style.setProperty('--load',(cd>0?1-cd/12:power.value||1)*100+'%')
   el('power').classList.toggle('loading',!!power.value)
   set('cue',count>0?count>1.52?'3':count>.82?'2':count>.18?'1':'Go !':game.phase==='goal'?(game.scorer===0?'BUT !':'But adverse'):'')
@@ -207,13 +231,13 @@ function hud(){
   document.body.classList.toggle('penos',spot)
   document.body.classList.toggle('goalie',spot&&game.active===game.keeper)
   const defence=game.owner>2 && !restart
-  const offer=game.owner>=0 && game.owner<3 && !restart && !spot
+  const offer=game.owner>=0 && game.owner<3 && !restart && !spot && !goalie
   document.body.classList.toggle('possession',offer)
-  const sig=String(controls.pad)+offer+defence+restart+team+spot+game.keeper
+  const sig=String(controls.pad)+offer+defence+restart+team+spot+game.keeper+relaunch
   if(previous===sig)return
   previous=sig
   const keys=controls.pad==='ps'?['Stick G','✕','◯','L1','R2']:controls.pad==='xbox'?['Stick G','A','B','LB','RT']:['ZQSD / ↑↓←→','J','K','L','Maj']
-  const names=['Bouger',defence?'Presser':'Passe',defence?'Tacle':'Tir','Changer','Sprint']
+  const names=['Bouger',defence?'Presser':'Passe',relaunch?'Dégager':defence?'Tacle':'Tir','Changer','Sprint']
   if(offer){
     keys.push(...(controls.pad==='ps'?['△','□']:controls.pad==='xbox'?['Y','X']:['I','U']))
     names.push('Percée','Lob')
@@ -237,6 +261,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   }
   el('dusk').onclick=()=>{dusk=!dusk;save('light',dusk?'dusk':'day');light()}
   light()
+  style=scene.style;applyLook()
   scene.frame(game,0,true)
   stage(100,'Le terrain est prêt')
   await new Promise(resolve=>setTimeout(resolve,Math.max(200,1750-performance.now())))
@@ -247,7 +272,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     el('tools').hidden=true
     el('tips').hidden=true
     const bar=document.createElement('section')
-    bar.style.cssText='position:fixed;top:0;right:0;background:#062824;color:white;padding:8px;font:14px Barlow;display:flex;gap:9px;align-items:center;max-width:100%;flex-wrap:wrap'
+    bar.className='workshop'
     const poses=workshop()
     let draw=poses[0],dirty=true
     const show=(pose:typeof draw)=>{
@@ -298,6 +323,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
         if(!count)audio.start(game)
       }else{
         game.update(dt,approach.apply(game,power.apply(game,input,dt),dt))
+        impact(game)
         audio.update(game,dt)
         if(game.phase==='end')panel('end')
       }
@@ -308,7 +334,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       if(input.back||input.pause){
         if(state==='end')home();else resume()
       }else if(input.navX||input.navY||input.confirm)nav(input.navX,input.navY,input.confirm)
-      if(state==='lineup')scene.showcase(portrait,dt)
+      if(state==='lineup'){
+        if(input.camera)el('galleryLook').click()
+        scene.showcase(portrait,dt)
+      }
       menuTime+=dt
       if((menuDirty||menuTime>=1/24)&&(state==='home'||state==='guide')){
         scene.frame(game,menuTime,true);menuTime=0;menuDirty=false
