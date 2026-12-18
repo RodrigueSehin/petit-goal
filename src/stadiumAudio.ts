@@ -33,7 +33,7 @@ export class Highlights{
     const events:readonly string[]=m.events
     if(events.includes('goal'))return 'goal'
     if(events.includes('save'))return 'save'
-    if(events.includes('penalty')||events.includes('foul'))return 'foul'
+    if(events.includes('foul')||(!m.shootout&&events.includes('penalty')))return 'foul'
     if(events.includes('post')||events.includes('miss'))return 'near'
     if(events.includes('tackle'))return 'tackle'
     if(!prev||m.phase!=='play'||m.restartKind||m.penaltyActive||m.shootout){this.duel=-1;return}
@@ -75,15 +75,17 @@ export class LocalCrowd{
     // encore en attente doit aussi disparaître lorsqu’on coupe le son.
     window.speechSynthesis.cancel()
   }
-  say(text:string,locale:string,volume:number){
+  say(text:string,locale:string,volume:number,allowRegional=false){
     if(volume<=0||typeof window==='undefined'||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return
     const synth=window.speechSynthesis
     if(synth.speaking||synth.pending)return
-    const installed=synth.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().replace('_','-')===locale.toLowerCase())
+    const voices=synth.getVoices().filter(v=>v.localService)
+    const exact=voices.filter(v=>v.lang.toLowerCase().replace('_','-')===locale.toLowerCase())
+    const installed=exact.length||!allowRegional?exact:voices.filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale.split('-')[0])
     if(!installed.length)return
     const line=new SpeechSynthesisUtterance(text)
     line.voice=installed[this.next++%installed.length]
-    line.lang=locale;line.pitch=.97+.06*Math.random();line.rate=1.065
+    line.lang=line.voice.lang;line.pitch=.97+.06*Math.random();line.rate=1.065
     line.volume=volume*(.19+.03*Math.random())
     line.onend=line.onerror=()=>{if(this.active===line)this.active=undefined}
     this.active=line

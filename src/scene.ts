@@ -1,3 +1,8 @@
+import { chargeAt } from './specials/visual'
+import { rays } from './specials/rays'
+import {fade,type Take} from './shootout/cinema'
+import {emotion,plant,shake,flecks} from './shootout/direction'
+import {signaturePose} from './specials/gesture'
 import { modelStreams } from './streams'
 import { measurements } from './metrics'
 import { poseKeeper } from './keeperPose'
@@ -105,6 +110,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   dress()
   const rigs=names.map((_,i)=>rig(players,i))
   const effects=createEffects(cam.camera!,rigs)
+  const stroke=rays(app)
   const protect=protectPlay(cam.camera!)
   const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
@@ -123,7 +129,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const goalLabel=document.getElementById('cue')!
   const flash=document.getElementById('goalFlash')!
   const shout=document.getElementById('shout')!,scoreFlash=document.getElementById('scoreFlash')!
+  const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
+    age?:number;take?:Take;quiet?:boolean
     menu?:boolean; view?:number; speech?:Caption|null; charge?:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
@@ -131,6 +139,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   function frame(m:Match,dt:number,options:Frame) {
     const {menu=false,view=0,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
+    const {age=-1,take,quiet=false}=options
+    const intro=m.series.intro,transition=intro?fade((m.series.clock-2.7)/1.5):0
+    const s=m.spot
     clock+=dt
     const X=m.pitch.halfLength
     updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id)
@@ -156,7 +167,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     // Les deux renforts du grand terrain ne doivent pas rester dans le
     // prochain match à six, même après une démonstration ou un but.
     for(let i=m.players.length;i<rigs.length;i++)rigs[i].entity.enabled=shadows[i].enabled=false
-    const goal=demo<0&&m.phase==='goal', sign=m.scorer===0?1:-1
+    const goal=demo<0&&m.phase==='goal'&&!s, sign=s?(s.team?-1:1):m.scorer===0?1:-1
     const a=m.players[m.active]
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
@@ -169,7 +180,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     start=m;lastRestart=m.restartKind
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
-    const announce=goal&&lensTime>=.43&&lensTime<1.06&&!reduced.matches
+    const announce=goal&&lensTime>=.43&&lensTime<1.06&&!reduced.matches&&!quiet
     flash.hidden=!announce
     if(announce){
       const u=(lensTime-.43)/.63
@@ -184,7 +195,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
-    const netTime=demo>=0?preview??0:lensTime
+    const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
     const wave=netMotion(m.goalHalfWidth,m.crossbar,netTime,sign,b.y,b.z,dt,onPost)
     goalLabel.classList.toggle('glory',close)
     if(goal){
@@ -193,13 +204,15 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     const holdId=m.restartKind==='throw'?m.restartPlayer:-1
     const wide=view===1
-    const penalty=m.shootout||m.penaltyActive
+    const penalty=!intro&&(!!s||m.shootout||m.penaltyActive)
+    if(s)taker=s.player
     if(penalty&&m.restartKind==='penalty'){taker=m.restartPlayer;spotClock=0}
     else if(penalty)spotClock+=dt
     else {taker=-1;spotClock=0}
     const inSpot=penalty&&!goal
-    const atGoal=(id:number)=>inSpot?m.keeper===id:m.isKeeper(id)
-    const keeper=inSpot?m.players[m.keeper]:undefined
+    const guard=s?.keeper??m.keeper
+    const atGoal=(id:number)=>inSpot?guard===id:m.isKeeper(id)
+    const keeper=inSpot?m.players[guard]:undefined
     if(inSpot)dress(keeper?.team===0?keeper.id:-1,keeper?.team===1?keeper.id:-1)
     else if(m.hasKeepers)dress(2,5)
     else dress()
@@ -264,12 +277,22 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         cam.setRotation(new pc.Quat().slerp(target,cam.getRotation(),weight))
       }
     }
-    const end=Math.sign(b.x)
-    if(inSpot){
+    const end=intro?(m.series.first?-1:1):s?(s.team?-1:1):Math.sign(b.x)||1
+    if(inSpot||transition>0){
       const lens=penaltyLens(ratio)
-      cam.camera!.fov=lens.fov
+      const lensFrom=cam.camera!.fov,eyeFrom=cam.getPosition().clone(),angleFrom=cam.getRotation().clone()
+      cam.camera!.fov=lens.fov*(1-(take?.zoom??0))
       cam.setPosition(end*(X-lens.distance),lens.eye,0)
       cam.lookAt(end*X,lens.target,0)
+      if(transition){
+        cam.camera!.fov=follow(lensFrom,lens.fov,transition)
+        cam.setPosition(eyeFrom.lerp(eyeFrom,cam.getPosition(),transition))
+        cam.setRotation(angleFrom.slerp(angleFrom,cam.getRotation(),transition))
+      }else if(take?.replay){
+        cam.camera!.fov=portrait?45:33
+        cam.setPosition(end*(X-3.45),1.6,6.15*end)
+        cam.lookAt(end*(X-1.04),1.13,0)
+      }else if(take)shake(cam,take,cam.camera!.fov)
     }
     if(goal&&!close){
       // Entrer au ras de la ligne en restant du côté ouvert de la cage.
@@ -292,7 +315,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const actor=m.players[demo],dir=actor.team===0?1:-1
       // Les relances de la galerie visent Aïcha ou Mélissa. Pour une
       // frappe, seul le gardien adverse partage le plan avec le tireur.
-      demoMate=m.isKeeper(demo)?(actor.team===0?1:4):(actor.team===0?5:2)
+      demoMate=m.galleryPeer>=0?m.galleryPeer:m.isKeeper(demo)?(actor.team===0?1:4):(actor.team===0?5:2)
       const delta=Math.max(0,dir*(b.x-actor.x)-.6)
       const weight=1-Math.exp(-.28*delta)
       const where=actor.x+dir*(.68+.8*delta)
@@ -302,6 +325,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       ring.enabled=partnerRing.enabled=false
       tip.hidden=true
     }
+    stroke(m,cam.camera!,clock,quiet||reduced.matches)
     let slide
     if(close){
       slide=celebrate(m,rigs,shadows,cam,hero,lensTime,clock,variant)
@@ -313,7 +337,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const tick=metrics?performance.now():0
     if(!close)for(const [i,p] of m.players.entries()){
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
-      const visible=!goal&&!m.excluded(i)&&(!inSpot||i===taker||i===m.keeper)&&(demo<0||i===demo||i===demoMate)
+      const rally=s?.result==='save'&&!!take?.decision&&!take.replay&&p.team!==s.team&&i!==guard
+      const visible=!goal&&!m.excluded(i)&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
@@ -325,7 +350,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const stride=Math.sin(r.stride)*run
       const turn=Math.atan2(p.fx,p.fz)-r.angle
       r.angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*(first?1:Math.min(1,dt*16))
-      const strain=i===m.active?charge:0
+      const strain=demo>=0?(i===demo?charge:0):chargeAt(m,i,charge)
       const strike=p.kick>0?Math.sin(p.kick/.32*Math.PI):0
       const bend=clamp(p.lunge*9,0,1)
       const breath=Math.sin(clock*2.65+i)
@@ -429,7 +454,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       })
       const dueling=!penalty&&!hold&&!caught&&!goal&&duelPose(r,p,b)
       const guarding=!legacy&&!dueling&&atGoal(i)&&!hold&&toss<=0&&!goal&&(keep||caught>0||p.kick>0)
-        &&poseKeeper(r,m,p,clock,heldBall)
+        &&poseKeeper(r,m,p,clock+(take?.freeze??0)*.1,heldBall,take?.freeze)
       if(!guarding&&!dueling&&!penalty&&!keep&&!caught&&!hold&&toss<=0&&p.lunge<=0&&!goal){
         stridePose(r,p,turn,clock,dt,m.owner===i,undefined,m.owner===i?b:undefined,m.dribblePhase)
         r.graph?.(v,r.stride/(2*Math.PI),dt,turn)
@@ -448,18 +473,34 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(!legacy&&(dueling||keep||caught||hold||penalty||toss>0)){
         for(const wrist of r.wrists)wrist?.setLocalEulerAngles(0,0,0)
       }
+      if(s&&shooting&&!s.result)plant(r,m)
+      signaturePose(r,m,i,strain)
+      if(age>.4&&!m.shootout){
+        const score=m.score
+        emotion(r,score[p.team]>score[1-p.team],age-.4,i)
+      }
+      if(s?.result&&s.result!=='goal'&&i===taker)emotion(r,false,Math.max(0,(s.tick-s.strike)/120-.42),i)
+      if(rally){
+        const u=fade(((take?.age??0)-.1)/.78),k=m.players[guard]
+        const x=follow(p.x,k.x-end*(1+i%3*.5),u),z=follow(p.z,k.z+((i%3)-1)*1.35,u)
+        r.entity.setPosition(x,0,z);r.entity.setEulerAngles(0,Math.atan2(k.x-x,k.z-z)*180/Math.PI,0)
+        stridePose(r,{...p,x,z,vx:end*4.8*(1-u),vz:0},0,clock,dt,false)
+        emotion(r,true,Math.max(0,u-.49),i)
+      }
       const soles=r.cloth?.(p,dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge)
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
     metrics?.record(performance.now()-tick)
     ball.enabled=!close
-    const size=inSpot?.26:.423
+    const size=s||transition?.22:inSpot?.26:.423
     ball.setLocalScale(size,size,size)
     const by=netTime?clamp((goal?hitY:b.y)-2.1*Math.max(0,netTime-.15)**2,.222,m.crossbar-.26):Math.max(size*.5,b.y-(inSpot?.05:0))
     const bx=netTime?sign*(X+ballDepth(m.goalHalfWidth,m.crossbar,by,netTime,wave)):b.x
     const bz=netTime?clamp(b.z,.26-m.goalHalfWidth,m.goalHalfWidth-.26):b.z
-    if(holdId>=0)ball.setPosition(heldBall)
+    if(transition)ball.setPosition(follow(b.x,end*m.pitch.spot,transition),.11,follow(b.z,0,transition))
+    else if(s)ball.setPosition(b.x,Math.max(.11,b.y),b.z)
+    else if(holdId>=0)ball.setPosition(heldBall)
     else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
     else if(hit)ball.setPosition(hit.x,hit.y,hit.z)
     else ball.setPosition(bx,by,bz)
@@ -480,6 +521,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.camera!.worldToScreen(pos,projected)
     protect(m,clock)
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
+    if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)
     tip.style.transform='translate('+Math.round(projected.x)+'px,'+Math.round(projected.y)+'px)'
     const target=m.players[partner]
     offer.hidden=!target||demo>=0||goal||penalty||(!release&&(!!m.restartKind||charge>0))||m.throwTime>0
@@ -555,5 +597,21 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     })
     wasMenu=true
   }
-  return {app,frame,showcase,timeOfDay,scout}
+  function portrait(id:number,canvasOut:HTMLCanvasElement,keepers:boolean){
+    showcase(id,0)
+    if(keepers)dress(2,5)
+    const r=rigs[id]
+    r.entity.setEulerAngles(0,-12,0)
+    r.head.setLocalEulerAngles(3,7,0);r.mood(clock,.83,0)
+    const where=r.head.getPosition()
+    cam.setPosition(where.x,where.y+.14,where.z+2.14)
+    cam.lookAt(where.x,where.y+.045,where.z)
+    const w=canvas.width,h=canvas.height,d=Math.min(w,h)
+    cam.camera!.fov=Math.atan(.31*h/d)*360/Math.PI
+    app.autoRender=false;app.renderNextFrame=true
+    app.once('postrender',()=>{
+      canvasOut.getContext('2d')?.drawImage(canvas,(w-d)/2,(h-d)/2,d,d,0,0,canvasOut.width,canvasOut.height)
+    })
+  }
+  return {app,frame,showcase,timeOfDay,scout,portrait}
 }

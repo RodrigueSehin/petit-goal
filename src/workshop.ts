@@ -18,7 +18,7 @@ export function workshop(){
     stepIn:kind==='penalty'?t:0,
     create(){
       const game=new Match({difficulty:1,rule:kind==='mini'?'mini':kind==='throw'?'three':'timed',control:'team',seed:7})
-      if(kind==='penalty')game.startShootoutForTesting()
+      if(kind==='penalty'){game.startShootoutForTesting();game.series.skip();game.update(1/120)}
       if(kind==='save'){
         // Tir réel vers Yvan, figé au premier contact.
         for(const p of game.players)if(!game.isKeeper(p.id))

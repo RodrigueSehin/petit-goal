@@ -1,3 +1,5 @@
+import { squads } from './squads.ts'
+import { cueSpecial } from './specials/sound.ts'
 import { type Match } from './match.ts'
 import { CHANTS, Highlights, LocalCrowd, phrase, type Reaction } from './stadiumAudio.ts'
 
@@ -127,6 +129,7 @@ export class Sound {
   private previousPhase: Match['phase'] = 'play'
   private held = 0
   private nextHit = 0
+  private called=false
   private goals = 0
   private shotRange = 0
 
@@ -218,15 +221,15 @@ export class Sound {
     this.previousOwner = m.owner
     this.previousReceiver = m.receiver
     this.previousPhase = m.phase
+    this.called=false
     this.goals = this.shotRange = 0
     this.lastVoice = undefined
     if(this.enabled && this.context){
       this.unlock()
       this.ambience()
-      this.whistle(false)
-      this.jingle()
+      if(!m.series.intro){this.whistle(false);this.jingle()}
     }
-    this.intro = !m.shootout && m.options.rule === 'timed' ? 'sante' : 'depart'
+    this.intro = m.shootout ? undefined : !m.shootout && m.options.rule === 'timed' ? 'sante' : 'depart'
     this.opening()
   }
 
@@ -404,9 +407,9 @@ export class Sound {
 
   private whistle(final: boolean) {
     const ctx = this.context!
-    for (const delay of final ? [0, 0.21, 0.445] : [0]) {
+    for (const delay of final ? [0, 0.215, 0.63] : [0]) {
       const start = ctx.currentTime + delay
-      const length = !final ? 0.17 : delay > 0.30 ? 0.29 : 0.095
+      const length = !final ? 0.17 : delay>0 ? .315 : .095
       for (const hz of [2388, 2431, 2945]) {
         const osc = ctx.createOscillator()
         const gain = this.route(osc, -0.10).gain
@@ -536,7 +539,20 @@ export class Sound {
     if (cue && cue !== this.lastVoice) this.say(cue, pan(x),0,false,actor)
   }
 
-  update(m: Match, dt: number) {
+  private fullTime(won:number){
+    this.whistle(true)
+    if(won>0)this.crowd()
+    else if(won<0){
+      this.ownCrowd=true
+      for(let i=0;i<4;i++)this.tone((i-2)/3,.3+.17*i,1590+i*83,1170+i*42,.023,.55)
+      this.ownCrowd=false
+    }else{
+      this.ownCrowd=true
+      this.hiss(0,.24,510,.082,1.26,.15)
+      this.ownCrowd=false
+    }
+  }
+  update(m: Match, dt: number,charge=0) {
     if (!this.inGame || this.paused) return
     this.clock += Math.max(0, Math.min(0.25, dt))
     this.current=m
@@ -561,8 +577,17 @@ export class Sound {
     this.held = this.previousOwner === m.owner ? this.held + dt : 0
     const x = pan(m.ball.x)
     if (m.owner >= 0) this.shotRange = 0
+    if(m.series.intro&&!this.called){
+      this.called=true;this.fullTime(0)
+    }
+    cueSpecial(m,charge,(at,a,b,v,d)=>this.tone(x,at,a,b,v,d),(at,hz,v,d)=>this.hiss(x,at,hz,v,d))
     for (const event of m.events) {
       if (event==='boost'){
+        const skill=m.techniques[m.boostPlayer]
+        if(skill&&!m.shootout&&!m.penaltyActive){
+          const ground=squads[skill.team].home as keyof typeof CHANTS
+          this.local.say(skill.cry,CHANTS[ground].locale,this.mix.crowd,true)
+        }
         this.tone(x,0,175,740,.07,.27)
         this.hiss(x,0,1300,.18,.42)
       } else if (event==='penalty'||event==='out') {
@@ -574,6 +599,11 @@ export class Sound {
         this.shotRange=0
         this.strike(x,.36)
         this.hiss(x,.01,950,.12,.14)
+        if(m.spot){
+          this.tone(x,0,138,54,.16,.18)
+          this.hiss(x,.04,1680,.15,.25,.035)
+          this.ownCrowd=true;this.hiss(0,.16,690,.095,.88,.12);this.ownCrowd=false
+        }
       } else if (event === 'tackle') {
         this.shotRange = 0
         if (this.clock <= this.nextHit) continue
@@ -588,6 +618,7 @@ export class Sound {
         if (this.clock > this.nextVoice - 2.4 && this.lastVoice !== 'poteau') this.say('poteau', x, 0.11)
       } else if (event === 'goal') {
         this.intro = undefined
+        this.hiss(x,0,3560,.108,.27)
         this.goals++
         this.crowd()
         const two = m.options.rule === 'sunday' && Math.max(...m.score) === 2 && Math.min(...m.score) === 0
@@ -595,7 +626,8 @@ export class Sound {
           ? 'frappe' : this.goals % 2 ? 'but' : 'dedans'
         if(m.stadium.id==='biyem')this.say(line, x, 0.11, true)
       } else if (event === 'end') {
-        this.whistle(true)
+        const scores=m.shootout?m.penaltyScore:m.score
+        this.fullTime(scores[0]-scores[1])
         this.inGame = false
         const afterVoice = (this.speaking?.until ?? 0) - this.context.currentTime + 0.08
         const score=m.shootout?m.penaltyScore:m.score
