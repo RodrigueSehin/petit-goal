@@ -14,7 +14,7 @@ const want=arg('lot','tout').split(','),has=k=>want.includes('tout')||want.inclu
 const cache=mkdtempSync(join(tmpdir(),'petit-goal-'))
 const plugin={name:'studio',enforce:'pre',transform(src,id){
   if(id.endsWith('/scene.ts'))return src.replace('preserveDrawingBuffer:false','preserveDrawingBuffer:true')
-    .replace('return {app,frame,showcase','return {cam,rigs,shadows,ball,ballShadow,ring,partnerRing,app,frame,showcase')
+    .replace('return {app,frame,','return {cam,rigs,shadows,ball,ballShadow,ring,partnerRing,app,frame,')
   if(id.endsWith('/main.ts'))return src.replace(/\.then\(async scene=>\{/,s=>s+`
     if(location.search.includes("studio8")){
       const {setSquads}=await import('/src/squads.ts')
