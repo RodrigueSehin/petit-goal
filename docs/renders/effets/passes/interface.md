@@ -47,3 +47,44 @@ Ce qui appartient à l'écran (HTML, CSS, calque 2D) et les sons des effets. Sou
 **Mesures.** `thunder` : ballon couvert 0 à 2,9 % sur six images, porteur 3,4 % pendant la charge (anneaux 3D d'une autre famille). `triangle` : ballon 0 à 0,9 %. L'habillage d'écran lui-même ne touche ni le ballon ni le porteur sur ces images.
 
 **Reste à juger en passe 2.** Le mouvement (entrées et sorties filmées), le mode « effets réduits », la carte côté droit, le rendu de nuit et en 1920 × 1080, le panneau des options, le niveau réel des sons une fois les autres familles branchées.
+
+## Passe 2 : corriger ce que les images montrent
+
+**Regardé.** Quatre films en 960 × 540, vue de dessus, image par image : [but-ordinaire](../apres/A/interface/but-ordinaire.webm) (Biyem-Assi, nuit), [thunder](../apres/A/interface/thunder.webm) (Douala, jour), [triangle](../apres/A/interface/triangle.webm) (Rio, nuit), [bulle-public](../apres/A/interface/bulle-public.webm) (Biyem-Assi, nuit). Images fixes des deux moments ajoutés au catalogue, `reduit-but` et `reduit-speciale` (option « Réduire les effets »), et de `magnet` (spéciale de gardien) en vue trois quarts et en 390 × 844. Mesure en temps réel des animations, hors banc (`scripts/effets/interface-annonces.mjs`). Mesure des sons (`scripts/effets/interface-sons.mjs`).
+
+![Bandeau de but : entrée en trois images, tenue, sortie aplatie, carton « BUT ! »](../apres/images/interface/passe2-but-mouvement.webp)
+
+![Jauge en trois tiers pendant la charge, puis carte : entrée, tenue, sortie](../apres/images/interface/passe2-carte-jauge.webp)
+
+**Ce qui tient.**
+
+- Bandeau de but : tracé de gauche à droite en trois images, tenu, aplati en quatre images, puis le carton « BUT ! » entre par la gauche. Il ne touche ni le ballon dans le filet ni le buteur.
+- Carte de spéciale : 26 images à l'écran pour 0,9 s de jeu, dans la colonne du tableau. Pour une spéciale de gardien (`magnet`), elle passe à droite sous les outils, à l'opposé de la cage défendue.
+- Jauge : les trois tiers se remplissent pendant la charge et se lisent d'un coup d'œil.
+- Bulle (`bulle-public`) : même place de l'image 44 à l'image 80, sous le bandeau de relance, jamais dessous. Ballon couvert 0 % sur 40 mesures.
+- Temps réel : entrée 181 à 189 ms, sortie 263 à 275 ms pour les trois annonces, opacité monotone (aucun clignotement).
+
+**Défauts vus.**
+
+- **Carte bloquée pendant un arrêt de jeu** (`triangle`, images 70 à 104 et au-delà) : la carte « Banane » reste affichée tant que la remise en jeu attend. Sa durée se comptait en pas de jeu, et les pas s'arrêtent quand le ballon est sorti. Dans un vrai match elle serait restée plusieurs secondes.
+- **Accents coupés** : « Ímã » s'affichait « IMA » dans la carte. La ligne du nom était trop serrée pour une police à accents hauts et son débordement était masqué.
+- **Effets réduits** : sur les images fixes, la première image d'un fondu paraît pleine. Vérifié en temps réel : c'est le banc, qui met l'animation en pause après coup (opacité 0,09 à la première image dans Chrome). Par précaution l'opacité de départ est quand même posée hors animation et les images clés sont explicites.
+- **Bulle** : elle apparaissait et disparaissait d'un coup, seule annonce sans entrée ni sortie.
+- **Sons** : au départ d'une spéciale, quatre couches partaient ensemble (frappe, note montante 175 → 740 Hz, souffle, `SON.depart`). `SON.equipe` à plein niveau couvrait les impulsions du club (−21 contre −24 dBFS). Deux familles peuvent demander `SON.but` à quelques images d'écart pendant une séance.
+- `tests/vfx.test.mjs` (cœur) : « aucune allocation en régime permanent » échoue à 13,6 % d'images propres. L'échec reste le même sans la famille « interface » : il vient d'une autre famille en cours de travail.
+
+**Corrigé.**
+
+- Carte : quand les pas de jeu s'arrêtent plus d'un dixième de seconde, le temps réel prend le relais (au plus 50 ms par image, donc une pause ne compte pas). Test ajouté.
+- Nom de la spéciale : interligne 1,32, marges compensées.
+- Effets réduits : `opacity:0` de départ et images clés `from` et `to` pour les deux fondus.
+- Bulle : entrée en 0,18 s avec le même léger rebond que les plaques, sortie en 0,26 s aplatie sur place ; simple fondu en effets réduits.
+- Sons : note montante retirée du mixeur, souffle du vol de 0,18 à 0,12 ; `SON.equipe` baissé (0,13 → 0,075 pour le corps) ; un même son ne repart pas à moins de 0,12 s. Tableaux dans [mixage.md](../../../mixage.md#effets-prompt-7).
+
+![« Réduire les effets » : le bandeau, le carton et la carte fondent sur place](../apres/images/interface/passe2-effets-reduits.webp)
+
+![Spéciale de gardien : la carte passe à droite, loin de la cage défendue](../apres/images/interface/passe2-carte-droite.webp)
+
+**Mesures.** Couverture par film, part du ballon et du porteur modifiée par tous les effets (ceux des autres familles compris) : `but-ordinaire` 0,9 % au plus ; `thunder` 1,0 % ; `bulle-public` 0 % (porteur 6,1 % au plus, 0,3 % en moyenne) ; `triangle` 21,2 % sur une seule image (image 66, arrivée de la frappe finale, effet 3D d'une autre famille), 0,5 % en moyenne. L'habillage d'écran est masqué avec le reste pendant la mesure et n'approche jamais le ballon.
+
+**Reste pour la passe 3.** Le panneau des options. La nuit pour la carte et le bandeau d'équipe. Le 1920 × 1080. Les films en 390 × 844. La hiérarchie entre les trois annonces.

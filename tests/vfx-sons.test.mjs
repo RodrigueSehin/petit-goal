@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SON,SONS_DU_BUT,VARIATION,PAR_IMAGE,nomsDesSons,recetteDuSon,effectCues } from '../src/vfx/sons.ts'
+import { SON,SONS_DU_BUT,VARIATION,PAR_IMAGE,ECART,nomsDesSons,recetteDuSon,effectCues } from '../src/vfx/sons.ts'
 import { cue,cues,expire,nomDuSon,CUES } from '../src/vfx/catalogue.ts'
 import { createEngine } from '../src/vfx/moteur.ts'
 import { createQuality } from '../src/vfx/quality.ts'
@@ -32,7 +32,10 @@ function couches(nom,niveau=1,k=1){
   return liste
 }
 const somme=l=>l.reduce((s,c)=>s+c.level,0)
-const vide=()=>{while(cues.count)effectCues(()=>{},()=>{});expire();expire()}
+// Horloge du mixeur simulée : chaque lecture avance d'une seconde, loin de l'écart minimal.
+let horloge=100
+const lit=(tone,hiss,pas=1)=>effectCues(tone,hiss,horloge+=pas)
+const vide=()=>{cues.count=0;expire();expire()}
 
 test('chaque identifiant de la palette a sa recette, dans l’ordre annoncé aux familles',()=>{
   assert.deepEqual(Object.keys(SON),PALETTE)
@@ -81,11 +84,11 @@ test('le niveau demandé pèse sur chaque couche et ne dépasse jamais 1',()=>{
   vide()
   let total=0
   cue(SON.depart,0,7)
-  effectCues((_x,_at,_hz,_to,level)=>{total+=level},(_x,_at,_hz,level)=>{total+=level})
+  lit((_x,_at,_hz,_to,level)=>{total+=level},(_x,_at,_hz,level)=>{total+=level})
   assert.ok(Math.abs(total-somme(couches('depart',1)))<1e-9,'un niveau de 7 est ramené à 1')
   cue(SON.depart,0,0);cue(SON.depart,0,-1);cue(SON.depart,0,NaN)
   let joue=0
-  effectCues(()=>joue++,()=>joue++)
+  lit(()=>joue++,()=>joue++)
   assert.equal(joue,0,'un niveau nul, négatif ou invalide ne joue rien')
 })
 
@@ -102,7 +105,7 @@ test('variation de hauteur légère, tirée d’un compteur et jamais de Math.ra
     for(let i=0;i<VARIATION.length*2;i++){
       cue(SON.contact,0,1)
       let premiere=0
-      effectCues((_x,_at,hz)=>{premiere||=hz},()=>{})
+      lit((_x,_at,hz)=>{premiere||=hz},()=>{})
       hauteurs.push(premiere)
     }
     for(let i=1;i<hauteurs.length;i++)assert.notEqual(hauteurs[i],hauteurs[i-1],'deux sons de suite ne sont pas à la même hauteur')
@@ -117,14 +120,20 @@ test('un même son demandé deux fois à la même image n’est joué qu’une f
   vide()
   cue(SON.contact,-4,1);cue(SON.contact,5,.6);cue(SON.frappe,0,1)
   const joues=[]
-  effectCues((x,at)=>{if(!at)joues.push(x)},()=>{})
+  lit((x,at)=>{if(!at)joues.push(x)},()=>{})
   assert.deepEqual(joues,[-4,0],'le premier contact et la frappe, pas le doublon')
   assert.equal(cues.count,0)
+  // Deux familles à quelques images d'écart : même règle, sur la durée ECART.
+  joues.length=0
+  cue(SON.contact,1,1);lit((x,at)=>{if(!at)joues.push(x)},()=>{},1)
+  cue(SON.contact,2,1);lit((x,at)=>{if(!at)joues.push(x)},()=>{},ECART*.5)
+  cue(SON.contact,3,1);lit((x,at)=>{if(!at)joues.push(x)},()=>{},ECART*.6)
+  assert.deepEqual(joues,[1,3],'le même son ne repart pas avant '+ECART+' s')
   for(const nom of PALETTE)cue(SON[nom],0,1)
   assert.equal(cues.count,CUES,'la file est bornée')
   const noms=new Set()
   let couche=0
-  effectCues(()=>couche++,()=>couche++)
+  lit(()=>couche++,()=>couche++)
   for(const nom of PALETTE.slice(0,PAR_IMAGE))noms.add(nom)
   assert.equal(couche,PALETTE.slice(0,PAR_IMAGE).reduce((s,n)=>s+couches(n).length,0),'seuls les '+PAR_IMAGE+' premiers sons sont joués')
   assert.equal(cues.count,0,'le reste est abandonné, pas reporté')

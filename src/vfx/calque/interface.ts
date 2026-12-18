@@ -11,7 +11,7 @@ import { penaltyCaption } from '../../penalty'
 import type { Caption } from '../../sound'
 import { clamp,type Layer,type Point } from './calque.ts'
 import { vue } from '../ecran.ts'
-import { zones,zone,place,placeBulle } from '../familles/interface.ts'
+import { zones,zone,place,placeBulle,ENTREE,SORTIE } from '../familles/interface.ts'
 
 // Éléments de l'interface à ne jamais recouvrir : le calque est dessiné
 // sous eux, une bulle glissée dessous serait illisible.
@@ -26,6 +26,28 @@ export function createInterface(){
   let nodes:(HTMLElement|null)[]|null=null,hud:HTMLElement|null=null
   let prior:Caption|null=null,fan=-1,step=-1,recheck=0
   let label='',tagged=false,far=false,font='',fontSize=0,width=0
+  // Entrée et sortie de la bulle, au minutage des autres annonces : âge, sortie écoulée,
+  // puis sa dernière place (centre, bas, pointe, hauteur) pour la laisser sortir sur place.
+  const life=new Float32Array(2),last=new Float32Array(5)
+  let leaving=false
+  // La bulle, cernée comme les plaques de l'interface : aplat, trait d'encre, ombre dure.
+  function draw(c:CanvasRenderingContext2D,x:number,y:number,height:number,tail:number,tip:number,sx:number,sy:number,alpha:number){
+    c.save()
+    c.globalAlpha=alpha
+    c.translate(x,y);c.rotate(-.045);c.scale(sx,sy)
+    c.lineJoin='round'
+    c.fillStyle='#061c2b'
+    c.beginPath();c.roundRect(-width/2,-height+3,width,height,8);c.fill()
+    c.fillStyle='#fff2d0';c.strokeStyle='#061c2b';c.lineWidth=2.5
+    c.beginPath();c.roundRect(-width/2,-height,width,height,8);c.stroke();c.fill()
+    if(tail){
+      c.beginPath();c.moveTo(-8,-1);c.lineTo(tip,tail);c.lineTo(6,-1)
+      c.stroke();c.fill()
+    }
+    c.font=font
+    c.fillStyle='#061c2b';c.textAlign='center';c.textBaseline='middle';c.fillText(label,0,-height/2)
+    c.restore()
+  }
   function project(l:Layer,x:number,y:number,z:number){
     const camera=vue.camera
     if(camera){
@@ -95,14 +117,25 @@ export function createInterface(){
   }
   return {
     bulles(l:Layer){
-      const {c,m,goal,w,h,speech}=l
-      if(!speech){prior=null;return}
+      const {c,m,goal,w,h,speech,dt}=l
+      if(!speech){
+        // Le cri est fini : la bulle s'aplatit sur place (ou fond, en effets réduits), puis disparaît.
+        if(prior&&label)leaving=true
+        prior=null
+        if(!leaving)return
+        const e=(life[1]+=dt)/SORTIE
+        if(e>=1||!label){leaving=false;label='';return}
+        draw(c,last[0],last[1],last[2],last[3],last[4],1,vue.reduit?1:1-e,vue.reduit?1-e:1-.5*e)
+        return
+      }
       const penalty=!goal&&(m.penaltyActive||m.shootout)
       const hidden=(goal>0&&goal<.69)||m.penaltyActive
       if(speech!==prior){
-        prior=speech;step=-1;recheck=0;label='';far=false
+        prior=speech;step=-1;recheck=0;label='';far=false;leaving=false
+        life[0]=life[1]=0
         fan=hidden?-1:pick(l,speech.x)
       }
+      life[0]+=dt
       // Le spectateur choisi doit rester à l'image ; sinon on en cherche un autre, quatre fois par seconde au plus.
       let anchored=false
       if(fan>=0&&!hidden){
@@ -129,8 +162,7 @@ export function createInterface(){
       }
       const size=Math.round(clamp(h*.023,14,22))
       if(size!==fontSize||!font){fontSize=size;font='700 '+size+'px "Barlow Condensed",sans-serif';width=0}
-      c.save();c.font=font
-      if(!width)width=Math.ceil(c.measureText(label).width)+23
+      if(!width){c.font=font;width=Math.ceil(c.measureText(label).width)+23}
       const height=Math.round(size*1.65),tail=anchored&&!penalty&&!far?11:0
       let x:number,y:number
       if(penalty){
@@ -154,19 +186,12 @@ export function createInterface(){
         // Trop loin du spectateur pour lui être attribuée : la mention reste jusqu'à la fin du cri.
         if(anchored&&(Math.abs(spot.y-iy)>height*1.6||Math.abs(x-ix)>width))far=true
       }
-      c.translate(x,y);c.rotate(-.045)
-      // Même écriture que les plaques de l'interface : aplat, trait d'encre, ombre dure.
-      c.lineJoin='round'
-      c.fillStyle='#061c2b'
-      c.beginPath();c.roundRect(-width/2,-height+3,width,height,8);c.fill()
-      c.fillStyle='#fff2d0';c.strokeStyle='#061c2b';c.lineWidth=2.5
-      c.beginPath();c.roundRect(-width/2,-height,width,height,8);c.stroke();c.fill()
-      if(tail&&!far&&Math.abs(ax-x)<width*.6){
-        c.beginPath();c.moveTo(-8,-1);c.lineTo(clamp(ax-x,-width*.43,width*.43),tail);c.lineTo(6,-1)
-        c.stroke();c.fill()
-      }
-      c.fillStyle='#061c2b';c.textAlign='center';c.textBaseline='middle';c.fillText(label,0,-height/2)
-      c.restore()
+      const tip=clamp(ax-x,-width*.43,width*.43),pointed=tail&&!far&&Math.abs(ax-x)<width*.6?tail:0
+      last[0]=x;last[1]=y;last[2]=height;last[3]=pointed;last[4]=tip
+      // Entrée : léger rebond en 0,18 s, comme les plaques ; un simple fondu en effets réduits.
+      const t=Math.min(1,life[0]/ENTREE),back=1+2.2*(t-1)**3+1.2*(t-1)**2
+      const grow=vue.reduit?1:.84+.16*back
+      draw(c,x,y,height,pointed,tip,grow,grow,vue.reduit?t:Math.min(1,t/.55))
     }
   }
 }

@@ -283,6 +283,26 @@ test('ecran.ts : le bandeau de but suit le temps du jeu et n’écrit que lorsqu
   avant=ecrits.n
   for(let i=0;i<50;i++)carte.suit(m)
   assert.equal(ecrits.n,avant)
+  // Remise en jeu : les pas s'arrêtent, le temps réel prend le relais et la carte part quand même.
+  {
+    const reel=performance.now
+    let horloge=5000
+    performance.now=()=>horloge
+    try{
+      m.playTick=700;m.ball.vx=18;carte.ouvre(m)
+      for(let t=0;t<20;t+=2){m.playTick=700+t;horloge+=1000/60;carte.suit(m)}
+      let images=0
+      while(!rush.hidden&&images<600){horloge+=1000/60;carte.suit(m);images++}
+      const attendu=(CARTE.ticks-20)/120*60+6
+      assert.ok(images>attendu-8&&images<attendu+8,'fermée après '+images+' images d’arrêt de jeu (attendu ≈ '+attendu.toFixed(0)+')')
+      // Une pause ne compte pas : aucune image, puis au plus 50 ms rattrapées.
+      m.playTick=1200;carte.ouvre(m)
+      horloge+=60000;carte.suit(m)
+      assert.ok(!rush.hidden,'la carte attend la fin de la pause')
+    }finally{performance.now=reel}
+    m.playTick=1200+CARTE.ticks;carte.suit(m)
+    assert.ok(rush.hidden)
+  }
   // Ballon qui part vers la gauche : carte à droite, sous les outils.
   el('tools').offsetTop=15;el('tools').offsetHeight=40;el('timer').offsetLeft=123
   m.playTick=900;m.ball.vx=-18
@@ -402,7 +422,7 @@ test('le calque des bulles ne crée plus rien par image',()=>{
   assert.doesNotMatch(source,/Math\.random|getBoundingClientRect/)
   // Libellé, police et largeur ne sont recalculés qu'au changement.
   assert.match(bulles,/if\(!label\|\|tag!==tagged\)/)
-  assert.match(bulles,/if\(!width\)width=/)
+  assert.match(bulles,/if\(!width\)\{c\.font=font;width=/)
   assert.match(bulles,/if\(size!==fontSize\|\|!font\)/)
   // ecran.ts : aucune chaîne de style construite à chaque image.
   const ecran=lire('src/vfx/ecran.ts')

@@ -395,3 +395,54 @@ Les voix françaises de Tchala, Tony et Abi sont étiquetées « Africain ». Ce
 | 2026-12-18T16:20:15Z | tokyo-special-1-6a972fb4d343d283.mp3 | Ryusei - Deep, Energetic & Warm Host | 0 | 1961 | 1961 | c0b4b5f6c17844274c1bf9fe705bd3e969e1b2f9b7f3e4bcc0b261939d85c997 |
 | 2026-12-18T16:22:42Z | tokyo-miss-2-30dd3b5ffaf25cba.mp3 | Ayayan - Calm, Low & Expressive | 7 | 1961 | … | … |
 | 2026-12-18T16:22:42Z | tokyo-miss-2-30dd3b5ffaf25cba.mp3 | Ayayan - Calm, Low & Expressive | 7 | 1961 | 1968 | 8fa751a2aac6561ec66f5ca22aac59d93ed886628b559b7e5b97079ac307a5b3 |
+
+## Effets (prompt 7)
+
+Les effets visuels de [src/vfx](../src/vfx) demandent leurs sons par `ctx.cue(SON.x, positionX, niveau)`. La palette est dans [vfx/sons.ts](../src/vfx/sons.ts), les niveaux mesurés dans [mixage.md](mixage.md#effets-prompt-7). Tout est synthétisé par Web Audio sur la piste Effets : aucun fichier, aucune voix, aucun crédit consommé.
+
+### Carte : événement → sons joués
+
+« Existant » : joué par [sound.ts](../src/sound.ts) ou [specials/sound.ts](../src/specials/sound.ts) à l'image de l'événement. « Effet » : demandé par une famille d'effets, joué à la mise à jour audio suivante (une image).
+
+| Événement | Existant | Effet (niveau demandé) | Demandé par |
+| --- | --- | --- | --- |
+| Frappe ordinaire (`kick`) | `strike(1)`, cri de frappe | — | — |
+| Frappe puissante (`kick` à 17,5 m/s ou plus) | `strike(1)`, cri de frappe | `SON.frappe` (0,7) | jeu |
+| Passe (`pass`) | `strike(0,59)` | — | — |
+| Tacle glissé réussi (`tackle`) | cri d'effort, `strike(0,37)`, bruit 1 540 Hz | — | — |
+| Duel gagné debout, interception, frappe contrée (`tackle`) | les mêmes | `SON.contact` (0,6) | jeu |
+| Arrêt en jeu (`save`) | `strike(0,36)`, bruit 950 Hz | `SON.contact` (0,5), sauf arrêt d'une spéciale | jeu |
+| Montant, transversale (`post`) | `strike(0,46)`, trois partiels métalliques | — | — |
+| Esquive (`dodge`) | bruit 1 750 Hz, note 275 → 530 Hz | — | — |
+| Geste technique réussi (`trick`) | — | `SON.geste` (1) | jeu |
+| Petit combo réussi (`combo`) | — | `SON.combo` (1) | jeu |
+| Départ de combo d'équipe (`rush`) | 1 à 5 impulsions du club, réaction de tribune | `SON.equipe` (0,6) | jeu |
+| Charge d'une spéciale (18 % et plus) | 1 à 5 notes montantes de la spéciale | — | — |
+| Départ d'une spéciale de champ (`boost`) | souffle du vol 1 300 Hz, cri d'effort ou bruit de frappe | `SON.depart` (1 ; 0,7 pour un dribble) | spéciales |
+| Départ d'une spéciale de gardien (`boost`) | souffle du vol, cri d'effort | `SON.gardien` (1 ; 0,8 pour la relance) | spéciales |
+| Arrivée d'une spéciale (fin du vol) | le son de ce qu'elle touche : filet, arrêt, montant | `SON.arrivee` (1 ; 0,6 au sol ou reçue ; 0,5 pour une relance) | spéciales |
+| But (`goal`) | bruit du filet 3 560 Hz, cri de joie, motif musical, réaction « score » | `SON.but` (1) au contact du filet, `SON.tribune` (0,45 à 0,75) avec la tribune, `SON.bandeau` (1) à 0,43 s | buts, interface |
+| Penalty sifflé (`penalty`) | sifflet, réaction « chance », trois notes de tribune | `SON.tension` (0,7 puis 1) | penalties |
+| Frappe du penalty | `strike(1)`, cri | `SON.frappe` (0,9) | penalties |
+| Arrêt du penalty (`save`) | `strike(0,36)`, bruit 950 Hz, note 138 → 54 Hz, bruit 1 680 Hz | `SON.contact` (selon l'arrêt) | penalties |
+| But sur penalty | filet, cri de joie, motif | `SON.but` (1) | penalties |
+| Ballon sorti (`out`), fin (`end`) | sifflet, triple sifflet | — | — |
+| Bandeau d'équipe, carte de spéciale | — | aucun : leurs moments sonnent déjà | — |
+
+Ce relevé a été fait dans le code des familles le 18 décembre 2026 (`grep -rn "cue(" src/vfx/familles`).
+
+### Ce qui empêche l'empilement
+
+- Aucun accent ne reprend le grave d'une frappe : `SON.frappe` ne descend pas sous 250 Hz, `SON.contact` s'arrête à 170 Hz avec un corps trois fois plus court que `strike`.
+- Le même son demandé deux fois dans la même image, ou à moins de 0,12 s, n'est joué qu'une fois : deux familles peuvent réagir au même arrêt ou au même but.
+- Quatre sons d'effets différents au plus par image ; les suivants sont abandonnés, pas reportés.
+- Un niveau demandé au-dessus de 1 est ramené à 1.
+- Retiré du mixeur : la note montante du départ de spéciale (175 → 740 Hz). Baissé : le souffle du vol, de 0,18 à 0,12.
+
+### Variation
+
+Chaque son a un compteur qui parcourt sept hauteurs entre −4,5 % et +4,5 %. Deux sons identiques de suite ne sont jamais à la même hauteur. Aucun hasard n'intervient : ni `Math.random`, ni le générateur du match.
+
+### Vérifications
+
+`node --experimental-strip-types --test tests/vfx-sons.test.mjs` : une recette par identifiant, plafonds de niveau et de durée, variation sans hasard, doublons, file vidée quand le son est coupé, retard d'une image, passage par la piste Effets. Les niveaux réels se mesurent avec `node scripts/effets/interface-sons.mjs --md`.

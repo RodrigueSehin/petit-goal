@@ -19,15 +19,19 @@ const PCT=Array.from({length:101},(_,i)=>i+'%')
 let reduced=false,shown=true,away=false
 let goalPhase=0
 let teamPhase=0,teamClub=-1,teamSide=-1,teamEnd=0,teamMatch:Match|null=null
-let cardPhase=0,cardStart=0,cardY=-1,cardRight=false,cardMatch:Match|null=null
+let cardPhase=0,cardStart=0,cardTick=0,cardY=-1,cardRight=false,cardMatch:Match|null=null
+// Carte pendant un arrêt de jeu : dernière lecture de l'horloge, durée de l'arrêt (ms), pas ajoutés.
+const wait=new Float64Array(3)
+/** Arrêt de jeu toléré avant que l'horloge réelle ne prenne le relais, en ms. */
+const ARRET=100
 let gaugeColor='',gaugeLoad=-1,gaugeLoading=false
-/** Caméra de la dernière image de match, pour les projections du calque 2D. */
-export const vue:{camera:CameraComponent|null}={camera:null}
+/** Caméra de la dernière image de match et mode réduit, pour le calque 2D des bulles. */
+export const vue:{camera:CameraComponent|null;reduit:boolean}={camera:null,reduit:false}
 
 /** « Réduire les effets » ou préférence du système : les annonces fondent au lieu de bouger. */
 export function effetsReduits(on:boolean){
   if(on===reduced)return
-  reduced=on
+  reduced=vue.reduit=on
   document.body.classList.toggle('effets-reduits',on)
 }
 // Masqué par le banc de tournage, ou hors match : une seule classe, rien n'est remis à zéro.
@@ -111,7 +115,8 @@ export const carte={
       else rush.style.removeProperty('--fx-y')
     }
     if(right!==cardRight){cardRight=right;rush.classList.toggle('droite',right)}
-    cardPhase=1;cardStart=m.playTick;cardMatch=m
+    cardPhase=1;cardStart=cardTick=m.playTick;cardMatch=m
+    wait[0]=performance.now();wait[1]=wait[2]=0
     // Une seconde spéciale pendant la première : l'entrée rejoue.
     if(rush.dataset.fx==='entre'&&!rush.hidden){rush.hidden=true;void rush.offsetWidth}
     state(rush,'entre')
@@ -119,7 +124,16 @@ export const carte={
   /** À chaque image de jeu : tient, sort puis cache la carte. */
   suit(m:Match){
     if(!cardPhase)return
-    const phase=m===cardMatch&&m.phase==='play'?phaseDeCarte(m.playTick-cardStart):0
+    // Ballon sorti, remise en jeu : les pas de jeu s'arrêtent. La carte ne
+    // doit pas rester : passé un dixième de seconde, le temps réel compte.
+    const now=performance.now(),tick=m.playTick
+    if(tick!==cardTick){cardTick=tick;wait[1]=0}
+    else{
+      const dt=Math.min(50,now-wait[0])
+      if((wait[1]+=dt)>ARRET)wait[2]+=dt*.12
+    }
+    wait[0]=now
+    const phase=m===cardMatch&&m.phase==='play'?phaseDeCarte(tick-cardStart+Math.floor(wait[2])):0
     if(phase===cardPhase)return
     cardPhase=phase
     const rush=el('rush')

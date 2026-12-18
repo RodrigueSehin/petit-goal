@@ -23,27 +23,35 @@ export const recetteDuSon=(name:string)=>sounds[names.indexOf(name)]
 // hasard : le même enchaînement d'effets sonne pareil d'une partie à l'autre,
 // et deux sons identiques de suite ne sont jamais à la même hauteur.
 export const VARIATION=[1,1.045,.965,1.02,.955,1.035,.985]
-/** Sons différents joués au plus pour une même image, et identifiants suivis. */
-export const PAR_IMAGE=4,SUIVIS=96
-const turn=new Uint8Array(SUIVIS),played=new Int32Array(SUIVIS)
-// [0] rang de la lecture en cours, [1] sons encore permis pour cette image.
-const pass=new Int32Array(2)
+/** Sons différents joués au plus pour une même image, identifiants suivis, écart minimal entre deux fois le même son (s). */
+export const PAR_IMAGE=4,SUIVIS=96,ECART=.12
+const turn=new Uint8Array(SUIVIS),last=new Float64Array(SUIVIS).fill(-9)
+// [0] horloge de la lecture en cours, [1] sons encore permis pour cette image, [2] horloge de secours.
+const pass=new Float64Array(3)
 // Générateurs de la lecture en cours : aucune fermeture créée par image.
 let toneNow:Tone,hissNow:Hiss
 function play(name:string,x:number,level:number){
   const id=names.indexOf(name),recipe=sounds[id]
-  // Deux familles qui demandent le même son à la même image ne l'empilent pas.
-  if(!recipe||id>=SUIVIS||!(level>0)||pass[1]<=0||played[id]===pass[0])return
-  played[id]=pass[0];pass[1]--
+  // Deux familles qui demandent le même son pour le même instant ne l'empilent pas.
+  if(!recipe||id>=SUIVIS||!(level>0)||pass[1]<=0||pass[0]-last[id]<ECART)return
+  last[id]=pass[0];pass[1]--
   const k=VARIATION[turn[id]]
   turn[id]=(turn[id]+1)%VARIATION.length
   // Un niveau demandé au-dessus de 1 ne dépasse pas le plafond du mixage.
   recipe(x,level>1?1:level,toneNow,hissNow,k)
 }
-/** Appelé par sound.ts : joue les sons demandés par les effets depuis la dernière image. */
-export function effectCues(tone:Tone,hiss:Hiss){
+/**
+ * Appelé par sound.ts : joue les sons demandés par les effets depuis la
+ * dernière image. `now` est l'horloge du mixeur, en secondes ; sans elle,
+ * chaque appel compte pour une image à 60 Hz.
+ */
+export function effectCues(tone:Tone,hiss:Hiss,now?:number){
   toneNow=tone;hissNow=hiss
-  pass[0]++;pass[1]=PAR_IMAGE
+  pass[2]+=1/60
+  const t=now??pass[2]
+  // Une horloge qui recule (nouveau match) ne bloque aucun son.
+  if(t<pass[0])last.fill(-9)
+  pass[0]=t;pass[1]=PAR_IMAGE
   drain(play)
 }
 

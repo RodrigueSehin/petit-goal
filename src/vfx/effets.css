@@ -44,8 +44,8 @@
 @keyframes fx-trace{from{clip-path:inset(-1em 100% -1em 0)}to{clip-path:inset(-1em 0 -1em 0)}}
 @keyframes fx-file{from{scale:0 1}}
 @keyframes fx-defile{to{scale:0 1}}
-@keyframes fx-fondu{from{opacity:0}}
-@keyframes fx-fondu-sort{to{opacity:0}}
+@keyframes fx-fondu{from{opacity:0}to{opacity:1}}
+@keyframes fx-fondu-sort{from{opacity:1}to{opacity:0}}
 #rush[data-fx=entre],
 #teamAction[data-fx=entre] b,
 #goalFlash[data-fx=entre] :is(#shout,#scoreFlash){animation:fx-entre var(--fx-entree) var(--fx-elan) both}
@@ -101,7 +101,7 @@
 }
 #rush.droite{left:auto;right:var(--md-right,2.25vw);--fx-de:1.6em}
 #rush .portrait{grid-area:p;width:2.7em;height:2.7em;border-radius:50%;border:2px solid var(--fx-creme);box-shadow:0 0 0 2px var(--fx-encre);transform:skew(8deg)}
-#rush b{grid-area:b;align-self:end;font:400 1.5em/1.05 var(--display);color:var(--fx-soleil);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rush b{grid-area:b;align-self:end;font:400 1.5em/1.32 var(--display);margin:-.1em 0 -.12em;color:var(--fx-soleil);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rush small{grid-area:s;align-self:start;font:700 .88em/1.15 var(--bold);letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud:has(.glory) #rush{display:none}
 
@@ -127,12 +127,14 @@
 #cue.glory:before{border-radius:.06em;--fx-teinte:var(--sun)}
 
 /* Mouvements coupés : fondus à la place, et plus aucun saut. Les deux
-   blocs sont identiques : l'option du jeu, puis la préférence du système. */
+   blocs sont identiques : l'option du jeu, puis la préférence du système.
+   L'opacité de départ est aussi posée hors animation : une annonce ne
+   peut pas apparaître pleine une image avant de fondre. */
 body.effets-reduits :is(#goalFlash,#rush)[data-fx=entre],
 body.effets-reduits #teamAction[data-fx=entre] b,
 body.effets-reduits #teamAction[data-fx=entre]:before,
 body.effets-reduits #teamAction[data-fx=entre]:after,
-body.effets-reduits #hud.celebrate #cue.glory{animation:fx-fondu var(--fx-entree) linear both}
+body.effets-reduits #hud.celebrate #cue.glory{opacity:0;animation:fx-fondu var(--fx-entree) linear both}
 body.effets-reduits :is(#goalFlash,#rush)[data-fx=sort],
 body.effets-reduits #teamAction[data-fx=sort] b,
 body.effets-reduits #teamAction[data-fx=sort]:before,
@@ -145,7 +147,7 @@ body.effets-reduits #power:after{transition:none}
   #teamAction[data-fx=entre] b,
   #teamAction[data-fx=entre]:before,
   #teamAction[data-fx=entre]:after,
-  #hud.celebrate #cue.glory{animation:fx-fondu var(--fx-entree) linear both}
+  #hud.celebrate #cue.glory{opacity:0;animation:fx-fondu var(--fx-entree) linear both}
   :is(#goalFlash,#rush)[data-fx=sort],
   #teamAction[data-fx=sort] b,
   #teamAction[data-fx=sort]:before,

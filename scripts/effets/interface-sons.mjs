@@ -1,6 +1,6 @@
 // Mesure des sons du jeu, effets compris, à travers le vrai mixage de
 // src/sound.ts. À lancer depuis la racine avec Chrome (CHROME_PATH) :
-//   node scripts/effets/interface-sons.mjs [--json fichier] [--seul nom,…]
+//   node scripts/effets/interface-sons.mjs [--json fichier] [--md] [--seul nom,…] [--stade id] [--graine n]
 // Le contexte audio de la page est remplacé par un OfflineAudioContext :
 // la classe Sound construit son graphe habituel (bus, gain général 0,65,
 // compresseur −9 dB, rapport 5) et le rendu se fait hors ligne, sans
@@ -49,8 +49,9 @@ async function mesure(cfg){
   ajoute('but (goal) sans musique','existant',evt('goal'))
   ajoute('sifflet (out)','existant',evt('out'))
   ajoute('triple sifflet','existant',a=>a.whistle(true),{duree:2.5})
-  ajoute('départ de spéciale (boost)','existant',(a,m)=>{m.boostPlayer=0;evt('boost')(a,m)})
+  // La montée d'abord : au départ, le jeu l'a déjà jouée pendant la charge.
   ajoute('montée de spéciale (Tonnerre)','existant',(a,m)=>{m.preparation={id:0,load:.6};a.update(m,1/60);m.preparation=undefined})
+  ajoute('départ de spéciale (boost, sans frappe)','existant',(a,m)=>{m.boostPlayer=0;evt('boost')(a,m)})
   for(const club of [0,4,6,8])ajoute('combo d’équipe, club '+club,'existant',(a,m)=>{
     m.rush={team:0,club,source:0,relay:1,finisher:6,stage:0,since:m.playTick}
     evt('rush')(a,m);m.rush=null
@@ -66,12 +67,15 @@ async function mesure(cfg){
   ajoute('fond de tribune (2 s)','public',()=>{},{duree:2.4,mix:{crowd:1,effects:0}})
   ajoute('musique : motif de 4 notes','musique',a=>a.jingle(),{duree:2,mix:{music:1,effects:0}})
   // Empilements réels : tout ce qui sonne sur le même événement.
-  ajoute('pile frappe puissante (kick + SON.frappe)','pile',(a,m)=>{cue(SON.frappe,0,1);evt('kick')(a,m)})
-  ajoute('pile départ de spéciale (kick + boost + SON.depart)','pile',(a,m)=>{m.boostPlayer=0;cue(SON.depart,0,1);evt('kick','boost')(a,m)})
-  ajoute('pile arrêt (save + SON.contact)','pile',(a,m)=>{cue(SON.contact,0,1);evt('save')(a,m)})
+  ajoute('pile frappe puissante (kick + SON.frappe)','pile',(a,m)=>{cue(SON.frappe,0,.7);evt('kick')(a,m)})
+  ajoute('pile départ de spéciale (kick + boost + SON.depart)','pile',(a,m)=>{m.boostPlayer=0;m.preparation={id:0,load:.6};a.update(m,1/60);m.preparation=undefined;cue(SON.depart,0,1);evt('kick','boost')(a,m)})
+  ajoute('pile départ de gardien (boost + SON.gardien)','pile',(a,m)=>{m.boostPlayer=2;cue(SON.gardien,0,1);evt('boost')(a,m)})
+  ajoute('pile arrivée au montant (post + SON.arrivee)','pile',(a,m)=>{cue(SON.arrivee,0,1);evt('post')(a,m)})
+  ajoute('pile arrêt (save + SON.contact)','pile',(a,m)=>{cue(SON.contact,0,.5);evt('save')(a,m)})
+  ajoute('pile duel (tackle + SON.contact)','pile',(a,m)=>{cue(SON.contact,0,.6);evt('tackle')(a,m)})
   ajoute('pile combo d’équipe (rush + SON.equipe)','pile',(a,m)=>{
     m.rush={team:0,club:4,source:0,relay:1,finisher:6,stage:0,since:m.playTick}
-    cue(SON.equipe,0,1);evt('rush')(a,m);m.rush=null
+    cue(SON.equipe,0,.6);evt('rush')(a,m);m.rush=null
   })
   ajoute('pile but, tout ouvert (goal + SON.but + SON.tribune + public + musique)','pile',(a,m)=>{
     m.goalPlayer=0;cue(SON.but,0,1);cue(SON.tribune,0,1);evt('goal')(a,m);a.lastCall=-5;a.reaction(m,{team:0,cue:'score'})
@@ -126,6 +130,8 @@ async function mesure(cfg){
       while(suivant<liste.length&&liste[suivant].t<=t+1e-9){
         const s=liste[suivant++]
         s.t=t
+        // L'horloge du mixeur n'avance qu'avec le jeu : deux secondes entre deux mesures.
+        audio.clock+=2
         try{s.joue(audio,m)}catch(e){s.erreur=String(e)}
       }
       // Le changement de mixage est lissé sur 15 ms.
@@ -175,6 +181,14 @@ try{
   for(const l of r.lignes)console.log((l.groupe.padEnd(9)+l.nom).padEnd(66),String(l.crete).padStart(7),String(l.moyen).padStart(7),String(l.entree).padStart(7),
     String(l.duree).padStart(7),String(l.reduction).padStart(6),strike?(l.crete-strike.crete).toFixed(1).padStart(8):'',l.erreur??'')
   if(arg('json'))writeFileSync(arg('json'),JSON.stringify(r,null,1)+'\n')
+  if(process.argv.includes('--md')){
+    // Tableaux de docs/mixage.md.
+    const n=v=>String(v).replace('.',',').replace('-','−')
+    for(const g of ['existant','public','musique','effet','pile']){
+      console.log('\n| '+g+' | Crête | Niveau moyen | Durée | Écart à `strike(1)` | Réduction |\n| --- | ---: | ---: | ---: | ---: | ---: |')
+      for(const l of r.lignes.filter(l=>l.groupe===g))console.log('| '+l.nom+' | '+n(l.crete)+' | '+n(l.moyen)+' | '+n(l.duree.toFixed(2))+' s | '+n((l.crete-strike.crete).toFixed(1))+' dB | '+n(Math.abs(l.reduction)<.005?0:l.reduction)+' dB |')
+    }
+  }
 }finally{
   await browser?.close();await server.close()
 }

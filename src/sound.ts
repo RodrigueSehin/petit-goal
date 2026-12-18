@@ -60,6 +60,9 @@ export class Sound {
   private nextStep = 0
   private nextHit = 0
   private called=false
+  // Générateurs des sons d'effets (src/vfx/sons.ts), créés une fois : rien n'est alloué par image.
+  private effectTone=(at:number,delay:number,a:number,b:number,v:number,d:number)=>this.tone(pan(at),delay,a,b,v,d)
+  private effectHiss=(at:number,delay:number,hz:number,v:number,d:number)=>this.hiss(pan(at),delay,hz,v,d)
 
   constructor(url: (path: string) => string) {
     this.url = url
@@ -438,7 +441,7 @@ export class Sound {
       this.called=true;this.whistle(true)
     }
     cueSpecial(m,charge,(at,a,b,v,d)=>this.tone(x,at,a,b,v,d),(at,hz,v,d)=>this.hiss(x,at,hz,v,d))
-    effectCues((at,delay,a,b,v,d)=>this.tone(pan(at),delay,a,b,v,d),(at,delay,hz,v,d)=>this.hiss(pan(at),delay,hz,v,d))
+    effectCues(this.effectTone,this.effectHiss,this.clock)
     for (const event of m.events) {
       if(event==='rush'&&m.rush){
         const {team,club}=m.rush
@@ -454,8 +457,9 @@ export class Sound {
         }
       }else if (event==='boost'){
         if(!m.events.includes('kick'))this.effort(m,'effort')
-        this.tone(x,0,175,740,.07,.27)
-        this.hiss(x,0,1300,.18,.42)
+        // La note montante a laissé sa place au son de départ des effets
+        // (SON.depart, SON.gardien) ; reste le souffle du vol, plus bas.
+        this.hiss(x,0,1300,.12,.42)
       } else if (event==='penalty'||event==='out') {
         this.whistle(false)
         if(event==='penalty'&&m.spot){
