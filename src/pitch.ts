@@ -125,7 +125,7 @@ export function makePitch(app:pc.Application) {
       }
       return wave
     }
-    move(1.8,1.45,0,0,0,0,0,0)
+    move(1.25,1.1,0,0,0,0,0,0)
     const netEntity=new pc.Entity('Filet')
     netEntity.addComponent('render',{meshInstances:[new pc.MeshInstance(cloth,mesh)],castShadows:false})
     support.addChild(netEntity)

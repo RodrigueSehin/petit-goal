@@ -460,6 +460,10 @@ export class Sound {
       } else if (event === 'kick' || event === 'pass') {
         this.strike(x, event === 'kick' ? 1 : 0.59)
         this.shotRange = event === 'kick' ? Math.hypot(Math.sign(m.ball.vx) * 14 - m.ball.x, m.ball.z) : 0
+      } else if (event === 'save') {
+        this.shotRange=0
+        this.strike(x,.36)
+        this.hiss(x,.01,950,.12,.14)
       } else if (event === 'tackle') {
         this.shotRange = 0
         if (this.clock <= this.nextHit) continue

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GoalNet, contact } from '../src/net.ts'
 
 const near=(value,target)=>assert.ok(Math.abs(value-target)<1e-5,`${value} ≠ ${target}`)
-const sizes=[[1.8,1.45],[.825,.85]]
+const sizes=[[2.4,1.9],[1.25,1.1],[.825,.85]]
 const rest=(net,w,h)=>net.step(w,h,0,0,0,1/60,false)
 
 // Comparer les exemplaires d'une même couture entre toit, fond et flancs.
@@ -133,7 +133,7 @@ for(const [w,h] of sizes) {
 
 test('filet • un changement de taille annule les vibrations et recalcule les mailles',()=>{
   const net=new GoalNet(-1)
-  net.step(1.8,1.45,0,.63,-1.78,1/60,true)
+  net.step(2.4,1.9,0,.63,-1.78,1/60,true)
   const uv=net.uv.slice()
   rest(net,.825,.85)
   assert.equal(net.resized,true)

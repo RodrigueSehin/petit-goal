@@ -281,7 +281,8 @@ test('premier à trois, 2-0 exact du dimanche et match au chrono sont distincts'
 
 test('les deux poteaux et la barre renvoient la balle', () => {
   for (const side of [-1, 1]) {
-    for (const [z, y] of [[1.75, 0.18], [-1.75, 0.18], [0.5, 1.39]]) {
+    const post = PITCH.goalHalfWidth - 0.05
+    for (const [z, y] of [[post, PITCH.radius], [-post, PITCH.radius], [0.5, PITCH.crossbar - 0.06]]) {
       const m = create()
       m.owner = -1
       Object.assign(m.ball, { x: 13.81 * side, z, y, vx: 10 * side })
@@ -356,7 +357,8 @@ test('les IA pressent à des vitesses différentes, frappent, marquent et termin
     const speed = -m.players[3].vx
     assert.ok(speed > previous)
     previous = speed
-    const actions = advance(m, 115)
+    // La cage de 2,50 m exige davantage de tentatives au niveau Débutant.
+    const actions = advance(m, 180)
     assert.ok(actions.includes('tackle'))
     assert.ok(actions.includes('pass'))
     assert.ok(actions.includes('kick'))
@@ -595,14 +597,21 @@ test('mini, hauteur et largeur réduites, cage libre et victoire au troisième b
   assert.equal(mini.goalHalfWidth * 2, 1.65)
   assert.equal(mini.crossbar, 0.85)
   assert.equal(mini.keeper, -1)
-  for (const [z, y] of [[1.2, 0.18], [0.1, 1.18]]) {
+  // Entre les barres de 85 et 110 cm, le diamètre du ballon dépasse
+  // l’écart. Une frappe cadrée dans Petit Goal peut heurter la barre Mini.
+  for (const [z, y, threeResult, miniResult] of [
+    [1.03, 0.18, 'goal', 'goalKick'],
+    [0.1, 0.88, 'goal', 'post'],
+    [0.1, 1.18, 'post', 'goalKick'],
+  ]) {
     for (const rule of ['three', 'mini']) {
       const m = create({ rule })
       m.owner = -1
       Object.assign(m.ball, { x: 14.1, z, y, vx: 8 })
       m.update(1 / 60)
-      if (rule === 'mini') assert.equal(m.restartKind, 'goalKick')
-      else assert.equal(m.phase, 'goal')
+      const result = rule === 'three' ? threeResult : miniResult
+      if (result === 'goalKick') assert.equal(m.restartKind, 'goalKick')
+      else assert.deepEqual(m.events, [result])
     }
   }
   mini.score[0] = 2
@@ -791,7 +800,8 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
   }
   strike()
   assert.deepEqual(m.events, ['kick', 'boost'])
-  assert.ok(m.boosted && m.ball.vx > 23 && m.ball.vy > 4)
+  // Le boost reste puissant mais sa trajectoire passe sous la barre à 1,10 m.
+  assert.ok(m.boosted && m.ball.vx > 23 && m.ball.vy > 3.2)
   assert.ok(m.boostCooldown > BOOST_COOLDOWN - 0.02)
   const vz = m.ball.vz
   advance(m, 0.15)

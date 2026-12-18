@@ -120,7 +120,8 @@ export class GoalNet {
     const pulse=goal&&struck ? 1.12*size*decay*sin(10.75*time) : 0
     // La traverse et les deux montants pivotent au niveau du sol.
     const vibration=rim ? sin(time*44)*decay : 0
-    this.angle=-this.side*.037*vibration
+    // Limiter la course de la barre sur les grands montants.
+    this.angle=-this.side*min(.037,.054/h)*vibration
     const tilt=sin(this.angle), lift=cos(this.angle)-1
     const fall=goal?2.1*max(0,t-.15)**2:0
     const centerY=goal?max(.222,this.hitY-.65*fall):this.hitY
