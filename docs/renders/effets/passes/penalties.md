@@ -51,3 +51,25 @@ Regardé : `penalty-gardien` (nouveau moment, vue du gardien, Douala de jour, si
 - **Tests** : avec les familles des autres agents, trois de mes tests comparaient des comptes qui ne dépendent pas de moi (images tenues, particules des tribunes). Ils comptent maintenant les particules nées de mes effets seulement.
 
 Restent pour la passe 3 : filmer depuis le dépôt (les clips ci-dessus viennent de la copie isolée), régler le minutage au vu des clips complets, vérifier la nuit en vue du gardien et le 1920 × 1080.
+
+## Passe 3 · minutage, hiérarchie, nuit, petit écran
+
+Regardé : les sept clips du palier A tournés depuis le dépôt, toutes familles présentes ([apres/A/penalties](../apres/A/penalties/), [apres/A/camera](../apres/A/camera/)), leurs images extraites autour de la frappe et de l'issue, les fiches de couverture, puis des images fixes de `penalty-poteau` après correction.
+
+- **Hiérarchie.** L'onde de la frappe faisait 3,6 m, plus que l'éclat d'un arrêt. Elle est ramenée à 2,4 m (1,2 m de rayon, le plafond du palier « appuyé »), l'étoile de la frappe et celle du poteau à 1,2 m. L'arrêt reste le sommet de la séance : éclat de 1,9 m, ondes jusqu'à 3,4 m, éclair, gel et ralenti du cinéma, secousse.
+- **Minutage de l'arrêt.** Avec le ralenti du cinéma, les cercles restaient 0,7 s à l'écran. Durées de scène ramenées à 0,11 et 0,15 s : sur le clip, l'éclat tient trois images de film (0,1 s), le cercle d'or part à 0,13 s, tout a disparu 0,6 s après le contact, avant la réception du plongeon.
+- **Frappe sur sol dur** (Londres) : la bouffée naissait entre la caméra du tireur et le ballon, **42 %** du ballon couvert sur l'image de la frappe. Elle naît maintenant là où était le ballon, quatre images après son départ : **18 %** sur l'image de la frappe (les traits de côté), 0 % ensuite.
+- **Poteau** : étoile tournée de 45° et écartée de 0,7 m, le ballon tombe entre deux branches : 19 % sur l'image du choc, 0 % ensuite.
+- **But en direct** : sur `penalty-marque`, l'éclat est celui de la famille « buts » (74 particules en pointe, arrêt sur image fort) ; `penalties.but` s'est tu, comme prévu.
+- **Nuit** : Kribi (couronne, frappe, but) et Londres (frappe, poteau) se lisent, grâce au liseré clair de la couronne et au blanc cassé des impacts.
+- **Vue du gardien** (`penalty-gardien`) : le pire instant mesuré (43 % du ballon) est la bulle du public posée sur le ballon pendant la reprise au ralenti, pas un effet de cette famille.
+
+Couverture du ballon par clip du palier A (maximum, moyenne) : `penalty-marque` 0,7 % et 0,03 % ; `penalty-arrete` 10,6 % et 0,3 % ; `penalty-poteau` 42 % et 2 % avant correction (18 % sur image fixe après) ; `penalty-gardien` 43 % (bulle du public) et 2 %. Boîte du tireur : 9 % au plus. Particules en pointe : 22 (arrêt), 24 (poteau), 16 (vue du gardien), 74 avec l'éclat de la famille « buts ».
+
+### Ce qui reste faible ou non vérifié
+
+- `penalty-poteau` du palier A a été tourné avant la correction de la bouffée ; le banc, saturé par les tournages des autres familles (charge 19 sur 2 cœurs), a refusé cinq reprises. Les images fixes d'après correction sont prises, le clip reste à refaire.
+- Palier B (`penalty-arrete`, `camera-but`) et 1920 × 1080 : jugés sur images fixes et sur les clips de la copie isolée, pas refilmés depuis le dépôt pour la même raison.
+- Le penalty de match (hors séance) passe par le même `m.spot` et le même code ; il n'a pas de moment au banc et n'a pas été filmé.
+- « Réduire les effets » : vérifié par les tests (mêmes particules, aucune secousse, aucun éclair, aucun arrêt), pas à l'image : dans le jeu, `scene.ts` coupe aujourd'hui tous les effets avec cette option (voir [effets.md](../../../effets.md)).
+- La secousse de l'arrêt n'a été jugée qu'en images fixes ; son amplitude vient du calcul (3 px en 960 × 540 au contact), pas d'une mesure sur écran réel.

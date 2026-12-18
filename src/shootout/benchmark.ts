@@ -74,7 +74,7 @@ function createMeter(){
       lastPaint=now
       const header=(pens?'Pénos · '+shots+' tir'+(shots===1?'':'s'):'Jeu')+' · '+series.summary()
       const details=pens?fifth:particleCount+' particules · '+trail.count+' img · '+trail.summary()
-      const effects=fx&&instance?'\nEffets · '+fx.particles+' part. · pointe '+fx.peak+' · '+fx.refused+' refus · additif '+
+      const effects=fx&&instance?'\nEffets · '+fx.particles+' part. · pointe '+fx.peak+' · '+fx.refused+' refus · additif max '+
         Math.round(glare*100)+' % · '+(instance.quality.tier==='high'?'Élevée':'Économie'):''
       meter.textContent=(details?header+'\n'+details:header)+effects
     }

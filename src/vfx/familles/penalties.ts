@@ -116,11 +116,11 @@ effet('penalties.frappe',(ctx,at)=>{
   let d=pool.draft()
   // L'étoile se pose au-dessus du ballon, sa pointe basse le touche : il reste visible dans les deux vues.
   // L'onde et les traits partent de côté, le tireur est entre la caméra et le ballon.
-  d.x=at.x;d.y=.92;d.z=at.z;d.cell=ETOILE;d.size=1.4;d.grow=.55;d.life=.12;d.step=24;d.fadeOut=.2
+  d.x=at.x;d.y=.9;d.z=at.z;d.cell=ETOILE;d.size=1.2;d.grow=.5;d.life=.12;d.step=24;d.fadeOut=.2
   d.r=CREAM_R;d.g=CREAM_G;d.b=CREAM_B;d.rot=rng.range(-.3,.3);d.priority=KEY
   pool.add()
   d=pool.draft()
-  d.x=at.x;d.y=.03;d.z=at.z;d.mode=PLANE;d.cell=ANNEAU;d.size=1;d.grow=3.6;d.life=.28;d.fadeOut=.5;d.alpha=.95
+  d.x=at.x;d.y=.03;d.z=at.z;d.mode=PLANE;d.cell=ANNEAU;d.size=.9;d.grow=2.4;d.life=.24;d.fadeOut=.5;d.alpha=.95
   d.r=at.r2;d.g=at.g2;d.b=at.b2
   pool.add()
   const lines=ctx.n(6)
@@ -143,10 +143,11 @@ effet('penalties.frappe',(ctx,at)=>{
     d.r=tints[o];d.g=tints[o+1];d.b=tints[o+2]
     pool.add()
   }
-  // Sur l'herbe, seuls les brins volent ; la terre et le dur lèvent une bouffée.
+  // Sur l'herbe, seuls les brins volent ; la terre et le dur lèvent une bouffée, là où était le
+  // ballon et quatre images après son départ : vue du tireur, elle le couvrirait sinon.
   if(soil!==GRASS){
     d=pool.draft()
-    d.x=at.x-sign*.3;d.y=.2;d.z=at.z;d.vx=-sign*1.4;d.vy=.5;d.cell=BOUFFEE;d.frames=3;d.step=12
+    d.x=at.x-sign*.1;d.y=.2;d.z=at.z;d.vx=-sign*1.4;d.vy=.5;d.cell=BOUFFEE;d.frames=3;d.step=12;d.delay=.065
     d.size=.5;d.grow=.95;d.life=.36;d.drag=3;d.alpha=.85;d.priority=AMBIENT
     d.r=tints[GROUND];d.g=tints[GROUND+1];d.b=tints[GROUND+2]
     pool.add()
@@ -170,11 +171,12 @@ effet('penalties.arret',(ctx,at)=>{
   d.x=at.x;d.y=at.y;d.z=at.z;d.cell=CHOC;d.size=1.9*k;d.grow=1.5*k;d.life=.1*tune[0];d.fadeOut=.2;d.rot=rng.range(0,TAU);d.priority=KEY
   d.r=CREAM_R;d.g=CREAM_G;d.b=CREAM_B
   pool.add()
-  // Onde dans le plan de la cage : deux cercles fins, or puis crème.
+  // Onde dans le plan de la cage : deux cercles fins, or puis crème. Durées de scène : le ralenti du
+  // cinéma les étire à 0,45 et 0,6 s réelles, le plafond de la retombée.
   for(let i=0;i<2;i++){
     d=pool.draft()
     d.x=at.x-sign*.04*(i+1);d.y=at.y;d.z=at.z;d.mode=PLANE;d.ax=-sign;d.ay=0;d.az=0;d.delay=.012+i*.03
-    d.cell=ANNEAU_FIN;d.size=(i?.9:1.2)*k;d.grow=(i?3.6:2.8)*k;d.life=i?.2:.14;d.fadeOut=.6;d.alpha=i?.75:.95
+    d.cell=ANNEAU_FIN;d.size=(i?.9:1.2)*k;d.grow=(i?3.4:2.6)*k;d.life=i?.15:.11;d.fadeOut=.6;d.alpha=i?.75:.95
     d.r=i?CREAM_R:GOLD_R;d.g=i?CREAM_G:GOLD_G;d.b=i?CREAM_B:GOLD_B;d.priority=KEY
     pool.add()
   }
@@ -185,7 +187,7 @@ effet('penalties.arret',(ctx,at)=>{
     d=pool.draft()
     d.x=at.x-sign*.1;d.y=at.y+.55*Math.sin(a)*k;d.z=at.z+.55*Math.cos(a)*k
     d.vx=-sign*rng.range(.4,2.4);d.vy=v*Math.sin(a)+1.2;d.vz=v*Math.cos(a)
-    d.mode=STRETCH;d.cell=TRAIT_VITESSE;d.size=1.05*k;d.grow=.4;d.long=.8;d.life=held?.09:rng.range(.14,.2);d.gravity=-9;d.drag=3.5
+    d.mode=STRETCH;d.cell=TRAIT_VITESSE;d.size=1.05*k;d.grow=.4;d.long=.8;d.life=held?.08:rng.range(.11,.15);d.gravity=-9;d.drag=3.5
     d.delay=.012
     const gold=i%3===0
     d.r=gold?GOLD_R:CREAM_R;d.g=gold?GOLD_G:CREAM_G;d.b=gold?GOLD_B:CREAM_B
@@ -224,8 +226,10 @@ effet('penalties.reception',(ctx,at)=>{
 effet('penalties.poteau',(ctx,at)=>{
   const {pool,rng}=ctx,sign=at.dx<0?-1:1,bar=at.id===1
   let d=pool.draft()
-  // L'étoile se pose sur le montant, du côté opposé au ballon (`dy`,`dz`) : elle ne le couvre pas.
-  d.x=at.x-sign*.12;d.y=at.y+at.dy*.6;d.z=at.z+at.dz*.6;d.cell=ETOILE;d.size=1.4;d.grow=.6;d.life=.13*tune[0];d.fadeOut=.2;d.rot=rng.range(-.4,.4);d.priority=KEY
+  // L'étoile se pose sur le montant, du côté opposé au ballon (`dy`,`dz`), branches en diagonale :
+  // le ballon, à l'horizontale ou à la verticale d'elle, tombe entre deux branches dans les deux vues.
+  d.x=at.x-sign*.12;d.y=at.y+at.dy*.7;d.z=at.z+at.dz*.7;d.cell=ETOILE;d.size=1.2;d.grow=.55;d.life=.13*tune[0];d.fadeOut=.2
+  d.rot=Math.PI*.25+rng.range(-.08,.08);d.priority=KEY
   d.r=CREAM_R;d.g=CREAM_G;d.b=CREAM_B
   pool.add()
   // Trois vagues d'arcs, de chaque côté du montant, dans le plan de la cage.
