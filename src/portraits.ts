@@ -180,7 +180,7 @@ function twist(x:number,y:number,angle:number,w:number,h:number,amber=false){
         path('M-34 -48Q-28 -51 -21 -47L-26 -48L-25 -45Z',sun):''))
 }
 
-const junior=fade+
+const ln=fade+
   path('M36 79L53 73L50 78L37 85ZM35 90L46 85L37 93Z','#cf7851')+
   twist(60,65,-28,.73,.7)+twist(83,53,-4,.76,.88)+twist(102,55,16,.68,.87)+
   twist(151,73,57,.94,.68)+twist(141,66,44,.85,.84)+twist(126,62,34,.91,.89)+
@@ -293,7 +293,7 @@ const melissa=cap+
   path('M54 70Q60 37 87 29Q67 39 64 65L69 67L76 68Q79 43 96 28Q84 46 87 68L100 66Q99 39 102 28Q107 41 109 66L123 64Q122 47 112 31Q125 40 131 67L148 69L147 73Q130 70 111 74L92 71L70 74L58 72Z')+
   sideBraid()+group(flip,sideBraid())
 
-const cuts=[junior,aicha,yvan,loic,melissa,brice]
+const cuts=[ln,aicha,yvan,loic,melissa,brice]
 const poses=[
   'rotate(-2 100 105)','translate(9 17) scale(.91) rotate(6 100 100)',
   'rotate(-6 100 100)','rotate(3 100 105)',

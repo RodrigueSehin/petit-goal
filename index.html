@@ -4,13 +4,13 @@
 <meta name="theme-color" content="#09251c"><title>Petit Goal · Football de quartier</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='28' fill='%23054a37'/%3E%3Cpath d='M30 8L35 24L52 24L38 34L43 51L30 41L16 51L22 34L8 24L25 24Z' fill='%23ffd534'/%3E%3C/svg%3E">
 </head>
-<body data-look="anime" data-view="home" class="boot">
+<body data-view="home" class="boot">
 <section id="loader" aria-label="Chargement de Petit Goal" role="status">
   <div class="stadium"></div><div class="field"></div>
   <div class="splash">
     <div class="stamp">YAOUNDÉ &nbsp; ★ &nbsp; BIYEM-ASSI</div>
     <img src="/src/logo.svg" alt="Petit Goal" />
-    <div class="spinner"><canvas id="spin" width="200" height="200"></canvas></div>
+    <div class="spinner"><div aria-hidden="true" id="greens"></div><div aria-hidden="true" id="reds"></div><canvas id="spin" width="200" height="200"></canvas></div>
     <div class="preparing"><span id="stage">On trace les lignes…</span><strong id="percent">0 %</strong></div>
     <div class="rail"><div id="progress"></div></div>
     <p id="hint">3 contre 3 &nbsp; · &nbsp; Quatre façons de jouer</p>
@@ -24,7 +24,6 @@
 <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
 <symbol id="max" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path stroke-width="4" d="M4 4l7 8-7 8M14 4l7 8-7 8"/></symbol>
-<symbol id="flip" viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></symbol>
 <symbol id="chevron" viewBox="0 0 24 24"><path stroke-width="4" d="m9 5 7 7-7 7"/></symbol>
 <symbol id="goal" viewBox="0 0 56 40"><path d="M3 34l1-27 40-4v31H3l9-19 40-2 1 17-9 4-4-15M44 3l8 10M3 7l9 8v15h41"/><path stroke-width="1" d="M18 15v15m6-15v15m7-16v16m7-16v16M12 20l40-1m-40 6h40M16 6l4 9m5-10 5 9m5-10 5 10"/><path stroke-width="3" d="M3 34l1-27 40-4v31"/></symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
@@ -33,18 +32,21 @@
 <main id="home">
   <div class="rays"></div>
   <div class="shade"></div>
-  <div class="hero"><i></i><i></i><i></i><img class="anime" src="./duel-anime.webp" alt="Loïc et Aïcha à la poursuite du ballon"><img class="classic" src="./duel.webp" alt="Une joueuse des Verts et un joueur des Rouges au duel"></div>
+  <div class="hero"><i></i><i></i><i></i><img class="anime" src="./duel-anime.webp" alt="Loïc et Aïcha à la poursuite du ballon"></div>
   <header><div class="place"><svg><use href="#pin"/></svg>BIYEM-ASSI <em>·</em> YAOUNDÉ</div></header>
   <section id="setup">
     <h1 class="brand"><img src="/src/logo.svg" alt="Petit Goal"></h1>
-    <div class="strap"><span class="flag">★</span>3 CONTRE 3 <b>•</b> FACE À L’IA</div>
+    <div class="strap"><svg class="flag" role="img" aria-label="Cameroun" viewBox="0 0 90 60">
+        <path fill="#007a5e" d="M0 0h30v60H0z"/><path fill="#ce1126" d="M30 0h30v60H30z"/><path fill="#fcd116" d="M60 0h30v60H60z"/>
+        <path fill="#fcd116" d="M45 17.3l2.85 8.78h9.23l-7.47 5.42 2.86 8.78L45 34.86l-7.47 5.42 2.86-8.78-7.47-5.42h9.23z"/>
+      </svg>3 CONTRE 3 <b>•</b> FACE À L’IA</div>
     <div class="options">
       <section id="rules" aria-label="Mode de jeu">
         <button data-step="-1" aria-label="Mode précédent"><svg><use href="#chevron"/></svg></button>
         <div aria-live="polite">
-          <div class="fixtureTitle"><svg><use href="#goal"/></svg><strong id="rule">Petit Goal</strong></div>
-          <small id="teamSize">Sans gardien</small>
-          <p id="desc">La première équipe à 3 buts gagne.</p>
+          <div class="fixtureTitle"><svg><use href="#goal"/></svg><strong id="rule">La Santé</strong></div>
+          <small id="teamSize">Grands buts · Avec gardien</small>
+          <p id="desc">3 min au chrono. Égalité ? Pénos.</p>
         </div>
         <button data-step="1" aria-label="Mode suivant"><svg><use href="#chevron"/></svg></button>
       </section>
@@ -56,7 +58,6 @@
     </div>
     <button id="start" class="primary" disabled><span>Chargement…</span><svg><use href="#arrow"/></svg></button>
   </section>
-  <button id="look" class="styleSwitch"><span>Style</span><b>Animé</b><svg><use href="#flip"/></svg></button>
   <footer><span id="device"></span><a href="https://lndev.me/" target="_blank" rel="noopener noreferrer">Développé par <b>LN</b></a></footer>
 </main>
 <aside id="tools">
@@ -71,7 +72,15 @@
 </aside>
 <section id="lineup" hidden>
   <button id="return">‹ &nbsp; Menu</button>
-  <button id="galleryLook" class="styleSwitch"><span>Style</span><b>Animé</b><svg><use href="#flip"/></svg></button>
+  <aside id="special">
+    <div id="study" aria-hidden="true"></div>
+    <div class="skillText" aria-live="polite">
+      <small>Spéciale</small>
+      <strong id="technique"></strong><span id="moveDesc"></span>
+      <em>Maintiens Tir</em>
+    </div>
+  </aside>
+  <button id="demo">Voir le geste</button>
   <nav id="team" aria-label="Choisir un personnage"></nav>
   <div class="nameplate">
     <button id="prev" aria-label="Personnage précédent">‹</button>
@@ -85,7 +94,7 @@
     <div id="face" class="portrait" aria-hidden="true"></div>
     <div><strong id="activeName"></strong><div id="power"><span id="charge"></span></div></div>
   </div>
-  <div id="rush" hidden aria-hidden="true"><div class="portrait"></div><b>Boost !</b></div>
+  <div id="rush" hidden aria-hidden="true"><div class="portrait"></div><small></small><b></b></div>
   <div id="restart"></div>
   <div class="score"><span>VERTS <sup>TOI</sup></span><strong id="us">0</strong><strong id="them">0</strong><span>ROUGES</span></div>
   <div id="timer"></div><i id="offer" hidden aria-hidden="true"></i><i id="pointer"></i>

@@ -4,7 +4,7 @@ import {workshop} from '../src/workshop.ts'
 
 test('chaque plan local place le match dans la bonne phase, dont les deux poses de penalty',()=>{
   const shots=workshop()
-  assert.equal(shots.length,12)
+  assert.equal(shots.length,17)
   for(const shot of shots){
     const m=shot.create()
     switch(shot.name){
@@ -12,6 +12,14 @@ test('chaque plan local place le match dans la bonne phase, dont les deux poses 
         assert.ok(m.events.includes('save') && m.hasKeepers)
         if(shot.name==='Prise')assert.ok(m.catchPose===1&&m.keeperRelease>0)
         else assert.ok(m.catchPose===0&&m.keeperDive(2)>.6)
+        break
+      case 'Course':
+        assert.ok(shot.runner)
+        assert.equal(m.owner,0)
+        break
+      case 'Mini':
+        assert.equal(m.goalHalfWidth,.825)
+        assert.equal(m.hasKeepers,false)
         break
       case 'Jeu':
         assert.equal(m.owner,0)
@@ -28,5 +36,15 @@ test('chaque plan local place le match dans la bonne phase, dont les deux poses 
       default:
         assert.ok(m.phase==='goal' && m.goalPlayer===1 && shot.preview>0)
     }
+  }
+})
+
+import {nextCelebration} from '../src/goalShow.ts'
+test('tirage uniforme sans répétition et aperçu de chaque chorégraphie',()=>{
+  assert.deepEqual([...new Set(workshop().filter(p=>p.preview).map(p=>p.variant))],[0,1,2,3])
+  for(let last=-1;last<4;last++){
+    const counts=[0,0,0,0]
+    for(let i=0;i<120;i++)counts[nextCelebration(last,4,()=>(i+.5)/120)]++
+    counts.forEach((n,i)=>assert.equal(n,i===last?0:last<0?30:40))
   }
 })

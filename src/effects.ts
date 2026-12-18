@@ -1,6 +1,9 @@
 import * as pc from 'playcanvas'
 import { crowd } from './neighborhood'
-import type { Match } from './match'
+import { type Match, PITCH } from './match'
+import { SIGNATURES } from './signatures'
+import { penaltyCaption } from './penalty'
+import { drawTrail } from './trail'
 import type { Caption } from './sound'
 
 type Point=[number,number,number]
@@ -13,6 +16,7 @@ export function createEffects(cam:pc.CameraComponent){
     cam.worldToScreen(world.set(x,y,z),screen)
     return {x:screen.x,y:screen.y}
   }
+  let stroke=-1
   let fan=-1, prior:Caption|null=null, dust:Particle[]=[],trail:Point[]=[], left=0
   return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean,slide?:{x:number,z:number,drop:number,glide:number})=>{
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,1.5), k=clamp(h/740,.63,1.4)
@@ -20,31 +24,28 @@ export function createEffects(cam:pc.CameraComponent){
       c.canvas.width=Math.floor(w*dpr);c.canvas.height=Math.floor(h*dpr)
     }
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
-    if(reset||m.restartKind){dust=[];trail=[];left=0}
+    if(reset||m.restartKind){dust=[];trail=[];left=0;stroke=-1}
     const b=m.ball, p=m.players[m.active]
     if(!goal){
-      if(m.boosted)left=.19
+      if(m.events.includes('boost')&&stroke!==m.boostPlayer){stroke=m.boostPlayer;trail=[]}
+      if(m.boosted){left=.19;stroke=m.boostPlayer}
       else left=Math.max(0,left-dt)
       if(left){
-        if(m.boosted)trail.push([b.x,b.y,b.z])
-        else trail.shift()
-        if(trail.length>14)trail.shift()
-        const path=trail.map(project)
-        c.save();c.lineCap='round';c.globalCompositeOperation='lighter'
-        for(let j=-1;j<=1;j++)for(let n=1;n<path.length;n++){
-          const f=n/path.length
-          const y=(i:number)=>path[i].y+j*17*k*Math.sin(i*.42+time*20)*(1-f)
-          c.globalAlpha=f*left*3.3;c.lineWidth=(j?4:13)*k*f
-          c.strokeStyle=j===1?'#ffc323':'#26eaff';c.beginPath()
-          c.moveTo(path[n-1].x,y(n-1));c.lineTo(path[n].x,y(n));c.stroke()
-        }
-        c.restore()
+        if(m.boosted){
+          // Échantillons espacés dans le monde pour ne pas raccourcir le
+          // sillage sur les écrans rapides ou dans la galerie au ralenti.
+          const prev=trail[trail.length-2]
+          if(prev&&Math.hypot(b.x-prev[0],b.y-prev[1],b.z-prev[2])<.24)trail.pop()
+          trail.push([b.x,b.y,b.z])
+          if(trail.length>16)trail.shift()
+        }else trail.shift()
+        drawTrail(c,trail.map(project),stroke,time,k,left/.19)
       }
       if(charge){
         const at=project([b.x,.22,b.z])
         c.save();c.translate(at.x,at.y);c.rotate(time*9)
         for(let j=0;j<3;j++){
-          c.strokeStyle=['#ffde38','#caffe9','#14e2d9'][j]
+          c.strokeStyle=[SIGNATURES[p.id].color,'#fffde6',SIGNATURES[p.id].color][j]
           c.lineWidth=(2+charge*3)*k;c.beginPath()
           c.arc(0,0,(12+charge*23+j*3)*k,j*2,j*2+1.45);c.stroke()
         }
@@ -60,7 +61,7 @@ export function createEffects(cam:pc.CameraComponent){
           else c.moveTo(pt.x,pt.y)
         }
         c.closePath();c.stroke();c.restore()
-        const at=project([14,m.crossbar*.43,m.penaltyAim])
+        const at=project([PITCH.halfLength,m.crossbar*.43,m.penaltyAim])
         c.save();c.strokeStyle='#ffe131';c.lineWidth=2.7;c.shadowColor='#121313';c.shadowBlur=3
         c.beginPath();c.arc(at.x,at.y,11*k,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.fillRect(at.x-2,at.y-2,4,4)
         c.restore()
@@ -117,14 +118,21 @@ export function createEffects(cam:pc.CameraComponent){
       at=project([q.x,q.id===p.id?2.47:2.16,q.z])
     }
     prior=speech
-    const offset=!at||at.x<0||at.x>w||at.y<20||at.y>h
+    const spot=!goal&&(m.penaltyActive||m.shootout)
+    const offset=spot||!at||at.x<0||at.x>w||at.y<20||at.y>h
     const label=offset?(fanLine?'Public  ·  ':'Équipe  ·  ')+speech.text:speech.text
     const size=clamp(h*.023,14,22)
     c.save();c.font='700 '+size+'px "Barlow Condensed",sans-serif'
     const width=c.measureText(label).width+23,height=size*1.65
-    const x=offset?(goal&&w>550?w*.24:w*.5):clamp(at!.x,width*.5+8,w-width*.5-8)
+    let x=offset?(goal&&w>550?w*.24:w*.5):clamp(at!.x,width*.5+8,w-width*.5-8)
     let y=offset?(goal&&w<=550?h*.2:h*.29):Math.max(height+10,at!.y-14)
     if(y<78+height&&(w<=h||x<235||x>w-230))y=82+height
+    if(spot){
+      const bar=project([Math.sign(b.x)*PITCH.halfLength,m.crossbar,0])
+      const anchor=penaltyCaption(w,h,bar.y,width,height)
+      x=anchor.x
+      y=anchor.y
+    }
     c.translate(x,y);c.rotate(-.045)
     c.fillStyle=fanLine?'#fff1b9':'#fffdf0';c.strokeStyle='#102e2c';c.lineWidth=2
     c.beginPath();c.roundRect(-width/2,-height,width,height,8);c.stroke();c.fill()

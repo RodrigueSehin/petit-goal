@@ -9,19 +9,26 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   float facing=max(0.,dot(n,v));
   float light=dot(dDiffuseLight,vec3(.35,.52,.13));
   float band=light*.77+.23*(.5+.5*dot(n,normalize(vec3(-.4,.88,.75))));
-  float aa=clamp(fwidth(band)*.61,.002,.037);
+  float aa=clamp(fwidth(band)*.53,.002,.042);
   float fill=smoothstep(.48-aa,.48+aa,band);
   float bright=smoothstep(.83-aa,.83+aa,band);
   float edge=smoothstep(1.31-aa,1.31+aa,band);
-  vec3 color=albedo*mix(vec3(.46,.39,.54),vec3(.86,.78,.82),fill);
-  color*=vec3(1.0)+bright*vec3(.46,.46,.39)+edge*vec3(.12,.115,.09);
+  vec3 color=albedo*mix(vec3(.52,.415,.59),vec3(.99,.88,.92),fill);
+  color*=vec3(1.0)+bright*vec3(.38,.36,.29)+edge*vec3(.17,.16,.115);
   // Iris, reflets et liserés d'encre conservent un contraste franc de profil.
   float rim=(1.-smoothstep(.19,.31,facing))*smoothstep(.64,.89,band);
-  float line=1.-smoothstep(.10,.21,facing);
+  float line=1.-smoothstep(.16,.27,facing);
+  float value=dot(albedo,vec3(.299,.587,.114));
+  float vivid=1.-smoothstep(.016,.15,value);
+  // Rehauts mauves sur les torsades, niveau de noir distinct des cheveux.
+  color+=vivid*smoothstep(.022,.043,value)*bright*vec3(.032,.017,.041);
   vec3 sunTint=clamp(dDiffuseLight/max(.09,light),.48,1.32);
   color*=mix(vec3(1.),sunTint,.43);
-  color+=rim*vec3(.13,.075,.046);
-  color=mix(color,vec3(.012,.006,.021),line*.94);
+  color+=rim*vec3(.10,.055,.032)*smoothstep(.018,.095,value);
+  // Préserver les contours dessinés et le blanc des yeux en contre-jour.
+  color=mix(color,albedo*vec3(.53,.41,.63),1.-smoothstep(.006,.019,value));
+  color=mix(color,max(color,albedo*.91),smoothstep(.69,.9,value));
+  color=mix(color,vec3(.012,.005,.02),line*.96);
   return max(color,vec3(.0065,.003,.011));
 }`
 
@@ -40,15 +47,14 @@ void getAlbedo(){
 
 export function makeInk(root:pc.Entity){
   const cache=new Map<string,pc.StandardMaterial>()
-  function variant(original:pc.StandardMaterial,anime:boolean,team:number){
-    if(!anime&&team<0)return original
-    const key=[original.id,anime,team].join('/')
+  function variant(original:pc.StandardMaterial,team:number){
+    const key=[original.id,team].join('/')
     const cached=cache.get(key)
     if(cached)return cached
     const mat=original.clone()
     mat.shaderChunksVersion='2.25'
     const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
-    if(anime)chunks.set('combinePS',ink)
+    chunks.set('combinePS',ink)
     if(team>=0)chunks.set('diffusePS',keeperCloth(team===1))
     mat.update()
     cache.set(key,mat)
@@ -62,13 +68,13 @@ export function makeInk(root:pc.Entity){
     }))
   })
   let last=''
-  return (anime:boolean,green=-1,red=-1)=>{
-    const key=Number(anime)+'/'+green+'/'+red
+  return (green=-1,red=-1)=>{
+    const key=green+'/'+red
     if(last===key)return
     last=key
     for(const {mesh,original,id,shirt} of parts){
       const team=shirt?(id===green?0:id===red?1:-1):-1
-      mesh.material=variant(original,anime,team)
+      mesh.material=variant(original,team)
     }
   }
 }
