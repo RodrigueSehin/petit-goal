@@ -355,7 +355,7 @@ export function plan(palier){
   if(palier==='B')CLES.forEach((nom,i)=>{
     const m=moment(nom),o={stade:AUTRES[i%4],nuit:i%2===0}
     prise(m,{...o,vue:'jeu',format:'960x540',dossier:'jeu'})
-    prise(m,{...o,vue:'dessus',format:'390x844',dossier:'portable'})
+    prise(m,{...o,vue:'dessus',format:'390x844',dossier:'telephone'})
   })
   if(palier==='C')for(const nom of HAUTE)for(const nuit of [false,true])
     prise(moment(nom),{stade:'naples',nuit,vue:'dessus',format:'1920x1080',dossier:nuit?'nuit':'jour'})

@@ -75,7 +75,7 @@ export function createVfx(app:pc.Application,cam:pc.Entity){
       if(shown){batches.visible=true;batches.ink.flush();batches.glow.flush()}
       if(!options.quiet)ecran.frame(ctx,camera,shown)
       fresh=true
-      return feel.hold>0
+      return feel.held
     }
   }
   instance=api

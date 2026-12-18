@@ -26,13 +26,6 @@ export type Stats={ink:number;glow:number;
 const order=new Uint16Array(CAPACITY),depth=new Float32Array(CAPACITY)
 const clamp01=(x:number)=>x<0?0:x>1?1:x
 
-// La couleur est écrite octet par octet : un entier de 32 bits passé en
-// argument sortirait de la plage des petits entiers et serait alloué.
-function corner(b:Batch,k:number,x:number,y:number,z:number,u:number,v:number,r:number,g:number,bl:number,a:number){
-  const o=k*VERTEX,c=o*4+20
-  b.f[o]=x;b.f[o+1]=y;b.f[o+2]=z;b.f[o+3]=u;b.f[o+4]=v
-  b.c[c]=r;b.c[c+1]=g;b.c[c+2]=bl;b.c[c+3]=a
-}
 const byte=(v:number)=>v<=0?0:v>=1?255:v*255+.5|0
 
 /**
@@ -115,11 +108,21 @@ export function build(pool:Pool,ribbons:Ribbons,view:View,cells:Float32Array,bud
       const cell=(f[o+F.CELL]+(frames>1?Math.min(frames-1,Math.floor(t*frames)):0))*4
       const u0=cells[cell],v0=cells[cell+1],u1=cells[cell+2],v1=cells[cell+3]
       const cr=byte(f[o+F.R]),cg=byte(f[o+F.G]),cb=byte(f[o+F.B]),ca=byte(alpha)
-      const k=out.quads*4
-      corner(out,k,x-ax*hw-bx*hh,y-ay*hw-by*hh,z-az*hw-bz*hh,u0,v1,cr,cg,cb,ca)
-      corner(out,k+1,x+ax*hw-bx*hh,y+ay*hw-by*hh,z+az*hw-bz*hh,u1,v1,cr,cg,cb,ca)
-      corner(out,k+2,x+ax*hw+bx*hh,y+ay*hw+by*hh,z+az*hw+bz*hh,u1,v0,cr,cg,cb,ca)
-      corner(out,k+3,x-ax*hw+bx*hh,y-ay*hw+by*hh,z-az*hw+bz*hh,u0,v0,cr,cg,cb,ca)
+      // Écriture directe dans le tampon : une fonction recevant ces flottants
+      // en arguments les allouerait tant qu'elle n'est pas compilée en ligne.
+      const vf=out.f,vc=out.c
+      let v=out.quads*4*VERTEX,cc=v*4+20
+      vf[v]=x-ax*hw-bx*hh;vf[v+1]=y-ay*hw-by*hh;vf[v+2]=z-az*hw-bz*hh;vf[v+3]=u0;vf[v+4]=v1
+      vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=ca
+      v+=VERTEX;cc+=VERTEX*4
+      vf[v]=x+ax*hw-bx*hh;vf[v+1]=y+ay*hw-by*hh;vf[v+2]=z+az*hw-bz*hh;vf[v+3]=u1;vf[v+4]=v1
+      vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=ca
+      v+=VERTEX;cc+=VERTEX*4
+      vf[v]=x+ax*hw+bx*hh;vf[v+1]=y+ay*hw+by*hh;vf[v+2]=z+az*hw+bz*hh;vf[v+3]=u1;vf[v+4]=v0
+      vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=ca
+      v+=VERTEX;cc+=VERTEX*4
+      vf[v]=x-ax*hw+bx*hh;vf[v+1]=y-ay*hw+by*hh;vf[v+2]=z-az*hw+bz*hh;vf[v+3]=u0;vf[v+4]=v0
+      vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=ca
       out.quads++
     }
   }
@@ -160,10 +163,19 @@ export function build(pool:Pool,ribbons:Ribbons,view:View,cells:Float32Array,bud
             stats.additive+=(len(cx-px,cy-py,cz-pz)*k2)*((w+pw)*k2)/screen
           }
         }
-        corner(out,k,px-qx*pw,py-qy*pw,pz-qz*pw,u0,cv1,cr,cg,cb,a0)
-        corner(out,k+1,cx-sx*w,cy-sy*w,cz-sz*w,u1,cv1,cr,cg,cb,a1)
-        corner(out,k+2,cx+sx*w,cy+sy*w,cz+sz*w,u1,cv0,cr,cg,cb,a1)
-        corner(out,k+3,px+qx*pw,py+qy*pw,pz+qz*pw,u0,cv0,cr,cg,cb,a0)
+        const vf=out.f,vc=out.c
+        let v=k*VERTEX,cc=v*4+20
+        vf[v]=px-qx*pw;vf[v+1]=py-qy*pw;vf[v+2]=pz-qz*pw;vf[v+3]=u0;vf[v+4]=cv1
+        vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=a0
+        v+=VERTEX;cc+=VERTEX*4
+        vf[v]=cx-sx*w;vf[v+1]=cy-sy*w;vf[v+2]=cz-sz*w;vf[v+3]=u1;vf[v+4]=cv1
+        vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=a1
+        v+=VERTEX;cc+=VERTEX*4
+        vf[v]=cx+sx*w;vf[v+1]=cy+sy*w;vf[v+2]=cz+sz*w;vf[v+3]=u1;vf[v+4]=cv0
+        vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=a1
+        v+=VERTEX;cc+=VERTEX*4
+        vf[v]=px+qx*pw;vf[v+1]=py+qy*pw;vf[v+2]=pz+qz*pw;vf[v+3]=u0;vf[v+4]=cv0
+        vc[cc]=cr;vc[cc+1]=cg;vc[cc+2]=cb;vc[cc+3]=a0
         out.quads++
       }
       px=cx;py=cy;pz=cz;pw=w;pa=a;qx=sx;qy=sy;qz=sz

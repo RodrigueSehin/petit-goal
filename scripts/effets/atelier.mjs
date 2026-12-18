@@ -241,7 +241,10 @@ export function atelier(cfg){
       }
       app.autoRender=false;app.renderNextFrame=false
       H.animations()
-      app.render()
+      // Arrêt sur image : le jeu ne rend pas, le film garde donc l'image tenue.
+      let tenue=false
+      try{tenue=!!window.__vfxModule?.instance?.feel.held}catch{}
+      if(!tenue)app.render()
       const m=banc.jeu,r={i:b.i,phase:m.phase,etat:banc.etat,decompte:banc.decompte,evts:b.evenements.slice(de),
         erreurs:b.erreurs.splice(0),jeu:false}
       if(m.phase==='play'&&banc.etat==='play'&&!banc.decompte&&!m.series.intro&&scene.ball?.enabled){

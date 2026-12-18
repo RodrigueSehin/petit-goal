@@ -694,8 +694,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     staging.view=view;staging.hero=hero;staging.variant=variant;staging.bx=bx;staging.by=by;staging.bz=bz
     staging.slide=!!slide;staging.slideX=slide?.x??0;staging.slideZ=slide?.z??0;staging.penalty=penalty;staging.demo=demo
     staging.lesson=options.lesson??-1;staging.partner=partner;staging.trauma=take?.trauma??0;staging.takeAge=take?.age??0
-    vfxOptions.goal=lensTime;vfxOptions.quiet=quiet;vfxOptions.top=view===TOP&&!goal&&!penalty;vfxOptions.charge=charge
-    if(vfx.frame(m,dt,vfxOptions,staging))app.autoRender=false
+    // `quiet` vaut ici « Réduire les effets » : le système lit lui-même l'option et garde particules et sons.
+    vfxOptions.goal=lensTime;vfxOptions.top=view===TOP&&!goal&&!penalty;vfxOptions.charge=charge
+    // Arrêt sur image : rien n'est redessiné, ni la scène, ni le calque 2D, ni les repères.
+    if(vfx.frame(m,dt,vfxOptions,staging)){app.autoRender=false;return}
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
     for(const seat of [0,1] as const){

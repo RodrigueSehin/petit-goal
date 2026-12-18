@@ -37,8 +37,25 @@ export function createMoments(){
     o.x=b.x;o.y=b.y;o.z=b.z;o.vx=b.vx;o.vy=b.vy;o.vz=b.vz;o.speed=len(b.vx,b.vy,b.vz)
     o.actor=actor;o.team=actor>=0&&m.players[actor]?m.players[actor].team:0;o.flags=flags
   }
+  /** Change de match. `same` : c'est une copie du même match (reprise, tirs au but), les rangs continuent. */
+  function adopt(m:Match,same:boolean){
+    if(m===last)return
+    last=m;boosted=m.boosted;rush=!!m.rush
+    if(same)return
+    serials.fill(0);restarted=true;since.fill(9);boostActor=-1;ended=false
+  }
+  // Le dernier tireur n'est pas transmis à l'invité du Wi-Fi : à défaut, le joueur le plus proche du ballon.
+  function kicker(m:Match){
+    if(m.lastKicker>=0)return m.lastKicker
+    let best=-1,d=1e9
+    for(let i=0;i<m.players.length;i++){
+      const p=m.players[i],q=(p.x-m.ball.x)*(p.x-m.ball.x)+(p.z-m.ball.z)*(p.z-m.ball.z)
+      if(q<d){d=q;best=i}
+    }
+    return best
+  }
   return {
-    list,
+    list,adopt,
     get count(){return count},
     /** Secondes depuis le dernier départ de spéciale (grand si aucun). */
     get sinceBoost(){return since[BOOST]},
@@ -48,9 +65,7 @@ export function createMoments(){
      */
     read(m:Match,dt:number){
       count=0
-      if(m!==last){
-        last=m;serials.fill(0);boosted=m.boosted;rush=!!m.rush;restarted=true;since.fill(9);boostActor=-1;ended=false
-      }
+      if(m!==last)adopt(m,false)
       if(dt<=0)return 0
       // Après le coup de sifflet final, le match ne vide plus ses événements :
       // on ne les lit qu'une fois.
@@ -63,7 +78,7 @@ export function createMoments(){
       for(let i=0;i<events.length;i++){
         const e=events[i]
         if(e==='kick'||e==='pass'){
-          const actor=m.lastKicker
+          const actor=kicker(m)
           if(restarted){restarted=false;push(m,'kickoff',actor)}
           push(m,e,actor)
           if(e==='kick'&&!m.boosted&&!m.shootout&&!m.penaltyActive&&len(m.ball.vx,m.ball.vy,m.ball.vz)>=POWER)push(m,'power',actor)
@@ -71,25 +86,25 @@ export function createMoments(){
           since[BOOST]=0;boostActor=m.boostPlayer
           push(m,'boost',m.boostPlayer)
         }else if(e==='post'){
-          push(m,m.ball.y>m.crossbar-.3?'bar':'post',m.lastKicker)
+          push(m,m.ball.y>m.crossbar-.3?'bar':'post',kicker(m))
         }else if(e==='save')push(m,'save',m.keeper>=0?m.keeper:-1,since[BOOST]<2.5?SPECIAL:0)
         else if(e==='tackle')push(m,'tackle',m.owner)
         else if(e==='dodge'||e==='trick')push(m,e,m.trick?m.trick.actor:m.owner)
         else if(e==='combo'){
-          if(m.comboResult==='team')since[TEAMPLAY]=0
+          if(m.rush||m.comboResult==='team')since[TEAMPLAY]=0
           else since[SMALLPLAY]=0
-          push(m,'combo',m.lastKicker,m.comboResult==='team'?TEAM:SMALL)
+          push(m,'combo',kicker(m),m.rush||m.comboResult==='team'?TEAM:SMALL)
         }else if(e==='rush'){since[TEAMPLAY]=0;push(m,'rush',m.rush?m.rush.source:m.owner,TEAM)}
         else if(e==='goal'){
           restarted=true
-          push(m,'goal',m.goalPlayer,(since[BOOST]<3?SPECIAL:0)|(since[TEAMPLAY]<4||m.comboResult==='team'?TEAM:0)|
-            (since[SMALLPLAY]<3&&m.comboResult&&m.comboResult!=='team'?SMALL:0)|(m.ball.y>m.crossbar*.6?HIGH:0))
-        }else if(e==='out'||e==='end'||e==='penalty'||e==='miss')push(m,e,m.lastKicker)
+          push(m,'goal',m.goalPlayer,(since[BOOST]<3?SPECIAL:0)|(since[TEAMPLAY]<4?TEAM:0)|
+            (since[SMALLPLAY]<3&&since[TEAMPLAY]>=4?SMALL:0)|(m.ball.y>m.crossbar*.6?HIGH:0))
+        }else if(e==='out'||e==='end'||e==='penalty'||e==='miss')push(m,e,kicker(m))
       }
       // Fin de vol d'une spéciale : but, arrêt, montant ou simple retombée.
       if(boosted&&!m.boosted)push(m,'arrival',boostActor,SPECIAL)
       boosted=m.boosted
-      if(rush&&!m.rush)push(m,'rushEnd',m.lastKicker,TEAM)
+      if(rush&&!m.rush)push(m,'rushEnd',kicker(m),TEAM)
       rush=!!m.rush
       return count
     }
