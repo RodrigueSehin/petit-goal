@@ -1,7 +1,7 @@
 """Petit Goal. Rebuild the six jointed characters with Blender 5.3, in background mode.
 
 blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
-Optional contact sheets: append -- /absolute/path/to/lineup.png /absolute/path/to/sprint.png
+Optional contact sheets: append -- /absolute/path/to/lineup.png /absolute/path/to/sprint.png /absolute/path/to/faces.png
 """
 from pathlib import Path
 from math import pi, cos, sin, sqrt
@@ -137,10 +137,10 @@ class Part:
             data.from_pydata(self.v,[],self.f)
             data.update()
             data.polygons.foreach_set('use_smooth',[True]*len(data.polygons))
-            # Dense variation inside each curl is visible at close range.
+            # Restrained variation keeps the broad strokes readable in sunlight.
             if self.name.endswith('_Hair'):
                 fibre_rng=Random(910+idx)
-                self.c=[shade(tone,fibre_rng.uniform(.81,1.19)) if tone[0]<.59 else tone for tone in self.c]
+                self.c=[shade(tone,fibre_rng.uniform(.93,1.07)) if tone[0]<.59 else tone for tone in self.c]
             colors=data.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='POINT')
             colors.data.foreach_set('color_srgb',[v for rgb in self.c for v in (*rgb,1.)])
             data.materials.append(cloth)
@@ -179,6 +179,91 @@ RIBBING = [
 cuts={}
 def mark(part,item):
     cuts[(part.name,item)]=len(part.v)
+
+def brush(part,first,n,path,color,side=1,turn=0,lift=.0019):
+    """A tapered brush stroke following an existing garment panel.
+    Horizontal coordinates are fractions of a sector, vertical coordinates
+    are ring numbers. Sampling the sewn mesh keeps each mark on its fold."""
+    def sample(x,y):
+        x=x*side+turn
+        i=int(x//1)
+        r=int(y//1)
+        def row(j):
+            a=part.v[first+n*j+(i%n)]
+            b=part.v[first+n*j+(i+1)%n]
+            return a.lerp(b,x-i)
+        p=row(r).lerp(row(r+1),y-r)+part.org
+        angle=x*TAU/n
+        return p+Vector((lift*sin(angle),-lift*cos(angle),0))
+    cols=[]
+    for j,(x,y,w) in enumerate(path):
+        if j:
+            a,b,c=path[j-1]
+            steps=max(1,round(max(abs(x-a)*1.9,abs(y-b)*.9)))
+            for k in range(1,steps):
+                t=k/steps
+                cols.append((a+(x-a)*t,b+(y-b)*t,c+(w-c)*t))
+        cols.append((x,y,w))
+    stroke=[(part.point(sample(x,y-w),color),part.point(sample(x,y+w),color)) for x,y,w in cols]
+    for a,b in zip(stroke,stroke[1:]):
+        quad=(a[0],b[0],b[1],a[1])
+        part.f.append(quad if side==1 else quad[::-1])
+
+def tee_ink(b,first):
+    """Asymmetric, tapered folds across both faces. No team emblems."""
+    dim=shade(shirt,.69)
+    mid=shade(shirt,.83)
+    deep=mix(shirt,'19142E',.64)
+    flash=mix(shirt,'FFF6C8',.25)
+    parity=(-1,1,1,-1,-1,1)[idx]
+    for back in (0,12):
+        def draw(points,col,s=1):
+            brush(b,first,24,points,col,s*parity,back)
+        # Long compressed planes by the waist, shorter tucks at the shoulders.
+        if not back:
+            draw([(-5.6,13.6,.002),(-4.5,12.75,.45),(-3.3,12.3,.78),
+                  (-2,12.06,.67),(-.5,12.43,.21),(1.84,13.74,.004)],dim)
+            draw([(-4.6,12.1,.001),(-3.4,11.74,.22),(-1.7,11.57,.004)],deep)
+            draw([(-3.5,10.5,.001),(-2.4,10.2,.31),(-.9,10.24,.3),(.1,10.51,.01)],flash)
+            draw([(-1.7,15.56,.001),(.55,15.42,.086),(2.15,15.63,.27),
+                  (3.31,16.13,.42),(4.48,17.55,.01)],mid)
+            draw([(2.1,15.5,.01),(3.35,15.87,.17),(4.3,16.91,.003)],dim)
+            draw([(1.3,11.14,.02),(2.77,11.73,.42),(3.75,12.9,.01)],dim)
+            draw([(2.37,9.08,.001),(3.85,9.63,.68),(5.6,10.6,.002)],mid)
+        else:
+            draw([(-4.3,13.61,.004),(-3.1,12.46,.39),(-1.,11.75,.61),
+                  (1.4,11.77,.18),(3.8,12.57,.006)],dim)
+            draw([(-1.4,10.93,.01),(.48,10.21,.36),(2.16,10.14,.006)],mid)
+            draw([(-4.8,15.2,.002),(-3.2,15.63,.34),(-.96,15.22,.23),(1.,14.81,.003)],mid)
+            draw([(-3.9,17.7,.01),(-2.,18.12,.16),(.5,18.39,.29),(2.9,18.23,.02)],flash)
+        for side in (-1,1):
+            draw([(2.3,18.62,.001),(3.02,18.44,.36),(3.92,18.08,.52),
+                  (4.97,17.2,.002)],flash,side)
+            draw([(3.2,17.27,.01),(4.,16.58,.23),(5.,14.9,.02)],deep,side)
+            draw([(3.5,14.71,.01),(4.4,15.11,.29),(5.14,16.5,.01)],dim,side)
+            draw([(4.5,10.12,.001),(5.24,11.48,.46),(5.82,14.67,.012)],dim,side)
+            draw([(4.05,9.83,.003),(5.,9.26,.17),(5.43,8.63,.002)],deep,side)
+
+def leg_ink(part,first,s):
+    mid=shade(shorts,.68)
+    dark=mix(shorts,'17102B',.66)
+    shine=mix(shorts,'FFE2BE',.22)
+    for back in (0,8):
+        side=s if back==0 else -s
+        def draw(line,col):brush(part,first,16,line,col,side,back,.0015)
+        draw([(-2.,10.74,.006),(-1.32,10.2,.27),(.46,9.87,.3),(2.,10.24,.003)],mid)
+        draw([(-2.55,11.81,.003),(-1.81,11.13,.14),(-.8,10.76,.002)],dark)
+        draw([(-1.68,7.11,.01),(-.4,7.32,.41),(.71,7.92,.22),(1.66,8.45,.001)],mid)
+        draw([(.41,6.5,.02),(1.2,7.2,.35),(1.97,8.34,.01)],shine)
+        draw([(-2.1,7.53,.01),(-1.12,8.01,.12),(.46,8.39,.01)],dark)
+
+def sleeve_ink(part,first,s):
+    for back in (0,8):
+        def draw(line,col):brush(part,first,16,line,col,s if not back else -s,back)
+        draw([(-2.21,10.15,.004),(-1.,9.62,.34),(.34,9.1,.29),(2.69,8.35,.01)],shade(shirt,.69))
+        draw([(-1.81,9.29,.01),(-.63,8.65,.18),(.54,8.35,.004)],mix(shirt,'27142E',.55))
+        draw([(-.63,12.63,.01),(.91,12.31,.46),(2.1,11.57,.23),
+              (3.91,10.71,.01)],mix(shirt,'FFEDBB',.29))
 
 def torso(root):
     b=Part(prefix+'Body',(0,0,.91),root)
@@ -261,6 +346,7 @@ def torso(root):
              (1.323,.229,.14,0,.004),(1.351,.212,.126,0,.005),
              (1.372,.165,.106,0,.005),(1.387,.109,.093,0,.001),
              (1.389,.075,.068,0,-.005,shade(rib,.85))],shirt,24,cloth_fold,ink=.0023)
+    tee_ink(b,cuts[(b.name,'top')])
     def neckline(j,a,x,y,z):
         front=max(0.,cos(a))
         low=(.032 if idx in (1,4) else .024)
@@ -342,6 +428,7 @@ def leg(body,s,label):
                  (.921,.068,.063,x,.002,shade(shorts,.91)),
                  (.94,.038,.034,x,.002,shade(shorts,.64))],shorts,16,fit,ink=.0017)
     mark(thigh,'cap')
+    leg_ink(thigh,cuts[(thigh.name,'panel')],s)
     thigh.line([(s*.214,.003,hem+.023),(s*.212,.001,hem+.052),
                 (s*.208,.002,.738),(s*.196,.005,.775),(s*.187,.004,.817)],
                (.001,.0026,.0028,.002,.001),seam,4)
@@ -469,6 +556,7 @@ def arm(body,s,label):
              (1.338,.065,.075,s*.205,.001),(1.356,.052,.059,s*.196,.001),
              (1.365,.038,.038,s*.184,.002),(1.367,.024,.021,s*.177,.003)],top,16,seam,ink=.0012)
     mark(a,'cap')
+    sleeve_ink(a,cuts[(a.name,'panel')],s)
     if rolled:
         a.lathe([(h+.022,.075,.080,s*(end-.005),0,shade(shirt,.69)),
                  (h+.028,.082,.088,s*(end-.007),0,cotton),
@@ -524,6 +612,7 @@ def scalp(h):
         if j<2:
             z += .103*c+.054*max(0,c)**.65+.008*cos(4*a+idx*.74)
             y -= .024*max(0,c)
+            z += .021*max(0,c)**3 if idx in (1,4) else .005*max(0,c)**2
             if c<0:
                 y*=1+.34*c if j==0 else 1+.064*c
                 x*=1+.17*c if j==0 else 1-.018*c
@@ -545,9 +634,26 @@ def scalp(h):
             h.line([(.209*sin(a),-.229*cos(a),1.781+.013*cos(a)),
                     (.211*sin(a+.026),-.219*cos(a+.026),1.821+.014*cos(a)),
                     (.176*sin(a+.027),-.154*cos(a+.027),1.879),
-                    (.11*sin(a),.05-.113*cos(a),1.939),
-                    (.041*sin(a),.127-.047*cos(a),1.947)],
+                    (.098*sin(a),.067-.113*cos(a),1.916),
+                    (.041*sin(a),.127-.047*cos(a),1.936)],
                    (.0005,.004,.0035,.003,.0005),shade(hair,rng.uniform(1.03,1.89)),4)
+        # Calligraphic, split highlights following the pulled back sections.
+        for i in range(-5,6):
+            a=i*TAU/25
+            sn,cs=sin(a),cos(a)
+            path=[(.203*sn,-.23*cs,1.782+.025*cs),
+                  (.211*sn,-.228*cs,1.82+.012*cs),
+                  (.194*sn,-.197*cs+.006,1.853+.006*cs),
+                  (.166*sn,-.151*cs+.022,1.894),
+                  (.093*sn,.065-.091*cs,1.919)]
+            width=.013+.006*cos(3*a+idx)
+            h.line(path,(.0001,width,width*.82,width*.21,.0002),
+                   ['281A31','443044','5A4053','402C46','21192F'],4)
+            if i%3:
+                h.line([(.206*sn,-.228*cs,1.814+.013*cs),
+                        (.205*sn,-.22*cs,1.84+.01*cs),
+                        (.184*sn,-.178*cs+.003,1.875)],
+                       (.0001,.004,.0001),'986C62',4)
         # Small, individually tapered curls along the hairline.
         for sign in (-1,1):
             for t in range(3):
@@ -556,6 +662,14 @@ def scalp(h):
                 h.line([(sign*x,y,1.797),(sign*(x+.01),y-.003,1.751-.006*t),
                         (sign*(x-.004),y-.012,1.742-.006*t),(sign*(x-.011),y-.015,1.748-.006*t)],
                        (.004,.006,.003,.0003),shade(hair,1.3),4)
+    if idx in (1,4):
+        # Keep the tie on the fixed hair roots when the ponytail swings.
+        elastic='F62A65' if idx==4 else 'F3AD24'
+        h.lathe([(1.908,.081,.114,0,.085,shade(elastic,.8)),
+                 (1.935,.117,.146,0,.081,shade(elastic,.93)),
+                 (1.946,.118,.147,0,.083,elastic),
+                 (1.955,.112,.132,0,.098,mix(elastic,'FFF4A2',.44)),
+                 (1.961,.079,.095,0,.129,elastic)],elastic,18)
     if idx==1:
         # Narrow knotted cotton scarf.
         h.lathe([(1.754,.214,.228,0,-.012,shade(accent,.72)),
@@ -569,6 +683,12 @@ def scalp(h):
                 a=(step/22-.5)*TAU
                 edge.append((.224*sin(a),-.012-.244*cos(a),level+.009*sin(a*2+.4)+.016*cos(a)))
             h.line(edge,.0018,colour,3)
+    if idx in (0,2,5):
+        for side in (-1,1):
+            for z in (1.693,1.713):
+                h.line([(.176*side,-.135,z-.013),(.189*side,-.11,z-.001),
+                        (.207*side,-.075,z+.011),(.211*side,-.034,z+.018)],
+                       (.0008,.005,.005,.0007),mix(skin,'FFB575',.25),4)
     for s in (-1,1):
         h.line([(.175*s,-.11,1.755),(.194*s,-.068,1.702),(.187*s,-.079,1.662)],
                (.024,.019,.002),hair,6)
@@ -639,16 +759,81 @@ def hairdo(head):
         strand=secondary[:int(count*.74)] if bead else secondary
         h.line(strand,[.0023*(sin(pi*k/(len(strand)-1))+.05) for k in range(len(strand))],
                shade(base,1.8),3)
+    def lock(points,widths,base,tip=None):
+        """A flat turning tuft, bounded by a dark ridge. The silhouette and
+        the graphic strokes share the same curve and local frame."""
+        path=list(map(Vector,points))
+        start=Vector((.01,0.,1.755))
+        outer=(path[2]-start).normalized()
+        u=None; n=9; rings=[]; highlights=[]
+        # Cubic interpolation keeps the last point sharp and curved.
+        for j in range(2*len(path)-1):
+            i=j//2
+            if j%2:
+                p,q=path[i],path[i+1]
+                center=(p+q)*.5625-(path[max(0,i-1)]+path[min(len(path)-1,i+2)])*.0625
+                axis=(q-p).normalized()
+                width=(widths[i]+widths[i+1])*.5
+            else:
+                center=path[i]
+                axis=(path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
+                width=widths[i]
+            if u is None and idx==2:
+                u=Vector((path[3].y,-path[3].x,0.)).normalized()
+                u=(u-axis*axis.dot(u)).normalized()
+                v=u.cross(axis)
+            elif u is None:
+                if path[0].y<-.14:outer=Vector((0.,-1.,.34))
+                v=(outer-axis*axis.dot(outer)).normalized()
+                u=axis.cross(v).normalized()
+            else:
+                u=(u-axis*axis.dot(u)).normalized()
+                v=u.cross(axis)
+            t=j/(2*len(path)-2)
+            gold=tip and t>.63
+            tone=tip if gold else base
+            if tip and .54<t<=.63:tone=mix(base,'A34422',.52)
+            row=[]
+            for l in range(n):
+                a=TAU*l/n
+                k=cos(a)
+                col=shade(tone,.49 if k<-.35 else .63 if k<.2 else 1.04 if l==0 else 1.33)
+                row.append(h.point(center+width*(.83*v*k+1.15*u*sin(a)),col))
+            rings.append(row)
+            highlights.append((center,width,u,v))
+        h.shell(rings)
+        # Two paint strokes laid across broad facets of the lock.
+        for offset,pairs,color in ((.27,[(2,.002),(3,.152),(4,.32),(5,.095),(6,.21),(8,.001)],mix(base,'FBD7C0',.27)),
+                                  (-.53,[(1,.006),(3,.12),(5,.08),(7,.007)],'150F21')):
+            path=[]
+            key=sin(132.7*points[0][0]+4.3*points[0][1])
+            if offset>0:
+                color=mix(base,'FFD4AF',.18+.094*key)
+                if key>.4:pairs=pairs[1:]
+                elif key<-.4:pairs=pairs[:-1]
+            for j,w in pairs:
+                center,r,u,v=highlights[j]
+                bend=offset+.16*sin(j*1.12+key)
+                w*=.84+.43*key
+                point=center+v*r*(.895-.21*bend*bend)+u*r*bend
+                path.append((h.point(point-r*u*w,color),h.point(point+r*u*w,color)))
+            for a,b in zip(path,path[1:]):
+                h.f.append((a[0],a[1],b[1],b[0]))
+        if tip:
+            kern=[points[-2],points[-1]]
+            center,r,u,v=highlights[-3]
+            h.patch([center+r*v*.92,center+r*(u*.6+v*.69),
+                    Vector(kern[1])+v*.003],'FFF49F',v)
     def puff(center,radii,count,variation=.1):
-        """A padded, irregular foundation carrying short, individually curled tips."""
+        """Ridged rosettes on a broken silhouette, with a dark inner loop.
+        Spiral radius and the slope of the two-colour band vary per curl."""
         center=Vector(center)
         loose=Random(51+idx)
         def shell(d):
             a,b,c=d
             clump=(.38*sin(9*a+7*b-3*c)+.28*sin(12*b+5*c+8*a)
                    +.26*cos(13*c-4*a+4*b)+.29*cos(10*a-13*c+7*b))
-            fine=.019*cos(29*b+11*c-3*a)+.021*sin(27*a-14*b+36*c)
-            p=Vector([radii[i]*(1.+variation*clump+fine)*d[i] for i in range(3)])
+            p=Vector([radii[i]*(1+variation*clump)*d[i] for i in range(3)])
             if idx==3:
                 p.x-=.033*max(0.,d.z)
                 p.z+=.027*(max(0.,d.z)-d.x*.35)
@@ -659,126 +844,147 @@ def hairdo(head):
                 p.x-=.025*c
                 p.z+=.016*sin(5.*b+2.*c)*sin(4.*a)
             return center+p
-        def shadecurl(d,rnd):
-            dye='CC7442' if idx==5 else '895434'
-            dye_factor=(.12+.54*max(0.,d.z)**.55 if idx==5 else .042)
-            return shade(mix(hair,dye,dye_factor),rnd.uniform(.64,1.37))
+        def tone(d):
+            if idx!=5:return shade(hair,loose.uniform(.88,1.22))
+            return mix('6D2828','DE6C28',max(.06,d.z*.93))
         rings=[]
-        for j in range(24):
-            lat=(j/23-.5)*pi*.981
+        for j in range(14):
+            lat=(j/13-.5)*pi*.98
             row=[]
-            for i in range(51):
-                a=i*TAU/51
+            for i in range(31):
+                a=i*TAU/31
                 d=Vector((sin(a)*cos(lat),-cos(a)*cos(lat),sin(lat)))
-                row.append(h.point(shell(d),shadecurl(d,loose)))
+                row.append(h.point(shell(d),shade(tone(d),.76)))
             rings.append(row)
         h.shell(rings)
         for i in range(count):
-            a=(i+loose.uniform(-.22,.22))*TAU/1.61803398875
-            z=loose.uniform(-.15,.998) if idx==5 else (i+loose.uniform(.08,.94))*1.88/count-.88
-            if idx==3 and z<-.38:continue
+            angle=(i+loose.uniform(-.1,.1))*TAU/1.61803398875
+            base={1:-.87,3:-.3,5:-.15}[idx]
+            z=base+(i+loose.uniform(.08,.92))*(1.-base)/count
             r=sqrt(1-z*z)
-            d=Vector((cos(a)*r,sin(a)*r,z))
+            d=Vector((cos(angle)*r,sin(angle)*r,z))
             p=shell(d)
-            tangent=d.orthogonal().normalized()
-            bitangent=d.cross(tangent)
-            angle=loose.uniform(-pi,pi)
-            scale=(.83 if idx==5 else 1.)*loose.uniform(.68,1.16)
-            amplitude=loose.uniform(.011,.020)*scale
-            wind=loose.uniform(.003,.018)
-            height=loose.uniform(.014,.033)*scale
-            coil=loose.uniform(1.04,1.76)*TAU
-            tint=shadecurl(d,loose)
-            widths=[.009,.011,.013,.012,.009,.008,.006,.003,.0004]
-            path=[]
-            for j in range(9):
-                t=j/8
-                theta=coil*t+angle
-                drift=d*(-.012+height*(1.19*sin(t*2.27)+.11*t))+.004*tangent*t
-                sweep=tangent*(amplitude*cos(theta)+wind*t)+bitangent*(amplitude*sin(theta))
-                path.append(p+drift+sweep)
-            h.line(path,[v*scale for v in widths],
-                   [shade(tint,.67+.62*sin(j*.31)) for j in range(9)],3)
-            if i%5==0 or HERO:
-                # Loose filaments extend beyond the silhouette. Only the density
-                # changes for the close-up illustration, never the main shape.
-                h.line([v+d*(sin(j*.41)*.013) for j,v in enumerate(path[1:])],
-                       (.0015,.002,.002,.002,.0017,.0014,.001,.00025),shade(tint,1.19),3)
-            if HERO:
-                for strand in (1,2):
-                    curls=[]
-                    for j in range(13):
-                        t=j/12
-                        phi=theta+strand*3.14+2.1*TAU*t
-                        curls.append(p+(d*sin(pi*.81*t))*(height+.015+strand*.003)
-                                      +tangent*(amplitude*.71*cos(phi)+wind*t)
-                                      +bitangent*(amplitude*.75*sin(phi)))
-                    h.line(curls,[.0011*(1-.91*(k/12)**3) for k in range(13)],shade(tint,1+.18*strand),3)
+            t=d.orthogonal().normalized()
+            b=d.cross(t)
+            phi=loose.uniform(-pi,pi)
+            width=(.82 if idx==5 else 1.)*loose.uniform(.78,1.1)
+            tint=tone(d)
+            glint=mix(tint,'FFCA88' if idx==5 else 'DDB1AA',.68 if idx==5 else .29)
+            points=[];colors=[];norms=[]
+            widths=(.014,.021,.024,.023,.021,.019,.017,.018,.016,.012,.007,.0014)
+            sense=1 if i%3 else -1
+            for j in range(12):
+                a=phi+j*.765*sense
+                radial=t*cos(a)+b*sin(a)
+                radial.z*=1.24
+                radial.normalize()
+                norms.append(radial)
+                dist=(.024+.011*sin(j*.54))*max(.03,1-(j/11)**3)
+                push=-.014+.053*min(1.,j/3.)+.005*max(0,j-7)
+                points.append(p+width*(d*push+radial*dist))
+                colors.append(shade(tint,.48 if j<3 else 1.26 if j<7 else 1 if j<10 else .49))
+            h.line(points,[w*width for w in widths],colors,4)
+            # A crisp spiral of ink and a short warm accent on the upper turn.
+            h.line([points[j]+d*width*(widths[j]*.86+.001) for j in range(3,12)],
+                   (.0001,.0019,.004,.004,.004,.004,.004,.003,.0006),
+                   '69242B' if idx==5 else '180F24',3)
+            j=max(range(3,8),key=lambda j:norms[j].z)
+            p0=points[j]+widths[j]*width*d*.98
+            p1=points[j+1]+widths[j+1]*width*d*.99
+            p2=points[j-1]+widths[j-1]*width*d*.98
+            h.patch([p0-norms[j]*.002,p1,p0+norms[j]*.015,p2],glint,d)
+            if i%7==0:
+                trail=[]
+                for q in range(7):
+                    a=phi+.6*q*sense
+                    trail.append(p+width*(d*(.032+.033*sin(q*.52))+
+                                         (t*cos(a)+b*sin(a))*.029))
+                h.line(trail,(.002,.003,.003,.0028,.0022,.0017,.0001),tint,3)
     if idx==0:
-        # Short backward twists, closer at the temples and free at the top.
-        h.orb((.0,.009,1.852),(.21,.208,.105),hair,18,9)
-        for i in range(18):
-            a=i*TAU/18
+        # Swept quiff with tapered side locks. The whole front leans left.
+        h.orb((.0,.005,1.855),(.207,.209,.113),hair,18,9)
+        for i in range(15):
+            a=i*TAU/15
             sn,cs=sin(a),cos(a)
-            twist([(.16*sn,-.171*cs,1.796),(.199*sn,-.188*cs+.019,1.829),
-                  (.193*sn-.022,-.187*cs+.031,1.877),
-                  (.176*sn-.037,-.163*cs+.059,1.912),
-                  (.148*sn-.064,-.158*cs+.109,1.896+.025*cs)],
-                  (.024,.037,.036,.025,.007),shade(hair,rng.uniform(.91,1.4)),turns=1.24)
-        for i in range(12):
-            x=(i-5.5)*.029
-            k=rng.uniform(.74,1.16)
-            high=1.998-.073*(x/.181)**2+.026*sin(i*2)
-            twist([(x*.81,-.144,1.842),(x*.97,-.144,high-.082),
-                  (x-.021,-.09,high-.022),(x-.047,.016,high),
-                  (x-.079,.099,high-.018),(x-.094,.155,high-.065)],
-                  (.021,.034*k,.032*k,.036*k,.023,.006),shade(hair,rng.uniform(.93,1.55)),turns=1.66)
+            y=-.184*cs
+            lock([(.162*sn,y*.89,1.799),(.204*sn,y,1.837),
+                  (.209*sn-.011,y+.027,1.875),(.181*sn-.046,y+.052,1.941),
+                  (.176*sn-.123,y+.078,1.932+.05*cs)],
+                  (.014,.047,.046,.025,.001),shade(hair,rng.uniform(.95,1.35)))
+        for i in range(8):
+            x=(i-3.5)*.046
+            root=1.773+.019*abs(x/.163)
+            high=2.021-.055*(x/.181)**2+.018*sin(i*2)
+            lock([(x,-.149,root+.014),(x-.006,-.18,root+.055),
+                  (x-.012,-.159,high-.071),(x-.056,-.128,high-.015),
+                  (x-.121,-.115,high),(x-.163,-.074,high-.028)],
+                  (.016,.044,.049,.037,.017,.001),shade(hair,rng.uniform(.95,1.33)))
+        for level in range(2):
+            y=-.09+.16*level
+            lock([(-.14,y,1.805),(-.19,y,1.821),(-.22,y,1.865),
+                  (-.259,y+.01,1.882),(-.303,y+.02,1.852)],
+                  (.011,.035,.032,.018,.001),shade(hair,1.15))
     if idx==3:
-        puff((-.004,-.005,1.843),(.242,.235,.14),420,.136)
-        for x,tip in [(-.118,1.742),(-.071,1.755),(.083,1.743)]:
-            h.line([(x+.029,-.16,1.831),(x+.031,-.204,1.809),(x,-.236,1.783),
-                    (x-.016,-.232,tip+.018),(x,-.224,tip),(x+.019,-.21,tip+.021)],
-                   (.008,.017,.016,.013,.006,.0003),shade(hair,.95),5)
+        puff((-.004,-.005,1.843),(.218,.21,.125),102,.128)
+        for x,tip in [(-.12,1.753),(-.053,1.736),(.089,1.741)]:
+            flip=1 if x<0 else -1
+            h.line([(x+.022*flip,-.157,1.825),(x+.018*flip,-.212,1.802),(x,-.235,1.773),
+                    (x-.019*flip,-.241,tip+.017),(x,-.244,tip),(x+.015*flip,-.246,tip+.012),
+                    (x+.006*flip,-.248,tip+.021),(x,-.248,tip+.014)],
+                   (.014,.019,.018,.016,.013,.011,.007,.0002),shade(hair,1.14),6)
     if idx==5:
-        puff((0,-.004,1.824),(.202,.206,.113),217,.083)
-        for side in (-1,1):
-            for j in range(2):
-                h.line([(.18*side,-.106,1.706-j*.017),(.207*side,-.046,1.731-j*.017),
-                        (.209*side,.023,1.717-j*.017)],(.001,.004,.001),shade(skin,.9))
+        puff((0,-.004,1.824),(.188,.196,.099),75,.083)
     if idx==2:
-        for layer,(count,dist,height) in enumerate([(14,.143,1.874),(8,.065,1.907)]):
+        # Uneven fringe, curled ends. Copper points punctuate the silhouette.
+        h.orb((.0,.009,1.824),(.204,.204,.112),hair,18,8)
+        for layer,(count,dist,height) in enumerate([(15,.151,1.881),(8,.069,1.914)]):
             for i in range(count):
                 a=TAU*(i+rng.uniform(-.16,.16))/count+.27*layer
                 r=dist
-                tip=height-.09-.057*cos(a*4)-.037*sin(7*a)-.045*sin(a)
+                tip=height-.092-.048*cos(a*4)-.028*sin(7*a)-.041*sin(a)
                 c=shade(hair,rng.uniform(.93,1.31))
-                tan=cos(a)*rng.uniform(.015,.058)
-                twist([(r*sin(a),-r*cos(a),height-.069),
-                        (r*sin(a)+.023,-r*cos(a),height+.01),
-                        ((r+.047)*sin(a)+.043,-(r+.047)*cos(a),height+.03),
-                        ((r+.093)*sin(a)+.047,-(r+.095)*cos(a),height-.013),
-                        ((r+.11)*sin(a)+.05,-(r+.108)*cos(a),tip+.025),
-                        ((r+.108)*sin(a)+.046+tan,-(r+.102)*cos(a),tip-.008)],
-                        (.024,.034,.034,.027,.019,.009),c,'D38853' if i%3==1 else None,turns=1.4)
-        for s in (-1,1):
-            h.line([(.181*s,-.12,1.746),(.205*s,-.062,1.754),(.209*s,.007,1.729)],(.002,.005,.002),shade(skin,.8))
+                if cos(a)>.43:tip=max(1.735,tip)
+                tan=cos(a)*rng.uniform(.044,.09)
+                lock([(r*sin(a),-r*cos(a),height-.069),
+                      (r*sin(a)+.01,-r*cos(a),height+.011),
+                      ((r+.053)*sin(a)+.019,-(r+.047)*cos(a),height+.018),
+                      ((r+.082)*sin(a)+.012,-(r+.092)*cos(a),height-.046),
+                      ((r+.104)*sin(a)+.023,-(r+.106)*cos(a),tip+.016),
+                      ((r+.113)*sin(a)+.014+tan,-(r+.105)*cos(a),tip+.021)],
+                      (.021,.043,.045,.042,.021,.0025),c,'FEA635' if i%3==0 and not layer else None)
     if idx==1:
         h.orb((0,.12,1.927),(.077,.062,.045),'E79D45')
-        puff((-.038,.204,1.985),(.18,.163,.137),265,.145)
+        puff((-.038,.204,1.985),(.165,.152,.118),87,.132)
         for s in (-1,1):
             stroke([(.136*s,-.142,1.838),(.17*s,-.15,1.797),(.191*s,-.15,1.702),
                     (.203*s,-.151,1.635),(.219*s,-.139,1.602)],.016,hair)
             h.line([(.188*s,-.148,1.714),(.204*s,-.152,1.664),(.213*s,-.139,1.627),
                     (.219*s,-.139,1.604),(.235*s,-.138,1.599),(.241*s,-.133,1.608),
                     (.237*s,-.131,1.616)],(.011,.012,.009,.006,.004,.003,.0005),shade(hair,1.29),6)
-            stroke([(.193,-.121,1.803),(.227,-.126,1.817),(.237+s*.013,-.114,1.84+s*.019),
-                    (.258,-.082,1.844+s*.029),(.293,-.054,1.835+s*.044)],.023,accent)
+            stem=[(.19,-.124,1.8),(.225,-.135,1.813),(.266,-.145,1.846+s*.025),
+                  (.318,-.13,1.845+s*.035),(.355,-.103,1.818+s*.034),
+                  (.389,-.081,1.821+s*.042)]
+            h.line(stem,(.006,.016,.024,.021,.013,.0003),
+                   ['BF661F','F49B1E','FFCA28','FFDE47','FFC433','F5A829'],6)
+            h.line([(x,y-k,z+.004) for (x,y,z),k in
+                    zip(stem,(.008,.018,.024,.022,.014,.002))],
+                   (.0002,.004,.006,.005,.003,.0003),'FFF79D',4)
     if idx==4:
-        h.orb((0,.157,1.919),(.092,.067,.052),hair)
         for side in (-1,1):
             h.line([(.126*side,-.169,1.779),(.161*side,-.167,1.714),(.174*side,-.153,1.616),
                     (.171*side,-.15,1.578),(.163*side,-.142,1.559),(.155*side,-.14,1.534)],
                    (.022,.019,.014,.017,.018,.009),[hair,hair,hair,accent,accent,hair])
+            # Segmented beads stay on the hair pivot.
+            x=side*.171
+            h.lathe([(1.552,.018,.017,x,-.147,'6B352A'),
+                     (1.555,.02,.02,x,-.147,'FFDD7C'),
+                     (1.567,.021,.02,x,-.147,'E28B2A'),
+                     (1.571,.019,.018,x,-.147,'7A3524'),
+                     (1.574,.021,.02,x,-.147,'FFCE40'),
+                     (1.593,.02,.019,x,-.147,'FBA02F'),
+                     (1.596,.017,.017,x,-.147,'FFFFA5')],accent,8)
+            h.line([(x-.004,-.166,1.56),(x-.004,-.169,1.581),(x-.004,-.166,1.591)],
+                   (.0001,.0038,.001),'FFF899',4)
             twist([(.126*side,-.144,1.81),(.183*side,-.126,1.765),
                    (.208*side,-.108,1.694),(.219*side,-.121,1.623),
                    (.214*side,-.141,1.56),(.226*side,-.148,1.511),
@@ -802,156 +1008,216 @@ def hairdo(head):
                     (.1+x,.29+y,end+.066)],(.002,.006,.004,.004,.0007),shade(c,1.45),5)
     return h.finish()
 
-def lips(h):
-    """One curved ribbon per colour, rather than a flat texture pasted on a face."""
-    shapes={}
-    def curve(mode,u,strip,edge):
-        smirk=(.013,.019,.014,-.002,.011,.016)[idx]
-        excited=(idx in (1,5))
+INK='201728'
+# Face charts are in mm, centred at eye level. The projected strokes live on
+# the same mesh as the head. No texture filtering or extra draws at pitch scale.
+def lips(h,surface):
+    targets={}
+    def profile(mode,u,k):
         if mode=='Smile':
-            width=.064
-            rise=.02
-            top=1.542
-            opening=.043
-            teeth=.014
+            width,smirk,top,opening,teeth,tongue=72,22,-86,44,15,16
         elif mode=='Focus':
-            width=.041
-            rise=-.003
-            top=1.526
-            opening=.009
-            teeth=.0
+            width,smirk,top,opening,teeth,tongue=48,(-2,12,3,-4,4,11)[idx],-99,2,0,0
         else:
-            width=.046
-            rise=smirk
-            top=1.530 if excited else 1.524
-            opening=.019 if excited else .008
-            teeth=.007 if excited else .0002
-        t=1.0-abs(u)**1.8
-        crest=top+rise*u*u-.002+.0025*u*(1 if idx%2 else -1)
-        x=u*width
-        depth=opening*t+.001
-        # Four coloured bands. The bottom lip catches some warm light.
-        ys=(0.,.003*t,(.003+teeth)*t,depth,depth+.004*t)
-        z=crest-ys[strip+edge]
-        y=-.212+.013*u*u*(width/.062)**2+max(0,1.52-z)*.335
-        return Vector((x,y,z))
-    for stripe,col in enumerate(('371422','FFF1D7','491B22',mix(skin,'E88072',.27))):
-        ring=[]
-        for i in range(13):
-            u=i/6.-1.
+            width=(66,64,61,53,57,66)[idx]
+            smirk=(16,18,11,-6,14,17)[idx]
+            top=-95
+            opening=(24,31,3,1,12,23)[idx]
+            teeth=(21,14,0,0,8,20)[idx]
+            tongue=(0,9,0,0,0,0)[idx]
+        depth=max(0.,1-abs(u)**1.7)
+        crest=top+smirk*u*u+(2+idx%3)*u*(1 if idx%2 else -1)
+        line=depth*7+1.4
+        d=opening*depth
+        white=min(d,teeth*depth**.72)
+        pink=tongue*max(0.,1-(u/.61)**2)
+        offset=(0,line, line+white, line+d-pink, line+d,
+                line+d+6*depth, line+d+12*depth)[k]
+        return surface(width*u,crest-offset,4.7)
+    for band,col in enumerate((INK,'FFF8E7','541B2C','FF7467',INK,mix(skin,'FFAC7A',.39))):
+        row=[]
+        for i in range(15):
+            u=i/7-1
             pair=[]
-            for edge in [0,1]:
-                vert=h.point(curve('Idle',u,stripe,edge),col)
-                pair.append(vert)
-                shapes[vert]={key:curve(key,u,stripe,edge)-h.org for key in ['Smile','Focus']}
-            ring.append(pair)
-        for a,b in zip(ring,ring[1:]):
+            for k in (band,band+1):
+                j=h.point(profile('Rest',u,k),col)
+                targets[j]={mode:profile(mode,u,k)-h.org for mode in ('Smile','Focus')}
+                pair.append(j)
+            row.append(pair)
+        for a,b in zip(row,row[1:]):
             h.f.append((a[1],b[1],b[0],a[0]))
-    return shapes
+    return targets
 
-def expressions(h,faces,mouth):
-    """Three independent, named blend shapes, attached to the original head mesh."""
+def eye(h,s,surface,targets):
+    """Almond contour, two-tone sclera, copper iris and tapered lashes.
+    All eye layers use the same shear. The blink can be played over either mood."""
+    girl=idx in (1,4)
+    deep=mix(skin,'500E28',.59)
+    # Angular upper lid, more rounded lower arc. Deliberately asymmetric.
+    x=[23,35,49,65,80,97,113,128,141]
+    top=[8,17,26,33,38,40,39,34,29]
+    low=[-18,-24,-29,-32,-33,-30,-24,-13,29]
+    k=(.91,1.11,1.,.87,1.11,.99)[idx]
+    tilt=(-.002,.008,.01,.04,.002,.009)[idx]+.031*s*(idx in (0,2,5))
+    def pt(q,z,d,col,feature='eye'):
+        z=z*k+tilt*(q-85)
+        def projection(mode):
+            y=z
+            if feature=='brow':
+                if mode=='Smile':y+=10-.099*(q-35)
+                if mode=='Focus':y+=.196*(q-128)
+                if mode=='Blink':y-=3
+            else:
+                if mode=='Smile':y+=1
+                if mode=='Focus':y+=.116*(q-112)-1.
+                if mode=='Blink':
+                    y=-7+11*((q-83)/61)**2
+                    if feature=='liner':
+                        lid=top[x.index(q)] if q in x else top[-1]
+                        y+=.64*(z-lid*k-5-tilt*(q-85))
+            return surface(q*s,y,d if mode!='Blink' or feature in ('liner','brow') else d*.35)
+        j=h.point(projection('Rest'),col)
+        targets[j]={mode:projection(mode)-h.org for mode in ('Smile','Blink','Focus')}
+        return j
+    def strip(xs,bottom,upper,d,col,feature='eye'):
+        row=[(pt(u,a,d,col,feature),pt(u,b,d,col,feature)) for u,a,b in zip(xs,bottom,upper)]
+        for a,b in zip(row,row[1:]):
+            quad=(a[0],b[0],b[1],a[1])
+            h.f.append(quad if s==1 else quad[::-1])
+    def mark(poly,d,col,feature='eye'):
+        vertices=[pt(q,z,d,col,feature) for q,z in poly]
+        signed=sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,poly[1:]+poly[:1]))
+        h.f.append(tuple(vertices if s*signed>0 else vertices[::-1]))
+    def ellipse(cx,z,rx,rz,d,col):
+        mark([(cx+rx*cos(j*TAU/10),z+rz*sin(j*TAU/10)) for j in range(10)],d,col)
+    outer=[23,33,48,64,81,98,115,132,152]
+    strip(outer,[v-5 for v in low],[v+3 for v in top],3,INK)
+    strip(x,low,top,4.1,'FFF7E8')
+    # Slight cool shadow directly beneath the upper lid.
+    strip(x,[max(b,a-11) for a,b in zip(top,low)],top,5.1,'D9C7D9')
+    cx=(73,80,76,74,78,75)[idx]-2*s
+    # Rounded iris is clipped against the actual upper and lower eyelid arcs.
+    def limit(q,profile):
+        j=next(j for j in range(8) if x[j]<=q<=x[j+1])
+        return profile[j]+(profile[j+1]-profile[j])*(q-x[j])/(x[j+1]-x[j])
+    def iris(r,depth,color,cy,ry):
+        xs=[]; bot=[]; upper=[]
+        for j in range(15):
+            t=pi*j/14
+            u=cx-r*cos(t)
+            xs.append(u)
+            bot.append(max(limit(u,low),cy-ry*sin(t)))
+            upper.append(min(limit(u,top),cy+ry*sin(t)))
+        strip(xs,bot,upper,depth,color)
+    iris(32,6.1,INK,6,40)
+    iris(26.7,7.1,'9A4527',6,34.8)
+    iris(22.5,8,'F9A342',4,29)
+    iris(21.2,9,INK,15,29)
+    ellipse(cx-s*12,19,9.7,10,10.1,'FFFDFF')
+    ellipse(cx+s*16,-12.5,4,4.2,10.2,'FFF7F1')
+    # Upper eyeliner is a distinct geometry layer, still visible on closing.
+    thick=[2,7,10,13,15,16,16,14,0]
+    strip([*x[:-1],158],[a-2 for a in top],[a+b for a,b in zip(top,thick)],11,INK,'liner')
+    if girl:
+        mark([(118,40),(149,55),(136,36)],11.6,INK,'liner')
+        mark([(131,32),(155,42),(142,24)],11.8,INK,'liner')
+    browrise=(3,8,4,-4,7,4)[idx]+s*(6 if idx in (1,2,5) else 2)
+    q=[21,35,70,102,122,141,156]
+    baseline=[44+browrise,50+browrise,66+browrise,77+browrise,77,72,63]
+    shadow=[v-11 for v in baseline]
+    strip(q,shadow,baseline,4.4,deep,'brow')
+    weights=(0,12,15,18,15,9,0) if girl else (0,16,22,22,17,10,0)
+    strip(q,baseline,[a+b for a,b in zip(baseline,weights)],7.1,INK,'brow')
+    if idx in (0,5) and s==1:
+        mark([(94,78),(106,101),(113,102),(100,78)],9.3,skin,'brow')
+
+def expressions(h,targets):
+    """Named blend shapes on the original mesh. Test all strokes for finiteness."""
+    from math import isfinite
     h.obj.shape_key_add(name='Basis',from_mix=False)
     for name in ('Smile','Blink','Focus'):
         key=h.obj.shape_key_add(name=name,from_mix=False)
         key.value=0.0
-        if name!='Blink':
-            for k,pairs in mouth.items():
-                key.data[k].co=pairs[name]
-        for feature,indices in faces:
-            for k in indices:
-                v=h.v[k]+h.org
-                q=abs(v.x)
-                if name=='Blink':
-                    if feature in ('iris','white'):
-                        v.y+=.041
-                        v.z=1.622+.025*(v.z-1.63)
-                    elif feature=='lid':
-                        v.z=1.619+.009*((q-.075)/.06)**2+(v.z-1.64)*.17
-                        v.y-=.002
-                    elif feature=='brow':
-                        v.z-=.005
-                if name=='Smile':
-                    if feature=='brow':
-                        v.z+=.024-(q/.15)*.014
-                    elif feature=='lid':
-                        v.z+=.003
-                    elif feature=='iris':
-                        v.z+=.002
-                if name=='Focus':
-                    if feature=='iris':
-                        v.z-=.008
-                        v.x*=.951
-                    if feature=='white':
-                        v.z=1.627+.9*(v.z-1.63)
-                    if feature=='brow':
-                        v.z+=.027*(q-.142)/.124
-                    if feature=='lid':
-                        v.z-=.009*(.15-q)/.125
-                key.data[k].co=v-h.org
+        moved=0
+        for k,pairs in targets.items():
+            if name not in pairs:continue
+            position=pairs[name]
+            delta=(position-h.v[k]).length
+            assert isfinite(delta) and delta<.15
+            moved+=delta>1e-5
+            key.data[k].co=position
+        assert moved>150
 
 def head(body):
-    features=[]
     h=Part(prefix+'Head',(0,-.013,1.448),body)
+    portrait=idx in (1,4)
     def face(j,a,x,y,z):
-        # Flatten the front slightly to give a broad brow and a short chin.
         c=max(0,cos(a))
-        y-=.195*((1.-c)-(1.-c)**1.34)
-        if idx in (1,4) and j<3: x*=.955
-        return x,y,z
-    h.lathe([(1.442,.048,.061,0,-.094,shade(skin,.78)),(1.47,.106,.129,0,-.055),
-             (1.52,.159,.172,0,-.032),(1.594,.194,.201,0,-.009),
-             (1.673,.202,.207,0,-.003),(1.773,.193,.193,0,-.003,shade(skin,.92)),
-             (1.839,.156,.144,0,0),(1.883,.077,.068,0,0)],skin,24,face,ink=.0035)
-
+        return x,y-.206*((1.-c)-(1.-c)**1.46),z
+    # A narrow chin, angular jaw, wide cheek planes and a high forehead.
+    w=.96 if portrait else 1.
+    dark=mix(skin,'43132C',.52)
+    warm=mix(skin,'FFC071',.49)
+    rows=[(1.441,.034,.053,0,-.103,dark),(1.455,.064*w,.095,0,-.088,shade(skin,.92)),
+          (1.489,.116*w,.152,0,-.046),(1.548,.178*w,.19,0,-.02),
+          (1.604,.198,.21,0,-.004),(1.68,.203,.213,0,0),
+          (1.773,.193,.193,0,-.003,shade(skin,.87)),
+          (1.839,.156,.144,0,0),(1.883,.077,.068,0,0)]
+    count=32
+    h.lathe(rows,skin,count,face,ink=.0053)
+    # Follow the exact front arcs of the skin, including the sides of the head.
+    def surface(x,level,offset):
+        z=1.63+level*.001
+        x*=.001
+        j=next(j for j in range(len(rows)-1) if rows[j][0]<=z<=rows[j+1][0])
+        t=(z-rows[j][0])/(rows[j+1][0]-rows[j][0])
+        def depth(i):
+            a=h.v[i*count]+h.org
+            for p in range(i*count+1,i*count+count//4+1):
+                b=h.v[p]+h.org
+                if b.x>=abs(x):return a.y+(b.y-a.y)*(abs(x)-a.x)/(b.x-a.x)
+                a=b
+            return a.y
+        return Vector((x,depth(j)*(1-t)+depth(j+1)*t-offset*.001,z))
+    def accent_mark(points,col,d=3):
+        h.patch([surface(x,z,d) for x,z in points],col,(0,-1,0))
+    targets={}
     for s in (-1,1):
-        h.orb((s*.189,-.005,1.613),(.042,.039,.063),skin,9,5,-s*.22)
-        h.orb((s*.203,-.034,1.613),(.018,.016,.035),mix(skin,'560F10',.37),7,4)
-        if idx in (1,4):
-            h.orb((s*.207,-.027,1.569),(.012,.011,.012),accent,6,4)
-        # The eyes follow the cheeks to avoid floating pupils when seen in profile.
-        girl=idx in (1,4)
-        def eye(x,y,z,r,col,n=9,m=5):
-            a=len(h.v)
-            h.orb((s*x,y,z),r,col,n,m)
-            for k in range(a,len(h.v)):
-                xx=abs(h.v[k].x)
-                h.v[k].y+=.2*(1-sqrt(max(0,1-(xx/.201)**2)))**1.34
-        first=len(h.v)
-        eye(.077,-.204,1.63,(.051,.013,.041 if girl else .034),'FFF7E9',12,6)
-        features.append(("white",range(first,len(h.v))))
-        first=len(h.v)
-        eye(.072,-.214,1.629,(.026,.008,.032 if girl else .029),'462221' if idx!=4 else '4C3327',11,6)
-        eye(.071,-.219,1.631,(.018,.006,.025),'160F1A',10,5)
-        eye(.07-s*.007,-.225,1.643,(.006,.002,.007),'FFF9F0',6,4)
-        features.append(('iris',range(first,len(h.v))))
-        first=len(h.v)
-        h.line([(s*.027,-.208,1.637),(s*.05,-.211,1.66),
-                (s*.093,-.205,1.669 if girl else 1.663),(s*.128,-.185,1.648),(s*.136,-.174,1.635)],
-               (.0015,.005,.006,.006,.002),'22111B')
-        if girl:
-            h.line([(s*.107,-.201,1.663),(s*.128,-.194,1.656),(s*.145,-.178,1.666)],
-                   (.005,.006,.001),hair)
-        features.append(("lid",range(first,len(h.v))))
-        first=len(h.v)
-        off=.011 if (s==1 and idx in (1,3,5)) else 0
-        h.line([(s*.027,-.214,1.691+off),(s*.07,-.209,1.706+off),
-                (s*.11,-.194,1.713+off),(s*.146,-.163,1.698+off)],
-               (.004,.008,.008,.001) if girl else (.006,.012,.012,.002),hair,6)
-        features.append(("brow",range(first,len(h.v))))
-    h.orb((0,-.207,1.576),(.028,.018,.021),shade(skin,1.07),9,5)
-    for i in (-1,1):
-        h.orb((i*.018,-.218,1.569),(.008,.004,.005),shade(skin,.73),6,3)
-    if idx in (1,2,5):
-        for side in (-1.,1.):
-            for x,z in [(.093,1.579),(.116,1.588),(.105,1.565),(.128,1.577)]:
-                y=-.209+.198*(1-sqrt(max(0,1-(x/.191)**2)))**1.34
-                h.orb((x*side,y,z),(.0031,.003,.0031),shade(skin,.61),5,3)
-    mouth=lips(h)
+        def slash(poly,col,d=3):accent_mark([(s*x,y) for x,y in poly],col,d)
+        # Graphic, two-tone ear and a fine hand-drawn inner helix.
+        h.orb((s*.199,-.019,1.607),(.045,.042,.068),INK,10,6,-s*.32)
+        h.orb((s*.199,-.026,1.608),(.04,.042,.062),skin,10,6,-s*.32)
+        h.orb((s*.207,-.049,1.618),(.026,.022,.035),dark,8,4,-s*.32)
+        h.line([(s*.188,-.061,1.63),(s*.209,-.068,1.645),(s*.223,-.066,1.638),
+                (s*.224,-.066,1.622),(s*.204,-.068,1.606)],(.001,.005,.005,.004,.0002),warm,4)
+        if portrait:
+            h.orb((s*.21,-.061,1.563),(.014,.014,.015),accent,7,4)
+            h.orb((s*.206,-.074,1.569),(.006,.003,.005),'FFF1A1',6,3)
+        eye(h,s,surface,targets)
+        # Tapering cheek planes, cross-hatching and a slash along the lower jaw.
+        slash([(100,-44),(141,-35),(162,-13),(152,-43),(134,-54)],warm,3.6)
+        slash([(110,-63),(148,-50),(115,-70)],mix(skin,warm,.7),3.8)
+        slash([(155,-54),(147,-76),(121,-99),(74,-131),(128,-83)],dark,3.6)
+        slash([(22,-157),(76,-138),(41,-161)],mix(skin,dark,.8))
+        if idx in (1,2,5):
+            for x,z,r in [(87,-48,3.9),(116,-50,4.3),(104,-64,3),(129,-58,3)]:
+                slash([(x+r*cos(phi*TAU/6),z+r*sin(phi*TAU/6)) for phi in range(6)],
+                      mix(INK,dark,.35),5.6)
+        if (idx==0 and s==-1) or (idx==3 and s==1) or idx==4:
+            for j in (0,1):
+                x=106+14*j
+                slash([(x,-51),(x+3,-49),(x+13,-68),(x+8,-66)],dark,5.1)
+    # A small faceted nose with a true profile and a warm brush stroke.
+    nose=[surface(x,z,d) for x,z,d in [(0,-3,1),(-12,-44,10),(-25,-64,3),
+           (0,-75,6),(25,-64,3),(13,-48,9),(0,-57,26)]]
+    for j,col in enumerate((skin,warm,dark,shade(dark,.95),shade(skin,.82),shade(skin,.88))):
+        h.patch([nose[j],nose[(j+1)%6],nose[6]],col,(0,-1,0))
+    h.line([nose[2],nose[3],nose[4]],(.001,.0038,.001),INK,4)
+    targets.update(lips(h,surface))
     h.roots=len(h.v)
     scalp(h)
     h.finish()
-    expressions(h,features,mouth)
+    expressions(h,targets)
     # Keep the neck pivot fixed while narrowing the head and scaling all moving hair with it.
     face_scale=(.886,.91,.867,.88,.90,.863)[idx]
     h.obj.scale=(face_scale,face_scale+.01,face_scale+.027)
@@ -963,8 +1229,8 @@ def player(i):
     idx=i; prefix=f'P{i}_'
     collection=bpy.data.collections.new(f'P{i}')
     scene.collection.children.link(collection)
-    skin=['985139','643728','A85C3C','87422E','5B3128','B56949'][i]
-    hair=['161218','201518','231715','221417','191315','24181A'][i]
+    skin=['BA603F','8A4835','D97E49','A05438','793F32','DC8658'][i]
+    hair=['251A31','241A33','302039','271E34','241932','2D1D31'][i]
     shirt,shorts=WARDROBE[i][:2]
     accent=('E6AE53','FFBE31','E3AA61','F0CF92','F2AC48','FADB99')[i]
     rng=Random(28+i)
@@ -1062,12 +1328,27 @@ def export():
     nodes={node['name']:node for node in desc['nodes']}
     assert all('rotation' not in n for n in nodes.values())
     assert len(nodes)==72 and len(desc['materials'])==1
+    assert not desc['materials'][0].get('doubleSided',False)
+    assert not desc.get('textures') and not desc.get('images')
     for i in range(6):
         joints=['Body','Head','Hair','ThighL','ShinL','ArmL','ForearmL','ThighR','ShinR','ArmR','ForearmR']
         assert f'P{i}' in nodes
         mesh=desc['meshes'][nodes[f'P{i}_Head']['mesh']]
         assert mesh['extras']['targetNames']==['Smile','Blink','Focus']
         assert len(mesh['primitives'][0]['targets'])==3
+        # Verify the binary positions, not just the shape key names, after
+        # exporting. A broken morph channel would leave a character staring.
+        for target in mesh['primitives'][0]['targets']:
+            acc=desc['accessors'][target['POSITION']]
+            assert acc['componentType']==5126 and acc['type']=='VEC3'
+            start=28+struct.unpack_from('<I',buf,12)[0]+acc.get('byteOffset',0)
+            view=desc['bufferViews'][acc['bufferView']]
+            start+=view.get('byteOffset',0)
+            assert view.get('byteStride',12)==12
+            offsets=struct.iter_unpack('<fff',buf[start:start+12*acc['count']])
+            distances=[sum(x*x for x in p) for p in offsets]
+            assert all(0<=d<.15**2 for d in distances)
+            assert sum(d>1.e-10 for d in distances)>150
         assert not any(mesh.get('weights',[]))
         assert f'P{i}_Hair' in [desc['nodes'][n]['name'] for n in nodes[f'P{i}_Head']['children']]
         assert all(f'P{i}_{part}' in nodes for part in joints)
@@ -1128,6 +1409,42 @@ def studio_shader():
     tree.links.new(back.outputs[0],mix_shader.inputs[2])
     tree.links.new(mix_shader.outputs[0],output.inputs[0])
 
+    if not HERO:
+        # Strict, repeatable colour keys for inspection of the drawn planes.
+        # This graph only affects the .blend. PlayCanvas lights the GLB itself.
+        def node(key,x,y):
+            value=tree.nodes.new('ShaderNode'+key)
+            value.location=(x,y)
+            return value
+        dot=node('VectorMath',-50,1180)
+        dot.operation='DOT_PRODUCT'
+        dot.inputs[1].default_value=(-.46,-.66,.593)
+        tree.links.new(geom.outputs['Normal'],dot.inputs[0])
+        bands=node('ValToRGB',170,1180)
+        palette=bands.color_ramp
+        palette.interpolation='CONSTANT'
+        palette.elements[0].position=0
+        palette.elements[0].color=(.45,.31,.47,1.)
+        palette.elements[1].position=.91
+        palette.elements[1].color=(1.38,1.34,1.18,1.)
+        palette.elements.new(.07).color=(.75,.61,.76,1.)
+        palette.elements.new(.36).color=(1.07,1.01,1.05,1.)
+        tree.links.new(dot.outputs['Value'],bands.inputs['Fac'])
+        colored=node('MixRGB',490,1120)
+        colored.blend_type='MULTIPLY'
+        colored.inputs[0].default_value=1.
+        tree.links.new(pigment.outputs['Color'],colored.inputs[1])
+        tree.links.new(bands.outputs['Color'],colored.inputs[2])
+        emission=node('Emission',720,980)
+        tree.links.new(colored.outputs[0],emission.inputs['Color'])
+        visible=node('MixShader',940,690)
+        tree.links.new(path.outputs['Is Camera Ray'],visible.inputs[0])
+        tree.links.new(shader.outputs[0],visible.inputs[1])
+        tree.links.new(emission.outputs[0],visible.inputs[2])
+        mix_shader.location=(1175,450)
+        output.location=(1380,450)
+        tree.links.new(visible.outputs[0],mix_shader.inputs[1])
+
 def photo(i,running):
     """Pose the presentation sheet only. The exported rig remains at rest."""
     def rotate(obj,x=0,y=0,z=0):
@@ -1179,7 +1496,7 @@ def photo(i,running):
             joint('Arm'+label,arm,-s*spreads[i][j],s*3)
             joint('Forearm'+label,elbow,0,-s*12)
         lift=0
-        mood,closed,attentive=[(.36,0,0),(1,0,0),(.2,0,0),(0,0,.82),(.84,0,0),(.58,0,0)][i]
+        mood,closed,attentive=[(.11,0,0),(.83,0,0),(.01,0,0),(0,0,.82),(.84,0,0),(.13,0,0)][i]
     for key,value in zip(['Smile','Blink','Focus'],(mood,closed,attentive)):
         keys[key].value=value
     rotate(root,0,0,yaw)
@@ -1189,7 +1506,7 @@ def photo(i,running):
     floor=min((ob.matrix_world@vert.co).z for ob in feet for vert in ob.data.vertices)
     root.location.z+=lift-floor
 
-def preview(path,sprint=None):
+def preview(path,sprint=None,faces=None):
     # This studio setup is used only for inspection, after saving both assets.
     world=bpy.data.worlds.new('Studio')
     scene.world=world
@@ -1217,7 +1534,7 @@ def preview(path,sprint=None):
     cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.camera=cam
     scene.render.engine='CYCLES'
-    scene.cycles.samples=15; scene.cycles.max_bounces=2
+    scene.cycles.samples=6; scene.cycles.max_bounces=2
     scene.render.resolution_x=2160
     scene.render.resolution_y=790
     scene.render.resolution_percentage=100
@@ -1232,6 +1549,24 @@ def preview(path,sprint=None):
             scene.render.resolution_y=592
         scene.render.filepath=target
         bpy.ops.render.render(write_still=True)
+    if faces:
+        # A tight expression proof. Set only after all body/foot tests.
+        for i in range(6):
+            photo(i,False)
+            ob=bpy.data.objects[f'P{i}']
+            head=bpy.data.objects[f'P{i}_Head']
+            ob.location.x=(i-2.5)*.81
+            ob.location.z+=1.455-head.matrix_world.translation.z
+            for side in ('L','R'):
+                bpy.data.objects[f'P{i}_Arm{side}'].rotation_euler=(0,0,0)
+        data.ortho_scale=4.86
+        scene.render.resolution_x=2520
+        scene.render.resolution_y=452
+        cam.location=(0,-12,1.735)
+        cam.rotation_euler=Vector((0,1,0)).to_track_quat('-Z','Y').to_euler()
+        scene.render.filepath=faces
+        bpy.ops.render.render(write_still=True)
+
 if __name__=='__main__':
     for i in range(6): player(i)
     check_fit(range(6))
