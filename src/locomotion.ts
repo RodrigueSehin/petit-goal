@@ -1,4 +1,5 @@
 import { AnimCurve,AnimData,AnimTrack,AnimEvents,ANIM_BLEND_1D,INTERPOLATION_LINEAR,Quat,type Entity } from 'playcanvas'
+import { corpsDe } from './corps/index.ts'
 
 // Poses originales en place. Le paramètre temporel normalisé est le même que
 // celui du solveur d’appui, y compris après un changement de direction.
@@ -32,7 +33,7 @@ export function authoredClip(level:number){
    values.push(new AnimData(4,data))
  }
  for(const side of [1,-1]){
-  const s=side>0?'L':'R',off=side>0?0:.5,arm='Body/Arm'+s,fore=arm+'/Forearm'+s
+  const s=side>0?'L':'R',off=side>0?0:.5,arm='Body/Spine/Chest/Clavicle'+s+'/Arm'+s,fore=arm+'/Forearm'+s
   track(arm,t=>[key(trajectories[level],t+off),-side*(4+level*2.5),side*(4+level+Math.sin(t*6.28)*3)])
   track(fore,t=>[key(elbows[level],t+off),-side*(4+level*2),-side*(1+level)])
   track(fore+'/Hand'+s,t=>[6+level*2*Math.cos(2*Math.PI*(t+off-.09)),side*3,side*(1+level)])
@@ -40,6 +41,14 @@ export function authoredClip(level:number){
  track('Body/Spine/Chest',t=>[1.2*Math.cos(t*4*Math.PI),Math.sin(t*2*Math.PI)*level*2.2,level*Math.cos(t*2*Math.PI)])
  return new AnimTrack(gaits[level],1,[new AnimData(1,times)],values,curves,
    new AnimEvents(level?[{name:'footstep',time:0,foot:'L'},{name:'footstep',time:.5,foot:'R'}]:[]))
+}
+// Retard des bras, indépendant de la fréquence d'affichage : 1 − exp(−dt/τ).
+// τ reprend, à 60 Hz, la fraction appliquée jusque-là une fois par image
+// (.66 en ligne droite, .44 en virage serré), soit 15,4 ms et 28,7 ms.
+export function armEase(dt:number,turn:number){
+ if(dt<=0)return 1
+ const perFrame=.66-.22*Math.min(1,Math.abs(turn))
+ return 1-Math.exp(60*dt*Math.log(1-perFrame))
 }
 let clips:AnimTrack[]=[]
 // Les pistes de rotation sont lues une fois. Le GLB ne contient aucune translation racine.
@@ -87,6 +96,7 @@ export function movementGraph(entity:Entity){
  layer.play('Locomotion')
  const arms=['ArmL','ForearmL','ArmR','ForearmR'].map(name=>entity.findByName(name)!)
  const previous=arms.map(()=>new Quat()),current=new Quat()
+ const chest=entity.findByName('Chest'),corps=corpsDe(entity)
  let pace=0
  return (v:number,phase:number,dt:number,turn:number)=>{
    pace+=(v-pace)*(1-Math.exp(-18*dt))
@@ -94,7 +104,13 @@ export function movementGraph(entity:Entity){
    for(let i=0;i<4;i++)previous[i].copy(arms[i].getLocalRotation())
    layer.activeStateCurrentTime=phase%1
    layer.update(0,true)
-   const ease=.66-.22*Math.min(1,Math.abs(turn))
+   // La couche corps possède Spine et Chest : la piste du buste lui est
+   // remise comme une demande, et l'os reste au repos pendant la phase de jeu.
+   if(corps?.actif&&chest){
+     corps.demande.buste.copy(chest.getLocalRotation())
+     chest.setLocalRotation(Quat.IDENTITY)
+   }
+   const ease=armEase(dt,turn)
    for(let i=0;i<4;i++){
      arms[i].setLocalRotation(current.slerp(previous[i],arms[i].getLocalRotation(),ease))
    }

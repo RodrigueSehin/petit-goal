@@ -16,10 +16,14 @@ def object_from(name,mesh):
 
 def weights(body,pieces):
     source=object_from('Peau de référence',body)
-    groups=sorted({k for v in body.v for k in v['w']})
+    # Les vêtements partent des poids de la peau d'avant la 0.10 (`w0`) : ils
+    # ne prennent rien sur les clavicules ni sur les os de torsion, et le bas
+    # du maillot reste sur Body.
+    folded=[v.get('w0',v['w']) for v in body.v]
+    groups=sorted({k for w in folded for k in w})
     for name in groups:source.vertex_groups.new(name=name)
-    for i,v in enumerate(body.v):
-        for bone,value in v['w'].items():
+    for i,w in enumerate(folded):
+        for bone,value in w.items():
             if value>0:source.vertex_groups[bone].add([i],value,'REPLACE')
     for group,faces in body.groups.items():
         mask=source.vertex_groups.new(name=group)
@@ -52,6 +56,8 @@ def weights(body,pieces):
             if total:
                 v['w']={k:.22*val+.78*allowed.get(k,0)/total for k,val in original.items()}
             distribute(v)
+            # La ceinture et le haut des jambes du short suivent le bassin.
+            if name=='Shorts' and 'Body' in v['w']:v['w']['Pelvis']=v['w'].pop('Body')
         bpy.data.objects.remove(dest,do_unlink=True)
     bpy.data.objects.remove(source,do_unlink=True)
 

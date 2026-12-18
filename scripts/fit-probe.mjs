@@ -31,6 +31,8 @@ export function testFit(){
   const clip=level<5?authoredClip(level):null
   const duration=match?180+(level-5)*7:60
   for(let i=0;i<duration;i++){
+   // Début d'image : le squelette se présente au code de jeu.
+   r.corps.reprendre()
    if(match){
     match.update(1/60,match.awaitingKickoff?{x:1,z:0,pass:false,shoot:false,sprint:false,swap:false}:undefined)
     r.entity.setLocalPosition(p.x,0,p.z)
@@ -42,8 +44,11 @@ export function testFit(){
     const data=clip.outputs[curve.output].data
     const q=new Quat(...data.slice(i*4,i*4+4))
     if(/^(Forearm|Arm)/.test(bone.name))q.slerp(bone.getLocalRotation(),q,.66)
-    bone.setLocalRotation(q)
+    // La piste du buste est une demande faite à la couche corps.
+    if(bone.name==='Chest')r.corps.demande.buste.copy(q)
+    else bone.setLocalRotation(q)
    }
+   r.apply(1/60,{libre:true})
    motion(p,1/60,r.stride,true)
    for(const f of feet)f.lock.place(f.shin,f.foot,f.toe,p,1/60,true,false,()=>0)
    if(match&&i<duration-1)continue

@@ -6,7 +6,7 @@ from collections import Counter
 import json, sys
 TAU=2*pi
 
-def clamp(x): return min(1,max(x,0))
+def clamp(x,low=0,high=1): return min(high,max(x,low))
 def mix(x,y,k): return x+(y-x)*k
 
 class Mesh:
@@ -47,6 +47,74 @@ class Mesh:
         assert n==openings,(n,openings)
     def export(self):
         return dict(vertices=self.v,triangles=self.faces,loops=self.loops,hide=self.groups)
+
+# Pivots au repos (mètres), côté gauche. Le compilateur vérifie qu'ils sont
+# ceux de scripts/squelette.mjs avant d'écrire le modèle.
+PIVOTS=dict(Spine=[0,1.07,0],Chest=[0,1.29,0],Clavicle=[.025,1.355,.03],Arm=[.205,1.314,0],
+            Forearm=[.304,1.045,.001],Hand=[.324,.819,.026])
+def smooth(x):
+    x=clamp(x)
+    return x*x*(3-2*x)
+def along(p,a,b):
+    """Abscisse de p sur l'axe a → b, 0 en a et 1 en b."""
+    d=[b[i]-a[i] for i in range(3)]
+    return sum((p[i]-a[i])*d[i] for i in range(3))/sum(v*v for v in d)
+def girdle(x,y):
+    """Part de la ceinture scapulaire : nulle au sternum, sous l'aisselle et
+    sur le cou, entière sur le dessus de l'épaule."""
+    return smooth((abs(x)-.07)/.11)*smooth((y-1.24)/.08)*(1-smooth((y-1.375)/.04))
+# Raccord de l'épaule : part du bras sur le bord de l'emmanchure, puis part de
+# la ceinture scapulaire sur les anneaux 0 et 1 du bras (côté extérieur, et
+# supplément du côté tourné vers le corps).
+JUNCTION=(.4,.35,.12,.35,.2)
+def refine(p,w,ring=None):
+    """Répartit les poids d'avant la 0.10 sur les os ajoutés, sans rien
+    déplacer au repos : Body → Pelvis et Spine, Chest → Chest et Clavicle,
+    Arm → ArmTwist et Arm, Forearm → Forearm et ses deux os de torsion.
+    `ring` est le rang de l'anneau du bras (0 à l'épaule), None ailleurs.
+    Les vêtements, eux, sont pondérés depuis les poids d'origine (`w0`)."""
+    x,y,z=p
+    label='L' if x>=0 else 'R'
+    q=[abs(x),y,z]
+    out={}
+    def put(k,v):
+        if v>0:out[k]=out.get(k,0)+v
+    c=girdle(x,y)
+    for k,v in w.items():
+        if k=='Body':
+            t=smooth((y-.99)/.16)
+            put('Pelvis',v*(1-t));put('Spine',v*t)
+        elif k=='Chest':
+            put('Chest',v*(1-c));put('Clavicle'+label,v*c)
+        elif k.startswith('Arm'):
+            # La torsion retenue à l'épaule se relâche sur 55 % du bras.
+            hold=1-clamp(along(q,PIVOTS['Arm'],PIVOTS['Forearm'])/.55)
+            put('ArmTwist'+k[-1],v*hold);put(k,v*(1-hold))
+        elif k.startswith('Forearm'):
+            # Chapeaux linéaires centrés sur 0, 1/3 et 2/3 de l'avant-bras.
+            t=3*clamp(along(q,PIVOTS['Forearm'],PIVOTS['Hand']),0,2/3)
+            names=[k,'ForearmTwist1'+k[-1],'ForearmTwist2'+k[-1]]
+            i=min(1,int(t))
+            put(names[i],v*(1-(t-i)));put(names[i+1],v*(t-i))
+        else:put(k,v)
+    # Raccord de l'épaule, sous le maillot : le bord de l'emmanchure prend une
+    # part du bras, les deux premiers anneaux du bras une part de la ceinture
+    # scapulaire. Sans lui, tout le pli tient sur une seule rangée d'arêtes.
+    d=sqrt(sum((q[i]-PIVOTS['Arm'][i])**2 for i in range(3)))
+    if not JUNCTION:return out
+    if ring is None:
+        # Le rang du haut de l'emmanchure borde la peau visible dans le col :
+        # il garde ses poids, pour ne pas bouger avec le bras sous le maillot.
+        share=JUNCTION[0]*smooth((.135-d)/.085) if q[0]>.15 and y<1.35 and 'Neck' not in w else 0
+        out={k:v*(1-share) for k,v in out.items()}
+        put('ArmTwist'+label,share)
+    elif ring<2:
+        # Le côté de l'anneau tourné vers le corps reste davantage au thorax.
+        outer=clamp(.5+.5*(q[0]-PIVOTS['Arm'][0])/.05)
+        share=JUNCTION[1+ring]+JUNCTION[3+ring]*(1-outer)
+        out={k:v*(1-share) for k,v in out.items()}
+        put('Clavicle'+label,share*(.3+.7*outer));put('Chest',share*.7*(1-outer))
+    return out
 
 def trunk(m,sections,point):
     """Emmanchures carrées dans le patron à plat, arrondies au montage.
@@ -138,12 +206,107 @@ def skin(jaw):
             leg=ring
     m.groups['cache_chaussettes']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<.412]
     m.check(5)
+    rings={i:j for name,row in m.loops.items() if name.startswith('bras') for j in [int(name[5:])] for i in row}
+    for i,v in enumerate(m.v):
+        v['w0']=v['w']
+        v['w']=refine(v['p'],v['w'],rings.get(i))
     return m
+
+def rotation(axis,degrees):
+    """Matrice 3 × 3 d'une rotation autour de X, Y ou Z, ou d'un axe quelconque."""
+    x,y,z={'x':(1,0,0),'y':(0,1,0),'z':(0,0,1)}[axis] if isinstance(axis,str) else axis
+    n=sqrt(x*x+y*y+z*z);x,y,z=x/n,y/n,z/n
+    c,s=cos(degrees*pi/180),sin(degrees*pi/180);t=1-c
+    return [[t*x*x+c,t*x*y-s*z,t*x*z+s*y],[t*x*y+s*z,t*y*y+c,t*y*z-s*x],[t*x*z-s*y,t*y*z+s*x,t*z*z+c]]
+def mul(a,b):return [[sum(a[i][k]*b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+def turn(r,v):return [sum(r[i][k]*v[k] for k in range(3)) for i in range(3)]
+IDENTITY=rotation('x',0)
+ARM_BONES=('Arm','ArmTwist','Forearm','ForearmTwist1','ForearmTwist2')
+def deform(m,clavicle=IDENTITY,arm=IDENTITY,held=IDENTITY):
+    """Peau du côté gauche après rotation de la clavicule autour de son
+    pivot, puis du bras autour de l'épaule. `held` remplace la rotation du
+    bras pour ArmTwist (torsion retenue à l'épaule). Skinning linéaire.
+    Renvoie les positions et, par sommet, la rotation mélangée de ses os."""
+    def about(r,pivot,p):
+        return [pivot[i]+v for i,v in enumerate(turn(r,[p[k]-pivot[k] for k in range(3)]))]
+    points=[];blends=[]
+    for v in m.v:
+        p=[0,0,0];blend=[[0,0,0],[0,0,0],[0,0,0]]
+        for bone,w in v['w'].items():
+            q=v['p'];r=IDENTITY
+            if bone.endswith('L') and bone[:-1] in ARM_BONES:
+                r=held if bone=='ArmTwistL' else arm
+                q=about(r,PIVOTS['Arm'],q)
+            if bone.endswith('L') and (bone[:-1] in ARM_BONES or bone=='ClavicleL'):
+                r=mul(clavicle,r)
+                q=about(clavicle,PIVOTS['Clavicle'],q)
+            for i in range(3):
+                p[i]+=w*q[i]
+                for k in range(3):blend[i][k]+=w*r[i][k]
+        points.append(p);blends.append(blend)
+    return points,blends
+def strain(m,pose):
+    """Triangles retournés et étirement des arêtes entre le repos et la pose,
+    sur le haut du corps du côté gauche. Un triangle est retourné quand sa
+    normale s'oppose à celle que la rotation mélangée de ses os prévoit."""
+    posed,blends=pose
+    def normal(pts,f):
+        a,b,c=(pts[i] for i in f)
+        u=[b[i]-a[i] for i in range(3)];w=[c[i]-a[i] for i in range(3)]
+        return [u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]]
+    rest=[v['p'] for v in m.v]
+    flipped=0;count=0;longest=1;shortest=1
+    for f in m.faces:
+        if min(rest[i][0] for i in f)<0 or min(rest[i][1] for i in f)<1.0:continue
+        if all(max(abs(posed[i][k]-rest[i][k]) for k in range(3))<1e-9 for i in f):continue
+        count+=1
+        before=normal(rest,f);expected=[0,0,0]
+        for i in f:
+            k=turn(blends[i],before)
+            for j in range(3):expected[j]+=k[j]
+        n=normal(posed,f)
+        if sum(n[i]*expected[i] for i in range(3))<=0:flipped+=1
+        for a,b in zip(f,f[1:]+f[:1]):
+            was=sqrt(sum((rest[a][i]-rest[b][i])**2 for i in range(3)))
+            now=sqrt(sum((posed[a][i]-posed[b][i])**2 for i in range(3)))
+            if was>1e-6:
+                longest=max(longest,now/was);shortest=min(shortest,now/was)
+    return dict(triangles=count,retournes=flipped,etirement=round(longest,3),ecrasement=round(shortest,3))
+def measures(m):
+    """Mesures de la forme et du débattement de l'épaule sur le patron
+    complet, parties cachées par le maillot comprises. Le compilateur les
+    range dans le modèle et tests/squelette.test.mjs les contrôle."""
+    neck=m.v[m.loops['torse10'][6]]['p'];top=m.v[m.loops['brasL0'][4]]['p']
+    out=dict(pente=round(atan2(neck[1]-top[1],top[0]-neck[0])*180/pi,2),
+             cou=[round(v,4) for v in neck],deltoide=[round(v,4) for v in top],clavicule={},bras={})
+    # Clavicule : ±20° en élévation (autour de Z, vers l'avant) et en avancée
+    # (autour de Y), seules puis combinées. Côté gauche, rotation positive
+    # autour de Z = épaule qui monte.
+    for name,(up,forward) in dict(monte=(20,0),descend=(-20,0),avance=(0,-20),recule=(0,20),
+            monte_avance=(20,-20),monte_recule=(20,20),descend_avance=(-20,-20),descend_recule=(-20,20)).items():
+        r=mul(rotation('z',up),rotation('y',forward))
+        out['clavicule'][name]=strain(m,deform(m,clavicle=r))
+    shoulder,_=deform(m,clavicle=rotation('z',20))
+    arm=shoulder[m.loops['brasL0'][4]]
+    out['montee']=round(arm[1]-top[1],4)
+    # Bras : écarté puis levé sur le côté, levé devant, tiré derrière, avec la
+    # clavicule qui l'accompagne (0,15° par degré au-delà de 30°, 18° au plus).
+    def lift(degrees):return clamp(.15*(degrees-30),0,18)
+    for name,r,c in [('cote90',rotation('z',90),rotation('z',lift(90))),('cote150',rotation('z',150),rotation('z',lift(150))),
+                     ('devant90',rotation('x',-90),rotation('y',-18)),('devant170',rotation('x',-170),mul(rotation('z',18),rotation('y',-10))),
+                     ('derriere50',rotation('x',50),rotation('y',7.5))]:
+        out['bras'][name]=strain(m,deform(m,clavicle=c,arm=r,held=r))
+    # Torsion du bras de 90° autour de son axe : la calotte en reçoit le quart.
+    axis=[PIVOTS['Forearm'][i]-PIVOTS['Arm'][i] for i in range(3)]
+    out['bras']['torsion90']=strain(m,deform(m,arm=rotation(axis,90),held=rotation(axis,22.5)))
+    return out
 
 def assemble(data):
     from couture import outfits
-    clothes=outfits(skin(data[0]))
-    return [dict(Skin=skin(jaw).export(),**clothes) for jaw in data]
+    body=skin(data[0])
+    clothes=outfits(body)
+    report=measures(body)
+    return [dict(Skin=skin(jaw).export(),pivots=PIVOTS,mesures=report,**clothes) for jaw in data]
 
 if __name__=='__main__':
     import tempfile,subprocess,os,shutil

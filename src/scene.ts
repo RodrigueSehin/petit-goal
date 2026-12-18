@@ -34,7 +34,7 @@ import { makeInk } from './ink'
 import { guardLens, penaltyEntry, penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
 import { movementGraph,readClips } from './locomotion'
-import { neckMotion } from './neck'
+import { creerCorps, type Etat } from './corps/index.ts'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
@@ -86,7 +86,9 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
   const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
-  return {gaze:gaze(entity,get('_Head'),id),down:0,lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  // La couche corps existe avant le graphe d'allures et le tissu, qui la consultent.
+  const corps=creerCorps(entity)
+  return {corps,gaze:gaze(entity,get('_Head'),id),down:0,lod,mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,"On trace les lignes…")
@@ -134,7 +136,11 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rigs=names.map((_,i)=>rig(players,i,pitch))
   app.on('prerender',()=>{
     const eye=cam.getPosition()
-    for(const r of rigs)if(r.entity.enabled)r.gaze.project(eye)
+    for(const [i,r] of rigs.entries())if(r.entity.enabled){
+      // Filet : un personnage visible resté en phase de jeu est remis en place avant le rendu.
+      if(r.corps.jeu)incarner(r,i,idleCloth,0)
+      r.gaze.project(eye)
+    }
   })
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
@@ -174,6 +180,11 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const pos=new pc.Vec3(),projected=new pc.Vec3()
   let variant=-1
   let spotClock=0,taker=-1, lensTime=0, hero=0, trackX=0,trackZ=0,clock=0,wasMenu=true,hitY=0, start:Match|null=null, lastRestart:string|null=null
+  // Seul appel de la couche corps : après toutes les poses de jeu d'un
+  // personnage, avant le tissu et la correction des appuis.
+  const incarner=(r:typeof rigs[number],id:number,p:{vx:number,vz:number},dt:number,libre=false,virage=0,
+    regard:{x:number,y?:number,z:number}|null=null,etat:Partial<Etat>={},coupure=false)=>r.corps.appliquer(dt,{id,horloge:clock,
+      vitesse:{x:p.vx,z:p.vz},allure:r.run,phase:r.stride,virage,cap:r.angle,regard:regard&&{x:regard.x,y:regard.y??1.45,z:regard.z},libre,coupure,etat})
   app.start()
   const heldBall=new pc.Vec3()
   const goalLabel=document.getElementById('cue')!
@@ -207,6 +218,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       lostBall.setPosition(old.x,Math.max(.2115,old.y),old.z)
     }
     let hit:ReturnType<typeof displayContact>=null
+    // Le squelette se présente au code de jeu comme avant la 0.10.
+    for(const r of rigs)r.corps.reprendre()
     if(menu){
       metrics?.hide()
       dress()
@@ -214,8 +227,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right
       playRally(reduced.matches?.12:clock,ratio)
-      for(const r of rigs)if(r.entity.enabled)r.cloth?.(idleCloth,dt,r.stride,false,false)
-      for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
+      for(const [i,r] of rigs.entries())if(r.entity.enabled){incarner(r,i,idleCloth,dt);r.cloth?.(idleCloth,dt,r.stride,false,false)}
+      for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
       return
@@ -404,6 +417,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     if(close)for(const [i,rig] of rigs.entries()){
       if(!rig.entity.enabled)continue
+      incarner(rig,i,idleCloth,dt,false,0,null,{celebration:true})
       rig.cloth?.(idleCloth,dt,rig.stride,true,false)
       for(let j=0;j<2;j++)rig.grip(j,celebrationGrip(variant,lensTime,j,i===hero))
     }
@@ -424,6 +438,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
           r.grip(j,delivery.method==='hands'?.21*(1-delivery.catch):.21)
         }
         r.mood(clock,0,.42,0,false,false,r.down)
+        incarner(r,i,p,dt,true,0,b,{ramassage:true},first)
         const soles=r.cloth?.(p,first?.2:dt,r.stride,true,true)
         if(metrics&&soles&&i===m.active)metrics.sample(soles)
         shadows[i].setPosition(p.x,.012,p.z)
@@ -641,11 +656,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         stridePose(r,{...p,x,z,vx:end*4.8*(1-u),vz:0},0,clock,dt,false)
         emotion(r,true,Math.max(0,u-.49),i)
       }
+      incarner(r,i,p,dt,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge,Math.atan2(Math.sin(turn),Math.cos(turn)),target,
+        {gardien:keep||!!guarding,plongeon:dive,tientBallon:hold||!!caught,touche:toss,frappe:strike,charge:strain,
+          tacle:Math.max(bend,p.slide?1:0),duel:!!dueling,penalty:penalty&&(i===taker||i===guard),porteur:m.owner===i},first)
       const soles=r.cloth?.(p,first?.2:dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge,hold||toss>0)
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
-    for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
+    for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
     metrics?.record(performance.now()-tick)
     ball.enabled=!close
     const size=s||transition?.22:inSpot?.26:.423
@@ -737,6 +755,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     ballShadow.setLocalScale(.62,1,.55)
     frames.enabled=players.enabled=ball.enabled=true
     ring.enabled=partnerRing.enabled=false
+    for(const r of rigs)r.corps.reprendre()
     rigs.forEach((r,k)=>{r.entity.enabled=shadows[k].enabled=k===id})
     const r=rigs[id], swing=Math.sin(clock*2.25+id), idle=Math.cos(clock*1.55)
     const x=3.8, z=-1.1
@@ -763,7 +782,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.upper.setLocalEulerAngles(2+12*side*swing,0,-side*(10+1.5*idle))
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
-    r.gaze(clock,sun);r.neck(dt);r.lod(false)
+    r.gaze(clock,sun);r.lod(false)
+    incarner(r,id,idleCloth,dt)
     r.cloth?.(idleCloth,dt,r.stride,false,false,true)
     wasMenu=true
   }
@@ -798,7 +818,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(keepers)dress(2,5)
     const r=rigs[id]
     r.entity.setEulerAngles(0,-12,0)
-    r.head.setLocalEulerAngles(3,7,0);r.neck(0);r.mood(clock,.83,0)
+    r.corps.reprendre()
+    r.head.setLocalEulerAngles(3,7,0);incarner(r,id,idleCloth,0);r.mood(clock,.83,0)
     const where=r.head.getPosition()
     cam.setPosition(where.x,where.y+.14,where.z+2.14)
     cam.lookAt(where.x,where.y+.045,where.z)
@@ -817,6 +838,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       for(const [j,id] of [first,first+1].entries()){
         const r=rigs[id],turn=Math.sin(clock*2.35+id)
         const x=3.8+(j?.425:-.425)
+        r.corps.reprendre()
         r.entity.enabled=shadows[id].enabled=true
         shadows[id].setPosition(x,.012,-1.1)
         r.entity.setPosition(x,0,-1.1)
@@ -831,6 +853,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
           l.leg.setLocalEulerAngles(-4+sign*3,0,-sign*6)
           l.shin.setLocalEulerAngles(8,0,0)
         }
+        incarner(r,id,idleCloth,0)
       }
     }
     if(draft)paintDraft(draft,setup);else setup()

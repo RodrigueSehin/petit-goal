@@ -83,7 +83,8 @@ function run(lod){
  for(let f=0;f<warmup+frames;f++){
   for(const actor of players)prepare(actor,f)
   const start=performance.now(),startCpu=cpuMs()
-  for(const a of players)a.move(a.p,dt,a.r.stride,true)
+  // Comme dans le jeu : la couche corps, puis les ressorts du tissu.
+  for(const a of players){a.r.apply(dt);a.move(a.p,dt,a.r.stride,true)}
   const springs=performance.now(),springsCpu=cpuMs()
   for(const a of players)a.r.update()
   const matrices=performance.now(),matricesCpu=cpuMs()

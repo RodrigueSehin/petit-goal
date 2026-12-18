@@ -8,6 +8,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {gltf as src,source,len} from './rig-sample.mjs'
+import {squelette} from './squelette.mjs'
 await Promise.all([codec.ready,simplify.ready])
 const rawModel=process.argv[2]
 const ext='EXT_meshopt_compression'
@@ -122,37 +123,27 @@ for(let id=0;id<8;id++){
  const prefix='P'+id+'_',root=add(gltf.nodes,{name:'P'+id,children:[]})
  gltf.scenes[0].nodes.push(root)
  const joints=[],bind=[],bone={},world={Root:zero},nodes={Root:root}
- function joint(key,parent,translation=zero,name=key){
-  const n={name,translation:[...translation],children:[]}
+ // `ancre` est le parent d'avant la 0.10 : la position monde au repos de
+ // chaque os existant est la même somme qu'avant, seul le parent change.
+ function joint(key,parent,offset=zero,name=key,anchor=parent){
+  const [x,y,z]=world[key]=sums(world[anchor],offset)
+  // Quand l'ancre et le parent coïncident sur un axe (Pelvis, Drape), la
+  // translation garde la valeur source au bit près ; sinon elle est
+  // arrondie au micromètre.
+  const translation=offset.map((v,i)=>world[anchor][i]===world[parent][i]?v:Math.round((world[key][i]-world[parent][i])*1e6)/1e6)
+  const n={name,translation,children:[]}
   const index=add(gltf.nodes,n)
   nodes[key]=index;gltf.nodes[nodes[parent]].children.push(index)
-  const [x,y,z]=world[key]=sums(world[parent],translation)
   bone[key]=add(joints,index)
   bind.push(1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1)
   return n
  }
  const delta=k=>byName.get(prefix+k).translation
- joint('Body','Root',delta('Body'))
- joint('Spine','Body',[0,.16,0])
- joint('Chest','Spine',[0,.22,0])
- for(let k=0;k<8;k++){
-  const a=Math.PI*k/4
-  joint('Hem'+k,'Body',[.224*Math.sin(a),.309,.149*Math.cos(a)])
-  joint('Hem'+k+'Tip','Hem'+k,[.016*Math.sin(a),-.128,.014*Math.cos(a)])
+ let head
+ for(const {cle,parent,ancre,decalage,nom} of squelette(delta,prefix)){
+  const n=joint(cle,parent,decalage,nom,ancre)
+  if(cle==='Head')head=n
  }
- for(const s of ['L','R']){
-  const x=s==='L'?1:-1
-  joint('Thigh'+s,'Body',delta('Thigh'+s));joint('Shin'+s,'Thigh'+s,delta('Shin'+s))
-  joint('Foot'+s,'Shin'+s,[0,-.391,0]);joint('Toe'+s,'Foot'+s,[0,-.055,.12])
-  joint('Short'+s,'Thigh'+s,[.017*x,-.11,.082])
-  joint('Rear'+s,'Thigh'+s,[.017*x,-.11,-.079])
-  joint('Arm'+s,'Body',delta('Arm'+s));joint('Forearm'+s,'Arm'+s,delta('Forearm'+s))
-  joint('Hand'+s,'Forearm'+s,[.02*x,-.226,.025])
-  joint('Cuff'+s,'Forearm'+s,[.016*x,-.061,.02])
-  joint('Sleeve'+s,'Arm'+s,[.03*x,-.023,0])
- }
- joint('Neck','Body',[0,.477,.006])
- const head=joint('Head','Body',delta('Head'),prefix+'Head')
  head.scale=byName.get(prefix+'Head').scale
  for(const [x,s] of [[1,'L'],[-1,'R']]){
   joint('Socket'+s,'Head',zero)
@@ -160,6 +151,11 @@ for(let id=0;id<8;id++){
   joint('Light'+s,'Socket'+s,center(x))
  }
  const hair=joint('Hair','Head',delta('Hair'),prefix+'Hair')
+ // Les poids du patron sont calculés autour de ces pivots : refuser un écart.
+ for(const [key,at] of Object.entries(patterns[id].pivots)){
+  const here=world[key]??world[key+'L']
+  if(here.some((v,i)=>Math.abs(v-at[i])>1e-6))throw Error('Pivot '+key+' '+here+' ≠ patron '+at)
+ }
  const skin=add(gltf.skins,{name:'P'+id,skeleton:nodes.Body,joints,inverseBindMatrices:attr(new Float32Array(bind),'MAT4',false,'RAW')})
  const surface=add(gltf.nodes,{name:prefix+'Surface',skin})
  gltf.nodes[root].children.push(surface)
@@ -234,7 +230,9 @@ for(let id=0;id<8;id++){
       const v=Math.round(255*k)
       joints.push(bone[a],bone[b],0,0);weights.push(255-v,v,0,0)
      }
-     if(b)partBone(part,b,k)
+     // La main sculptée commence à 88 % de l'avant-bras : sa part hors
+     // poignet suit le dernier os de torsion (deux tiers de la pronation).
+     if(b)partBone(part.startsWith('Forearm')?'ForearmTwist2'+s:part,b,k)
     }
     if(deltas){
      const values=deltas.map(d=>Array.from(vec(d,i)))
@@ -320,6 +318,9 @@ for(let id=0;id<8;id++){
  build(skinNode('Skin'),['Head'],true,patterns[id].Skin);build(hair,['Hair'],false)
 }
 for(const n of gltf.nodes)if(n.children?.length===0)delete n.children
+// Mesures de l'épaule faites par patron.py sur le patron complet, parties
+// cachées par le maillot comprises. Relues par tests/squelette.test.mjs.
+gltf.extras={mesures:patterns[0].mesures}
 if(rawModel){delete gltf.extensionsRequired;delete gltf.extensionsUsed;gltf.buffers.pop()}
 const json=Buffer.from(JSON.stringify(gltf))
 const jsonLength=Math.ceil(json.length/4)*4

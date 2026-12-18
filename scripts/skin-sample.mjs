@@ -3,6 +3,7 @@
 import {GraphNode,Mat4,Vec3} from 'playcanvas'
 import {readFileSync} from 'node:fs'
 import {MeshoptDecoder} from 'meshoptimizer'
+import {creerCorps} from '../src/corps/index.ts'
 export const bytes=readFileSync(new URL('../public/models/motion.glb',import.meta.url))
 const size=bytes.readUInt32LE(12)
 export const gltf=JSON.parse(bytes.toString('utf8',20,20+size))
@@ -36,8 +37,21 @@ export function sample(id){
  const skin=gltf.skins[id],bind=read(skin.inverseBindMatrices)
  const inv=skin.joints.map((_,i)=>new Mat4().set(bind.subarray(i*16,i*16+16)))
  const matrices=inv.map(()=>new Mat4())
- const update=()=>{
+ // Comme dans le jeu : les poses s'écrivent en phase de jeu (repère de
+ // Body), la couche corps les applique, puis les matrices sont lues.
+ // `etat` complète le contexte : `libre` pour jouer la piste du buste.
+ const corps=creerCorps(entity)
+ const contexte={id,horloge:0,vitesse:{x:0,z:0},allure:0,phase:0,virage:0,cap:0,regard:null,libre:false}
+ const apply=(dt=1/60,etat)=>corps.appliquer(dt,{...contexte,...etat})
+ // `apply` peut être appelé avant le tissu, comme dans le jeu. `update`
+ // l'appelle si ce n'est pas fait, lit les matrices et rend la main au jeu.
+ // `retouche` s'exécute entre la couche corps et la lecture des matrices :
+ // un test y tourne un os que la couche laisse au repos (clavicule, bassin).
+ const update=(dt,etat,retouche)=>{
+  apply(dt,etat)
+  retouche?.()
   for(let i=0;i<matrices.length;i++)matrices[i].mul2(nodes.get(skin.joints[i]).getWorldTransform(),inv[i])
+  corps.reprendre()
  }
  const mesh=part=>{
   const target=gltf.nodes.find(n=>n.name===key+'_'+part),asset=gltf.meshes[target.mesh],p=asset.primitives[0]
@@ -62,5 +76,5 @@ export function sample(id){
  }
  update()
  const limbs=['L','R'].map(s=>({leg:get('Thigh'+s),shin:get('Shin'+s),upper:get('Arm'+s),lower:get('Forearm'+s)}))
- return {entity,body:get('Body'),head:get('Head'),limbs,hair:get('Hair'),get,mesh,update,stride:id*2,run:0}
+ return {entity,body:get('Body'),head:get('Head'),limbs,hair:get('Hair'),get,mesh,update,apply,corps,matrices,stride:id*2,run:0}
 }

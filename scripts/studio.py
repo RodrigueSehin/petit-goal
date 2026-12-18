@@ -9,6 +9,10 @@ arms=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(arms)==8, len(arms)
 for obj in arms:
     assert {b.name for b in obj.data.bones} >= {'ShinR','FootL','Hem0Tip','ShortR'}
+    # Squelette 0.10 : bassin, clavicules, os de torsion et os de tissu du haut.
+    assert {b.name for b in obj.data.bones} >= {'Pelvis','ClavicleL','ArmTwistR','ForearmTwist1L','ForearmTwist2R','Drape','YokeL','BackR','Collar','Bib'}
+    assert len(obj.data.bones)==66, len(obj.data.bones)
+    assert obj.data.bones['ArmL'].parent.name=='ClavicleL' and obj.data.bones['Neck'].parent.name=='Chest'
     obj.show_in_front=True
     obj.data.display_type='STICK'
 for ob in bpy.context.scene.objects:

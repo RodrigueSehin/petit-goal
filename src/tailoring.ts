@@ -1,4 +1,5 @@
-import {Vec3,type GraphNode,type Entity,type MorphInstance} from 'playcanvas'
+import {Quat,Vec3,type GraphNode,type Entity,type MorphInstance} from 'playcanvas'
+import {corpsDe} from './corps/index.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -38,13 +39,19 @@ export function clearance(x:number,y:number,z:number,a:number,b:number,r:number)
 function barrier(clearance:number,length:number,max:number){
  return -Math.asin(clamp(clearance/length,0,Math.sin(max/deg)))*deg
 }
-const tilt=(bone:GraphNode)=>{
- const q=bone.getLocalRotation()
+const tilt=(bone:GraphNode,written?:Quat)=>{
+ const q=written??bone.getLocalRotation()
  return Math.acos(clamp(1-2*(q.x*q.x+q.z*q.z),-1,1))*deg
 }
 export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
  const node=(key:string)=>root.findByName(key)!
  const body=node('Body')
+ // Après la couche corps, la rotation locale de Arm est exprimée dans le
+ // repère de la clavicule. Les correctifs se règlent sur la pose écrite par
+ // le jeu, dans le repère de Body, et la manche ne suit pas la torsion du bras.
+ const corps=corpsDe(root)
+ const pose=corps?.actif?corps.pose:null
+ const twisted=new Quat()
  const forward=new Vec3(),leftHem=new Vec3(),rightHem=new Vec3()
  const hems:Station[]=Array.from({length:16},(_,i)=>{
   const k=i>>1,tip=i%2===1,a=k*Math.PI/4
@@ -113,6 +120,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   for(let i=0;i<2;i++){
    const arm=arms[i],side=i?-1:1
    arm.sleeve.setLocalEulerAngles(clamp(arm.a.angle,armLimit,-armLimit),0,side*run*2)
+   if(pose&&pose.torsion>0)arm.sleeve.setLocalRotation(twisted.mul2(pose.detorsion[i],arm.sleeve.getLocalRotation()))
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*spread)
    arm.rear.setLocalEulerAngles(arm.c.angle,0,side*spread)
@@ -121,7 +129,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   // En pleine flexion, la cuisse soulève encore l’ourlet une fois la
   // correction de frappe saturée. Partager la remontée avec les bras levés.
   const lift=clamp((Math.max(left,right)-94)/12)
-  correct.Overhead=Math.max(lift,clamp((Math.max(tilt(arms[0].upper),tilt(arms[1].upper))-90)/33))
+  correct.Overhead=Math.max(lift,clamp((Math.max(tilt(arms[0].upper,pose?.ecrit.bras[0].q),tilt(arms[1].upper,pose?.ecrit.bras[1].q))-90)/33))
   correct.Lean=clamp((body.getLocalEulerAngles().x-8)/14)
   correct.KickL=clamp((left-57)/32)
   correct.KickR=clamp((right-57)/32)

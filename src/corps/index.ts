@@ -1,0 +1,283 @@
+import {Quat,Vec3,type GraphNode} from 'playcanvas'
+import {nuque} from '../neck.ts'
+import {autour,composer,exprimer,separer} from './rotations.ts'
+import * as tronc from './tronc.ts'
+import * as epaules from './epaules.ts'
+import * as secondaire from './secondaire.ts'
+import * as gardien from './gardien.ts'
+
+// Couche « corps » du squelette 0.10.
+//
+// Le code de jeu pose les personnages comme avant la 0.10 : il écrit les
+// rotations locales de Arm, Forearm, Hand et Head, et la position locale de
+// Arm, dans le repère de Body. Entre `reprendre` et `appliquer` (la « phase
+// de jeu »), le squelette lui présente ce repère : Spine, Chest, Neck et
+// Clavicle ont une rotation nulle, et Clavicle est rabattue sur l'origine de
+// Body. Lectures et écritures, locales ou monde, valent donc ce qu'elles
+// valaient quand Arm et Head étaient des enfants de Body.
+//
+// `appliquer` remet la hiérarchie en place, donne au tronc et aux clavicules
+// la pose décidée par les points d'extension, puis ré-exprime tête, cou et
+// bras pour qu'ils gardent la pose monde que le jeu a écrite.
+
+/** Parts de torsion. Mêmes valeurs que scripts/squelette.mjs (test `squelette`). */
+export const TORSION={bras:.25,avantBras:[1/3,2/3]}
+
+export type Etat={
+ /** Gardien sur sa ligne ou posé par keeperPose. */
+ gardien:boolean
+ /** Plongeon du gardien, de −1 à 1 (signe = côté). */
+ plongeon:number
+ /** Ballon dans les mains : touche armée, prise du gardien, ramassage. */
+ tientBallon:boolean
+ /** Lancer de touche : 1 au lâcher, 0 à la fin du geste. */
+ touche:number
+ /** Enveloppe de la frappe, de 0 à 1. */
+ frappe:number
+ /** Tir chargé ou spéciale, de 0 à 1. */
+ charge:number
+ /** Fente ou tacle, de 0 à 1. */
+ tacle:number
+ /** Duel, tacle glissé ou chute posés par duels.ts. */
+ duel:boolean
+ /** Tireur ou gardien d'un penalty. */
+ penalty:boolean
+ /** Gros plan de célébration (celebration.ts pose tout le corps). */
+ celebration:boolean
+ /** Joueur qui va chercher ou rapporte le ballon (pickupPose.ts). */
+ ramassage:boolean
+ /** Porteur du ballon au pied. */
+ porteur:boolean
+}
+export type Contexte={
+ /** Durée de l'image en secondes. */
+ dt:number
+ /** Emplacement du personnage, de 0 à 7. */
+ id:number
+ /** Horloge du rendu en secondes. */
+ horloge:number
+ /** Vitesse et accélération en repère monde, m/s et m/s². */
+ vitesse:{x:number,z:number}
+ acceleration:{x:number,z:number}
+ /** Allure de 0 à 1 (1 à 4,65 m/s et au-delà), déjà lissée. */
+ allure:number
+ /** Phase de la foulée en radians (pied gauche en avant à π/2). */
+ phase:number
+ /** Écart en radians entre le cap voulu et le cap affiché. */
+ virage:number
+ /** Cap affiché en radians autour de Y. */
+ cap:number
+ /** Point regardé, repère monde, ou null. */
+ regard:{x:number,y:number,z:number}|null
+ /** Geste libre : locomotion, sans duel, garde, prise, touche, penalty, frappe ni fente. */
+ libre:boolean
+ /** Première image d'une séquence ou personnage replacé : les ressorts des points d'extension repartent de leur cible. */
+ coupure:boolean
+ etat:Etat
+}
+export type Entree=Omit<Contexte,'dt'|'acceleration'|'etat'|'coupure'>&{etat?:Partial<Etat>,coupure?:boolean}
+
+export type Bras={
+ /** Arm : position, rotation et échelle locales, repère de Body. */
+ p:Vec3,q:Quat,s:Vec3
+ /** Forearm : rotation et échelle locales. */
+ avant:{q:Quat,s:Vec3}
+ /** Hand : rotation locale. */
+ main:Quat
+}
+export type Tete={p:Vec3,q:Quat}
+export type Pose={
+ /** Ce que le jeu a écrit pendant la phase de jeu. Lecture seule. */
+ ecrit:{bras:[Bras,Bras],tete:Tete}
+ /** Copie de travail de `ecrit`, que les points d'extension retouchent. */
+ bras:[Bras,Bras]
+ tete:Tete
+ /** Pelvis : position et rotation locales. Repos : zéro et identité. */
+ bassin:{p:Vec3,q:Quat}
+ /** Spine et Chest : rotations locales. */
+ colonne:Quat
+ buste:Quat
+ /** Neck : rotation dans le repère de Body. */
+ cou:Quat
+ /** ClavicleL, ClavicleR : rotations locales. Repos : identité. */
+ clavicules:[Quat,Quat]
+ /** 0 : tête et bras gardent la pose monde écrite par le jeu. 1 : ils sont portés par le buste et la clavicule. */
+ suivi:{bras:number,tete:number}
+ /** 0 : torsion entière dans Arm et Forearm. 1 : répartie sur les os de torsion. */
+ torsion:number
+ /** Sortie : rotation à appliquer avant la rotation locale de Sleeve pour qu'elle ne suive pas la torsion du bras. */
+ detorsion:[Quat,Quat]
+}
+export type Corps={
+ /** Faux pour un modèle sans clavicules (ancien players.glb) : la couche ne fait rien. */
+ actif:boolean
+ racine:GraphNode
+ os:Record<string,GraphNode>
+ pose:Pose
+ /** Demandes du jeu pour le tronc, remises à zéro par `reprendre`. */
+ demande:{buste:Quat}
+ /** Réglages durables du personnage, recopiés dans `pose` avant les points d'extension. */
+ reglages:{torsion:number}
+ /** États propres aux points d'extension. */
+ memoire:{tronc:ReturnType<typeof tronc.memoire>,epaules:ReturnType<typeof epaules.memoire>,
+  secondaire:ReturnType<typeof secondaire.memoire>,gardien:ReturnType<typeof gardien.memoire>}
+ /** Vrai entre `reprendre` et `appliquer`. */
+ jeu:boolean
+ reprendre():void
+ appliquer(dt:number,ctx:Entree):void
+}
+
+const registre=new WeakMap<GraphNode,Corps>()
+/** Couche du personnage dont `racine` est la racine (P0 à P7), si elle existe. */
+export const corpsDe=(racine:GraphNode)=>registre.get(racine)
+
+const repos:Etat={gardien:false,plongeon:0,tientBallon:false,touche:0,frappe:0,charge:0,tacle:0,duel:false,
+ penalty:false,celebration:false,ramassage:false,porteur:false}
+const membre=():Bras=>({p:new Vec3(),q:new Quat(),s:new Vec3(1,1,1),avant:{q:new Quat(),s:new Vec3(1,1,1)},main:new Quat()})
+function copier(a:Bras,b:Bras){
+ a.p.copy(b.p);a.q.copy(b.q);a.s.copy(b.s);a.avant.q.copy(b.avant.q);a.avant.s.copy(b.avant.s);a.main.copy(b.main)
+}
+const qC=new Quat(),tC=new Vec3(),qN=new Quat(),tN=new Vec3(),qK=new Quat(),tK=new Vec3(),qL=new Quat(),tL=new Vec3()
+const qA=new Quat(),qB=new Quat(),vA=new Vec3(),axe=new Vec3(),angles=new Vec3()
+
+/** Crée la couche d'un personnage et le met en phase de jeu. */
+export function creerCorps(racine:GraphNode):Corps{
+ const trouver=(nom:string)=>racine.findByName(nom) as GraphNode|null
+ const noms=['Body','Pelvis','Spine','Chest','Neck','ClavicleL','ClavicleR','ArmL','ArmR','ArmTwistL','ArmTwistR',
+  'ForearmL','ForearmR','ForearmTwist1L','ForearmTwist1R','ForearmTwist2L','ForearmTwist2R','HandL','HandR','SleeveL','SleeveR']
+ const os=Object.fromEntries(noms.map(n=>[n,trouver(n)])) as Record<string,GraphNode>
+ os.Head=(trouver(racine.name+'_Head')??trouver('Head'))!
+ const pose:Pose={
+  ecrit:{bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()}},
+  bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()},
+  bassin:{p:new Vec3(),q:new Quat()},colonne:new Quat(),buste:new Quat(),cou:new Quat(),
+  clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},torsion:0,detorsion:[new Quat(),new Quat()]
+ }
+ const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,demande:{buste:new Quat()},reglages:{torsion:0},
+  memoire:{tronc:tronc.memoire(),epaules:epaules.memoire(),secondaire:secondaire.memoire(),gardien:gardien.memoire()},
+  jeu:false,reprendre(){},appliquer(){}}
+ registre.set(racine,c)
+ if(!c.actif)return c
+ const cotes=['L','R'] as const
+ // Positions au repos, lues une fois sur le modèle chargé.
+ const tSpine=os.Spine.getLocalPosition().clone(),tChest=os.Chest.getLocalPosition().clone()
+ const tNeck=os.Neck.getLocalPosition().clone(),tHead=os.Head.getLocalPosition().clone()
+ const buste=tSpine.clone().add(tChest),neckBody=buste.clone().add(tNeck)
+ const rabat=buste.clone().mulScalar(-1)
+ const bras=cotes.map(s=>{
+  const clavicule=os['Clavicle'+s],haut=os['Arm'+s],bas=os['Forearm'+s],main=os['Hand'+s],manche=os['Sleeve'+s]
+  const tClav=clavicule.getLocalPosition().clone()
+  return {clavicule,haut,bas,main,manche,tClav,clavBody:buste.clone().add(tClav),
+   retenue:os['ArmTwist'+s],tiers:[os['ForearmTwist1'+s],os['ForearmTwist2'+s]],
+   coude:bas.getLocalPosition().clone(),poignet:main.getLocalPosition().clone(),tManche:manche.getLocalPosition().clone()}
+ })
+ // Pose de repos, telle que le jeu l'aurait écrite.
+ for(const [k,b] of bras.entries()){
+  const e=pose.ecrit.bras[k]
+  e.p.add2(b.clavBody,b.haut.getLocalPosition());e.q.copy(b.haut.getLocalRotation());e.s.copy(b.haut.getLocalScale())
+  e.avant.q.copy(b.bas.getLocalRotation());e.avant.s.copy(b.bas.getLocalScale());e.main.copy(b.main.getLocalRotation())
+ }
+ pose.ecrit.tete.q.copy(os.Head.getLocalRotation())
+ pose.ecrit.tete.p.add2(neckBody,tHead)
+ const cou=nuque()
+ const vitesse={x:0,z:0,connue:false}
+
+ c.reprendre=()=>{
+  if(c.jeu)return
+  c.jeu=true
+  c.demande.buste.set(0,0,0,1)
+  os.Pelvis.setLocalPosition(0,0,0);os.Pelvis.setLocalRotation(Quat.IDENTITY)
+  os.Spine.setLocalRotation(Quat.IDENTITY);os.Chest.setLocalRotation(Quat.IDENTITY)
+  os.Neck.setLocalPosition(tNeck);os.Neck.setLocalRotation(Quat.IDENTITY)
+  os.Head.setLocalPosition(tHead);os.Head.setLocalRotation(pose.ecrit.tete.q)
+  for(const [k,b] of bras.entries()){
+   const e=pose.ecrit.bras[k]
+   b.clavicule.setLocalPosition(rabat);b.clavicule.setLocalRotation(Quat.IDENTITY)
+   b.haut.setLocalPosition(e.p);b.haut.setLocalRotation(e.q);b.haut.setLocalScale(e.s)
+   b.bas.setLocalRotation(e.avant.q);b.bas.setLocalScale(e.avant.s)
+   b.main.setLocalRotation(e.main)
+  }
+ }
+
+ c.appliquer=(dt,entree)=>{
+  if(!c.jeu)return
+  const ctx=entree as unknown as Contexte
+  ctx.dt=dt
+  ctx.etat={...repos,...entree.etat}
+  ctx.coupure=!!entree.coupure
+  const stable=dt>0&&dt<=.12&&vitesse.connue&&!ctx.coupure
+  ctx.acceleration={x:stable?(ctx.vitesse.x-vitesse.x)/dt:0,z:stable?(ctx.vitesse.z-vitesse.z)/dt:0}
+  vitesse.x=ctx.vitesse.x;vitesse.z=ctx.vitesse.z;vitesse.connue=true
+  // 1. Lire la pose écrite par le jeu, dans le repère de Body.
+  for(const [k,b] of bras.entries()){
+   const e=pose.ecrit.bras[k]
+   e.p.copy(b.haut.getLocalPosition());e.q.copy(b.haut.getLocalRotation());e.s.copy(b.haut.getLocalScale())
+   e.avant.q.copy(b.bas.getLocalRotation());e.avant.s.copy(b.bas.getLocalScale());e.main.copy(b.main.getLocalRotation())
+   copier(pose.bras[k],e)
+  }
+  pose.ecrit.tete.q.copy(os.Head.getLocalRotation())
+  pose.ecrit.tete.p.add2(neckBody,os.Head.getLocalPosition())
+  pose.tete.p.copy(pose.ecrit.tete.p);pose.tete.q.copy(pose.ecrit.tete.q)
+  // 2. Comportement d'avant la 0.10 : la nuque et la colonne suivent la
+  // tête, le buste joue la piste de locomotion pendant les gestes libres.
+  pose.ecrit.tete.q.getEulerAngles(angles)
+  const n=cou(dt,angles.x,angles.y,angles.z)
+  pose.cou.setFromEulerAngles(n.x,n.y,n.z)
+  pose.colonne.setFromEulerAngles(0,n.colonne,0)
+  if(ctx.libre)pose.buste.copy(c.demande.buste);else pose.buste.set(0,0,0,1)
+  pose.bassin.p.set(0,0,0);pose.bassin.q.set(0,0,0,1)
+  pose.clavicules[0].set(0,0,0,1);pose.clavicules[1].set(0,0,0,1)
+  pose.suivi.bras=pose.suivi.tete=0;pose.torsion=c.reglages.torsion
+  // 3. Points d'extension, avant l'écriture.
+  tronc.poser(c,ctx);epaules.poser(c,ctx);secondaire.poser(c,ctx);gardien.poser(c,ctx)
+  // 4. Écriture : tronc, puis cou et tête, puis clavicules et bras.
+  os.Pelvis.setLocalPosition(pose.bassin.p);os.Pelvis.setLocalRotation(pose.bassin.q)
+  os.Spine.setLocalRotation(pose.colonne);os.Chest.setLocalRotation(pose.buste)
+  composer(pose.colonne,tSpine,pose.buste,tChest,qC,tC)
+  exprimer(qC,tC,pose.cou,neckBody,qL,tL)
+  if(pose.suivi.tete>0){qL.slerp(qL,pose.cou,pose.suivi.tete);tL.lerp(tL,tNeck,pose.suivi.tete)}
+  os.Neck.setLocalRotation(qL);os.Neck.setLocalPosition(tL)
+  composer(qC,tC,qL,tL,qN,tN)
+  exprimer(qN,tN,pose.tete.q,pose.tete.p,qL,tL)
+  if(pose.suivi.tete>0){
+   // Portée : la tête au bout du cou, orientée par rapport au buste.
+   qA.copy(pose.cou).conjugate().mul(pose.tete.q)
+   qL.slerp(qL,qA,pose.suivi.tete);tL.lerp(tL,tHead,pose.suivi.tete)
+  }
+  os.Head.setLocalRotation(qL);os.Head.setLocalPosition(tL)
+  const g=Math.max(0,Math.min(1,pose.torsion))
+  for(const [k,b] of bras.entries()){
+   const m=pose.bras[k]
+   b.clavicule.setLocalPosition(b.tClav);b.clavicule.setLocalRotation(pose.clavicules[k])
+   composer(qC,tC,pose.clavicules[k],b.tClav,qK,tK)
+   exprimer(qK,tK,m.q,m.p,qL,tL)
+   if(pose.suivi.bras>0){qL.slerp(qL,m.q,pose.suivi.bras);tL.lerp(tL,vA.sub2(m.p,b.clavBody),pose.suivi.bras)}
+   b.haut.setLocalRotation(qL);b.haut.setLocalPosition(tL);b.haut.setLocalScale(m.s)
+   b.bas.setLocalScale(m.avant.s)
+   // Torsion du bras : la calotte de l'épaule n'en reçoit qu'une part, la manche aucune.
+   axe.copy(b.coude).mul(m.s).normalize()
+   const humerus=g?separer(qL,axe,qA,qB)*g:0
+   b.retenue.setLocalRotation(autour(axe,-(1-TORSION.bras)*humerus,qA))
+   autour(axe,-humerus,pose.detorsion[k]).transformVector(b.tManche,vA)
+   b.manche.setLocalPosition(vA)
+   // Pronation : Forearm ne garde que le balancement, la torsion va aux
+   // deux os de torsion puis à la main, par tiers.
+   axe.copy(b.poignet).mul(m.avant.s).normalize()
+   if(g){
+    const pronation=separer(m.avant.q,axe,qA,qB)*g
+    b.bas.setLocalRotation(qA.mul(autour(axe,pronation/g-pronation,qB)))
+    b.main.setLocalRotation(autour(axe,pronation,qB).mul(m.main))
+    for(const [i,f] of TORSION.avantBras.entries())b.tiers[i].setLocalRotation(autour(axe,f*pronation,qB))
+   }else{
+    b.bas.setLocalRotation(m.avant.q);b.main.setLocalRotation(m.main)
+    for(const t of b.tiers)t.setLocalRotation(Quat.IDENTITY)
+   }
+  }
+  c.jeu=false
+  // 5. Points d'extension, après l'écriture.
+  tronc.finir(c,ctx);epaules.finir(c,ctx);secondaire.finir(c,ctx);gardien.finir(c,ctx)
+ }
+ c.jeu=false
+ c.reprendre()
+ return c
+}

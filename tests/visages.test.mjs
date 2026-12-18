@@ -1,12 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {sample} from '../scripts/skin-sample.mjs'
-import {neckMotion} from '../src/neck.ts'
 test('Nuque et visage partagent les 32 arêtes de la mâchoire après skinning sur 800 poses',()=>{
  let largest=0
  for(let id=0;id<8;id++){
   const r=sample(id),{loops,indices,point}=r.mesh('Skin')
-  const neck=neckMotion(r.entity,r.head)
   const jaw=loops.machoire
   assert.equal(jaw.length,32)
   for(const [j,index] of jaw.entries()){
@@ -21,7 +19,8 @@ test('Nuque et visage partagent les 32 arêtes de la mâchoire après skinning s
   for(let k=0;k<100;k++){
    const yaw=-70+140*k/99
    r.head.setLocalEulerAngles(9*Math.sin(k*.2),yaw,3*Math.cos(k*.1))
-   neck(1/60);r.update()
+   // La couche corps fait suivre la nuque et la colonne.
+   r.update(1/60)
    for(let j=0;j<jaw.length;j++){
     const a=point(jaw[j]),b=point(loops.menton[j])
     largest=Math.max(largest,a.distance(b))
@@ -50,11 +49,11 @@ test('Coupes • 44 implantations et dégagement des cols au balancement et en r
    cuts.add(player.hair)
    const weights=[0,0]
    r.hair.render={meshInstances:[{morphInstance:{setWeight(i,v){weights[i]=v}}}]}
-   const shake=locks(r.hair,id),turn=neckMotion(r.entity,r.head)
+   const shake=locks(r.hair,id)
    for(let k=0;k<60;k++){
     const t=k*Math.PI/30
     r.head.setLocalEulerAngles(15*Math.sin(t),68*Math.cos(t),8*Math.sin(2*t))
-    turn(1/60);shake(1/60,Math.sin(3*t),Math.cos(2*t));r.update()
+    shake(1/60,Math.sin(3*t),Math.cos(2*t));r.update(1/60)
     // La silhouette d’encre et le relèvement de 19,6 mm du gabarit le
     // plus grand sont inclus dans la marge d’exclusion verticale.
     const top=Math.max(...jersey.loops.col.map(i=>jersey.point(i).y))+.031
