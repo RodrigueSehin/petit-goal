@@ -6,7 +6,9 @@ type Trigger = 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | '
 type Touch = { element: HTMLElement; action: 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
 type Pad = 'ps' | 'xbox'
 
+export type PadAim={x:number;z:number;rx:number;rz:number;down:boolean;power:boolean;chip:boolean;fake:boolean}
 export type ControlsState = Input & {
+  aimPad?:PadAim; chipKey?:boolean
   camera: boolean; timeOfDay: boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
@@ -55,6 +57,8 @@ function sample(g: Gamepad) {
   const stick = horizontal || vertical
     ? vector(horizontal, vertical)
     : vector(g.axes[0] ?? 0, g.axes[1] ?? 0, 0.18)
+  const aimPad:PadAim={x:horizontal||g.axes[0]||0,z:vertical||g.axes[1]||0,rx:g.axes[2]||0,rz:g.axes[3]||0,
+    down:button(0),power:button(5),chip:button(4),fake:button(2)}
   const pass = button(0)
   const shoot = button(1)
   const through = button(3)
@@ -64,7 +68,7 @@ function sample(g: Gamepad) {
   const sprint = button(7, 0.27)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, pass, shoot, through, lob, camera, swap, sprint, pause,
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
     engaged: !!(pass || shoot || through || lob || camera || swap || sprint || pause || strength(stick) > 0),
   }
 }
@@ -89,7 +93,10 @@ export class Controls {
     this.nub = document.querySelector<HTMLElement>(second ? '#duoNub' : '#nub')
     const opt = { signal: this.listeners.signal }
     window.addEventListener('keydown', e => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
+      if (e.altKey || e.metaKey || e.isComposing) return
+      if(e.code==='ControlLeft'||e.code==='ControlRight'){this.buttons.add(e.code);return}
+      if(e.ctrlKey&&e.code!=='Space'&&!e.code.startsWith('Arrow')&&
+        !(document.body?.classList?.contains('spotInput')&&/^Key[GK]$/.test(e.code)))return
       if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))) return
       if (e.defaultPrevented && !second) return
       const action = (second ? secondTrigger : trigger)[e.code]
@@ -224,6 +231,7 @@ export class Controls {
     this.navigate(stick)
     return {
       x: axis.x, z: axis.z,
+      aimPad:strength(keys)>0?undefined:activePad?.aimPad,chipKey:this.buttons.has(this.second?'ControlLeft':'ControlRight')||!this.shared&&!this.second&&this.buttons.has('ControlLeft'),
       shootHeld: down('KeyK') || down('KeyG') || down('Space') || this.held('shoot') || !!activePad?.shoot,
       pass: edges.pass || confirm, shoot: edges.shoot || back,
       through: edges.through || (!!activePad?.through && !old?.through),
