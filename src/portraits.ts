@@ -1,5 +1,5 @@
 // Portraits de Petit Goal. Les tracés sont dans le repère du visage de face.
-// L’ordre des six études suit les racines P0 à P5 du modèle Blender.
+// L’ordre des huit études suit les racines P0 à P7 du modèle Blender.
 const ink='#1a1423', hair='#271f31', sheen='#504158', gloss='#896370'
 const gold='#ffb520',sun='#ffed83',cream='#fff6e2'
 const path=(d:string,fill=ink,width=0,stroke=ink)=>
@@ -17,12 +17,14 @@ const people=[
   ['#a04b33','#7e332b','#532330','#ed8653','#ec3d3b','#95223b','#ff9061'],
   ['#7e3e32','#61292b','#431d30','#c57452','#df2858','#841c43','#ff788d'],
   ['#dd8055','#be5538','#813134','#ffc182','#ff5b38','#b12e3a','#ffb25e'],
+  ['#743e30','#622b2c','#411d29','#c77350','#0aa99d','#024959','#62ffda'],
+  ['#b96742','#8c412f','#592438','#ffb169','#ef394a','#8b143a','#ff8266'],
 ]
 
 function shoulders(i:number){
   const [skin,mid,dark,light,tee,fold,shine]=people[i]
-  const stretch=[1,.96,.96,1.05,.94,1.02][i]
-  const angle=[4,-5,-2,3,4,-4][i]
+  const stretch=[1,.96,.96,1.05,.94,1.02,1.04,.97][i]
+  const angle=[4,-5,-2,3,4,-4,-3,3][i]
   const folds=[
     path('M149 172L169 176L153 176L121 197Z',tee)+
       path('M42 170L57 169L48 173L61 182L44 178L32 181Z',shine),
@@ -40,7 +42,11 @@ function shoulders(i:number){
       line('M72 166Q80 188 103 186',1.2,shine),
     path('M38 170L43 176L57 182L45 180L51 184L26 178Z',fold)+
       path('M123 193L141 179L143 167L149 171L146 179Z',tee)+
-      path('M144 166L163 172L158 175L146 170Z',shine)
+      path('M144 166L163 172L158 175L146 170Z',shine),
+    line('M66 162Q84 203 115 188Q133 179 137 162',2.3,cream)+
+      path('M18 183L48 171L34 182L39 182L22 190M140 173L168 176L158 180Z',shine),
+    line('M64 160Q78 196 104 192Q133 184 139 161',2.8,gold)+
+      path('M26 183L52 172L46 179L62 180L31 194M145 170L170 180L158 178L165 189Z',shine)
   ][i]
   return group('translate(100 157) skewY('+angle+') scale('+stretch+' 1.16) translate(-100 -157)',
     path('M4 203Q7 186 15 180L39 169L66 161L74 153L129 154L136 162Q154 165 180 178Q191 182 196 204Z',tee,3.3)+
@@ -70,8 +76,8 @@ function ears(i:number){
 
 function face(i:number){
   const [skin,mid,dark,light]=people[i]
-  const chin=[165,163,164,166,163,164][i]
-  const jaw=[143,153,147,138,154,140][i]
+  const chin=[165,163,164,166,163,164,165,163][i]
+  const jaw=[143,153,147,138,154,140,140,151][i]
   const outline='M42 79Q40 43 95 39Q151 35 157 77L154 106Q154 126 145 136Q132 '+jaw+' 115 '+chin+'Q108 '+(chin+3)+' 100 '+(chin-1)+'Q65 '+jaw+' 53 132L45 110Z'
   const freckles=[1,2,5].includes(i)
     ? [[61,117,1.3],[72,120,1.1],[66,123,1.35],[78,116,.85],[136,118,1.1],[143,116,1.3],[140,122,.85]]
@@ -91,19 +97,21 @@ function face(i:number){
 // Une paupière taillée en biseau. Les masses d’encre se terminent en pointe.
 // Le reflet principal reste large pour le portrait du joueur à 48 pixels.
 function eye(i:number,far:boolean){
-  const girl=i===1||i===4
+  const girl=i===1||i===4||i===7
   const brow=[
     'M-3 -5L8 -12Q16 -14 38 0L42 5L13 -5Z',
     'M-2 -5Q14 -21 39 -1L40 2Q14 -10 -2 -5',
     'M-3 -6L4 -15L17 -15L38 -4L40 0L14 -10Z',
     'M-5 -7L7 -10L35 1L43 8L32 6L12 -2Z',
     'M-4 -9Q14 -22 38 -4L40 0L20 -8Q9 -12 -4 -9',
-    'M-2 -7L13 -14L36 -3L40 2L14 -6Z'
+    'M-2 -7L13 -14L36 -3L40 2L14 -6Z',
+    'M-4 -5L8 -16Q16 -18 38 -1L42 6L13 -5L2 -4Z',
+    'M-3 -4Q9 -19 20 -15Q33 -10 41 -2L39 0Q17 -13 -3 -4Z'
   ][i]
   if(i===4&&far)return path(brow)+path('M-3 5L5 8Q24 -2 40 16Q21 8 4 16L8 13L-6 12L3 11Z')+
     line('M10 19Q15 16 20 17',1.2)
-  const iris=['#954424','#a55732','#ac5622','#793522','#a55831','#b96125'][i]
-  const offset=(far?[-2,-1,-1,-2,-2,1]:[1,.5,-1,2,1,-1])[i]
+  const iris=['#954424','#a55732','#ac5622','#793522','#a55831','#b96125','#904421','#a7471e'][i]
+  const offset=(far?[-2,-1,-1,-2,-2,1,0,-1]:[1,.5,-1,2,1,-1,-2,1])[i]
   const transform='translate('+offset+' 0)'
   return path('M1 3Q20 -5 40 12L40 19Q27 25 12 20Q4 15 1 3',cream,1.6)+
     path('M2 4Q24 -2 39 13Q22 6 7 10Z','#d6bfd0')+
@@ -120,9 +128,9 @@ function eye(i:number,far:boolean){
 }
 
 function gaze(i:number){
-  const s=[.94,1.12,.98,.88,1.12,1.07][i]
-  const tilt=[3,-8,-4,11,-7,-2][i]
-  const y=[93,93,93,94,93,93][i]
+  const s=[.94,1.12,.98,.88,1.12,1.07,.89,1.09][i]
+  const tilt=[3,-8,-4,11,-7,-2,5,-6][i]
+  const y=[93,93,93,94,93,93,95,92][i]
   return group('translate(55 '+y+') rotate('+tilt+' 21 12) scale(1 '+s+')',eye(i,false))+
     group('translate(149 '+y+') scale(-.81 '+s+') rotate('+(tilt-2)+' 21 12)',eye(i,true))
 }
@@ -144,7 +152,12 @@ function features(i:number){
       path('M88 133Q109 140 127 134L122 140Q110 143 93 138Z',cream)+
       path('M99 145Q109 140 118 145Q110 151 99 145','#ff7368'),
     path('M88 135Q107 138 130 129Q117 148 104 145Q96 144 88 135',cream,2.2)+
-      path('M125 132L131 126L130 131M108 135L110 134L109 138Z')
+      path('M125 132L131 126L130 131M108 135L110 134L109 138Z'),
+    path('M88 132Q101 138 125 131L129 127Q123 142 101 138Z')+
+      line('M96 141L106 142',1.3,light),
+    path('M85 131Q106 140 129 129Q115 159 94 144Z','#491129',2.4)+
+      path('M88 134Q106 141 126 132L121 138Q106 144 92 138Z',cream)+
+      path('M97 144Q107 140 116 145Q106 151 97 144','#f57571')
   ][i]
   const expression=[
     line('M85 131L88 132',1.5,dark),
@@ -153,7 +166,9 @@ function features(i:number){
     path('M98 91L103 100L100 99ZM114 99L117 92L117 97ZM76 116L89 114L83 117ZM130 114L140 112L138 115Z',mid)+
       line('M99 95L102 99M113 99L115 95',1.2,dark),
     path('M88 138Q104 150 122 141Q110 158 97 149Z','#c64b58'),
-    line('M129 127L132 129',1.4,dark)
+    line('M129 127L132 129',1.4,dark),
+    line('M118 117L125 115M126 129L132 127',1.4,dark),
+    line('M66 118L69 114M71 118L74 114M131 116L134 112M136 116L139 112',2.5,'#de7357')
   ][i]
   return gaze(i)+expression+
     path('M105 102L110 109L109 117L117 123L110 128L101 125L105 121Z',mid)+
@@ -293,17 +308,37 @@ const melissa=cap+
   path('M54 70Q60 37 87 29Q67 39 64 65L69 67L76 68Q79 43 96 28Q84 46 87 68L100 66Q99 39 102 28Q107 41 109 66L123 64Q122 47 112 31Q125 40 131 67L148 69L147 73Q130 70 111 74L92 71L70 74L58 72Z')+
   sideBraid()+group(flip,sideBraid())
 
-const cuts=[ln,aicha,yvan,loic,melissa,brice]
+// Les pointes décolorées forment une bande étroite au-dessus des tempes.
+const nono=fade+
+  path('M39 66Q54 47 67 49L63 60L50 77L44 90ZM136 51Q154 58 161 73L153 91L147 82Z','#463046')+
+  path('M35 78L62 63L57 70L36 83ZM37 87L55 77L51 83L38 92Z','#b66e52')+
+  [[85,52,-6,.74],[97,47,9,.79],[112,45,34,.7],[125,55,52,.85],[75,60,-18,.94],[94,59,18,1.02],[111,62,51,1.03],[122,61,86,.74],[103,58,-4,.85],[99,64,142,.77]].map(([x,y,a,k])=>
+    twist(x,y,a,k,k,true).replaceAll('#c86532','#057e82').replaceAll('#ffb640','#1fe5be').replaceAll(sun,'#b3ffec')).join('')+
+  path('M64 48L74 60L82 56Q91 67 103 62L108 65L120 58L132 61L144 72L122 69L112 73L109 70L87 75L74 68L63 71Z',hair)+
+  line('M60 29Q48 36 50 44M124 15L135 18',1.9)
+const doubleBun=[0,1].map(index=>group(index?flip:'',group('translate(-14 0) scale(.61 .69)',cloud())+
+    path('M28 52Q39 33 67 26L79 39L43 67Z',gold,2.2)+
+    path('M30 47Q41 32 65 29L54 35L56 39L37 50Z',sun))).join('')
+function temple(){
+  return path('M52 66Q38 84 46 93Q41 98 46 106Q42 116 50 122L52 132Q62 117 55 106Q59 98 54 94Q58 80 65 72Z',hair,2)+
+    path('M50 76L51 86L46 91L45 85ZM49 95L54 98L48 104L46 101ZM48 107L54 111L52 117Z',sheen)+
+    bead(51,122,-8,.7)+spot(35,124,5,ink)+spot(35,124,3.7,gold)+spot(34,123,1.5,cream)
+}
+const grace=cap+group('translate(14 3) scale(.87 .96)',path('M32 76Q58 46 92 33Q72 44 63 61L72 64Q77 43 101 29Q93 48 87 60Q108 39 115 39L105 61L121 64L126 45L137 63L143 54L160 75Q90 58 32 76Z'))+
+  temple()+group(flip,temple())+
+  line('M65 67Q71 47 86 39M91 63Q98 44 99 32M123 64L116 49',2.2,sheen)
+const cuts=[ln,aicha,yvan,loic,melissa,brice,nono,grace]
 const poses=[
   'rotate(-2 100 105)','translate(9 17) scale(.91) rotate(6 100 100)',
   'rotate(-6 100 100)','rotate(3 100 105)',
-  'translate(10 17) scale(.91) rotate(2 100 100)','translate(-2 -3) scale(1.03) rotate(-5 100 100)'
+  'translate(10 17) scale(.91) rotate(2 100 100)','translate(-2 -3) scale(1.03) rotate(-5 100 100)',
+  'translate(2 4) scale(.98) rotate(5 100 100)','translate(5 5) scale(.95) rotate(-4 100 100)'
 ]
 
 function draw(i:number) {
-  const turn=(shapes:string)=>i<3?shapes:group(flip,shapes)
-  const back=i===1?bun:i===4?pony:''
-  const width=[1,.97,.99,1.03,.97,.99][i]
+  const turn=(shapes:string)=>(i<3||i===6)?shapes:group(flip,shapes)
+  const back=i===1?bun:i===4?pony:i===7?doubleBun:''
+  const width=[1,.97,.99,1.03,.97,.99,1.04,.98][i]
   const portrait=group(poses[i],group('translate(100 0) scale('+width+' 1) translate(-100 0)',face(i)+features(i)+cuts[i]))
   // Le style sur la racine neutralise les réglages des icônes du jeu.
   // Aucun identifiant ou lien externe lors des insertions multiples.

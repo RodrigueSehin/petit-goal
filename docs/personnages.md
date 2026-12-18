@@ -1,8 +1,19 @@
 # Personnages de Petit Goal
 
-Première série réalisée le 18 décembre 2026 sous Blender 5.3.1 pour un match à six. Les deux équipes sont mixtes. Les six modèles originaux ont les mêmes pivots et les mêmes proportions de jeu. Une coiffure, une taille de chignon ou une couleur de tenue ne doivent modifier ni les contacts avec le ballon ni les capacités sportives.
+Les huit modèles originaux ont été créés le 18 décembre 2026 sous Blender 5.3.1. Les deux équipes mixtes partagent les mêmes pivots et les mêmes proportions de jeu. Une coiffure, une taille de chignon ou une couleur de tenue ne doivent modifier ni les contacts avec le ballon ni les capacités sportives.
 
-## Les six silhouettes
+## Effectifs selon le terrain
+
+Pour les grands buts, chaque équipe aligne **trois joueurs de champ et un gardien**. Les petits buts conservent le trois contre trois. [La simulation](../src/match.ts) attribue les rôles et les équipes. Les deux renforts s’ajoutent à la fin du fichier pour préserver les identifiants de la première série.
+
+| Terrain | Verts sur le terrain | Gardien vert | Rouges sur le terrain | Gardien rouge |
+| --- | --- | --- | --- | --- |
+| Grands buts, jeu courant | LN, Aïcha, Nono | Yvan | Loïc, Mélissa, Grâce | Brice |
+| Petits buts | LN, Aïcha, Yvan | Aucun | Loïc, Mélissa, Brice | Aucun |
+
+Dans les planches Blender, la liste `PHOTO_ORDER` rassemble les quatre Verts puis les quatre Rouges. L’ordre de présentation diffère de celui des racines `P0` à `P7`. Pour déterminer l’équipe d’un personnage dans le moteur, utiliser `side(id)` de [src/match.ts](../src/match.ts). Pendant les pénaltys, le duel possède sa propre attribution de gardien.
+
+## Les huit silhouettes
 
 | Racine | Nom | T-shirt | Repères visuels |
 | --- | --- | --- | --- |
@@ -12,12 +23,20 @@ Première série réalisée le 18 décembre 2026 sous Blender 5.3.1 pour un matc
 | P3 | Loïc | Corail | Boucles libres, sourcils froncés, manches retournées, denim et baskets crème |
 | P4 | Mélissa | Framboise | Tresses attachées, perles dorées, t-shirt noué et short ocre |
 | P5 | Brice | Rouge orangé | Boucles de cuivre et short en jean délavé |
+| P6 | Nono | Turquoise émeraude | Crête de torsades à pointes turquoise, tempes rasées, bermuda à poches et baskets écrues à lacets verts |
+| P7 | Grâce | Rouge coquelicot | Deux chignons bouclés, attaches jaunes, fines tresses, boucles d’oreille dorées et baskets écrues à lacets rouges |
 
-La première recherche explorait des tenues de club. Pour évoquer un match improvisé dans le quartier, les six personnages portent désormais des vêtements de tous les jours. Les t-shirts ont des plis irréguliers, des ourlets de hauteurs différentes et des manches larges ou roulées. La terre marque les semelles. Les nuances turquoise d’un côté, corail et framboise de l’autre, permettent de repérer ses partenaires sans blason, dossard ni numéro.
+La première recherche explorait des tenues de club. Pour évoquer un match improvisé dans le quartier, les huit personnages portent désormais des vêtements de tous les jours. Les t-shirts ont des plis irréguliers, des ourlets de hauteurs différentes et des manches larges ou roulées. La terre marque les semelles. Les nuances turquoise d’un côté, corail et framboise de l’autre, permettent de repérer ses partenaires sans blason, dossard ni numéro.
+
+## Deux renforts pour les grands buts
+
+Nono et Grâce réutilisent le corps articulé des six premiers personnages. Leurs palettes figurent dans `WARDROBE` et `RIBBING` de [scripts/players.py](../scripts/players.py). Nono porte un t-shirt `#0AA99D` à col canard et fil ivoire. Sa crête comporte dix-huit torsades réparties du front à la nuque. Grâce porte un t-shirt `#EF394A` à col bordeaux et fil doré. Deux petits volumes de trente-sept boucles chacun composent ses chignons. Leurs couleurs et les gestes de leurs mains restent intégrés aux primitives existantes.
+
+Le modèle destiné au jeu a été comparé avec le dernier export à six. Les 72 nœuds de P0 à P5 conservent leurs transformations, leur hiérarchie et leurs maillages. Les empreintes SHA-256 des données de positions, de normales, de couleurs, d’indices et de déformations sont identiques. Les deux nouvelles racines complètent la rangée de la scène Blender sans déplacer les six premières.
 
 ## Direction artistique de la version 0.4
 
-Le créateur souhaite reconnaître en match les personnages de [l’illustration du duel](../art/duel-anime.png) et des [six portraits SVG](../src/portraits.ts). Le premier personnage porte désormais le nom LN dans [la sélection de l’équipe](../src/roster.ts). Les six modèles gardent leur silhouette sportive et leur tête légèrement agrandie, avec des mâchoires plus anguleuses, des traits violets, des reflets ambrés et une expression propre à chaque visage.
+Le créateur souhaite reconnaître en match les personnages de [l’illustration du duel](../art/duel-anime.png) et des [portraits SVG](../src/portraits.ts). Le premier personnage porte désormais le nom LN dans [la sélection de l’équipe](../src/roster.ts). Les modèles gardent leur silhouette sportive et leur tête légèrement agrandie, avec des mâchoires plus anguleuses, des traits violets, des reflets ambrés et une expression propre à chaque visage.
 
 Les traits suivent les volumes. La fonction `brush` place des bandes effilées sur les plis du coton, y compris au dos des t-shirts, sur les manches et les deux jambes du short. Les ombres longues partent de la couture et s’amincissent vers le milieu du vêtement. La fonction `surface` de `head` suit les sections du visage pour déposer les touches de lumière sur les pommettes, les hachures, les sourcils et les paupières. Les détails restent dans la primitive de la pièce qu’ils décorent.
 
@@ -39,9 +58,9 @@ Les coudes, les mollets et la saillie des rotules sont modelés autour de leurs 
 
 La troisième passe corrige le défaut visible sur la bannière initiale quand la cuisse levée emportait le short au-dessus du t-shirt. La ceinture et le haut du short suivent le bassin. Chaque jambe du short pivote sous cette partie fixe. Le bas du t-shirt dessine une ligne continue à environ 1,02 m du sol au repos, au-dessus de la ceinture. L’arrière des jambes du short est échancré pour laisser passer le mollet quand le genou se plie. Les bras et les cuisses se terminent à l’intérieur des revers. Les parties cachées se recouvrent volontairement pour fermer les raccords.
 
-Les cols contrastants sont ronds ou en V pour P2 et P5. La table `RIBBING` règle les teintes du col et du fil. Les revers bicolores, les surpiqûres, le petit nœud de P4, les cordons à embouts de P0, P2 et P4 ou le bouton des shorts en jean donnent des repères jusque dans les rendus de profil.
+Les cols contrastants sont ronds ou en V pour P2 et P5. La table `RIBBING` règle les teintes du col et du fil. Les revers bicolores, les surpiqûres, le petit nœud de P4, les cordons à embouts de P0, P2, P4 et P6 ou le bouton des shorts en jean donnent des repères jusque dans les rendus de profil.
 
-La fonction `check_fit` de [scripts/players.py](../scripts/players.py) compare les triangles des surfaces à chaque reconstruction. Elle vérifie les douze jambes dans 21 positions de hanche chacune, de −96° à +35° autour de X avec trois rotations autour de Z. Elle vérifie la peau sous les panneaux extérieurs, les genoux de 0° à 145° et les coudes de −115° à 0° par pas de 5°. Deux contrôles supplémentaires atteignent respectivement 148° et −118° autour de X, sans torsion latérale. La génération des deux planches et du duel rejoue ces contrôles sur les angles réellement utilisés. Une intersection détectée interrompt le script.
+La fonction `check_fit` de [scripts/players.py](../scripts/players.py) compare les triangles des surfaces à chaque reconstruction. Elle vérifie les seize jambes dans 21 positions de hanche chacune, de −96° à +35° autour de X avec trois rotations autour de Z. Elle vérifie la peau sous les panneaux extérieurs, les genoux de 0° à 145° et les coudes de −115° à 0° par pas de 5°. Deux contrôles supplémentaires atteignent respectivement 148° et −118° autour de X, sans torsion latérale. La génération des deux planches et du duel rejoue ces contrôles sur les angles réellement utilisés. Une intersection détectée interrompt le script.
 
 ## Coiffures et matière
 
@@ -54,7 +73,7 @@ Les premiers essais superposaient de grosses mèches lisses. La version 0.3 avai
 ## Où intervenir
 
 - [scripts/players.py](../scripts/players.py) construit les vêtements, les visages, les coiffures, les membres et la hiérarchie. La table `WARDROBE` indique pour chaque personnage la couleur des pièces et la longueur des coupes. Le générateur fixe les graines aléatoires des boucles et les couleurs.
-- [art/players.blend](../art/players.blend) contient le casting éditable dans Blender, réparti dans six collections. Le mode solide utilise les couleurs de sommet.
+- [art/players.blend](../art/players.blend) contient le casting éditable dans Blender, réparti dans huit collections. Le mode solide utilise les couleurs de sommet.
 - [public/models/players.glb](../public/models/players.glb) est l’export autonome destiné au moteur Web. Il ne requiert ni textures externes, ni greffon, ni Blender sur le poste du joueur.
 
 Aucun modèle de personne réelle, logo de club, personnage de la référence vidéo, kit de mouvements externe ou police de caractères n’a servi à fabriquer ces maillages.
@@ -67,17 +86,17 @@ Depuis la racine du dépôt sur macOS, dans un terminal, pour les versions de Bl
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
 ```
 
-**Cette commande réécrit le fichier Blender et le GLB.** Sauvegarder dans une autre version les retouches manuelles à conserver avant de la relancer. Pour générer la présentation de l’équipe, la course de profil et le gros plan des six visages, ajouter `-- /tmp/petit-goal-effectif.png /tmp/petit-goal-course.png /tmp/petit-goal-visages.png` en fin de commande. La fonction `photo` règle chaque pose et le contact des semelles avec le sol uniquement dans ces planches de contrôle. Le rendu Cycles de contrôle intervient après l’enregistrement et laisse les lumières du studio hors du fichier du jeu. Le passage par le mode arrière-plan de Blender permet d’éviter toute modification d’une scène en cours de travail et ne nécessite aucune extension MCP.
+**Cette commande réécrit le fichier Blender et le GLB.** Sauvegarder dans une autre version les retouches manuelles à conserver avant de la relancer. Pour générer la présentation de l’équipe, la course de profil et le gros plan des huit visages, ajouter `-- /tmp/petit-goal-effectif.png /tmp/petit-goal-course.png /tmp/petit-goal-visages.png` en fin de commande. La fonction `photo` règle chaque pose et le contact des semelles avec le sol uniquement dans ces planches de contrôle. Le rendu Cycles de contrôle intervient après l’enregistrement et laisse les lumières du studio hors du fichier du jeu. Le passage par le mode arrière-plan de Blender permet d’éviter toute modification d’une scène en cours de travail et ne nécessite aucune extension MCP.
 
 Pour retoucher uniquement le modèle dans Blender, conserver les noms et les origines d’objet, les rotations locales nulles au repos et l’attribut de couleur actif `Pigment`. Pour reconstruire le GLB, privilégier le script. L’export utilise l’axe Y vers le haut, les couleurs de sommets actives et le rejet des faces arrière. Les contours utilisent des coques inversées, dans la même primitive que la peau et le tissu. Désactiver le rejet des faces arrière rendrait ces coques opaques. Pour le studio Blender, l’attribut `Ink` distingue les contours afin qu’ils ne masquent pas la lumière dans le rendu Cycles. Ce montage de studio est ajouté après l’export GLB. Les retouches Blender doivent être reportées dans le script si le projet doit rester reproductible.
 
-Les 66 primitives partagent le matériau PBR `Pigments • Petit Goal` de rugosité 0,88 et de métallicité nulle. Pour un rendu en aplats, utiliser `COLOR_0` comme couleur de base et conserver le rejet des faces arrière. Le brun des contours correspond à `#321F30` en sRGB. Les attributs `Ink` et `Fibre` servent au studio Blender. La fonction `studio_shader` crée après export une rampe de quatre valeurs calculées d’après la normale et une direction d’éclairage fixe. Les planches Cycles rendent ainsi les aplats de manière reproductible. L’éclairage du terrain et les contours du jeu suivent [le shader de PlayCanvas](../src/ink.ts). Les couleurs et l’épaisseur du trait peuvent donc varier entre la planche de contrôle et le match.
+Les 88 primitives partagent le matériau PBR `Pigments • Petit Goal` de rugosité 0,88 et de métallicité nulle. Pour un rendu en aplats, utiliser `COLOR_0` comme couleur de base et conserver le rejet des faces arrière. Le brun des contours correspond à `#321F30` en sRGB. Les attributs `Ink` et `Fibre` servent au studio Blender. La fonction `studio_shader` crée après export une rampe de quatre valeurs calculées d’après la normale et une direction d’éclairage fixe. Les planches Cycles rendent ainsi les aplats de manière reproductible. L’éclairage du terrain et les contours du jeu suivent [le shader de PlayCanvas](../src/ink.ts). Les couleurs et l’épaisseur du trait peuvent donc varier entre la planche de contrôle et le match.
 
 ## Contrat avec le moteur
 
-Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,14 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
+Les coordonnées sont en mètres. Les huit racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,14 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
 
-Pour P0, le même schéma se répète pour P1 à P5.
+La hiérarchie de P0 se répète pour P1 à P7.
 
 ```text
 P0
@@ -93,7 +112,7 @@ Les cheveux ont un pivot indépendant sous la tête. La racine des cheveux reste
 
 ## Animation des mains
 
-Les douze objets `Pn_ForearmL` et `Pn_ForearmR` portent chacun une cible de déformation `Grip` à l’indice 0. Le poids initial vaut zéro. Dans [src/scene.ts](../src/scene.ts), la main gauche et la main droite reçoivent leur poids séparément. Les valeurs suivantes servent de repères pour les animateurs.
+Les seize objets `Pn_ForearmL` et `Pn_ForearmR` portent chacun une cible de déformation `Grip` à l’indice 0. Le poids initial vaut zéro. Dans [src/scene.ts](../src/scene.ts), la main gauche et la main droite reçoivent leur poids séparément. Les valeurs suivantes servent de repères pour les animateurs.
 
 | Poids de `Grip` | Pose |
 | --- | --- |
@@ -118,17 +137,17 @@ Chaque objet `Pn_Head` porte directement trois cibles de déformation. Les poids
 
 La fonction `eye` dessine une ouverture en amande. L’iris et la pupille sont découpés selon les deux bords de l’œil. Les deux reflets suivent les déformations. Lors d’un clignement, les couches colorées se rabattent derrière le trait des cils. La fonction `lips` règle l’ouverture de la bouche, l’arc des dents et la langue pour chaque humeur.
 
-Pour conserver une bouche cohérente, faire décroître le sourire avant d’accentuer la concentration. Le clignement peut se superposer aux deux. Les planches de présentation montrent les poses de joie et de concentration. Le contrôle du GLB le 18 décembre a confirmé des déplacements non nuls sur les 18 cibles. Selon le visage et l’expression, chaque cible déplace de 480 à 672 sommets.
+Pour conserver une bouche cohérente, faire décroître le sourire avant d’accentuer la concentration. Le clignement peut se superposer aux deux. Les planches de présentation montrent les poses de joie et de concentration. Le contrôle du GLB le 18 décembre a confirmé des déplacements non nuls sur les 24 cibles du visage. Selon le visage et l’expression, chaque cible déplace de 480 à 672 sommets.
 
 ## Contrôles et limites
 
-L’export du 18 décembre représente 6 012 368 octets, 221 107 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, la cible de chaque main, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
+L’export du 18 décembre représente 7 975 164 octets, 296 137 triangles, 96 nœuds, 88 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, la cible de chaque main, leurs poids initiaux et la hauteur des huit paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Les deux renforts ajoutent 1 962 796 octets et 75 030 triangles au GLB commun. Dans un match à six, masquer les deux racines supplémentaires évite de les dessiner, mais le fichier complet est toujours chargé. Le coût réel dépend de l’appareil et du moteur.
 
 La version 0.5 garde les 72 transformations locales au repos. La comparaison des positions des sommets situés sous 8,8 cm au repos retrouve les mêmes douze semelles. Les maillages du haut des jambes, des bras et des mains ont changé.
 
-Le GLB contient 30 cibles animées, dont 18 pour les visages et 12 pour les mains. L’export inclut les variations de normales pour que l’éclairage suive la flexion des doigts. Blender active le stockage épars glTF lorsqu’il réduit la taille des données. L’exporteur relit les valeurs, les indices et les poids initiaux. Chaque cible déplace plus de 150 sommets. Les 60 canaux de positions et de normales ont aussi été décodés avec `GltfAccessor` de PlayCanvas.
+Le GLB contient 40 cibles animées, dont 24 pour les visages et 16 pour les mains. L’export inclut les variations de normales pour que l’éclairage suive la flexion des doigts. Blender active le stockage épars glTF lorsqu’il réduit la taille des données. L’exporteur relit les valeurs, les indices et les poids initiaux. Chaque cible déplace plus de 150 sommets. Les 80 canaux de positions et de normales ont aussi été décodés avec `GltfAccessor` de PlayCanvas.
 
-Un contrôle complémentaire a rejoué des rotations produites par [src/stride.ts](../src/stride.ts) pendant des accélérations et des virages, avec et sans ballon. Sur 80 instants par personnage, les deux côtés et trois paires de surfaces ont fourni 2 880 comparaisons de triangles. Aucune traversée détectée entre le short mobile et le t-shirt, le mollet et le revers du short, ou l’avant-bras et la manche. La même vérification a été répétée sur les cinq [célébrations](../src/celebration.ts) à raison de seize instants par variante et par buteur. Ces 2 880 comparaisons supplémentaires n’ont pas non plus montré de traversée. Ces deux contrôles échantillonnés ont été effectués pendant la révision. Les contrôles intégrés à chaque reconstruction sont ceux de `check_fit`.
+Un contrôle complémentaire a rejoué des rotations produites par [src/stride.ts](../src/stride.ts) pendant des accélérations et des virages, avec et sans ballon. Sur 80 instants par personnage, les huit modèles, les deux côtés et trois paires de surfaces ont fourni 3 840 comparaisons de triangles. Aucune traversée détectée entre le short mobile et le t-shirt, le mollet et le revers du short, ou l’avant-bras et la manche. La même vérification a été répétée sur les cinq [célébrations](../src/celebration.ts) à raison de seize instants par variante et par buteur. Ces 3 840 comparaisons supplémentaires n’ont pas non plus montré de traversée. Ces deux contrôles échantillonnés ont été effectués pendant la révision. Les contrôles intégrés à chaque reconstruction sont ceux de `check_fit`.
 
 Pour contrôler les appuis et les prises de balle depuis les données du GLB dans le projet, exécuter les tests avec Node 22.22.2.
 

@@ -1,4 +1,4 @@
-"""Petit Goal. Rebuild the six jointed characters with Blender 5.3, in background mode.
+"""Petit Goal. Rebuild the eight jointed characters with Blender 5.3, in background mode.
 
 blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
 Optional contact sheets: append -- /absolute/path/to/lineup.png /absolute/path/to/sprint.png /absolute/path/to/faces.png
@@ -168,12 +168,20 @@ WARDROBE = [
   ('EB4842','313C61','F5D9AB','2E474E','E7CAB3',1.019,1.193,.623),
   ('DB3557','A97037','254B52','EFD4B9','E5CCAE',1.029,1.201,.66),
   ('FE5D47','596D85','B14C39','FFDEB1','6D656A',1.022,1.18,.62),
+  ('0AA99D','394C64','EFD4AD','08615E','233044',1.023,1.186,.636),
+  ('EF394A','444462','F1D8AA','C73148','FFDCAD',1.025,1.199,.655),
 ]
 # Tone-on-tone cotton, an inner shadow and a fine contrast stitch.
 RIBBING = [
     ('065960','9AD9B8'), ('04685E','FFDC72'), ('034F63','BCE8DD'),
-    ('A42E3B','FFAC73'), ('952443','FFC790'), ('943A39','FFE5B8')
+    ('A42E3B','FFAC73'), ('952443','FFC790'), ('943A39','FFE5B8'),
+    ('084E55','FFF2C7'), ('821B37','FFC65A')
 ]
+
+CAST_SIZE=len(WARDROBE)
+assert CAST_SIZE==len(RIBBING)
+# Display teams side by side without renumbering the original players.
+PHOTO_ORDER=(0,1,2,6,3,4,5,7)
 
 # Temporary boundaries for geometric checks. No extra nodes or materials.
 cuts={}
@@ -215,7 +223,7 @@ def tee_ink(b,first):
     mid=shade(shirt,.83)
     deep=mix(shirt,'19142E',.64)
     flash=mix(shirt,'FFF6C8',.25)
-    parity=(-1,1,1,-1,-1,1)[idx]
+    parity=(-1,1,1,-1,-1,1,1,-1)[idx]
     for back in (0,12):
         def draw(points,col,s=1):
             brush(b,first,24,points,col,s*parity,back)
@@ -273,7 +281,7 @@ def torso(root):
     # inside this yoke. The waistband and jersey keep their common horizontal
     # line even when a knee is raised.
     belt=mix(shorts,'151425',.42)
-    width=(1.,.965,1.,1.034,.968,.986)[idx]
+    width=(1.,.965,1.,1.034,.968,.986,1.011,.965)[idx]
     def tailored(j,a,x,y,z):
         return x*width,y,z+.002*sin(a*2+idx)-.003*cos(a)
     b.lathe([(.815,.066,.043,0,.002,shade(shorts,.81)),
@@ -291,7 +299,7 @@ def torso(root):
     b.line([(.017,-.12,hem-.023),(.018,-.118,.965),(.017,-.113,.931),
             (.009,-.113,.925),(-.003,-.112,.924)],
            (.0012,.002,.0024,.002,.0007),shade(shorts,.59),4)
-    if idx in (1,3,5):
+    if idx in (1,3,5,7):
         b.orb((.004,-.122,hem-.019),(.008,.004,.008),mix(thread,'715849',.34),7,4)
         for s in (-1,1):
             b.line([(.101*s,-.095,hem-.034),(.124*s,-.091,.964),
@@ -312,7 +320,7 @@ def torso(root):
              (1.444,.071,.069,0,-.009,shade(skin,.9)),
              (1.546,.075,.069,0,-.016,shade(skin,.65))],skin,16)
     mark(b,'top')
-    sw=(1.01,.95,.995,1.045,.954,.985)[idx]
+    sw=(1.01,.95,.995,1.045,.954,.985,1.02,.946)[idx]
     def cloth_fold(j,a,x,y,z):
         # All creases vanish at the stitched hem. Keep the collar in a
         # separate plane that descends over the chest, not through the neck.
@@ -366,7 +374,7 @@ def torso(root):
 
     def neckline(j,a,x,y,z):
         front=max(0.,cos(a))
-        low=(.032 if idx in (1,4) else .024)
+        low=(.032 if idx in (1,4,7) else .024)
         notch=max(0.,1-abs(sin(a))*1.65)*front if idx in (2,5) else 0
         return x,y-.027*front-.008*notch,z-low*front**2-.019*notch
     b.lathe([(1.378,.125,.096,0,-.001,shadow),(1.382,.125,.097,0,-.001,rib),
@@ -377,7 +385,7 @@ def torso(root):
              (1.4,.072,.066,0,-.002,shadow),(1.381,.069,.065,0,-.002,shadow)],
              rib,22,neckline,False)
     # Tiny woven tab. The thread follows the actual stitched hem.
-    if idx in (0,1,3,5):
+    if idx in (0,1,3,5,7):
         sign=1 if idx in (0,5) else -1
         tab=[]
         for a,z in [(1.048,.012),(.871,.012),(.871,.036),(1.048,.036)]:
@@ -459,7 +467,7 @@ def leg(body,s,label):
     thigh.line([(s*.214,.003,hem+.023),(s*.212,.001,hem+.052),
                 (s*.208,.002,.738),(s*.196,.005,.775),(s*.187,.004,.817)],
                (.001,.0026,.0028,.002,.001),seam,4)
-    if idx in (0,2,4):
+    if idx in (0,2,4,6):
         # Keep the flap inside the leg's sagittal envelope during flexion.
         base=max(.671,hem+.038)
         thigh.lathe([(base,.017,.052,.203*s,.01,seam),
@@ -508,7 +516,7 @@ def leg(body,s,label):
                     (1.19,7.39,.01)],mix(skin,'FFA568',.31),s)
     brush(tib,0,16,[(1.08,4.39,.004),(2.33,5.64,.29),(3.17,7.24,.005)],shadow,s,8)
     sock=WARDROBE[idx][4]
-    tip=(.172,.205,.177,.189,.163,.222)[idx]
+    tip=(.172,.205,.177,.189,.163,.222,.179,.197)[idx]
     # Draw long socks close to the ankle. Keep the shoe contact unchanged.
     def sock_fit(j,a,x,y,z):
         return x,y-.015*max(0.,min(1.,(z-.184)/.018))*max(0.,-cos(a))**2,z
@@ -560,7 +568,7 @@ def leg(body,s,label):
 def arm(body,s,label):
     a=Part(prefix+'Arm'+label,(s*.205,0,1.314),body)
     h=WARDROBE[idx][6]
-    rolled=idx in (1,3,4)
+    rolled=idx in (1,3,4,7)
     rib,thread=RIBBING[idx]
     # Follow the turned-back seam rather than modelling skin hidden in the
     # sleeve. The last skin ring sits inside the cotton liner on every side.
@@ -587,8 +595,8 @@ def arm(body,s,label):
                 z+cuff*(s*(x-s*end)*.173+.014*max(0,cos(angle))**2+.004*sin(angle*3+s+idx))
                 -(1-cuff)*s*(x-.189*s)*.29)
     shade_cuff=mix(rib,shirt,.105)
-    cotton=mix(shirt,thread,(.14,.31,.09,.27,.28,.74)[idx])
-    top=mix(shirt,rib,(.04,.08,.47,.08,.17,.1)[idx])
+    cotton=mix(shirt,thread,(.14,.31,.09,.27,.28,.74,.14,.19)[idx])
+    top=mix(shirt,rib,(.04,.08,.47,.08,.17,.1,.26,.11)[idx])
     a.lathe([(h+.011,.064,.066,s*end,0,shade(rib,.51)),
              (h,.071,.073,s*end,0,shade(rib,.69)),
              (h+.003,.078,.083,s*end,0,shade_cuff),
@@ -753,7 +761,7 @@ def scalp(h):
         if j<2:
             z += .103*c+.054*max(0,c)**.65+.008*cos(4*a+idx*.74)
             y -= .024*max(0,c)
-            z += .021*max(0,c)**3 if idx in (1,4) else .005*max(0,c)**2
+            z += .021*max(0,c)**3 if idx in (1,4,7) else .005*max(0,c)**2
             if c<0:
                 y*=1+.34*c if j==0 else 1+.065*c
                 x*=1+.17*c if j==0 else 1-.022*c
@@ -765,12 +773,12 @@ def scalp(h):
             y*=1-.04*min(0.,c)
             z+=.034*max(0.,c)**2
         return x,y,z
-    fade=mix(hair,skin,.44 if idx in (0,2,3,5) else .1)
+    fade=mix(hair,skin,.44 if idx in (0,2,3,5,6) else .1)
     h.lathe([(1.603,.197,.204,0,.003,fade),(1.63,.211,.214,0,.001,mix(hair,fade,.47)),
              (1.709,.214,.227,0,-.003),(1.795,.211,.22,0,-.006),(1.849,.179,.187,0,-.006),
              (1.898,.127,.136,0,0),(1.92,.044,.053,0,0)],hair,22,hairline)
     # Curved wisps follow the nape. Their roots move with the skull.
-    if idx in (0,2,3,5):
+    if idx in (0,2,3,5,6):
         for j in range(-4,5):
             a=pi+j*.238
             sn,cs=sin(a),cos(a)
@@ -780,7 +788,7 @@ def scalp(h):
                     (.213*sn,-.223*cs,1.622-.008*cs+step),
                     (.202*sn,-.206*cs,1.586-.005*cs+step)],
                    (.001,.007,.004,.0004),shade(hair,1.19),4)
-    if idx in (1,4):
+    if idx in (1,4,7):
         for i in range(25):
             a=i*TAU/25
             h.line([(.181*sin(a),-.207*cos(a),1.731+.043*cos(a)),
@@ -841,7 +849,7 @@ def scalp(h):
                 a=(step/22-.5)*TAU
                 edge.append((.232*sin(a),-.012-.247*cos(a),level+.009*sin(a*2+.4)+.016*cos(a)))
             h.line(edge,.0018,colour,3)
-    if idx in (0,2,5):
+    if idx in (0,2,5,6):
         for side in (-1,1):
             for z in (1.693,1.713):
                 h.line([(.182*side,-.131,z-.013),(.189*side,-.11,z-.001),
@@ -853,7 +861,7 @@ def scalp(h):
 
 def hairdo(head):
     loc=((0,0,1.796),(0,.119,1.89),(0,0,1.801),
-         (0,0,1.793),(.04,.118,1.87),(0,0,1.825))[idx]
+         (0,0,1.793),(.04,.118,1.87),(0,0,1.825),(0,0,1.8),(0,.02,1.851))[idx]
     h=Part(prefix+'Hair',loc,head)
     def stroke(points,r,col):
         # Broad, tapering curved locks, with a narrow highlight on a few tips.
@@ -1017,7 +1025,7 @@ def hairdo(head):
         h.shell(rings)
         for i in range(count):
             angle=(i+loose.uniform(-.1,.1))*TAU/1.61803398875
-            base={1:-.87,3:-.3,5:-.15}[idx]
+            base={1:-.87,3:-.3,5:-.15,7:-.71}[idx]
             z=base+(i+loose.uniform(.08,.92))*(1.-base)/count
             r=sqrt(1-z*z)
             d=Vector((cos(angle)*r,sin(angle)*r,z))
@@ -1025,7 +1033,7 @@ def hairdo(head):
             t=d.orthogonal().normalized()
             b=d.cross(t)
             phi=loose.uniform(-pi,pi)
-            width=(.82 if idx==5 else 1.)*loose.uniform(.78,1.1)
+            width=({5:.82,7:.76}.get(idx,1.))*loose.uniform(.78,1.1)
             tint=tone(d)
             glint=mix(tint,'FFCA88' if idx==5 else 'DDB1AA',.68 if idx==5 else .29)
             points=[];colors=[];norms=[]
@@ -1175,6 +1183,47 @@ def hairdo(head):
             h.line([(.094+x,.31+y,1.889),(.088+x*1.13,.364+y*1.18,1.756),
                     (.019+x*1.2,.335+y*1.18,1.579),(.048+x*1.23,.3+y*1.17,end+.118),
                     (.1+x,.29+y,end+.066)],(.002,.006,.004,.004,.0007),shade(c,1.45),5)
+    if idx==6:
+        # Nono's short crest. Follow the crown from the forehead to the
+        # nape. Leave the temple fade exposed on both sides.
+        h.orb((0,.001,1.87),(.114,.201,.096),hair,13,6)
+        for j in range(6):
+            y=-.176+j*.066
+            for k in range(3):
+                x=(k-1)*.067+.012*sin(3.1*j+k)
+                drift=(k-1)*.026
+                z=1.915-.072*(y/.178)**2-.026*abs(k-1)
+                sweep=.042*sin(1.44*j+.29*k)+.012
+                if j==0:sweep=-.065
+                top=z+.093+.022*sin(j*2.94+k*3.65)
+                tip=('24DEBC','37C7BE','15ACAC')[(j+k)%3] if (j+k)%4!=2 else None
+                twist([(x*.72,y*.79,z-.056),(x,y,z),
+                       (x+drift*.6,y+sweep*.28,z+.04),
+                       (x+drift+.018,y+sweep*.68,top-.014),
+                       (x+drift+.03,y+sweep,top),
+                       (x+drift+.042,y+sweep*1.26,top-.029)],
+                      (.022,.037,.034,.031,.021,.008),
+                      shade(hair,rng.uniform(.85,1.28)),tip,turns=1.31)
+    if idx==7:
+        # Grâce's two compact puffs. Offset the loose strands and the
+        # angle of each tie so the silhouette reads from either side.
+        for s in (-1,1):
+            x=.157*s
+            h.orb((x,.047,1.883),(.078,.072,.069),hair,10,5)
+            h.lathe([(1.855,.06,.064,x,.047,'CA7129'),
+                     (1.866,.084,.081,x,.047,accent),
+                     (1.881,.085,.082,x,.047,'FFE488'),
+                     (1.893,.068,.067,x,.047,accent)],accent,12,
+                    lambda j,a,u,v,w:(u,v,w-.67*(u-x)*s))
+            puff((.202*s,.083,1.948+.01*s),(.101,.115,.108),37,.115)
+            twist([(.138*s,-.118,1.799),(.154*s,-.162,1.744),
+                   (.18*s,-.161,1.693),(.193*s,-.16,1.622),
+                   (.191*s,-.148,1.586),(.176*s,-.131,1.553)],
+                  (.016,.015,.014,.013,.012,.003),shade(hair,1.2),turns=2.12)
+            twist([(.159*s,-.094,1.806),(.188*s,-.129,1.761),
+                   (.211*s,-.119,1.706),(.217*s,-.111,1.65),
+                   (.225*s,-.113,1.613),(.24*s,-.11,1.605)],
+                  (.009,.013,.011,.012,.009,.001),hair,turns=2.22)
     return h.finish()
 
 INK='201728'
@@ -1186,14 +1235,14 @@ def lips(h,surface):
         if mode=='Smile':
             width,smirk,top,opening,teeth,tongue=72,22,-86,44,15,16
         elif mode=='Focus':
-            width,smirk,top,opening,teeth,tongue=48,(-2,12,3,-4,4,11)[idx],-99,2,0,0
+            width,smirk,top,opening,teeth,tongue=48,(-2,12,3,-4,4,11,4,9)[idx],-99,2,0,0
         else:
-            width=(66,64,61,53,57,66)[idx]
-            smirk=(16,18,11,-6,14,17)[idx]
+            width=(66,64,61,53,57,66,58,67)[idx]
+            smirk=(16,18,11,-6,14,17,10,16)[idx]
             top=-95
-            opening=(24,31,3,1,12,23)[idx]
-            teeth=(21,14,0,0,8,20)[idx]
-            tongue=(0,9,0,0,0,0)[idx]
+            opening=(24,31,3,1,12,23,3,28)[idx]
+            teeth=(21,14,0,0,8,20,0,18)[idx]
+            tongue=(0,9,0,0,0,0,0,6)[idx]
         depth=max(0.,1-abs(u)**1.7)
         crest=top+smirk*u*u+(2+idx%3)*u*(1 if idx%2 else -1)
         line=depth*7+1.4
@@ -1220,14 +1269,14 @@ def lips(h,surface):
 def eye(h,s,surface,targets):
     """Almond contour, two-tone sclera, copper iris and tapered lashes.
     All eye layers use the same shear. The blink can be played over either mood."""
-    girl=idx in (1,4)
+    girl=idx in (1,4,7)
     deep=mix(skin,'500E28',.59)
     # Angular upper lid, more rounded lower arc. Deliberately asymmetric.
     x=[23,35,49,65,80,97,113,128,141]
     top=[8,17,26,33,38,40,39,34,29]
     low=[-18,-24,-29,-32,-33,-30,-24,-13,29]
-    k=(.91,1.11,1.,.87,1.11,.99)[idx]
-    tilt=(-.002,.008,.01,.04,.002,.009)[idx]+.031*s*(idx in (0,2,5))
+    k=(.91,1.11,1.,.87,1.11,.99,.94,1.09)[idx]
+    tilt=(-.002,.008,.01,.04,.002,.009,.016,.006)[idx]+.031*s*(idx in (0,2,5,6))
     def pt(q,z,d,col,feature='eye'):
         z=z*k+tilt*(q-85)
         def projection(mode):
@@ -1264,7 +1313,7 @@ def eye(h,s,surface,targets):
     strip(x,low,top,4.1,'FFF7E8')
     # Slight cool shadow directly beneath the upper lid.
     strip(x,[max(b,a-11) for a,b in zip(top,low)],top,5.1,'D9C7D9')
-    cx=(73,80,76,74,78,75)[idx]-2*s
+    cx=(73,80,76,74,78,75,74,77)[idx]-2*s
     # Rounded iris is clipped against the actual upper and lower eyelid arcs.
     def limit(q,profile):
         j=next(j for j in range(8) if x[j]<=q<=x[j+1])
@@ -1290,7 +1339,7 @@ def eye(h,s,surface,targets):
     if girl:
         mark([(118,40),(149,55),(136,36)],11.6,INK,'liner')
         mark([(131,32),(155,42),(142,24)],11.8,INK,'liner')
-    browrise=(3,8,4,-4,7,4)[idx]+s*(6 if idx in (1,2,5) else 2)
+    browrise=(3,8,4,-4,7,4,3,6)[idx]+s*(6 if idx in (1,2,5) else 2)
     q=[21,35,70,102,122,141,156]
     baseline=[44+browrise,50+browrise,66+browrise,77+browrise,77,72,63]
     shadow=[v-11 for v in baseline]
@@ -1319,7 +1368,7 @@ def expressions(h,targets):
 
 def head(body):
     h=Part(prefix+'Head',(0,-.013,1.448),body)
-    portrait=idx in (1,4)
+    portrait=idx in (1,4,7)
     def face(j,a,x,y,z):
         c=max(0,cos(a))
         # Lift the jaw under the ear while leaving the projection chart intact.
@@ -1398,7 +1447,7 @@ def head(body):
     h.finish()
     expressions(h,targets)
     # Keep the neck pivot fixed while narrowing the head and scaling all moving hair with it.
-    face_scale=(.886,.91,.867,.88,.90,.863)[idx]
+    face_scale=(.886,.91,.867,.88,.90,.863,.879,.895)[idx]
     h.obj.scale=(face_scale,face_scale+.01,face_scale+.027)
     hairdo(h)
     return h
@@ -1408,10 +1457,10 @@ def player(i):
     idx=i; prefix=f'P{i}_'
     collection=bpy.data.collections.new(f'P{i}')
     scene.collection.children.link(collection)
-    skin=['BA603F','8A4835','D97E49','A05438','793F32','DC8658'][i]
-    hair=['251A31','241A33','302039','271E34','241932','2D1D31'][i]
+    skin=['BA603F','8A4835','D97E49','A05438','793F32','DC8658','743E30','B96742'][i]
+    hair=['251A31','241A33','302039','271E34','241932','2D1D31','21182E','23172D'][i]
     shirt,shorts=WARDROBE[i][:2]
-    accent=('E6AE53','FFBE31','E3AA61','F0CF92','F2AC48','FADB99')[i]
+    accent=('E6AE53','FFBE31','E3AA61','F0CF92','F2AC48','FADB99','23DCBC','FFC32D')[i]
     rng=Random(28+i)
     root=Part('P'+str(i),(0,0,0)).finish()
     body=torso(root)
@@ -1419,7 +1468,7 @@ def player(i):
         leg(body,s,label)
         arm(body,s,label)
     head(body)
-    root.obj.location.x=(i-2.5)*1.14
+    root.obj.location.x=((i-2.5) if i<6 else (-3.5 if i==6 else 3.5))*1.14
 
 
 def check_fit(ids,posed=False):
@@ -1492,7 +1541,7 @@ def export():
                 space.overlay.show_overlays=False
                 space.region_3d.view_location=(0,0,1)
                 space.region_3d.view_rotation=Vector((0,1,-.14)).to_track_quat('-Z','Y')
-                space.region_3d.view_distance=5.6
+                space.region_3d.view_distance=7.3
                 space.region_3d.view_perspective='ORTHO'
     bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',export_yup=True,
         export_vertex_color='ACTIVE',export_texcoords=False,export_animations=False,
@@ -1503,10 +1552,10 @@ def export():
     buf=output.read_bytes()
     desc=json.loads(buf[20:20+struct.unpack_from('<I',buf,12)[0]])
     prim=[p for m in desc['meshes'] for p in m['primitives']]
-    assert len(prim)==66 and all('COLOR_0' in p['attributes'] for p in prim)
+    assert len(prim)==CAST_SIZE*11 and all('COLOR_0' in p['attributes'] for p in prim)
     nodes={node['name']:node for node in desc['nodes']}
     assert all('rotation' not in n for n in nodes.values())
-    assert len(nodes)==72 and len(desc['materials'])==1
+    assert len(nodes)==CAST_SIZE*12 and len(desc['materials'])==1
     assert not desc['materials'][0].get('doubleSided',False)
     assert not desc.get('textures') and not desc.get('images')
     # Check the exported binary itself. Sparse glTF channels replace just
@@ -1553,7 +1602,7 @@ def export():
                 assert all(d<1.e-12 for d,p in zip(distances,base) if p[1]>-.22)
                 assert max(distances)>.045**2
         return mesh
-    for i in range(6):
+    for i in range(CAST_SIZE):
         joints=['Body','Head','Hair','ThighL','ShinL','ArmL','ForearmL','ThighR','ShinR','ArmR','ForearmR']
         assert f'P{i}' in nodes
         check_shapes(f'P{i}_Head',['Smile','Blink','Focus'])
@@ -1662,11 +1711,15 @@ def photo(i,running):
         rotate(bpy.data.objects[f'P{i}_'+name],*degrees)
     root=bpy.data.objects[f'P{i}']
     keys=bpy.data.objects[f'P{i}_Head'].data.shape_keys.key_blocks
+    pose=(0,1,2,3,4,5,2,4)[i]
+    place=PHOTO_ORDER.index(i)-.5*(CAST_SIZE-1)
     if running:
-        yaw=(72,87,51,-69,-84,-48)[i]
-        lead=('R','L','R','L','R','L')[i]
+        yaw=(72,87,51,-69,-84,-48)[pose]
+        lead=('R','L','R','L','R','L')[pose]
         side=1 if lead=='L' else -1
-        pitch=(19,25,10,24,16,14)[i]
+        if i==6:yaw=64
+        if i==7:yaw=-77
+        pitch=(19,25,10,24,16,14)[pose]
         joint('Body',pitch,-side*4,side*8)
         joint('Head',-pitch*.59,side*3,-side*9-yaw*.13)
         joint('Hair',8.,2*side,-side*3)
@@ -1674,21 +1727,23 @@ def photo(i,running):
             front=lead==label
             if front:
                 leg,shin,arm,elbow=[(-72,39,26,-71),(-85,55,38,-54),(-63,18,14,-75),
-                                     (-82,59,23,-57),(-75,42,33,-60),(-40,32,27,-71)][i]
+                                     (-82,59,23,-57),(-75,42,33,-60),(-40,32,27,-71)][pose]
             else:
                 leg,shin,arm,elbow=[(2,72,-57,-70),(9,74,-68,-70),(6,39,-37,-72),
-                                    (11,71,-55,-85),(22,54,-68,-60),(1,87,-38,-73)][i]
+                                    (11,71,-55,-85),(22,54,-68,-60),(1,87,-38,-73)][pose]
             joint('Thigh'+label,leg,-s*4,-side*8)
             joint('Shin'+label,shin)
             joint('Arm'+label,arm,-s*11,-s*7 if not front else s*4)
             joint('Forearm'+label,elbow,0,-s*10)
-        lift=(.028,.067,.016,.055,.025,.004)[i]
-        mood,closed,attentive=(0.,0.,(.91,.81,.67,1.,.92,.74)[i])
+        lift=(.028,.067,.016,.055,.025,.004)[pose]
+        mood,closed,attentive=(0.,0.,(.91,.81,.67,1.,.92,.74)[pose])
     else:
-        yaw=(16,-12,25,-18,9,-22)[i]
-        bend=(5,-4,3,8,-4,3)[i]
-        joint('Body',bend,(4,7,-6,4,-6,-4)[i],(-7,7,-5,4,5,-3)[i])
-        joint('Head',-bend*.6,(2,-8,-6,2,3,-3)[i],-yaw*.61)
+        yaw=(16,-12,25,-18,9,-22)[pose]
+        if i==6:yaw=-23
+        if i==7:yaw=18
+        bend=(5,-4,3,8,-4,3)[pose]
+        joint('Body',bend,(4,7,-6,4,-6,-4)[pose],(-7,7,-5,4,5,-3)[pose])
+        joint('Head',-bend*.6,(2,-8,-6,2,3,-3)[pose],-yaw*.61)
         joint('Hair',4.,3,3)
         # Opposite shifts of weight and different arm gestures, including celebrations.
         limbs=[((-19,14,14,-38),(-6,11,-29,-61)),
@@ -1696,23 +1751,28 @@ def photo(i,running):
                ((-1,10,18,-42),(-27,20,8,-21)),
                ((-36,26,-10,-31),(4,21,-31,-73)),
                ((-3,12,17,-64),(-22,35,5,-12)),
-               ((-19,24,-21,-47),(-5,11,20,-69))][i]
+               ((-19,24,-21,-47),(-5,11,20,-69))][pose]
         spreads=((11,10),(136,124),(19,14),(20,15),(17,153),(6,24))
+        if i==6:limbs=((-14,18,-17,-44),(-8,23,-24,-67))
+        if i==7:limbs=((-18,36,16,-67),(-12,22,-23,-55))
         for j,(label,s) in enumerate([('L',1),('R',-1)]):
             leg,shin,arm,elbow=limbs[j]
             joint('Thigh'+label,leg,-s*(4+j),s*5)
             joint('Shin'+label,shin)
-            joint('Arm'+label,arm,-s*spreads[i][j],s*3)
+            spread=((17,10) if i==6 else (29,37) if i==7 else spreads[pose])[j]
+            joint('Arm'+label,arm,-s*spread,s*3)
             joint('Forearm'+label,elbow,0,-s*12)
         lift=0
-        mood,closed,attentive=[(.11,0,0),(.83,0,0),(.01,0,0),(0,0,.82),(.84,0,0),(.13,0,0)][i]
+        mood,closed,attentive=[(.11,0,0),(.83,0,0),(.01,0,0),(0,0,.82),(.84,0,0),(.13,0,0)][pose]
+        if i==6:mood,closed,attentive=(.05,0,.11)
+        if i==7:mood,closed,attentive=(.54,0,.0)
     for j,label in enumerate(('L','R')):
         grip=bpy.data.objects[f'P{i}_Forearm'+label].data.shape_keys.key_blocks['Grip']
-        grip.value=(.37+.25*(lead==label)) if running else ((.14,.24),(.04,.03),(.28,.52),(.84,.71),(.3,1.),(.1,.091))[i][j]
+        grip.value=(.37+.25*(lead==label)) if running else ((.14,.24),(.04,.03),(.28,.52),(.84,.71),(.3,1.),(.1,.091))[pose][j]
     for key,value in zip(['Smile','Blink','Focus'],(mood,closed,attentive)):
         keys[key].value=value
     rotate(root,0,0,yaw)
-    root.location=((i-2.5)*(1.775 if running else 1.17),0,0)
+    root.location=(place*(1.775 if running else 1.17),0,0)
     bpy.context.view_layer.update()
     feet=[bpy.data.objects[f'P{i}_Shin{side}'] for side in 'LR']
     floor=min((ob.matrix_world@vert.co).z for ob in feet for vert in ob.data.vertices)
@@ -1739,7 +1799,7 @@ def preview(path,sprint=None,faces=None):
     floor.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.083,.138,.156,1)
     bpy.context.object.data.materials.append(floor)
     data=bpy.data.cameras.new('Overview')
-    data.type='ORTHO'; data.ortho_scale=7.05
+    data.type='ORTHO'; data.ortho_scale=9.45
     cam=bpy.data.objects.new('Overview',data)
     scene.collection.objects.link(cam)
     cam.location=(0,-12,2.57)
@@ -1747,32 +1807,32 @@ def preview(path,sprint=None,faces=None):
     scene.camera=cam
     scene.render.engine='CYCLES'
     scene.cycles.samples=6; scene.cycles.max_bounces=2
-    scene.render.resolution_x=2160
+    scene.render.resolution_x=2880
     scene.render.resolution_y=790
     scene.render.resolution_percentage=100
     for running,target in enumerate((path,sprint)):
         if not target:continue
-        for i in range(6):
+        for i in range(CAST_SIZE):
             photo(i,running)
-        check_fit(range(6),posed=True)
+        check_fit(range(CAST_SIZE),posed=True)
         if running:
-            data.ortho_scale=10.72
-            scene.render.resolution_x=2770
+            data.ortho_scale=14.22
+            scene.render.resolution_x=3712
             scene.render.resolution_y=592
         scene.render.filepath=target
         bpy.ops.render.render(write_still=True)
     if faces:
         # A tight expression proof. Set only after all body/foot tests.
-        for i in range(6):
+        for i in range(CAST_SIZE):
             photo(i,False)
             ob=bpy.data.objects[f'P{i}']
             head=bpy.data.objects[f'P{i}_Head']
-            ob.location.x=(i-2.5)*.81
+            ob.location.x=(PHOTO_ORDER.index(i)-.5*(CAST_SIZE-1))*.81
             ob.location.z+=1.455-head.matrix_world.translation.z
             for side in ('L','R'):
                 bpy.data.objects[f'P{i}_Arm{side}'].rotation_euler=(0,0,0)
-        data.ortho_scale=4.86
-        scene.render.resolution_x=2520
+        data.ortho_scale=6.48
+        scene.render.resolution_x=3360
         scene.render.resolution_y=452
         cam.location=(0,-12,1.735)
         cam.rotation_euler=Vector((0,1,0)).to_track_quat('-Z','Y').to_euler()
@@ -1780,7 +1840,7 @@ def preview(path,sprint=None,faces=None):
         bpy.ops.render.render(write_still=True)
 
 if __name__=='__main__':
-    for i in range(6): player(i)
-    check_fit(range(6))
+    for i in range(CAST_SIZE): player(i)
+    check_fit(range(CAST_SIZE))
     export()
     if '--' in sys.argv: preview(*sys.argv[sys.argv.index('--')+1:])

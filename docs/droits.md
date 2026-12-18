@@ -7,7 +7,7 @@ Il s’agit d’une proposition de travail, sans dépôt de marque, audit juridi
 | Élément | Origine et condition |
 | --- | --- |
 | Logique, interface, personnages, illustration et quartier | Conçus pour le projet avec assistance de génération de code. Géométries construites dans Blender par les scripts du projet. Les images et extraits de référence ne sont pas distribués. La licence privée porte sur les éléments protégés dans la mesure des droits effectivement détenus. |
-| Couvertures et portraits | La couverture 3D de la version précédente reste dans les archives artistiques. Pour le rendu animé actuel, une illustration assistée par génération d’image a été réalisée à partir du duel de ces personnages. Les six dessins vectoriels sont définis en code dans [portraits.ts](../src/portraits.ts). Sources et méthode dans [le guide](revision-03.md). |
+| Couvertures et portraits | La couverture 3D de la version précédente reste dans les archives artistiques. Pour le rendu animé actuel, une illustration assistée par génération d’image a été réalisée à partir du duel de ces personnages. Les huit dessins vectoriels sont définis en code dans [portraits.ts](../src/portraits.ts). Sources et méthode dans [le guide](revision-03.md). |
 | Touches clavier et manettes | Tracés SVG originaux de formes géométriques, libellés des touches et repères des manettes compatibles. Aucun fichier graphique propriétaire importé. |
 | Vercel Web Analytics | Client JavaScript de @vercel/analytics, licence [MIT](../public/licenses/Vercel-Analytics.txt). Le chargement du service est limité au domaine de production. |
 | Moteur PlayCanvas | Version verrouillée dans package-lock.json, licence [MIT](../public/licenses/PlayCanvas.txt), notice conservée dans les deux éditions. |
