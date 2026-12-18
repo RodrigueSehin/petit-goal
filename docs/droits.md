@@ -20,7 +20,7 @@ Il s’agit d’une proposition de travail, sans dépôt de marque, audit juridi
 | Kalam et Permanent Marker | Polices locales distribuées par Fontsource. [Kalam](../public/licenses/kalam.txt) sous SIL Open Font License 1.1 et [Permanent Marker](../public/licenses/permanent-marker.txt) sous Apache 2.0. |
 | Voix synthétiques | Générées via ElevenLabs avec Abi, Tchala et Steve. Les profils de la bibliothèque appartiennent à des tiers. Aucun modèle vocal n’est distribué. Voir [l’inventaire](voix.md). |
 | Sons du terrain | Synthèse locale de bruit, oscillateurs et enveloppes dans le code du jeu. |
-| Code QR du lanceur local | Paquet npm qrcode 1.5.4, licence MIT. Le lanceur utilise la dépendance installée sur le Mac. Le code de cette bibliothèque ne fait pas partie du jeu autonome. |
+| Code QR des invitations | Paquet npm qrcode 1.5.4, [licence MIT](../public/licenses/qrcode.txt). Le jeu génère les QR dans le navigateur. |
 | Blender, FFmpeg, TypeScript et Vite | Outils de création et de compilation utilisés localement. Les exécutables de ces outils ne sont pas incorporés au jeu autonome. |
 
 **Justificatifs des voix déjà en ligne.** Les crédits disponibles ne suffisent pas à établir la nature de l’abonnement au moment des quatre prises. Vérifier sur le compte les conditions de génération et l’attribution requise. Conserver les preuves séparément du code. Se référer à [l’aide officielle sur les usages commerciaux](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) et aux [conditions du service](https://elevenlabs.io/terms-of-use). Si les conditions ne couvrent pas l’usage prévu, retirer ou remplacer les prises concernées. Le crédit de production est « Voix de synthèse réalisées avec ElevenLabs ».

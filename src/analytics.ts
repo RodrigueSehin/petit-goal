@@ -1,7 +1,6 @@
 import { inject } from '@vercel/analytics'
 
-// Réserver les statistiques au site de production. Le lanceur Wi-Fi utilise
-// un chemin temporaire privé qui ne doit jamais être transmis.
+// Réserver les statistiques au site de production. Retirer les invitations de l’URL.
 export function enableAnalytics(production:boolean,origin:string,portable:boolean){
   if(!production||portable||origin!=='https://petitgoal.lndev.me')return
   inject({mode:'production',beforeSend:event=>{

@@ -4,7 +4,7 @@
 
 Ouvrir **Équipes et terrain**, faire défiler les équipes puis les villes. À gauche du nom du terrain, l’aperçu provient de la caméra du jeu. Comparer Chez Mado à Yaoundé, Camp TSF à Douala et les chutes de la Lobé à Kribi. Le bouton **Valider** mémorise les choix sur cet appareil. La règle **La Santé** est sélectionnée à la première ouverture.
 
-**2J** propose de s’affronter ou de jouer ensemble contre l’IA. Consulter [le guide des connexions](reseau.md) pour les touches, les lanceurs Wi-Fi, l’échange des codes et les essais matériels. **Commandes** contient les trois volumes. Le son reste désactivé au démarrage.
+**2J** propose de s’affronter ou de jouer ensemble contre l’IA. Consulter [le guide des connexions](reseau.md) pour les touches, Créer une partie, Rejoindre et les essais matériels. **Commandes** contient les trois volumes. Le son reste désactivé au démarrage.
 
 ## Suivi du cahier des charges
 
@@ -28,7 +28,7 @@ Ouvrir **Équipes et terrain**, faire défiler les équipes puis les villes. À 
 | §14 · Équipes | [11 équipes et 44 profils](equipes.md), 110 confrontations distinctes, tenues de rechange et prénoms conservés | Vérification des noms si exploitation commerciale |
 | §15 · Terrains | [10 lieux](stades.md), 40 couples lieu et règle simulés, 60 changements de décor sans erreur dans le test sans GPU. Deux terrains vérifiés en WebGL mobile simulé | Contrôle visuel sur tous les appareils, jour et nuit |
 | §16 · Voix | [Ambiances et journal des crédits](sons.md). Aucun crédit dépensé dans cette version | Les 10 packs régionaux attendent un accès API. Offre inconnue. [Une offre gratuite limite l’usage à des fins non commerciales](https://elevenlabs.io/terms-of-use) |
-| §17 · Deux joueurs | Clavier, manettes, tactile, salon WebSocket et codes WebRTC. Tests locaux et simulations de délais et de pertes | Essais de deux téléphones réels, compatibilité des navigateurs, des réseaux et des manettes |
+| §17 · Deux joueurs | Clavier, manettes, tactile et [connexion à deux](reseau.md). Tests locaux et simulations de délais et de pertes | Essais de deux téléphones réels, compatibilité des navigateurs, des réseaux et des manettes |
 | §18 · Chargement | Réception réelle des octets, ville, ballon, silhouette et mouvement réduit. Aperçu des terrains et nouveaux surnoms | Chronométrer le premier rendu sur Android |
 
 ## Refaire les vérifications

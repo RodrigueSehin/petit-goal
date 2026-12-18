@@ -51,5 +51,5 @@ Ces valeurs proviennent de tirs contrôlés, sans défenseur de champ sur la tra
 
 1. Ouvrir **Dev-Petit-Goal.command**. Sur l’adresse locale affichée, ajouter `?penos=1` et choisir **Jouer**. Tester une frappe de chaque côté, puis un arrêt.
 2. Ajouter `?atelier=1` à l’adresse de base. **Parade** et **Prise** figent une trajectoire simulée au contact. **Péno** et **Frappe** montrent deux instants de l’élan. **Touche**, **Élan** et **Lâcher** servent à contrôler les bras. **Filet**, **Saut**, **Glisse** et **Finale** suivent le but. **Jeu** revient à l’engagement.
-3. Comparer la galerie, le choix du style et une partie au chrono en paysage et en portrait. Le [lanceur Wi-Fi](telephone.md) ouvre seulement le jeu autonome à la demande. Les raccourcis de développement restent réservés au Mac.
+3. Comparer la galerie, le choix du style et une partie au chrono en paysage et en portrait. Le [guide téléphone](telephone.md) décrit les contrôles tactiles. Les raccourcis de développement restent réservés au Mac.
 4. Refaire la [recette](recette.md) après chaque changement de modèle, de cadrage ou de portée d’arrêt. Les points à mesurer sur appareils physiques sont dans la [feuille de route](feuille-de-route.md).

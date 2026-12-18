@@ -71,7 +71,7 @@ Ces décisions complètent ou remplacent celles de la première passe.
 - Création du logo vectoriel, de la silhouette du quartier au chargement et d’une sphère animée aux couleurs du ballon. Le second écran annonce le mode de jeu et son niveau. La mention « Développé par LN » renvoie à [lndev.me](https://lndev.me/).
 - Le son démarre coupé, le public est atténué. Les appels restent lisibles en silence. Le public, les arbres, les fanions et des martinets sont animés. Ces modifications n’ont nécessité aucune génération de voix supplémentaire.
 - Les commandes tactiles utilisent le même protocole que le clavier et les manettes. Détection de la manette chaque image, pause à la perte de connexion et isolation des onglets sans focus.
-- Le lanceur Wi-Fi sur demande génère le QR sur le Mac avec qrcode 1.5.4. Aucun démarrage automatique. Le lanceur de développement écoute sur le Mac seulement. Voir [téléphone](telephone.md).
+- Le lanceur de développement écoute sur le Mac seulement. Voir [téléphone](telephone.md).
 - Dépôt alors privé [ln-dev7/petit-goal](https://github.com/ln-dev7/petit-goal). La convention demandée est de créer des commits courts en anglais et de faire un seul envoi groupé pour chaque grande évolution. Les sources, les scènes, les voix montées et les tests sont versionnés. Les dépendances installées et les copies compilées sont reproductibles et exclues de Git. Le dépôt ne sert pas le jeu sur Internet.
 
 
@@ -95,7 +95,7 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 4. La caméra cadre le ballon au centre et le tireur à droite. Le mouvement de frappe prolonge le dernier appui sur le même pied. Une perte de la visée au-dessus de 120 Hz, un saut de rotation au départ de la frappe et un mouvement inversé du buste du gardien ont été corrigés.
 5. La version 0.3 proposait Petit Goal à l’ouverture. Depuis les révisions suivantes, La Santé est proposée avec trois joueurs de champ et un gardien par camp, comme le 2-0 pour les effectifs. Les [essais de gardien](simulation.md) ont conduit à corriger le placement du pressing après une prise, puis le choix du partenaire quand une commande est plus brève que le pas de calcul. La course des grands montants a été plafonnée après un échec du test de vibration.
 6. L’atelier présente désormais douze instants, dont deux vrais arrêts simulés. Les essais en portrait et en paysage ont conduit à espacer le portrait et le chrono, ainsi qu’à compacter les boutons de pause. Le [guide de la révision](revision-03.md) explique les réglages. La [recette](recette.md) distingue les simulations, les essais en navigateur et le travail matériel restant.
-7. Cette révision n’a demandé aucune nouvelle génération de voix. Elle reprend les extraits existants. Le serveur Wi-Fi reste à démarrer sur demande. Le code, les deux scènes Blender de personnages et la documentation sont regroupés en plusieurs commits en anglais pour un seul envoi vers le dépôt privé.
+7. Cette révision n’a demandé aucune nouvelle génération de voix. Elle reprend les extraits existants. Le code, les deux scènes Blender de personnages et la documentation sont regroupés en plusieurs commits en anglais pour un seul envoi vers le dépôt privé.
 
 ## 18 décembre 2026 · Révision 0.4.0
 
@@ -104,7 +104,7 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 3. Le [générateur Blender](personnages.md) est révisé, les modèles exportés et les poses contrôlées sur la géométrie distribuée. Les [appuis](appuis.md) et [célébrations](celebrations.md) évoluent ensemble. L’atelier de développement permet de revoir les mouvements et de les figer.
 4. Les [six spéciales](revision-04.md) emploient la simulation du match et des effets distincts. Chaque démonstration dispose de sa propre simulation. L’essai de la passe de Brice a montré qu’un délai fixe coupait le vol avant réception. Le retour à la fiche dépend maintenant de la fin du geste. Les essais de galerie couvrent 13, 30, 60 et 144 images par seconde simulées.
 5. La caméra et le chevron de relance suivent le partenaire choisi. L’aide de charge est corrigée en défense. La lecture en portrait a conduit à dégager la coiffure d’Aïcha sous la fiche. Le dernier essai des tirs au but a révélé qu’une bulle du public cachait le gardien. Un placement lié à la hauteur visible de la barre est ajouté et vérifié. Le chargeur accueille les portraits des deux trios et le drapeau est tracé en SVG.
-6. Le code, les modèles, les essais et les documents sont regroupés en plusieurs commits en anglais pour un seul envoi Git de la révision. Le serveur Wi-Fi reste fermé. Aucun changement des voix, de la licence privée ni des droits d’accès. Les vérifications et les points en attente figurent dans la [recette](recette.md).
+6. Le code, les modèles, les essais et les documents sont regroupés en plusieurs commits en anglais pour un seul envoi Git de la révision. Aucun changement des voix, de la licence privée ni des droits d’accès. Les vérifications et les points en attente figurent dans la [recette](recette.md).
 
 ## 18 décembre 2026 · 0.5 · La cour de Mado
 
@@ -118,7 +118,7 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 
 - Les Verts ne peuvent plus perdre la balle avant d’avoir joué l’engagement. Le moteur attend la première commande utile. La pause, la caméra et la faible dérive du stick n’engagent pas. Les quatre tests et le mode d’emploi de l’essai de 180 matchs figurent dans la [simulation](simulation.md).
 - Le [jeu de pictogrammes](../src/glyphs.ts) contient des tracés originaux pour la croix, le cercle, le triangle et le carré. Les touches sont identifiées à partir du [guide DualSense de PlayStation](https://www.playstation.com/fr-fr/support/hardware/ps5-button-functions/). L’onglet PS5 est consultable sans branchement. Contrôle visuel et mesure du gabarit dans le guide, puis essai du passage à la nuit et de la première passe.
-- LN a communiqué le domaine public et demandé Vercel Web Analytics. Le projet existant indique Vite. Le client JavaScript intervient sur ce seul domaine. Le [dossier de publication](publication.md) décrit le routage, le contrôle de l’injection et l’exclusion du lanceur Wi-Fi.
+- LN a communiqué le domaine public et demandé Vercel Web Analytics. Le projet existant indique Vite. Le client JavaScript intervient sur ce seul domaine. Le [dossier de publication](publication.md) décrit le routage, le contrôle de l’injection et les limites du suivi statistique.
 
 ## 18 décembre 2026 · Yvan et l’écran du téléphone
 

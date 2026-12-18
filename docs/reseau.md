@@ -1,6 +1,6 @@
 # Petit Goal à deux
 
-Choisissez les équipes, le stade, la règle et le niveau à l’accueil. Le bouton **2J · Deux joueurs** ouvre deux modes. **Face à face** vous oppose. **Ensemble** place les deux humains dans la même équipe face à l’IA. L’or désigne le premier joueur, le cyan le second. Les gardiens s’ajoutent aux trois joueurs de champ sur les grands terrains. Une revanche inverse les commandes des équipes en face à face.
+Choisissez le stade, la règle et le niveau à l’accueil. Sur un même appareil, choisissez aussi les équipes à l’accueil. Le bouton **2J · Deux joueurs** ouvre deux modes. **Face à face** vous oppose. **Ensemble** place les deux humains dans la même équipe face à l’IA. L’or désigne le premier joueur, le cyan le second. Les gardiens s’ajoutent aux trois joueurs de champ sur les grands terrains. Une revanche inverse les commandes des équipes en face à face.
 
 ## Sur cet appareil
 
@@ -13,25 +13,16 @@ Choisissez les équipes, le stade, la règle et le niveau à l’accueil. Le bou
 
 Chaque manette doit être réveillée avec un bouton. Avec une manette, elle revient à J2 et J1 utilise le clavier ou le tactile. Avec deux, J1 utilise la première manette standard détectée. Si un clavier bloque des combinaisons simultanées, ajouter une manette. Les deux zones tactiles demandent au moins 900 × 520 pixels CSS. Sur un petit écran sans manette, utiliser deux appareils.
 
-## Ordinateur et second appareil
+## Sur le même Wi-Fi
 
-1. Installer Node.js 22.22 ou compatible, puis préparer le jeu avec `npm ci` et `npm run portable`.
-2. Sur un Wi-Fi privé de confiance, ouvrir **Jouer-a-deux.command** sur Mac ou **Jouer-a-deux.cmd** sous Windows. La commande équivalente est `npm run duo`. Le [partage solo](telephone.md) reste séparé.
-3. Ouvrir le premier lien dans un navigateur de l’ordinateur. Il pointe vers la boucle locale. Fermer le panneau si nécessaire pour choisir le stade, les équipes et la règle. Revenir à **2J**, choisir le mode et ouvrir le salon.
-4. Sur le deuxième appareil, scanner le QR du terminal ou ouvrir le second lien. Le match démarre après la connexion des deux joueurs. L’invité utilise de préférence le tactile ou le clavier. En HTTP local, la caméra, la manette ou le maintien d’écran peuvent être indisponibles.
-5. Garder le terminal ouvert. Fermer le salon avec Ctrl + C. Il expire après quinze minutes, ou quand la carte réseau change. Utiliser un nouveau salon pour une autre session.
+1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **2J → Sur le même Wi-Fi**.
+2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.
+3. L’autre touche **Rejoindre**, puis la partie qui correspond au prénom et au code affichés. Si la liste est vide, saisir les six caractères ou scanner le QR avec l’appareil photo du téléphone. Le bouton de scan apparaît aussi dans les navigateurs compatibles.
+4. En face à face, chacun choisit son club. Si les deux joueurs choisissent le même, le créateur le garde et l’invité en choisit un autre. En coopération, le premier choisit le club commun et le second l’adversaire. Le match commence après les deux choix.
 
-Le [lanceur](../scripts/duo.mjs) sert uniquement la page autonome et le canal de jeu. Deux liens aléatoires distincts donnent accès à un hôte en boucle locale et à un invité du sous-réseau privé. Ne pas diffuser les liens ou le QR. La liaison HTTP/WebSocket locale circule en clair. Éviter un réseau partagé avec des inconnus.
+Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de confiance car les appareils qui partagent votre accès Internet peuvent voir la partie et la rejoindre. Le QR contient le lien du jeu et les six caractères. Le scan intégré utilise la caméra sur place et l’arrête à la lecture ou à la fermeture.
 
-## Deux téléphones, sans ordinateur pendant le match
-
-Les deux appareils ouvrent la même version en HTTPS. Dans **2J → Sur le même Wi-Fi**, l’hôte choisit **Créer** et l’invité **Rejoindre**. L’invité scanne le code de l’hôte, puis montre son QR de réponse à l’hôte. Autoriser la caméra seulement au moment du scan. Elle s’arrête après la lecture ou la fermeture du panneau. Si le navigateur ne reconnaît pas les QR, utiliser **Copier mon code** et le coller dans le champ de l’autre appareil. Le code est aussi saisissable au clavier. Le transmettre en privé et sans transformation.
-
-Le [lien direct](../src/duoLink.ts) échange les paramètres ICE locaux, l’empreinte DTLS et les adresses privées ou mDNS. La longueur du code dépend des interfaces disponibles. Aucune infrastructure STUN, TURN ou de signalisation n’est requise. Sans multicast ou avec une isolation des clients, la connexion directe peut échouer. Un Wi-Fi personnel ou le lanceur sur ordinateur sert alors de repli.
-
-### Préparer une mise en ligne
-
-Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, puis `npm run build`. Le dossier **dist** contient la version statique à héberger sur un site HTTPS. Pour un hébergement statique, choisir la racine du projet, une version compatible de Node et la commande de build ci-dessus. Sélectionner **dist** comme répertoire de sortie. Vérifier le chargement des modèles et des voix, puis faire ouvrir la même adresse aux deux joueurs. Le chemin WebRTC utilise le site HTTPS, le chemin WebSocket reste réservé aux pages locales du lanceur. Cette procédure ne publie rien automatiquement.
+[Créer ou rejoindre](renders/deux-joueurs/apres/01-creer-rejoindre.png) · [Invitation](renders/deux-joueurs/apres/02-invitation.png) · [Liste des parties](renders/deux-joueurs/apres/03-parties.png) · [Choix du club](renders/deux-joueurs/apres/04-equipes.png)
 
 ## Une séance à deux en 0.7.0
 
@@ -43,24 +34,23 @@ Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la
 
 ## Dépannage
 
-- Après cinq secondes sans réponse, vérifier le réseau, attendre que les deux jeux aient fini de charger et désactiver l’isolation des clients uniquement sur son propre réseau. Essayer le partage de connexion d’un téléphone. Préférer le 5 GHz à proximité du point d’accès.
-- Sous Windows, autoriser Node sur **Réseaux privés** uniquement pour le Wi-Fi de confiance. Le profil du réseau se consulte dans **Paramètres → Réseau et Internet → Wi-Fi → Propriétés**. Si la carte a un nom personnalisé, définir par exemple `$env:PG_WIFI="Wi-Fi 2"` dans PowerShell puis lancer `npm run duo`.
-- Sur Mac, si le système le demande, autoriser Terminal ou Node dans **Réglages Système → Confidentialité et sécurité → Réseau local**. Une carte peut être indiquée explicitement avec `PG_WIFI=en0 npm run duo` si en0 est bien le Wi-Fi privé actif.
-- Les deux jeux doivent afficher la même version. Si le salon la refuse, recharger les deux onglets et régénérer le fichier autonome si nécessaire.
-- Un changement d’onglet met le match en pause. Revenir sur les deux écrans puis reprendre après le décompte. Une coupure détectée laisse trente secondes pour rétablir la liaison. Le lanceur réessaie automatiquement. En liaison directe, la session doit encore exister dans les deux onglets. Une fermeture complète nécessite un nouvel échange des codes. Après expiration ou départ volontaire de l’hôte, le dernier score connu est affiché.
+- Ouvrez le site avec une connexion Internet pour vous trouver. Le mode sur un même appareil fonctionne aussi dans le fichier autonome.
+- Si le code a expiré, créez une nouvelle partie. Si les appareils restent séparés, vérifiez que les deux utilisent le même Wi-Fi. Le Wi-Fi d’un hôtel peut isoler les appareils. Essayez le partage de connexion d’un téléphone.
+- Une interruption déclenche une pause. Pendant dix secondes, gardez les deux onglets ouverts pour rétablir le lien automatiquement. Touchez **Reprendre** après la reconnexion. Une fois le délai passé, créez une nouvelle partie.
+
+## Hébergement
+
+Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Goal, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
+
+En développement et en prévisualisation Vite, [l’adaptateur de test](../server/local.mjs) limite l’accès à la boucle locale et garde les invitations en mémoire. En production, la fonction refuse les invitations si le stockage partagé manque. Voir les [choix et limites](decisions.md#jeu-à-deux-en-wi-fi).
 
 ## Synchronisation et essais
 
 L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané selon l’effectif. L’invité interpole les poses avec 100 ms de recul et rejoue jusqu’à 150 ms de commandes non acquittées pour sa correction visuelle. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
 
-```sh
-node --experimental-strip-types --test tests/duo*.test.mjs
-PG_LOOPBACK=1 node --experimental-strip-types --test tests/duo-relay.test.mjs
-```
+Le [test de l’interface](../tests/deux-joueurs.test.mjs) fait jouer deux contextes Chrome sur un seul ordinateur avec un écran de bureau et une fenêtre tactile de 850 × 390. Il contrôle les trois accès à une invitation et les textes affichés. Le test compare les modules du QR au lien attendu. La lecture par une vraie caméra reste à vérifier. La suite utilise Chrome installé ou le chemin indiqué par `CHROME_PATH`. Avec `PG_DUO_CAPTURE=1`, elle actualise les quatre captures ci-dessus.
 
-La seconde commande ouvre temporairement deux ports uniquement sur la boucle locale. Les tests de simulation relient deux instances du jeu sous Node à 50, 150 et 300 ms de délai aller avec 0, 5 et 20 % de pertes. Ils vérifient la convergence des scores et des événements et bornent les variations de position sur la course testée. Ces mesures ne valident pas à elles seules la fluidité sur deux téléphones ou les restrictions de leurs navigateurs.
-
-Un test supplémentaire dans le navigateur du Mac sur deux onglets a confirmé le démarrage face à face, la passe, le changement de joueur, le même chrono et la pause depuis l’invité. Le serveur de test a ensuite été arrêté.
+Les [tests de transport](../tests/duo-network.test.mjs) relient deux instances sous Node à 50, 150 et 300 ms de délai aller avec 0, 5 et 20 % de pertes. Ils vérifient les scores, les événements, la reprise et les variations de position sur la course testée.
 
 ### Grille de validation réelle
 

@@ -7,6 +7,7 @@ import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PRO
 export const incompatible='Mettez le jeu à jour sur les deux appareils.'
 export const isolated='Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.'
 interface Hooks {
+  choose?:(setup:Setup,unavailable?:number)=>void
   status:(message:string)=>void
   start:(setup:Setup)=>Match
   pause:(stop:boolean)=>void
@@ -20,6 +21,8 @@ export class Room {
   private game?:Match
   private viewer?:Playback
   private setup?:Setup
+  private picking=false
+  private picks=[-1,-1]
   private id=''
   private link?:Pipe
   private effort=0
@@ -63,8 +66,31 @@ export class Room {
   private send(kind:string,fields:object={}){
     this.link?.send(JSON.stringify({kind,session:this.id,...fields}))
   }
+  pick(id:number){
+    if(!this.picking||!Number.isInteger(id)||id<0||id>10)return
+    if(this.guest)this.send('pick',{id})
+    else if(this.picks[0]===-1){
+      this.picks[0]=id
+      this.confirmTeams()
+    }
+  }
+  private confirmTeams(){
+    const [home,away]=this.picks
+    if(!this.setup||home<0)return
+    if(home===away||away<0){
+      this.picks[1]=-1
+      this.send('taken',{id:home})
+      return
+    }
+    this.picking=false
+    this.setup.fixture={...this.setup.fixture,home,away}
+    this.sendSetup()
+  }
+  private sendSetup(){
+    this.send('setup',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL,rejoin:this.running,round:this.round})
+  }
   private hello(){
-    this.send('hello',{version:GAME_VERSION,protocol:PROTOCOL})
+    this.send('hello',{version:GAME_VERSION,protocol:PROTOCOL,recover:this.disconnected})
   }
   receive=(raw:string|ArrayBuffer,now=performance.now())=>{
     if(!this.link)return
@@ -85,7 +111,9 @@ export class Room {
     if(!m || typeof m.kind!=='string')return
     if(m.kind==='linked'){
       this.last=now
-      if(this.guest)this.hello()
+      if(this.picking){this.lostAt=null;this.hooks.status('')}
+      else if(this.guest)this.hello()
+      else if(this.running&&this.disconnected)this.sendSetup()
       return
     }
     if(m.kind==='lost'){this.drop(now);return}
@@ -95,10 +123,33 @@ export class Room {
       if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){
         this.send('mismatch');this.terminate(incompatible);return
       }
-      if(!this.setup||this.ready)return
+      if(!this.setup||this.ready&&!m.recover)return
       if(this.running&&m.session&&m.session!==this.id)return
       this.last=now
-      this.send('setup',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL,rejoin:this.running,round:this.round})
+      if(this.hooks.choose&&!this.running&&this.picks[0]===-1&&!this.picking){
+        this.picking=true
+        this.hooks.choose(this.setup)
+        this.send('choose',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL})
+      }else if(!this.picking){
+        this.ready=false
+        this.sendSetup()
+      }
+      return
+    }
+    if(m.kind==='choose'&&this.guest&&!this.running&&!this.picking&&validSetup(m.setup)){
+      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(incompatible);return}
+      if(typeof m.session!=='string'||!m.session||m.session.length>80)return
+      this.picking=true
+      this.id=m.session;this.setup=m.setup
+      this.hooks.choose?.(m.setup)
+      return
+    }
+    if(this.picking&&m.session===this.id&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
+      if(m.kind==='pick'&&!this.guest){
+        this.picks[1]=m.id
+        this.confirmTeams()
+      }
+      if(m.kind==='taken'&&this.guest&&this.setup)this.hooks.choose?.(this.setup,m.id)
       return
     }
     if(m.kind==='setup'&&this.guest&&validSetup(m.setup)){
@@ -109,15 +160,16 @@ export class Room {
       const newRound=m.round!==this.round
       this.round=m.round
       this.id=m.session;this.setup=m.setup
+      this.picking=false
       this.ready=true;this.last=now;this.lostAt=null
       if(!this.running||newRound)this.begin()
       this.send('ready',{round:this.round})
-      if(m.rejoin)this.hooks.pause(true)
+      if(m.rejoin){this.hooks.pause(true);this.hooks.status('Connexion rétablie. Reprends le match.')}
       return
     }
     if(m.session!==this.id||!this.id)return
     this.last=now
-    if(m.kind==='ready'&&!this.guest&&!this.ready&&m.round===this.round){
+    if(m.kind==='ready'&&!this.guest&&!this.picking&&!this.ready&&m.round===this.round){
       this.ready=true;this.lostAt=null
       this.remoteHidden=false
       if(!this.running)this.begin()
@@ -210,12 +262,12 @@ export class Room {
     if(this.deliberate||this.lostAt!==null)return
     this.lostAt=now;this.ready=false
     if(this.running)this.hooks.pause(true)
-    this.hooks.status(this.running?'Connexion perdue. Retour possible pendant 30 s.':isolated)
+    this.hooks.status(this.running?'Connexion coupée. Reconnexion automatique pendant 10 s…':isolated)
   }
   check(now:number){
     if(this.deliberate)return
-    if(this.lostAt!==null&&now-this.lostAt>=30000){
-      this.terminate('Connexion interrompue pendant 30 s.');return
+    if(this.lostAt!==null&&now-this.lostAt>=10000){
+      this.terminate('Connexion interrompue pendant 10 s.');return
     }
     if(this.running&&now-this.last>=5000)this.drop(now)
     if(now-this.ping>=1000){
@@ -223,7 +275,8 @@ export class Room {
       if(this.ready){
         this.send('ping')
         if(!this.guest)for(const packet of this.events.packets())this.link?.send(packet)
-      }else if(this.guest)this.hello()
+      }else if(this.guest&&!this.picking)this.hello()
+      else if(!this.guest&&this.running&&this.disconnected)this.sendSetup()
     }
   }
   visible(visible:boolean){

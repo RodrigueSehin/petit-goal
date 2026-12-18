@@ -59,7 +59,7 @@ Dans **Équipes**, parcourir LN, Aïcha, Yvan, Loïc, Mélissa et Brice. Ces pr�
 - [throw.ts](../src/throw.ts) calcule une trajectoire commune aux mains et à la balle. Les épaules se haussent, les coudes s’ouvrent, les phalanges encadrent la balle pendant une préparation de 480 ms. Après libération, les poignets et les épaules rejoignent la pose de course en 340 ms. Le solveur articulaire autorise un léger allongement des segments dans la pose haute. La décision du destinataire est verrouillée avant l’élan.
 - [charge.ts](../src/charge.ts) ne retarde que le tir lorsque le porteur peut charger. Lâcher le bouton tire immédiatement. Une perte de balle ou une interruption annule la préparation. Les tirs au but et les remises ont leurs propres commandes.
 - [foul.ts](../src/foul.ts) compare les temps de contact avant séparation des corps, sans dépendre des images du navigateur. Les seuils sont détaillés dans [la simulation](simulation.md).
-- Le lanceur [Wi-Fi](telephone.md) ouvre sur demande la seule page portable, via un chemin temporaire. Le lanceur de développement, lui, appelle Vite uniquement sur la boucle locale et peut afficher Test pénos.
+- La [mise en relation](reseau.md) passe par une fonction Vercel, puis le match circule directement entre les deux navigateurs. Le lanceur de développement appelle Vite uniquement sur la boucle locale et peut afficher Test pénos.
 
 ## Produire une nouvelle édition
 

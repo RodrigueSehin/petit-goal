@@ -23,7 +23,7 @@ Les [résultats par étape](revision-06.md) couvrent la simulation, les essais �
 | Bras et jambes | 121 instants de préparation de touche sur chaque ligne pour les deux paumes, avec une tolérance de 1 cm au bord du ballon. Tests sur les semelles du GLB, les virages et la reprise de course. L’élan du penalty est testé à 30, 60, 120 et 144 images par seconde simulées. |
 | Filet | Mesures du déplacement des mailles au fond, au toit et sur les côtés, du retour au repos et de la remise à zéro au changement de cage. |
 | Entrées | Événements de clavier, gâchettes et manettes virtuelles standard, perte de focus et contacts simultanés. Le test de recouvrement porte sur les deux côtés et le ballon. |
-| Téléphone | Adresse Wi-Fi, sous-réseau, méthode HTTP, durée, code QR et refus de ressources autres que le jeu testés sans ouvrir de serveur sur le réseau local. |
+| Téléphone | Voir la [grille des essais physiques](reseau.md#grille-de-validation-réelle). |
 | Atelier | Les dix-neuf choix de plan sont vérifiés par `tests/workshop.test.mjs`. Une erreur où Frappe ouvrait la mise en jeu a été reproduite et corrigée. Le plan du tireur a été contrôlé à nouveau. |
 
 La compilation sur le Bureau et celle de préparation ont donné la même empreinte SHA-256 pour le HTML autonome.
@@ -89,7 +89,7 @@ Ces manipulations reprennent aussi les essais de la version précédente. Les p�
 
 ## Limites et prochain essai
 
-- Les dimensions de navigateur ne reproduisent pas les performances, les encoches, le Bluetooth ou le multipoint d’un appareil physique. Le QR n’a pas été publié sur le réseau. Tester avec le [lanceur à la demande](telephone.md).
+- Les dimensions de navigateur ne reproduisent pas les performances, les encoches, le Bluetooth ou le multipoint d’un appareil physique. Voir les [essais sur téléphone](telephone.md).
 - La version autonome a été exécutée en HTTP local. L’ouverture directe par le protocole fichier n’a pas été confirmée dans ce navigateur.
 - Les appels ont été montés et contrôlés séparément. Le niveau relatif de la voix, de la moto et de la foule sur de vrais haut-parleurs de téléphone reste à écouter.
 - Les cheveux et les articulations sont stylisés. Les mèches sont entraînées par groupes. Le solveur de semelle gère le terrain, la collision de la balle conserve une portée simplifiée. Sur les grands virages, le pied d’appui peut se recaler.

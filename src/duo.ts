@@ -6,8 +6,11 @@ import { Controls, pads, type ControlsState } from './controls'
 import type {PenaltyDesk} from './shootout/desk'
 import {orderChange} from './shootout/link'
 import type { Match, Side } from './match'
-import { DirectLink, launcherRole, wifiSocket, type Route } from './duoLink'
-import { Room, isolated } from './duoRoom'
+import { DirectLink, type Route } from './duoLink'
+import { InvitationSession, InvitationError, blocked, codeFormat, failure, inviteURL, needInternet, readInvite, unavailable, unknownCode } from './invitation'
+import { squads } from './squads'
+import { badge } from './badges'
+import { Room } from './duoRoom'
 import type { Setup, Duel } from './duoProtocol'
 
 type Hooks={
@@ -42,22 +45,33 @@ const menu=`
     <button class="duoLaunch" id="duoGo">Lancer le match &nbsp; →</button>
   </section>
   <section id="duoLan" hidden>
-    <p>Avec un ordinateur, ouvre <b>Jouer-a-deux</b> depuis le dossier du jeu. Garde le terminal ouvert et scanne le QR sur le second appareil.</p>
-    <p>Deux appareils sans lanceur ? Ouvrez le jeu sur le même Wi-Fi privé, puis échangez vos codes.</p>
-    <div class="duoTabs"><button id="duoOffer">Créer</button><button id="duoJoin">Rejoindre</button></div>
+    <p id="duoHint">Ouvrez le jeu sur les deux appareils, sur le même Wi-Fi.</p>
+    <button id="duoOffer" class="duoLaunch">Créer une partie</button>
+    <button id="duoJoin">Rejoindre</button>
   </section>
-  <button hidden id="duoHost" class="duoLaunch">Ouvrir le salon &nbsp; →</button>
 </div>
 <section id="duoCodes" hidden>
-  <p id="duoExplain"></p>
-  <canvas id="duoQR" hidden></canvas>
-  <button id="duoCopy" hidden>Copier mon code</button>
-  <div id="duoEnter">
-    <label for="duoText">Code de l’autre appareil</label>
-    <textarea rows="2" id="duoText" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="Colle le code ici…"></textarea>
-    <video id="duoVideo" muted playsinline hidden></video>
-    <div class="duoTabs"><button id="duoScan">Scanner le QR</button><button id="duoSubmit">Valider</button></div>
+  <div id="duoInvite" hidden>
+    <strong id="duoCode"></strong>
+    <canvas id="duoQR" aria-label="Invitation à scanner avec l’appareil photo"></canvas>
+    <p id="duoExplain"></p>
   </div>
+  <form id="duoEnter" hidden>
+    <p id="duoNearby">Recherche sur ton Wi-Fi…</p>
+    <div id="duoRooms"></div>
+    <label for="duoText">Code de la partie</label>
+    <div class="duoTabs">
+      <input id="duoText" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="6 caractères">
+      <button id="duoSubmit" type="submit">Rejoindre</button>
+    </div>
+    <p>Tu peux aussi scanner le QR avec l’appareil photo de ton téléphone.</p>
+    <button type="button" id="duoScan">Scanner le QR</button>
+    <video id="duoVideo" muted playsinline hidden></video>
+  </form>
+</section>
+<section id="duoTeams" hidden>
+  <p id="duoSide"></p>
+  <div id="duoClubs"></div>
 </section>
 <p id="duoMessage" role="status"></p>`
 
@@ -70,9 +84,8 @@ export class Duo {
   private hooks:Hooks
   private dialog=document.createElement('dialog')
   private room?:Room
-  private direct?:DirectLink
+  private session?:InvitationSession
   private stream?:MediaStream
-  private route=launcherRole(location)
   private selected:Duel='versus'
   private active?:Setup
   private local=false
@@ -84,7 +97,6 @@ export class Duo {
   private guard=false
   private lastRead=0
   private screenPads=0
-  private lastRole:Route='host'
   private disconnected=false
   constructor(main:Controls,hooks:Hooks){
     this.main=main;this.hooks=hooks
@@ -103,7 +115,7 @@ export class Duo {
       ['through','lob','swap','sprint','pass','shoot'].map((a,i)=>'<button data-second="'+a+'">'+['Percée','Lob','Changer','Sprint','Passe','Tir'][i]+'</button>').join('')+'</div>'
     el('hud').append(this.badge,pad)
     this.dialog.addEventListener('keydown',e=>{
-      if(e.target instanceof HTMLTextAreaElement||!e.key.startsWith('Arrow'))return
+      if(e.target instanceof HTMLInputElement||!e.key.startsWith('Arrow'))return
       e.preventDefault()
       const items=[...this.dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].filter(b=>b.offsetWidth>0)
       const n=items.indexOf(document.activeElement as HTMLButtonElement)
@@ -121,13 +133,22 @@ export class Duo {
       this.second=new Controls(true)
       this.play(this.settings())
     }
-    el('duoHost').onclick=()=>this.lobby('host')
-    el('duoOffer').onclick=()=>this.pair('host')
-    el('duoJoin').onclick=()=>this.pair('guest')
-    el('duoSubmit').onclick=()=>this.exchange((el('duoText') as HTMLTextAreaElement).value)
+    el('duoOffer').onclick=()=>this.connect('host')
+    el('duoJoin').onclick=()=>this.discover()
+    const field=el('duoText') as HTMLInputElement
+    field.oninput=()=>{field.value=field.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,6)}
+    el('duoEnter').onsubmit=e=>{
+      e.preventDefault()
+      if(!codeFormat.test(field.value)){this.message(unknownCode);return}
+      this.connect('guest',field.value)
+    }
     el('duoScan').onclick=()=>this.scan()
+    el('duoScan').hidden=!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia
+    for(const state of ['online','offline'])window.addEventListener(state,()=>{
+      if(this.dialog.open&&!el('duoLan').hidden)this.tabs(true)
+    })
     document.addEventListener('visibilitychange',()=>this.room?.visible(!document.hidden))
-    window.addEventListener('pagehide',()=>this.room?.close(!this.guest))
+    window.addEventListener('pagehide',()=>this.leave())
     window.addEventListener('resize',()=>this.touchPads())
   }
   get openDialog(){return this.dialog.open}
@@ -143,18 +164,30 @@ export class Duo {
     const selected=this.hooks.choices()
     return {...selected,mode:this.selected,rule:Math.min(3,selected.rule),flipped:false}
   }
-  afterLoad(){if(this.route)this.open()}
+  afterLoad(){
+    const code=readInvite(location.href)
+    if(!code)return
+    history.replaceState(null,'',location.pathname)
+    this.open()
+    this.tabs(true)
+    this.connect('guest',code)
+  }
   private open(){
-    el('duoTitle').textContent='Deux joueurs'
-    el('duoSelect').hidden=false;el('duoCodes').hidden=true
-    el('duoHost').hidden=this.route!=='host'
-    this.select(this.selected)
-    this.tabs(!!this.route)
-    this.message('')
     this.dialog.showModal()
+    this.resetPanel(false)
+    el('duoVersus').focus()
+  }
+  private resetPanel(wifi:boolean){
+    this.stopPairing()
+    this.room?.close()
+    this.room=undefined
+    el('duoTitle').textContent='Deux joueurs'
+    el('duoSelect').hidden=false
+    el('duoTeams').hidden=el('duoCodes').hidden=true
+    this.select(this.selected)
+    this.tabs(wifi)
+    this.message('')
     this.touchPads()
-    if(this.route==='guest')this.lobby('guest')
-    else el('duoVersus').focus()
   }
   private select(mode:Duel){
     this.selected=mode
@@ -163,8 +196,11 @@ export class Duo {
   }
   private tabs(wifi:boolean){
     el('duoShared').hidden=wifi
-    el('duoLan').hidden=!wifi||this.route==='host'
-    el('duoLocal').parentElement!.hidden=this.route==='host'
+    el('duoLan').hidden=!wifi
+    this.message('')
+    const online=navigator.onLine&&location.protocol!=='file:'&&!('__pg' in window)
+    el('duoHint').textContent=online?'Ouvrez le jeu sur les deux appareils, sur le même Wi-Fi.':needInternet
+    for(const id of ['duoOffer','duoJoin'])(el(id) as HTMLButtonElement).disabled=!online
     el('duoLocal').setAttribute('aria-pressed',String(!wifi))
     el('duoWifi').setAttribute('aria-pressed',String(wifi))
     this.touchPads()
@@ -196,15 +232,103 @@ export class Duo {
     this.status.textContent=msg
     this.status.hidden=!msg
   }
-  private wait(){
+  private stopPairing(){
+    this.joining++
+    this.closeCamera()
+    this.session?.end()
+    this.session=undefined
     clearTimeout(this.timer)
-    this.timer=window.setTimeout(()=>{if(this.dialog.open)this.message(isolated)},5000)
   }
-  private makeRoom(role:Route){
-    this.lastRole=role
-    el('duoTitle').textContent=role==='host'?'Ton salon':'Rejoindre'
-    el('duoSelect').hidden=true
-    return this.room=new Room(role,{
+  private panel(title:string){
+    this.stopPairing()
+    el('duoTitle').textContent=title
+    el('duoSelect').hidden=el('duoTeams').hidden=true
+    el('duoCodes').hidden=false
+    el('duoEnter').hidden=el('duoInvite').hidden=true
+    this.message('')
+    return this.session=new InvitationSession()
+  }
+  private discover(){
+    const session=this.panel('Rejoindre')
+    el('duoEnter').hidden=false
+    ;(el('duoText') as HTMLInputElement).value=''
+    el('duoRooms').replaceChildren()
+    el('duoNearby').textContent='Recherche sur ton Wi-Fi…'
+    let previous=''
+    const search=async()=>{
+      try{
+        const {rooms=[]}=await session.request('list')
+        if(session.closed)return
+        el('duoNearby').textContent=rooms.length?'Sur ton Wi-Fi':'Aucune partie trouvée pour le moment.'
+        const stamp=rooms.map(r=>r.code).join()
+        if(stamp!==previous){
+          previous=stamp
+          el('duoRooms').replaceChildren(...rooms.map(({club,code,mode})=>{
+            const button=document.createElement('button')
+            button.type='button'
+            const team=squads[club]
+            button.innerHTML=badge(team)+'<span></span><b>Rejoindre</b>'
+            button.querySelector('span')!.textContent='Partie de '+team.players[0].name+' · '+code+' · '+(mode==='coop'?'Ensemble':'Face à face')
+            button.onclick=()=>this.connect('guest',code)
+            return button
+          }))
+        }
+      }catch(e){
+        if(session.closed)return
+        el('duoNearby').textContent=failure(e)
+      }
+      this.timer=window.setTimeout(search,3000)
+    }
+    void search()
+  }
+  private teams(setup:Setup,taken?:number){
+    this.stopPairing()
+    el('duoCodes').hidden=true
+    el('duoTeams').hidden=false
+    const coop=setup.mode==='coop'
+    el('duoTitle').textContent=coop&&this.guest?'Choisis l’adversaire':coop?'Votre équipe':'Ton équipe'
+    el('duoSide').textContent=coop?'Ensemble contre l’IA':this.guest?'Face à face · Joueur 2 · Cyan':'Face à face · Joueur 1 · Or'
+    const list=el('duoClubs')
+    const selected=list.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+    if(taken!==undefined&&selected&&Number(selected.value)!==taken)return
+    this.message(taken===undefined?'':squads[taken].name+' joue déjà. Choisis une autre équipe.')
+    list.replaceChildren(...squads.map(team=>{
+      const button=document.createElement('button')
+      button.innerHTML=badge(team)+'<span>'+team.short+'</span>'
+      button.title=team.name
+      button.value=String(team.id)
+      button.disabled=team.id===taken
+      button.onclick=()=>{
+        button.setAttribute('aria-pressed','true')
+        for(const item of list.querySelectorAll('button'))item.disabled=true
+        this.message(team.name+' · En attente de ton partenaire…')
+        this.room?.pick(team.id)
+      }
+      return button
+    }))
+    list.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+  }
+  private async connect(role:Route,code=''){
+    const host=role==='host'
+    const session=this.panel(host?'Créer une partie':'Rejoindre')
+    const failed=(msg:string)=>{
+      if(this.session!==session)return
+      if(host)this.resetPanel(true)
+      else{
+        this.room?.close()
+        this.room=undefined
+        this.discover()
+      }
+      this.message(msg)
+    }
+    if(!navigator.onLine){failed(needInternet);return}
+    if(!window.isSecureContext||!window.RTCPeerConnection){
+      failed('Ouvre le site du jeu dans un navigateur à jour.');return
+    }
+    this.message(host?'Création de la partie…':'Connexion à la partie…')
+    const setup=host?this.settings():undefined
+    const room=this.room=new Room(role,{
+      choose:(setup,taken)=>this.teams(setup,taken),
       status:msg=>this.message(msg),
       start:setup=>this.play(setup),
       pause:stop=>{
@@ -212,68 +336,44 @@ export class Duo {
         try{this.hooks.pause(stop)}finally{this.guard=false}
       },
       end:msg=>{
-        this.disconnected=true
+        if(!this.active)this.resetPanel(true)
+        else {this.disconnected=true;this.hooks.finish(msg)}
         this.message(msg)
-        if(this.active)this.hooks.finish(msg)
       },
-    },role==='host'?this.settings():undefined)
-  }
-  private lobby(role:Route){
-    const room=this.makeRoom(role)
-    room.attach(wifiSocket(room.receive))
-    this.message(role==='host'?'Salon ouvert. Le deuxième joueur peut scanner le QR du terminal.':'En attente du lancement sur l’ordinateur…')
-    this.wait()
-  }
-  private async pair(role:Route){
-    if(!window.isSecureContext||!window.RTCPeerConnection){
-      this.message('Ouvre le jeu en HTTPS ou utilise le lanceur sur ordinateur.');return
-    }
-    const room=this.makeRoom(role)
-    el('duoCodes').hidden=false
-    el('duoCopy').hidden=el('duoQR').hidden=true
-    el('duoEnter').hidden=role==='host'
-    ;(el('duoText') as HTMLTextAreaElement).value=''
-    el('duoExplain').textContent=role==='host'?'Création du code privé…':'Scanne le code de l’hôte ou colle-le ci-dessous.'
+    },setup)
     try{
-      this.direct=new DirectLink(role,room.receive)
-      room.attach(this.direct)
-      if(role==='host')await this.exchange()
-    }catch{this.message('Connexion locale indisponible. Essaie le lanceur sur ordinateur.')}
-  }
-  private async exchange(text?:string){
-    this.closeCamera()
-    const peer=this.direct
-    if(!peer)return
-    if(text!==undefined&&!text.trim()){this.message('Colle le code avant de valider.');return}
-    this.message('')
-    try{
-      const code=await peer.exchange(text)
-      if(this.direct!==peer||!this.dialog.open)return
-      if(!code){
-        el('duoExplain').textContent='Réponse lue. Connexion en cours…'
-        el('duoQR').hidden=el('duoEnter').hidden=el('duoCopy').hidden=true
-        this.wait()
-        return
+      const peer=new DirectLink(role,room.receive)
+      room.attach(peer)
+      if(setup){
+        const sdp=await peer.exchange()
+        if(session.closed)return
+        const code=await session.create(sdp,setup.fixture.home,setup.mode)
+        if(session.closed)return
+        await QR.toCanvas(el('duoQR') as HTMLCanvasElement,inviteURL(code),{width:360,margin:4})
+        if(session.closed)return
+        el('duoCode').textContent=code
+        el('duoExplain').textContent='Partie de '+squads[setup.fixture.home].players[0].name+' · Sur l’autre appareil, touche Rejoindre ou scanne ce QR. Invitation valable 2 min.'
+        el('duoInvite').hidden=false
+        this.message('')
+        const answer=await session.answer()
+        if(session.closed)return
+        this.message('Connexion à ton partenaire…')
+        await peer.exchange(answer)
+      }else{
+        const {sdp}=await session.request('offer',{code})
+        if(session.closed)return
+        if(!sdp)throw new InvitationError(unavailable)
+        const answer=await peer.exchange(sdp)
+        if(session.closed)return
+        await session.request('answer',{code,sdp:answer})
       }
-      const q=el('duoQR') as HTMLCanvasElement
-      await QR.toCanvas(q,code,{width:420,margin:4})
-      q.hidden=el('duoCopy').hidden=false
-      el('duoEnter').hidden=this.lastRole==='guest'
-      el('duoExplain').textContent=this.lastRole==='host'?
-        'Montre ce QR à ton partenaire. Puis scanne sa réponse ou colle son code.':
-        'Montre maintenant ce QR à l’hôte pour démarrer la partie.'
-      el('duoCopy').onclick=async()=>{
-        try{await navigator.clipboard.writeText(code);this.message('Code copié. Transmets-le à ton partenaire.')}
-        catch{window.prompt('Copie ce code privé',code)}
-      }
-    }catch(e){
-      if(this.direct===peer)this.message(e instanceof Error?e.message:'Code illisible. Ferme le salon et recommence.')
-    }
+      if(!session.closed)this.timer=window.setTimeout(()=>failed(blocked),12000)
+    }catch(e){failed(failure(e))}
   }
   private async scan(){
     const Detector=(window as unknown as {BarcodeDetector?:new(options:{formats:string[]})=>Detector}).BarcodeDetector
     if(!Detector||!navigator.mediaDevices?.getUserMedia){
-      this.message('Ce navigateur ne lit pas les QR. Utilise « Copier mon code » et colle le texte ici.');return
+      this.message('Utilise l’appareil photo du téléphone ou saisis les six caractères.');return
     }
     if(this.stream){this.closeCamera();return}
     const generation=++this.joining
@@ -289,17 +389,18 @@ export class Duo {
       while(this.stream===stream&&this.dialog.open){
         const results=await scanner.detect(video)
         if(this.stream!==stream)return
-        const found=results.find(item=>item.rawValue.startsWith('PG1'))
-        if(found){await this.exchange(found.rawValue);return}
+        const found=results.map(item=>readInvite(item.rawValue)).find(Boolean)
+        if(found){await this.connect('guest',found);return}
         await new Promise(resolve=>setTimeout(resolve,160))
       }
     }catch{
+      if(this.joining!==generation)return
       this.closeCamera()
-      if(this.dialog.open)this.message('Caméra indisponible. Utilise le code à copier.')
+      if(this.dialog.open)this.message('Caméra indisponible. Saisis les six caractères.')
     }
   }
   private play(setup:Setup){
-    this.joining++;this.closeCamera();clearTimeout(this.timer)
+    this.stopPairing()
     this.dialog.close()
     this.disconnected=false
     this.active=setup;this.message('')
@@ -313,11 +414,10 @@ export class Duo {
   }
   private cancel(){this.dialog.close();this.leave()}
   leave(){
-    if(!this.active&&!this.room&&!this.dialog.open&&!this.local)return
-    this.joining++;clearTimeout(this.timer)
-    this.closeCamera()
+    if(!this.active&&!this.room&&!this.session&&!this.dialog.open&&!this.local)return
+    this.stopPairing()
     this.room?.close()
-    this.room=undefined;this.direct=undefined
+    this.room=undefined
     this.active=undefined;this.local=false;this.disconnected=false
     this.main.shared=false;this.main.clear()
     document.querySelector('.score sup')!.textContent='TOI'

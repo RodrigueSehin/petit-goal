@@ -39,4 +39,4 @@ Le ballon est à 7 m de la ligne au penalty. Le tireur recule encore de 2,04 m a
 
 ## Livraison et suite
 
-Le [journal](journal.md) rassemble les décisions. La [recette](recette.md) rassemble les essais, l’empreinte du fichier autonome et les limites des simulations. Les prochains essais concernent la précision au stick, la sensation de vitesse, l’équilibre des trois niveaux et la fluidité en conditions réelles. Le lancement Wi-Fi reste à la demande. Aucun crédit vocal supplémentaire n’a été utilisé pour cette révision.
+Le [journal](journal.md) rassemble les décisions. La [recette](recette.md) rassemble les essais, l’empreinte du fichier autonome et les limites des simulations. Les prochains essais concernent la précision au stick, la sensation de vitesse, l’équilibre des trois niveaux et la fluidité en conditions réelles. Aucun crédit vocal supplémentaire n’a été utilisé pour cette révision.

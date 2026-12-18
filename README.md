@@ -10,15 +10,15 @@ Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.l
 
 [Les 24 contrôles de la 0.7.0](docs/revision-07.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
 
-Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, choisis de jouer sur le même appareil ou de créer un salon privé.
+Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe.
 
 **Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
-Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome utilisée par le lanceur Wi-Fi.
+Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome.
 
-- Pour tester sur téléphone en réseau local, double-cliquer sur **Jouer-sur-telephone.command** et scanner le QR depuis le même Wi-Fi privé. Le lien expire après 15 minutes. Voir [le guide téléphone](docs/telephone.md).
+- Sur téléphone, ouvrir [le jeu](https://petitgoal.lndev.me/) dans le navigateur. Voir [le guide téléphone](docs/telephone.md).
 - Pour tester [les pénos](https://petitgoal.lndev.me/?penos=1), ajouter `?penos=1` à l’adresse du jeu. La présentation du nul reste visible. Avec **Dev-Petit-Goal.command** sur le Mac, le sélecteur propose aussi **Test pénos · Dev**. Les raccourcis de mise au point `?touche=face` et `?atelier=1` restent réservés à Vite en local.
 - Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les deux scènes, les polices et les voix.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.

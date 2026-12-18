@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { Match } from '../src/match.ts'
 import { Room, incompatible } from '../src/duoRoom.ts'
 import { idle, Events, GAME_VERSION, PROTOCOL } from '../src/duoProtocol.ts'
-import { launcherRole, packOffer, unpackOffer } from '../src/duoLink.ts'
 
 globalThis.window=globalThis
 const fixture={home:1,away:6,ground:3}
@@ -71,7 +70,7 @@ test('les deux appareils interrompent la poignée de main en cas de version diff
   assert.equal(a.starts,0)
 })
 
-test('retour de l’invité avant 30 s, dernier score et positions rétablis, puis expiration',t=>{
+test('retour de l’invité avant 10 s, dernier score et positions rétablis, puis expiration',t=>{
   const [a,b]=duo(t)
   join(a,b)
   a.game.score[0]=2
@@ -80,16 +79,16 @@ test('retour de l’invité avant 30 s, dernier score et positions rétablis, pu
   a.pipe.receive(lost,then);b.pipe.receive(lost,then)
   assert.ok(a.paused&&b.paused)
   assert.equal(a.pipe.canResume(),false)
-  b.pipe.receive(linked,then+19500)
+  b.pipe.receive(linked,then+9500)
   assert.equal(a.pipe.canResume(),true)
   assert.deepEqual(b.game.score,[2,0])
   assert.equal(b.game.players[2].z,.8)
-  a.pipe.receive(lost,then+20500)
-  a.pipe.check(then+50501)
-  assert.match(a.end,/30 s/)
+  a.pipe.receive(lost,then+10500)
+  a.pipe.check(then+20501)
+  assert.match(a.end,/10 s/)
 })
 
-test('aucune expiration tant que les deux QR ne sont pas échangés',t=>{
+test('pas de chronomètre de reprise avant la première connexion',t=>{
   const [a,b]=duo(t)
   a.pipe.attach({send:noop,close:noop})
   b.pipe.attach({send:noop,close:noop})
@@ -166,25 +165,3 @@ for(const delay of [50,150,300])for(const percent of [0,5,20]){
     assert.deepEqual(guest.events,host.events)
   })
 }
-
-test('codes WebRTC compacts, IPv4 privée et mDNS, exclusion des relais',()=>{
-  const raw=['a=setup:actpass','a=mid:0','a=ice-ufrag:AB12','a=ice-pwd:'+'j'.repeat(22),
-    'a=fingerprint:sha-256 '+Array(32).fill('F6').join(':'),
-    'a=candidate:3423 1 udp 2122250001 192.168.4.5 51234 typ host',
-    'a=candidate:3424 1 udp 2122250000 test.local 51235 typ host',
-    'a=candidate:3425 1 udp 2122250001 17.0.0.12 50445 typ srflx'].join('\r\n')
-  const qr=packOffer(raw,'host')
-  assert.ok(qr.length<130)
-  assert.equal(unpackOffer(qr,'guest').type,'offer')
-  const {sdp}=unpackOffer(qr,'guest')
-  assert.match(sdp,/192\.168\.4\.5 51234 typ host/)
-  assert.match(sdp,/test\.local 51235 typ host/)
-  assert.doesNotMatch(sdp,/srflx|17\.0\.0\.12/)
-  assert.throws(()=>unpackOffer(qr,'host'))
-  assert.throws(()=>unpackOffer(qr.replace('192.168.4.5','17.0.0.12'),'guest'))
-  assert.equal(unpackOffer(packOffer(raw.replace('actpass','passive'),'guest'),'host').type,'answer')
-  assert.equal(launcherRole(new URL('https://site.invalid/#duo-host')),null)
-  const path='/p/'+'x'.repeat(24)
-  assert.equal(launcherRole(new URL('http://127.0.0.1:41117'+path+'#duo-host')),'host')
-  assert.equal(launcherRole(new URL('http://192.168.1.4:41117'+path+'#duo-guest')),'guest')
-})
