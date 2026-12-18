@@ -28,3 +28,69 @@ Mesures en mètres du grand terrain de 42 × 24 m. Les couples se lisent avant �
 Un filet incliné, des appuis arrière et une onde amortie accompagnent le ballon et le cadre. Le bord intérieur de la nouvelle ceinture basse fixe le premier obstacle. Le ballon de Peckham revient de cette limite. Les autres stades déclenchent une remise hors du terrain. Le recul laisse au minimum 4,976 m derrière le filet.
 
 Pour reproduire la coupe, lancer `node scripts/recul.mjs apres`. Les quatre prises comparables sont dans chaque dossier avant et après. Les tests couvrent aussi les deux petits formats et les impacts à 34 m/s.
+
+## Effets du but
+
+Depuis la refonte des effets, tout ce qui se dessine autour d'un but vit dans l'espace du terrain, avec la profondeur, dans la famille « buts » de [src/vfx](../src/vfx/familles/buts.ts). Le but est le sommet de la hiérarchie des effets ([effets.md](effets.md), palier 5) : c'est le seul moment où un effet peut remplir le cadre, parce que le jeu est arrêté. Le journal des passes et les décisions sont dans [renders/effets/passes/buts.md](renders/effets/passes/buts.md).
+
+### Minutage
+
+| Après le but | Ce qui se passe | Où |
+| --- | --- | --- |
+| 0 s | La tribune et l'éclatement sont posés d'avance, avec des retards. Le filet reçoit la force du tir. | `buts.ts`, `net.ts` |
+| 0,065 s | Le ballon touche le fond du filet : étoile d'impact, éclair, onde, gerbe ; arrêt sur image fort (cinq images), secousse forte, son du but. Une seule fois. | `buts-eclat.ts`, `feel.ts` |
+| 0,22 s | Le public réagit : drapeaux, papiers, fumigènes, son de tribune. | `buts-tribune.ts` |
+| 0,69 s | Plan de célébration. À 0,74 s, première volée : confettis déjà à mi-hauteur, marques du palier derrière le buteur. | `buts-fete.ts` |
+| 1,6 s | Seconde volée, étalée jusqu'à 2,9 s. Variante Glissade : choc des genoux et gerbe du sol le long du trajet. | `buts-fete.ts` |
+| 3,45 s | Plus rien ne vit : la reprise (3,55 s) se fait sur un terrain propre. | essai |
+
+La durée de la séquence, la caméra et le ralenti de [celebration.ts](../src/celebration.ts) ne changent pas.
+
+### L'éclatement, dans la cage
+
+Tout naît **derrière le ballon** vu de la caméra de filet : à 95 cm au moins de lui le long du rayon caméra → ballon, puis dans le plan du but (normale le long de X). Le filet a beau emmener le ballon 70 cm plus profond, rien ne passe devant lui ; l'étoile d'impact est évidée en son centre. L'essai `rien de l’éclatement ne naît ni ne passe entre le ballon et la caméra de filet` le vérifie image par image dans les trois formats de cage.
+
+| Palier | Condition | Pièce ajoutée | Couleurs | Dans la fête |
+| --- | --- | --- | --- | --- |
+| Ordinaire | tout but | étoile d'impact évidée, anneau qui claque, couronne de dix arcs, gerbe de dix éclats, un éclair additif | blanc cassé, teintes du club | confettis aux deux teintes du club, 32 par seconde |
+| Sur spéciale | drapeau `SPECIAL` du moment | couronne de douze rayons et quatre étoiles | couleur de la signature du buteur | étoiles de signature en arc derrière lui |
+| Sur combo d'équipe | drapeau `TEAM` | ronde de huit motifs du club (`plays[club].motif`) et seconde couronne d'arcs | club | arche de motifs au-dessus du groupe, serpentins |
+| Décisif | règle ci-dessous | sacre : couronne d'arcs d'or et neuf étoiles à cinq branches qui rebondissent | or | pluie d'étoiles d'or, deux couronnes d'or au sol |
+
+Chaque palier garde les pièces des précédents et grossit de 14 % : formes, surface et durée sont strictement croissantes (essai). Un but ordinaire reste au-dessus d'un combo d'équipe qui ne marque pas (essai, toutes familles réunies).
+
+**But décisif** (`decisif` de `buts-regles.ts`), lu après le but dans l'état public du match, donc identique chez l'invité du Wi-Fi : en séance de tirs au but, le tir marqué qui clôt la séance ; en match chronométré, dans les trente dernières secondes, le but qui égalise ou donne un but d'avance ; au « 2-0 du dimanche », le but du 2-0 ; dans les formats au score, le but qui termine la partie. Jamais à l'entraînement.
+
+En séance, la caméra reste dans l'axe : l'éclatement part droit vers le fond, sans plan de célébration ; seul le tir qui gagne la séance fait tomber des confettis, devant la cage.
+
+### Tribune
+
+Les réactions du public sont dessinées dans le calque d'effets seulement ; tribunes, public et décors ne sont pas touchés. Les places sont celles de [supporters.ts](../src/supporters.ts) (trente-six places à 2,45 m de la touche opposée, une moitié par camp) ; le camp qui réagit se serre vers la ligne médiane, où regarde la caméra de célébration.
+
+| Stade | Ambiance | Sol de la glissade |
+| --- | --- | --- |
+| Biyem-Assi | drapeaux du quartier, feuilles de manguier | poussière ocre et brins d'herbe |
+| Douala | losanges de pagne, un fumigène | mottes et gouttes de boue |
+| Dschang | écharpes, brume froide (bouffées blanches) | brins d'herbe |
+| Kribi | gerbes d'écume et de sable | grande gerbe de sable |
+| Paris | tickets de métro, écharpes, un fumigène | traits de frottement sur le bitume |
+| Rio | serpentins et confettis de carnaval | poussière fine, éclats de béton |
+| Naples | trois fumigènes aux couleurs du club, drapeaux | poussière grise, gravillons |
+| Buenos Aires | papelitos blancs et bleu ciel, les plus nombreux | la plus grosse poussière |
+| Londres | écharpes, pluie soulevée | éclaboussures |
+| Tokyo | bâtons lumineux magenta et cyan, pétales | granulés noirs du synthétique |
+
+Les papiers du stade se mêlent aussi à la pluie de confettis autour du buteur. La nuit, des flashs de téléphone partent de la tribune : petits (50 cm, 0,08 s), un par seconde au plus de ce côté, et comptés par `feel.flash` dans la limite commune de deux éclairs par seconde. La tribune réagit aussi, brièvement, à un arrêt (camp du gardien), à un montant (camp du tireur) et au départ d'un combo d'équipe ; en vue de dessus la rangée de spectateurs est presque hors champ, ces réactions se voient surtout dans les autres vues.
+
+### Confort, budgets, réseau
+
+- « Réduire les effets » : `feel` refuse la secousse, l'arrêt sur image et tout éclair (celui du but et les flashs). Les formes restent (essai).
+- Pointe mesurée sous Node pendant un but décisif sur combo d'équipe : voir le journal des passes. Plafonds de particules et de surface additive tenus dans les deux qualités (essai) ; la tribune est de priorité `AMBIENT` et sa densité suit `budget.crowd`.
+- La famille n'émet que trois fois par but (au but, à 0,74 s, à 1,6 s), avec des retards ; entre-temps son code d'image ne fait que compter, sans allocation (essai).
+- Rien n'est tiré au hasard local : le hasard de la famille est semé par le rang du but et le camp (`buts-hasard.ts`), la position de l'éclatement se déduit du match (`ballDepth` de `net.ts`), la variante de célébration de l'état partagé ([celebrations.md](celebrations.md)).
+
+```sh
+node --experimental-strip-types --test tests/vfx-buts.test.mjs
+node scripts/filme-effets.mjs --tag apres --lot buts,celebrations --couverture
+node scripts/filme-effets.mjs --tag apres --palier stades
+```

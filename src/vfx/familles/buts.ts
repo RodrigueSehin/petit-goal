@@ -74,18 +74,21 @@ function goal(ctx:Ctx,moment:Moment){
 function eclat(ctx:Ctx){
   const m=ctx.m,sign=s[SIGN],X=m.pitch.halfLength,w=m.goalHalfWidth,h=m.crossbar,at=ctx.at(),pool=ctx.pool
   const y=m.ball.y<.222?.222:m.ball.y>h-.26?h-.26:m.ball.y,z=Math.max(.26-w,Math.min(w-.26,m.ball.z))
-  const x=sign*(X+ballDepth(w,h,y,contact,0))
+  // Le filet emmène ensuite le ballon jusqu'à 70 cm plus profond pendant que la caméra avance : on vise
+  // le milieu de cette poche, avec la caméra de filet de scene.ts au tiers de sa course. Vu d'elle, le
+  // ballon reste alors à moins de 25 cm du centre de l'étoile évidée du contact jusqu'à la retombée.
+  const cage=Math.max(0,Math.min(1,(w-.825)/2.075))
+  const x=sign*(X+ballDepth(w,h,y,contact,0)+.22+.08*cage)
   at.x=x;at.y=y;at.z=z
-  // Caméra de filet de scene.ts à mi-course : tout part le long du rayon caméra → ballon, donc derrière lui.
-  // En séance, la caméra est dans l'axe : droit vers le fond.
-  const push=.5,across=m.ball.z>0?-1:1
+  // Tout part le long du rayon caméra → ballon, donc derrière lui. En séance, la caméra est dans l'axe : droit vers le fond.
+  const push=.3,across=m.ball.z>0?-1:1
   let dx=x-sign*(X-3.05+push*1.49),dy=y-(.57+.18*push+Math.max(.22,m.ball.y)*.34),dz=z-across*(1.74+push*.46)*Math.min(1,w/1.92)
   const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1
   dx/=l;dy/=l;dz/=l
   if(s[PENALTY]||dx*sign<.45){dx=sign;dy=0;dz=0}
   at.dx=dx;at.dy=dy;at.dz=dz
   at.r=burst[0];at.g=burst[1];at.b=burst[2];at.r2=burst[3];at.g2=burst[4];at.b2=burst[5]
-  at.power=s[TIER];at.scale=.45+.55*Math.max(0,Math.min(1,(w-.825)/2.075));at.id=s[CLUB]
+  at.power=s[TIER];at.scale=.45+.55*cage;at.id=s[CLUB]
   seme(77,s[SERIAL]+1,s[TEAM]+2)
   const before=pool.count
   ctx.play('buts.eclat',at)

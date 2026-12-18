@@ -33,3 +33,38 @@ Regardé : les quatre buts à six instants avec les autres familles en place (le
 - **Buts de séance.** La famille « penalties » laisse à celle-ci l'éclatement d'un but vu en direct, et le reconnaît au son du but demandé au contact. L'ordre des familles garantit qu'elle le voit dans la même image.
 
 Reste pour la passe 3 : 390 × 844, comparaison jour et nuit, minutage sur clips entiers, les dix stades, documents.
+
+## Passe 3 · minutage, hiérarchie, nuit, petit écran
+
+Regardé : `but-ordinaire` du palier B, en vue trois quarts 960 × 540 et en 390 × 844 tactile, de nuit à Paris (`goal+0.1`, `+0.25`, `+2.0`) ; les mesures sous Node des quatre paliers dans trois stades et les deux qualités ; l'essai du cœur sur deux minutes de match, cette famille seule puis toutes ensemble.
+
+- **Étoile décentrée.** En 390 × 844 comme en vue trois quarts, le ballon sortait du trou de l'étoile dès que le filet l'emmenait : la visée prenait le ballon au contact et la caméra de filet à mi-course. Calcul de l'écart apparent ballon–étoile sur quatre tirs et cinq instants : jusqu'à 53 cm à 0,15 s. La visée prend maintenant le milieu de la poche (22 à 30 cm plus profond selon la cage) et la caméra au tiers de sa course : 21 cm au plus du contact à 0,3 s, pour un trou de 40 cm de rayon.
+- **Petit écran.** En 390 × 844 l'étoile occupe la largeur de l'écran pendant l'arrêt sur image, le ballon reste entier au centre ; les confettis font 8 à 14 px et restent des rectangles lisibles (taille × 1,15 en portrait). Rien à réduire : le jeu est arrêté.
+- **Nuit.** Les effets ne sont pas éclairés par la scène : de nuit ils ressortent plus que de jour. Jugé juste pour un but (c'est le sommet) ; l'éclatement prend la teinte du club la plus claire quand le primaire est presque noir (Londres, Dschang), sinon il se perdrait sur le ciel. Les flashs de téléphone n'existent que la nuit : vu à Tokyo, un éclat blanc de 50 cm dans la rangée, jamais deux dans la même seconde.
+- **Hiérarchie.** Formes, surface et durée de l'éclatement strictement croissantes d'un palier au suivant ; particules cumulées et surface de la séquence entière aussi ; un but ordinaire dépasse en pointe, en cumul et en surface le combo d'équipe du banc mesuré jusqu'à son but exclu (essais). Avec les autres familles en place, le but sur spéciale reçoit en plus la marque d'arrivée de la famille « spéciales », posée sur le ballon : à corriger chez elle.
+- **Minutage.** Contact à 0,065 s (essai : l'éclatement devient visible à moins de 0,02 s du contact, le son part à la même image) ; étoile blanche cinq images tenues puis 0,07 s ; retombée du but ordinaire finie à 0,52 s après le contact ; rien ne vit à 3,45 s (essai).
+- **Mesures** (famille seule, but à Naples, la tribune la plus chargée) : en qualité Élevée, 154 particules en pointe pour un but ordinaire, 195 sur spéciale, 255 sur combo d'équipe, 337 pour un but décisif (plafond 640) ; en Économie 82, 97, 128 et 169 (plafond 224), aucune refusée. Surface additive au plus 7,3 % de l'écran en Élevée (plafond 20 %) et 3,2 % en Économie (plafond 9 %), pendant un dixième de seconde.
+- **Allocations.** Sur le match de deux minutes de l'essai du cœur (quatre buts), cette famille seule laisse 12 images « sales » sur 7 200 (0,17 %, limite 0,5 %) : ses deux volées par but. Toutes familles réunies, l'essai échoue (27 % d'images propres) : voir les demandes au cœur dans le rapport, dont `len()` de `build.ts`, qui alloue un nombre par particule étirée, orientée ou posée dans un plan.
+
+Clips du palier A : voir la fin de ce journal.
+
+## Décisions prises sans consigne
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| But décisif | Séance : le tir marqué qui la clôt. Match chronométré : dans les 30 dernières secondes, le but qui égalise ou donne un but d'avance. « 2-0 du dimanche » : le 2-0. Formats au score : le but qui termine. Jamais à l'entraînement. | Tout se lit dans l'instantané réseau (`score`, `time`, `shootout`, `penaltyScore`, `penaltyShots`) ; un but qui réduit l'écart ou creuse un match plié ne change pas l'issue. |
+| Paliers cumulés | Un but décisif porte aussi les pièces du but sur spéciale et sur combo d'équipe, aux couleurs du club. | « Chaque palier ajoute un élément que le précédent n'a pas » : la comparaison stricte des formes, surfaces et durées reste vraie quel que soit le but. |
+| Où naît l'éclatement | À 95 cm derrière le milieu de la poche du filet, le long du rayon caméra de filet → ballon, puis dans le plan du but. Pas sur le filet lui-même. | Sur le filet, l'onde passait devant le ballon en lucarne. La caméra de filet se déduit du match (formule de `scene.ts`), donc la position est la même sur les deux appareils. |
+| Grand anneau | Remplacé par une couronne de petits arcs. | Une case d'atlas de 128 px étirée sur 3 m est floue : contraire au style. |
+| Teintes | Éclatement : la plus claire des deux teintes du club, et pour appoint la signature du buteur (spéciale) ou l'autre teinte du club. Or `#ffcc33` réservé au but décisif, étoile à cinq branches réservée à lui. | Lisibilité de nuit ; un marqueur que les paliers inférieurs n'ont jamais. |
+| Émission | Trois fois par but, avec des retards, au lieu d'un peu à chaque image. | Un émetteur rare reste interprété par V8 et alloue ses nombres : trois images « sales » par but au lieu de deux cents. La fête est posée d'avance ; le centre suit le buteur qui glisse (loi de `celebration.ts`). |
+| Hasard | Générateur propre à la famille (même algorithme que `rng.ts`), tiré par paquets dans un tableau typé, semé par le rang du but et le camp. | `ctx.rng.next()` appelé depuis un gros émetteur emballe chaque nombre. Ni `Math.random`, ni le générateur du match. |
+| Âge du but | Compté par la famille sur l'horloge des effets, rattrapé de la durée de l'arrêt sur image qu'elle demande. | `ctx.goal` vaut une constante dans les essais du cœur ; l'horloge des effets s'arrête pendant l'arrêt sur image. |
+| Tribune | Places recalculées d'après la règle de `supporters.ts`, sans importer `crowd`. | `crowd` n'est rempli qu'au rendu : sous Node il ne contient que des zéros. |
+| Kop | Le camp qui réagit se serre vers la ligne médiane. | La caméra de célébration regarde le milieu du terrain ; l'autre bout de la tribune est hors champ. |
+| Papiers du stade dans la fête | Un confetti sur deux à cinq prend la forme et les teintes du stade. | Sans cela l'ambiance propre au stade ne se voyait presque jamais dans le plan de célébration. |
+| Réactions en jeu | Arrêt : camp du gardien, niveau 0,55, 1,2 s. Montant : camp du tireur, 0,4, 0,9 s. Combo d'équipe : son camp, 0,7, 1,5 s. Rien n'entre sur le terrain. | La tribune ne doit pas attirer l'œil pendant le jeu. |
+| Flashs de téléphone | La nuit seulement, un par seconde au plus de la part de la tribune. | Laisse à l'éclair du but l'autre moitié de la limite commune de deux par seconde. |
+| Séance de tirs | L'éclatement part droit vers le fond ; confettis devant la cage pour le seul tir qui gagne la séance. | Pas de plan de célébration en séance ; la famille « penalties » laisse à celle-ci les buts vus en direct. |
+| Filet | Force 0 à 1 d'après la vitesse du ballon à l'image d'avant le but (8 à 26 m/s) ; à 0,5 l'animation est celle d'avant. | Les essais du filet restent verts sans les toucher ; la vitesse est dans l'instantané réseau. |
+| Variante de célébration | Tirage déduit du rang du but, du buteur, du camp et de l'instant ; variante précédente ignorée au premier but du match. | Deux appareils qui n'ont pas joué le même match avant doivent quand même voir la même première danse. |
