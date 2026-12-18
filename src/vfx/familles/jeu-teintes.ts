@@ -1,0 +1,37 @@
+// Teintes de la famille « jeu ». Les couleurs des clubs sont lues une
+// fois au chargement : l'accent et la couleur principale du maillot,
+// ou la seconde couleur quand l'une des deux est trop sombre pour se
+// lire sur un terrain de nuit. Module pur.
+import { squads,club } from '../../squads.ts'
+import { tint } from '../pool.ts'
+import type { At } from '../catalogue.ts'
+
+/** Blanc cassé des impacts neutres (poteau, barre). */ export const CREME=tint('#fff7e0')
+/** Repère armé (combo commandé). */ export const OR=tint('#ffdf59')
+/** Repère de passe. */ export const PALE=tint('#f5fff3')
+/** Visée de touche. */ export const JAUNE=tint('#ffea72')
+
+const clarte=(c:number[])=>.3*c[0]+.59*c[1]+.11*c[2]
+// Par club : teinte vive, puis teinte d'appui.
+const P=new Float32Array(squads.length*6)
+for(const s of squads){
+  const primary=tint(s.primary),accent=tint(s.accent),secondary=tint(s.secondary)
+  const vive=clarte(accent)>=.4?accent:clarte(primary)>=.4?primary:secondary
+  const appui=vive!==primary&&clarte(primary)>=.3?primary:vive!==secondary?secondary:accent
+  P.set(vive,s.id*6);P.set(appui,s.id*6+3)
+}
+/** Rang du club du camp `team` (0 ou 1) dans `squads`. */
+export const rangDuClub=(team:number)=>club(team).id
+/** Écrit les deux teintes du club dans le brouillon de position. */
+export function auClub(at:At,rang:number){
+  const o=rang*6
+  at.r=P[o];at.g=P[o+1];at.b=P[o+2];at.r2=P[o+3];at.g2=P[o+4];at.b2=P[o+5]
+}
+export const teintes=P
+/** Teintes fixes dans un tableau typé, pour le dessin à chaque image : rang × 3. */
+export const FIXES=new Float32Array([...CREME,...OR,...PALE,...JAUNE])
+export const F_CREME=0,F_OR=3,F_PALE=6,F_JAUNE=9
+/** Écrit dans un brouillon de particule la teinte rangée en `o` dans `table`. */
+export function peint(d:{r:number;g:number;b:number},table:Float32Array,o:number){
+  d.r=table[o];d.g=table[o+1];d.b=table[o+2]
+}

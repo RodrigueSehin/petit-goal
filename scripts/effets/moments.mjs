@@ -395,19 +395,19 @@ moments.push(
   {nom:'camera-frappe',famille:'camera',duree:2.2,params:{x:3,sprint:true,t:.7,sur:'kick',secousse:'light',champ:'light'},
     scene:avecTenue(frappe),attendu:['kick'],note:'Frappe : secousse légère et resserrement léger, sans arrêt'})
 CLES.push('camera-poteau','camera-but')
-// Séance vue du gardien : les Rouges tirent, on plonge du bon côté et à la bonne hauteur.
-function penaltyGardien(b,p){
+
+// Famille « jeu » : geste technique qui passe son adversaire. Les prises
+// « gestes » d'origine laissent le rival à plus de deux mètres : le geste
+// y est montré sans duel, donc sans retour. Ici le rival est à portée et
+// la graine du match donne le dribble gagné.
+function gesteReussi(b,p){
   const m=b.match({clubs:[0,1],graine:p.graine})
-  m.kickoffPending=false
+  b.cour(m,0,1.5,0)
+  b.place(m,1,-3,-6);b.place(m,6,-5,6.5)
+  b.place(m,3,p.rival,0,{fx:-1});b.place(m,4,14,9);b.place(m,7,14,-9);b.fige(m,3,4,7)
+  b.script([{de:0,a:4,e:{x:1}},{de:.5,e:{gesture:p.geste}}])
   b.ouvre(m)
-  m.startShootoutForTesting()
-  m.series.first=1
-  b.chaque((i,t,g)=>{
-    const s=g.spot
-    if(!s||s.team!==1||s.strike<0||s.tick<s.strike-6||s.dive){b.penalty=null;return}
-    const w=2*s.shot.v-1
-    b.penalty={dive:{u:Math.abs(s.shot.u)<1/3?0:Math.sign(s.shot.u),v:Math.abs(w)<1/3?0:Math.sign(w)}}
-  })
 }
-moments.push({nom:'penalty-gardien',famille:'penalties',prelude:6.9,duree:5.6,params:{graine:2},scene:penaltyGardien,attendu:['save'],
-  note:'Vue du gardien : la caméra est derrière la cage, le filet au premier plan'})
+moments.push(...[['crochet','cut',3],['passement','step',3],['roulette','spin',3],['petit-pont','bridge',3],['feinte-de-frappe','fake',3]].map(([nom,g,graine])=>(
+  {nom:nom+'-reussi',famille:'gestes',duree:3,params:{geste:g,rival:g==='bridge'?4.4:4.9,graine},scene:gesteReussi,attendu:['trick'],
+    note:'Geste gagné face à un adversaire à portée : le retour de la famille « jeu »'})))
