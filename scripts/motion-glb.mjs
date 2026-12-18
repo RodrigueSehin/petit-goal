@@ -2,6 +2,8 @@
 // head draws per actor. Vertex colours and named expressions survive the conversion.
 import {MeshoptEncoder as codec,MeshoptSimplifier as simplify} from 'meshoptimizer'
 import {writeFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 import {gltf as src,source,len} from './rig-sample.mjs'
 await Promise.all([codec.ready,simplify.ready])
 const rawModel=process.argv[2]
@@ -75,6 +77,35 @@ function shapes(x,y,z,smile,blink,focus){
  }
  return map
 }
+// Le patron est aussi utilisable dans Python sans dépendance externe.
+// La boucle de 32 points est partagée avec la mâchoire sculptée dans players.py.
+const jaws=Array.from({length:8},(_,id)=>{
+ const name='P'+id+'_',head=byName.get(name+'Head')
+ const center=sums(byName.get(name+'Body').translation,head.translation)
+ const xyz=read(src.meshes[head.mesh].primitives[0].attributes.POSITION)
+ return Array.from({length:32},(_,i)=>sums(center,vec(xyz,64+i)))
+})
+const patterns=JSON.parse(execFileSync('python3',['-B',fileURLToPath(new URL('./patron.py',import.meta.url))],
+ {input:JSON.stringify(jaws),maxBuffer:128<<20}))
+function normalsAt(points,faces){
+ const n=points.map(()=>[0,0,0])
+ for(const [i,j,k] of faces){
+  const a=points[i],b=points[j].map((v,i)=>v-a[i]),c=points[k].map((v,i)=>v-a[i])
+  for(const t of [i,j,k])for(let u=0;u<3;u++){
+   const v=(u+1)%3,w=(u+2)%3
+   n[t][u]+=b[v]*c[w]-b[w]*c[v]
+  }
+ }
+ return n.map(a=>a.map(x=>Math.round(x/(Math.hypot(...a)||1)*511)/511))
+}
+function pack(w,bone,joints,weights){
+ const keys=Object.keys(w).filter(k=>w[k]>0).sort((a,b)=>w[b]-w[a]).slice(0,4)
+ const sum=keys.reduce((x,k)=>x+w[k],0)
+ if(!sum||keys.some(k=>bone[k]==null))throw Error(JSON.stringify(w))
+ const row=keys.map(k=>Math.round(255*w[k]/sum))
+ row[0]+=255-row.reduce((x,y)=>x+y,0)
+ for(let i=0;i<4;i++){joints.push(bone[keys[i]]??0);weights.push(row[i]??0)}
+}
 let triangles=0
 for(let id=0;id<8;id++){
  const prefix='P'+id+'_',root=add(gltf.nodes,{name:'P'+id,children:[]})
@@ -103,22 +134,60 @@ for(let id=0;id<8;id++){
   joint('Hand'+s,'Forearm'+s,[.02*x,-.226,.025])
   joint('Sleeve'+s,'Arm'+s,[.03*x,-.085,0])
  }
+ joint('Neck','Body',[0,.477,.006])
  const head=joint('Head','Body',delta('Head'),prefix+'Head')
  head.scale=byName.get(prefix+'Head').scale
  const hair=joint('Hair','Head',delta('Hair'),prefix+'Hair')
  const skin=add(gltf.skins,{name:'P'+id,skeleton:nodes.Body,joints,inverseBindMatrices:attr(new Float32Array(bind),'MAT4',false,'RAW')})
  const surface=add(gltf.nodes,{name:prefix+'Surface',skin})
  gltf.nodes[root].children.push(surface)
- function build(target,parts,weighted){
+ function skinNode(key){
+  const n={name:prefix+key,skin}
+  gltf.nodes[root].children.push(add(gltf.nodes,n))
+  return n
+ }
+ function build(target,parts,weighted,pattern){
   const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],morphs={}
+  const seam=new Map(),loops={}
+  if(pattern){
+   const {vertices,triangles,hide}=pattern,masked=new Set(Object.values(hide).flat())
+   const seen=new Map(),norm=normalsAt(vertices.map(v=>v.p),triangles)
+   const index=i=>{
+    if(seen.has(i))return seen.get(i)
+    const {p,w,c}=vertices[i],j=positions.length/3
+    seen.set(i,j);positions.push(...p.map(round));normals.push(...norm[i])
+    colors.push(Math.round(255*clamp(c)),0,0,255)
+    pack(w,bone,joints,weights)
+    return j
+   }
+   triangles.forEach((face,i)=>{if(!masked.has(i))indices.push(...face.map(index))})
+   for(const [name,row] of Object.entries(pattern.loops))if(row.every(i=>seen.has(i)))loops[name]=row.map(index)
+   loops.machoire.forEach((v,i)=>seam.set(64+i,v))
+  }
   for(const part of parts){
    const input=src.meshes[byName.get(prefix+part).mesh],raw=input.primitives[0]
    const xyz=read(raw.attributes.POSITION),normal=read(raw.attributes.NORMAL),color=read(raw.attributes.COLOR_0)
-   const original=new Uint32Array(read(raw.indices)),fraction=part==='Head'?.67:part==='Hair'?.262:part.startsWith('Shin')?.51:.38
-   const [idx]=simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,part==='Head'?.0045:.021)
+   const face=part==='Head',rawIndex=read(raw.indices)
+   const keep=i=>{
+    if(face)return i>=64&&(i<288||i>=352)
+    if(part==='Body')return yAt(i)<1.32||Math.abs(xyz[i*3])>.077||Math.abs(xyz[i*3+2])>.076
+    if(part.startsWith('Arm')||part.startsWith('Thigh'))return i>=352
+    if(part.startsWith('Shin'))return i>=608
+    if(part.startsWith('Forearm'))return yAt(i)<.846
+    return true
+   }
+   const yAt=i=>world[part][1]+xyz[i*3+1]
+   const valid=[]
+   for(let i=0;i<rawIndex.length;i+=3){
+    const tri=rawIndex.subarray(i,i+3)
+    if(tri.every(keep))valid.push(...tri)
+   }
+   const original=new Uint32Array(valid),fraction=part==='Hair'?.262:part.startsWith('Shin')?.51:.38
+   const idx=face?original:simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,.021)[0]
    const base=positions.length/3,used=new Map()
    const deltas=raw.targets?.map(t=>read(t.POSITION)),s=part.slice(-1)
    for(const i of idx){
+    if(face&&seam.has(i)){indices.push(seam.get(i));continue}
     if(used.has(i)){indices.push(used.get(i));continue}
     const ii=used.size+base
     indices.push(ii);used.set(i,ii)
@@ -153,7 +222,7 @@ for(let id=0;id<8;id++){
     }
     if(deltas){
      const values=deltas.map(d=>Array.from(vec(d,i)))
-     const row=weighted?{['Grip'+s]:values[0]}:shapes(x,y,z,...values)
+     const row=weighted&&!face?{['Grip'+s]:values[0]}:shapes(x,y,z,...values)
      for(const [key,v] of Object.entries(row)){
       const list=morphs[key]??=[]
       if(v.some(c=>c!==0))list.push([ii,v])
@@ -175,11 +244,12 @@ for(let id=0;id<8;id++){
     return {POSITION:attr(d,'VEC3',false,'ATTRIBUTES',true)}
    })
   }
+  if(pattern)m.extras={...m.extras,loops}
   target.mesh=add(gltf.meshes,m)
   triangles+=indices.length/3
  }
  build(gltf.nodes[surface],['Body','ArmL','ArmR','ThighL','ThighR','ShinL','ShinR','ForearmL','ForearmR'],true)
- build(head,['Head'],false);build(hair,['Hair'],false)
+ build(skinNode('Skin'),['Head'],true,patterns[id].Skin);build(hair,['Hair'],false)
 }
 for(const n of gltf.nodes)if(n.children?.length===0)delete n.children
 if(rawModel){delete gltf.extensionsRequired;delete gltf.extensionsUsed;gltf.buffers.pop()}

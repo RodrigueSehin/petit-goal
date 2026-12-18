@@ -13,3 +13,7 @@ Critères dans l’ordre geste, contact et posture. Tour 1 **à reprendre**, tac
 ## 3. Créer et rejoindre
 
 **Validé** sur les quatre [écrans](renders/deux-joueurs/apres). Choix des actions 5, lisibilité 4, clarté 5. Les deux boutons et le code sont visibles. Certaines légendes sont serrées en paysage.
+
+## 4. Corps et cou
+
+**Validé**. Continuité tête–cou 4, naturel 4. En profil et trois quarts la nuque suit la tête. Petits triangles de peau au bord du col sur cette étape intermédiaire.

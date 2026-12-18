@@ -56,11 +56,15 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
   const primary=linear(keeper?(side?'#ffca25':'#8065f6'):shirt)
   const stripe=linear(keeper?'#f5eed4':shirt===team.primary?team.secondary:team.primary)
   const sameTeam=team.id===side&&team.primary===shirt
-  const head=part==='Head'
+  const head=part==='Head'||part==='Skin'
   const tee=part==='Surface'||part==='Body'||part.startsWith('Arm')
   const keeperColor=keeper&&tee
   const component=side===0?1:0
   return (x:number,y:number,r:number,g:number,b:number)=>{
+    if(part==='Skin'){
+      if(g===0&&b===0)return skin.map(v=>r*v)
+      y-=1.448
+    }
     if(part==='ArmL'||part==='ArmR')y+=1.359
     else if(part==='Body')y+=.91
     // Isoler la teinture du coton. Le pigment des contours a r=.032 et b=.030.
@@ -105,10 +109,13 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
     for(let i=0;i<src.length;i+=6){
       const x=src[i],y=src[i+1],z=src[i+2]
-      if(part==='Head'){
+      if(part==='Skin'&&y>1.438){
+        const [a,b,d]=sculpt(x,y-1.448,z-.013,player)
+        p.set(a,b+1.448+(tall-1)*.39*zone(y,1.678,.42),d+.013)
+      }else if(part==='Head'){
         const [a,b,d]=sculpt(x,y,z,player)
         p.set(a,b+(tall-1)*.39*zone(y,.23,.42),d)
-      }else if(part==='Surface'){
+      }else if(part==='Surface'||part==='Skin'){
         const w=(wide-1)*zone(y,1.22,.36)
         p.set(x*(1+w),y+(tall-1)*.28*zone(y,1.315,.321),z*(1+w))
       }

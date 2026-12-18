@@ -25,6 +25,7 @@ import { makeInk } from './ink'
 import { penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
 import { movementGraph,readClips } from './locomotion'
+import { neckMotion } from './neck'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose } from './stride'
@@ -54,7 +55,8 @@ function rig(root:pc.Entity,id:number) {
   const name='P'+id,entity=root.findByName(name) as pc.Entity
   const get=(part:string)=>(entity.findByName(name+part)??entity.findByName(part.slice(1))) as pc.Entity
   const surface=get('_Surface')
-  if(surface?.render){
+  const skin=get('_Skin')
+  for(const surface of [get('_Surface'),skin])if(surface?.render){
     surface.render.rootBone=entity
     surface.render.customAabb=new pc.BoundingBox(new pc.Vec3(0,1,0),new pc.Vec3(1.6,1.7,1.6))
   }
@@ -65,9 +67,9 @@ function rig(root:pc.Entity,id:number) {
   const wrists=['L','R'].map(s=>get('_Hand'+s))
   const hands=limbs.map(l=>l.lower.render?.meshInstances[0]?.morphInstance)
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
-  const face=get('_Head').render?.meshInstances[0]?.morphInstance
+  const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
-  return {mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  return {neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,"On trace les lignes…")
@@ -157,6 +159,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right
       playRally(reduced.matches?.12:clock,ratio)
+      for(const r of rigs)if(r.entity.enabled)r.neck(dt)
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
       return
@@ -499,6 +502,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
+    for(const r of rigs)if(r.entity.enabled)r.neck(dt)
     metrics?.record(performance.now()-tick)
     ball.enabled=!close
     const size=s||transition?.22:inSpot?.26:.423
@@ -577,6 +581,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.upper.setLocalEulerAngles(2+12*side*swing,0,-side*(10+1.5*idle))
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
+    r.neck(dt)
     wasMenu=true
   }
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la
@@ -610,7 +615,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(keepers)dress(2,5)
     const r=rigs[id]
     r.entity.setEulerAngles(0,-12,0)
-    r.head.setLocalEulerAngles(3,7,0);r.mood(clock,.83,0)
+    r.head.setLocalEulerAngles(3,7,0);r.neck(0);r.mood(clock,.83,0)
     const where=r.head.getPosition()
     cam.setPosition(where.x,where.y+.14,where.z+2.14)
     cam.lookAt(where.x,where.y+.045,where.z)

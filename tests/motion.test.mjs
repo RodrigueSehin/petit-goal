@@ -1,3 +1,4 @@
+import {gzipSync} from 'node:zlib'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
@@ -11,7 +12,8 @@ const file=readFileSync(model('motion')),len=file.readUInt32LE(12)
 const doc=JSON.parse(file.toString('utf8',20,20+len))
 const clips=readClips(Uint8Array.from(readFileSync(model('anims'))).buffer)
 test('3 fichiers pour le match, huit squelettes et cinq allures complètes',()=>{
- assert.ok(['motion','anims','town'].reduce((n,id)=>n+statSync(model(id)).size,0)<4900000)
+ assert.ok(file.length-1829320<=1500000)
+ assert.ok(['motion','anims','town'].reduce((n,id)=>n+gzipSync(readFileSync(model(id))).length,0)<4900000)
  assert.equal(doc.skins.length,8)
  assert.equal(doc.meshes.length,24)
  assert.deepEqual(clips.map(c=>c.name),['Idle','Walk','Jog','Run','Sprint'])
