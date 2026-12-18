@@ -2,13 +2,15 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.5.2 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Tu diriges les Verts contre les Rouges contrôlés par l’ordinateur. Le 3 contre 3 compte uniquement les joueurs de champ. Le moteur tourne entièrement sur l’appareil.
+**Version 0.6.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
 **[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
 ![Petit Goal](src/logo.svg)
 
-[Les nouveautés 0.5.2](docs/revision-05.md) présentent le nouveau panneau de pause, la cour animée, le gardien volant et les six défis. En cours de partie, essaie **Pause → Commandes** pour consulter les touches sans perdre le fil du match. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien supplémentaire dans chaque équipe.
+[Nouveautés et essais de la 0.6.0](docs/revision-06.md) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
+
+Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, choisis de jouer sur le même appareil ou de créer un salon privé.
 
 **Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 

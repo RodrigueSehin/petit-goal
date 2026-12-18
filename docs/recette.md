@@ -1,5 +1,11 @@
 # Recette de Petit Goal 0.5.2
 
+## Campagne 0.6.0 du 18 décembre 2026
+
+Les [résultats par étape](revision-06.md) couvrent la simulation, les essais à deux, les huit joueurs actifs, les pistes de parole et le chargement. Lors de la première campagne longue, un coup franc pouvait faire quitter le numéro 0 dans le mode individuel historique. Le correctif réserve le changement de contrôleur au mode équipe. La campagne de 180 matchs repasse en entier.
+
+## Campagnes précédentes
+
 Édition du 18 décembre 2026. Les contrôles ci-dessous portent sur la version installée dans le dossier du Bureau. Les réglages de présentation ont aussi été examinés au fil de la réalisation sur une copie de travail. Le [plan comparatif](references.md) relie les changements aux deux jeux observés.
 
 ## Résultats de compilation et de simulation

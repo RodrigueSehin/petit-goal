@@ -141,3 +141,8 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 3. Le guide connaît l’écran depuis lequel il a été ouvert. Le fermer en cours de partie ramène à la pause. Le bouton Recommencer rendait une référence à la fonction de lancement du match, sans l’appeler. Le test en navigateur a permis de vérifier le retour au coup d’envoi. La [recette](recette.md) décrit les vérifications du score, de la navigation, des ateliers et de la mise en page.
 4. LN a ouvert le dépôt au public. Le lien GitHub reste près du crédit de développement sur l’accueil. Le premier essai en 320 × 568 a révélé un chevauchement de 7 pixels avec Entraînement. Le panneau réserve maintenant un espace minimum au pied de page. Le fichier `.github/FUNDING.yml` référence la page de soutien Chariow fournie par LN.
 5. La [licence de consultation et d’usage personnel](../LICENSE) remplace la licence privée de préversion pour cette édition. La demande explicite de restreindre la redistribution exclut une licence open source. Les droits des composants tiers et les forks permis par GitHub restent préservés. Voir [la provenance des éléments et les justificatifs à vérifier](droits.md).
+
+
+## 18 décembre 2026 · 0.6.0
+
+Les [étapes](revision-06.md), les [décisions](decisions.md) et les [mesures des appuis](mesure-appuis.md) consignent les changements depuis 0.5.2. Après l’intégration du réseau et du chargement, les clubs ont reçu des surnoms, puis le sélecteur a été relié à la caméra du terrain. Tous les prénoms sont conservés.
