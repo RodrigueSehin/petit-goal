@@ -32,9 +32,10 @@ export const CLAVICULE={
  levier:.187
 }
 
-/** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : un peu vers l'avant, écartés, coude refermé (la
+/** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : écartés jusqu'à `large` au plus, coude refermé jusqu'à `pli` au plus ;
+ * `retenue` : part du tangage du dos que les bras ne suivent pas. (La
  * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
-export const SUITE={avant:8,ecart:22,coude:20}
+export const SUITE={retenue:.7,ecart:22,large:44,coude:26,pli:80}
 type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
@@ -63,8 +64,9 @@ export function poser(c:Corps,ctx:Contexte){
  const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage
  const gain=1-(1-CLAVICULE.foulee)*t.foulee
  const frein=tenue?0:Math.min(1,c.demande.foulee.frein)
- // Le coude ne se referme que s'il est ouvert : en pleine course il l'est déjà (vitesse lissée de la foulée).
- const garde=tenue?0:Math.min(1,Math.max(c.demande.foulee.frein,.8*c.demande.foulee.elan))*clamp(1-c.demande.foulee.vitesse/3.2,0,1)
+ // Coude refermé tant que dure la trace de l'arrêt ou de la relance : la vitesse des pistes s'effondre puis
+ // remonte en un dixième de seconde, et le bras passerait presque tendu.
+ const garde=tenue?0:Math.min(1,Math.max(c.demande.foulee.frein,.8*c.demande.foulee.elan))
  for(let k=0;k<2;k++){
   const side=k?-1:1,r=c.repos.bras[k],w=pose.ecrit.bras[k],b=pose.bras[k],s=m.cotes[k]
   s.prise+=((tenue?1:0)-s.prise)*(neuf?1:fraction(dt,.05))
@@ -91,9 +93,19 @@ export function poser(c:Corps,ctx:Contexte){
   // Bras porté par le buste. À l'arrêt et à la relance, les bras s'écartent et le coude reste fermé.
   b.p.copy(epaule)
   b.q.mul2(qC,w.q)
+  // Les bras ne suivent qu'en partie le dos qui plonge au départ ou se cabre à l'arrêt : sans cela ils partent
+  // à l'horizontale devant le joueur qui plonge, et derrière celui qui freine.
+  if(Math.abs(t.dos)>1e-3)b.q.mul2(qA.setFromEulerAngles(-SUITE.retenue*t.dos,0,0),b.q)
   if(frein>1e-3||garde>1e-3){
-   b.q.mul(qA.setFromEulerAngles(-SUITE.avant*frein,0,side*SUITE.ecart*frein))
-   b.avant.q.mul(qA.setFromEulerAngles(-SUITE.coude*garde,0,0))
+   // Écart plafonné : en virage la foulée écarte déjà les bras de 40°.
+   b.q.transformVector(v.copy(r.coude).normalize(),v)
+   const ouvert=Math.asin(clamp(side*v.x,-1,1))*deg
+   b.q.mul(qA.setFromEulerAngles(0,0,side*Math.min(SUITE.ecart*frein,Math.max(0,SUITE.large-ouvert))))
+   // Jamais au-delà de SUITE.pli : plus fermé, l'avant-bras entrerait dans la manche.
+   b.avant.q.transformVector(v.copy(r.poignet).normalize(),v)
+   const pli=Math.acos(clamp(v.dot(dir.copy(r.coude).normalize()),-1,1))*deg
+   const ferme=Math.min(SUITE.coude*garde,Math.max(0,SUITE.pli-pli))
+   if(ferme>1e-3)b.avant.q.mul(qA.setFromEulerAngles(-ferme,0,0))
   }
   if(s.prise<1e-3)continue
   // Poignet et coude écrits par le jeu, allongement compris.

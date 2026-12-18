@@ -65,6 +65,8 @@ export const memoire=()=>({
  phaseSouffle:0,souffle:0,
  /** Montée des clavicules due à la respiration, en degrés (lue par epaules.ts). */
  soulevement:0,
+ /** Tangage du dos dû à l'accélération, à l'arrêt et au départ, en degrés (lu par epaules.ts). */
+ dos:0,
  penche:new Spring(.06),plonge:new Spring(.08),
  /** Lacet de la tête lissé (62 ms), puis celui que suit le buste (91 ms). */
  suivi:0,tour:0,
@@ -102,6 +104,7 @@ export function poser(c:Corps,ctx:Contexte){
  // La trace de l'arrêt et du départ (stride.ts) dure quelques dixièmes de seconde : le dos se cabre, puis revient.
  const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*f.frein
  const penche=neuf?(m.penche.x=pente,m.penche.v=0,pente):m.penche.follow(pente,dt)
+ m.dos=penche
  // Lacet de la tête, dans le repère de Body : le buste et la colonne en prennent une part, avec retard.
  pose.ecrit.tete.q.getEulerAngles(angles)
  const hx=angles.x,hy=clamp(angles.y,-70,70),hz=angles.z
