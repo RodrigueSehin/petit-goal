@@ -527,7 +527,7 @@ function mesureAllocation(){
   ]
   for(const pose of etats){
     pose(chaud)
-    for(let i=0;i<2500;i++){
+    for(let i=0;i<4000;i++){
       chaud.ball.x=(i%60)*.2;chaud.owner=-1
       for(const p of chaud.players)p.x=(p.x+p.vx/60)%15
       image(b,chaud,budget);chaud.playTick+=2
@@ -561,7 +561,9 @@ if(process.env.PG_JEU_ALLOC){
   process.exit(0)
 }
 test('aucune allocation notable de la famille pendant deux minutes de match, sur terre et sur sable',()=>{
-  const sortie=execFileSync(process.execPath,[...process.execArgv.filter(a=>!a.startsWith('--test')),fileURLToPath(import.meta.url)],
+  // Compilation synchrone : sur une machine chargée, la compilation en arrière-plan
+  // arrive trop tard et le code encore interprété fausse la mesure.
+  const sortie=execFileSync(process.execPath,['--no-concurrent-recompilation',...process.execArgv.filter(a=>!a.startsWith('--test')),fileURLToPath(import.meta.url)],
     {env:{...process.env,PG_JEU_ALLOC:'1',NODE_TEST_CONTEXT:''},encoding:'utf8',stdio:['ignore','pipe','ignore']})
   const ligne=sortie.split('\n').find(l=>l.startsWith('ALLOC '))
   assert.ok(ligne,'mesure rendue par le processus fils')

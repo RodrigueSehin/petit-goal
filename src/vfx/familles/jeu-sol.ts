@@ -13,19 +13,20 @@ type Sol={nom:string
   /** Teintes du nuage (ou des gouttes) et des éclats (brins, grains). */ voile:string;eclat:string;herbe?:string
   /** Sol dur : rien ne vole sous un simple appui, les éclats rebondissent. */ dur?:boolean
   /** Les appuis laissent une trace. */ trace?:boolean}
-// La matière suit `surface`. Deux teintes par sol, une claire et une sombre autour de
-// `soil` : de jour comme de nuit, l'une des deux tranche sur le terrain.
+// La matière suit `surface`. Les teintes sont plus claires que `soil` : une motte de la
+// couleur du terrain, ou plus sombre, ne laisse voir que son rehaut. Claire et cernée
+// d'encre, elle se lit de jour comme de nuit ; l'ombre vient du matériau commun.
 const SOLS:Record<string,Sol>={
-  biyem:{nom:'latérite et herbe',nuage:.45,brins:.3,grains:.25,gouttes:0,voile:'#efb88a',eclat:'#8a4526',herbe:'#9bd45c'},
-  douala:{nom:'terre humide',nuage:0,brins:0,grains:.6,gouttes:.4,voile:'#e6c7a2',eclat:'#5f3826'},
-  dschang:{nom:'herbe rase',nuage:0,brins:.75,grains:.25,gouttes:0,voile:'#a9de6e',eclat:'#5d4a2e',herbe:'#a9de6e'},
-  kribi:{nom:'sable',nuage:.45,brins:0,grains:.55,gouttes:0,voile:'#fbe6bd',eclat:'#c99555',trace:true},
-  paris:{nom:'bitume',nuage:.35,brins:0,grains:.65,gouttes:0,voile:'#c6ccd6',eclat:'#3a3f4b',dur:true},
-  rio:{nom:'béton',nuage:.7,brins:0,grains:.3,gouttes:0,voile:'#ece4d2',eclat:'#857a69',dur:true},
-  naples:{nom:'pavés',nuage:.15,brins:0,grains:.85,gouttes:0,voile:'#cfc5bd',eclat:'#5e534d',dur:true},
-  buenos:{nom:'terre sèche',nuage:.8,brins:0,grains:.2,gouttes:0,voile:'#f2d3a4',eclat:'#8f5a30'},
-  london:{nom:'béton en cage',nuage:.5,brins:0,grains:.5,gouttes:0,voile:'#c3d0d4',eclat:'#44535a',dur:true},
-  tokyo:{nom:'gazon synthétique',nuage:0,brins:.4,grains:.6,gouttes:0,voile:'#7ff0dc',eclat:'#20222c',herbe:'#7ff0dc',dur:true}
+  biyem:{nom:'latérite et herbe',nuage:.45,brins:.3,grains:.25,gouttes:0,voile:'#f3c9a2',eclat:'#de9a68',herbe:'#a8dc68'},
+  douala:{nom:'terre humide',nuage:0,brins:0,grains:.6,gouttes:.4,voile:'#ecd3b4',eclat:'#cf9a72'},
+  dschang:{nom:'herbe rase',nuage:0,brins:.75,grains:.25,gouttes:0,voile:'#b4e47c',eclat:'#b89a6a',herbe:'#b4e47c'},
+  kribi:{nom:'sable',nuage:.45,brins:0,grains:.55,gouttes:0,voile:'#fdecc8',eclat:'#f3d199',trace:true},
+  paris:{nom:'bitume',nuage:.35,brins:0,grains:.65,gouttes:0,voile:'#d2d7df',eclat:'#9da4b3',dur:true},
+  rio:{nom:'béton',nuage:.7,brins:0,grains:.3,gouttes:0,voile:'#f0e9d9',eclat:'#c9bfad',dur:true},
+  naples:{nom:'pavés',nuage:.15,brins:0,grains:.85,gouttes:0,voile:'#d9d0c9',eclat:'#b3a69e',dur:true},
+  buenos:{nom:'terre sèche',nuage:.8,brins:0,grains:.2,gouttes:0,voile:'#f5dcb4',eclat:'#dfae7c'},
+  london:{nom:'béton en cage',nuage:.5,brins:0,grains:.5,gouttes:0,voile:'#cfdadd',eclat:'#93a5ab',dur:true},
+  tokyo:{nom:'gazon synthétique',nuage:0,brins:.4,grains:.6,gouttes:0,voile:'#8ff2e0',eclat:'#5b5f7a',herbe:'#8ff2e0',dur:true}
 }
 // Table plate : seuils cumulés, trois teintes, drapeaux.
 const CH=14,NUAGE=0,BRINS=1,GRAINS=2,VOILE=3,ECLAT=6,HERBE=9,DUR=12,TRACE=13
@@ -66,7 +67,7 @@ function gerbe(ctx:Ctx,k:number,n:number,priority:number){
     const a=T[rang()]*1.1-.55,c=Math.cos(a),s=Math.sin(a)
     const ux=dx*c-dz*s,uz=dx*s+dz*c,v=force*(.7+.55*T[rang()]),u=T[rang()],w=T[rang()]
     // Une glissade arrache de plus gros morceaux qu'un appui.
-    const gros=Math.min(1.5,.8+.25*force)
+    const gros=Math.min(1.5,.8+.25*force),haut=force>1.8?1.35:1
     d.x=x+u*.2-.1+ux*.12;d.z=z+w*.2-.1+uz*.12;d.priority=priority
     if(t<T_[o+NUAGE]){
       // Nuage dessiné : trois images, douze poses par seconde, il se déchire au lieu de fondre.
@@ -74,18 +75,18 @@ function gerbe(ctx:Ctx,k:number,n:number,priority:number){
       d.size=.3+.06*force;d.grow=Math.min(.6,.42+.1*force);d.life=.26+.08*u;d.alpha=.9;d.fadeOut=.18
       d.rot=w*.8-.4;d.r=T_[o+VOILE];d.g=T_[o+VOILE+1];d.b=T_[o+VOILE+2]
     }else if(t<T_[o+BRINS]){
-      d.cell=BRIN;d.step=24;d.y=.1;d.vx=ux*v*1.6;d.vz=uz*v*1.6;d.vy=2.2+1.2*u;d.gravity=-11;d.drag=1.2
-      d.size=Math.min(.6,(.34+.12*w)*gros);d.grow=d.size*.55;d.life=.28+.08*u;d.rot=w*6.28;d.spin=u*18-9;d.fadeOut=.15
+      d.cell=BRIN;d.step=24;d.y=.1;d.vx=ux*v*1.6;d.vz=uz*v*1.6;d.vy=(2.2+1.2*u)*haut;d.gravity=-11;d.drag=1.2
+      d.size=Math.min(.6,(.34+.12*w)*gros);d.grow=d.size*.75;d.life=.28+.08*u;d.rot=w*6.28;d.spin=u*18-9;d.fadeOut=.15
       d.r=T_[o+HERBE];d.g=T_[o+HERBE+1];d.b=T_[o+HERBE+2]
     }else if(t<T_[o+GRAINS]){
-      d.cell=GRAIN;d.step=24;d.y=.08;d.vx=ux*v*2;d.vz=uz*v*2;d.vy=1.8+1.4*u;d.gravity=-12;d.drag=.8
-      d.size=Math.min(.6,(.24+.1*w)*gros);d.grow=d.size*.5;d.life=.26+.1*u;d.rot=w*6.28;d.spin=u*24-12;d.fadeOut=.15
+      d.cell=GRAIN;d.step=24;d.y=.08;d.vx=ux*v*2;d.vz=uz*v*2;d.vy=(1.8+1.4*u)*haut;d.gravity=-12;d.drag=.8
+      d.size=Math.min(.6,(.26+.1*w)*gros);d.grow=d.size*.72;d.life=.22+.1*u;d.rot=w*6.28;d.spin=u*24-12;d.fadeOut=.12
       if(dur){d.floor=.05;d.bounce=.45}
       d.r=T_[o+ECLAT];d.g=T_[o+ECLAT+1];d.b=T_[o+ECLAT+2]
     }else{
       // Gouttes de boue étirées le long de leur course.
-      d.cell=GOUTTE;d.mode=STRETCH;d.long=1.7;d.y=.1;d.vx=ux*v*2.2;d.vz=uz*v*2.2;d.vy=2+1.2*u;d.gravity=-12
-      d.size=Math.min(.35,(.2+.08*w)*gros);d.grow=d.size*.6;d.life=.24+.08*u;d.fadeOut=.15
+      d.cell=GOUTTE;d.mode=STRETCH;d.long=1.7;d.y=.1;d.vx=ux*v*2.2;d.vz=uz*v*2.2;d.vy=(2+1.2*u)*haut;d.gravity=-12
+      d.size=Math.min(.35,(.2+.08*w)*gros);d.grow=d.size*.75;d.life=.24+.08*u;d.fadeOut=.15
       d.r=T_[o+VOILE];d.g=T_[o+VOILE+1];d.b=T_[o+VOILE+2]
     }
     pool.add()

@@ -48,3 +48,17 @@ Défauts vus, corrections faites dans la passe :
 Couverture du ballon mesurée sur ces images : 0 à 13 % (pire : `tacle-glisse` à +0,1 s, la gerbe passe sous le ballon). `triangle` montait à 90 % dans la copie d'origine : c'est l'ancienne traînée 2D des spéciales (le finisseur y joue sa spéciale), pas la famille.
 
 Reste à voir en passe 2 : gerbe du tacle glissé, geste réussi, traces de Kribi, nuit et petit écran.
+
+## Passe 2 — corriger ce que les images montrent
+
+Regardé : `tacle-glisse` à Douala (jour) et à Kribi, `crochet-reussi` (Londres, nuit), `sortie` (Kribi), `touche` (Biyem, nuit), `neon` (Tokyo, nuit), `passe` (Kribi), l'image d'avant de `tacle-glisse`.
+
+- **Des points blancs traînaient derrière le joueur qui court.** Agrandis douze fois : ce sont les rehauts des mottes. Les mottes sombres se confondaient avec la terre, il n'en restait que le point clair ; devenues claires, elles rétrécissaient jusqu'à trois pixels. → teintes plus claires que le sol, cernées d'encre ; les éclats ne rétrécissent plus qu'à 72 % et vivent 0,22 à 0,32 s : ils s'éteignent nets au lieu de finir en poussière de pixels.
+- **La gerbe du tacle glissé restait sous les deux joueurs.** → elle part 0,35 m devant le ballon, plus fort et plus haut, et retombe à deux mètres : on la voit sortir dans le sens de la glissade (image `tackle+0.05` puis `+0.15`). Couverture du ballon : 0 % sur les trois images.
+- **Geste réussi : le crochet se lit**, une équerre fléchée à plat près des pieds, aux couleurs du club, cachée par le joueur quand il passe devant. Trait trop fin : épaissi de 40 %, forme portée à 1,15 m.
+- **Sortie** : tiret sur la ligne et chevron vers le terrain, visibles à côté du ballon.
+- **Visée de touche en 3D** : tirets jaunes et pointe, lisibles de nuit, cachés par les joueurs. Aussi lisible que le trait 2D : elle quitte le calque.
+- **Néon était blanc.** La règle de couleur prenait la couleur principale de Tokyo (crème). → l'accent s'il est clair et coloré, sinon la plus vive des deux couleurs du maillot : rose pour Tokyo, orange pour Londres, bleu pour Naples.
+- **Plafonds.** Sous Node, le match replace ses joueurs à plus de 30 m/s après un but : la foulée déduite semait une forme par image (129 particules). → au-delà de 9 m/s, ce n'est plus une course. Traces de Kribi plafonnées. Pointe de la famille seule sur un match : 93 particules à Kribi en qualité élevée, 52 en Économie, 31 sur terre sèche.
+
+Non corrigé, noté : en vue de dessus à 540 lignes, un éclat de 0,3 m fait sept pixels. Les mottes d'un simple appui restent un détail d'ambiance, pas un effet qu'on lit ; c'est voulu au palier 0.

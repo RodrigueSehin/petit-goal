@@ -23,8 +23,8 @@ export const IMPACT=cell('jeu-impact',c=>{
   star(c,5,.58,.26,.08);flat(c,CLAIR)
 })
 // Trait dessiné : encre large puis aplat, pour les gestes.
-function trace(c:C,width=.2){
-  c.strokeStyle=ENCRE;c.lineWidth=width+.15;c.stroke()
+function trace(c:C,width=.28){
+  c.strokeStyle=ENCRE;c.lineWidth=width+.17;c.stroke()
   c.strokeStyle=FOND;c.lineWidth=width;c.stroke()
 }
 function pointe(c:C,x:number,y:number,angle:number,size=.3){
@@ -40,8 +40,8 @@ export const CROCHET=glyph('jeu-crochet',c=>{
 })
 /** Passement de jambes : deux arcs qui se croisent. */
 export const PASSEMENT=glyph('jeu-passement',c=>{
-  c.beginPath();c.arc(-.1,.62,.86,-2.3,-.6);trace(c,.17)
-  c.beginPath();c.arc(-.1,-.62,.86,.6,2.3);trace(c,.17)
+  c.beginPath();c.arc(-.1,.62,.86,-2.3,-.6);trace(c,.24)
+  c.beginPath();c.arc(-.1,-.62,.86,.6,2.3);trace(c,.24)
   pointe(c,.68,.02,0,.22)
 })
 /** Roulette : un tour presque complet. */
@@ -52,15 +52,15 @@ export const ROULETTE=glyph('jeu-roulette',c=>{
 /** Petit pont : le ballon file entre deux appuis. */
 export const PONT=glyph('jeu-pont',c=>{
   for(const y of [-.62,.62]){c.beginPath();c.ellipse(-.05,y,.34,.17,0,0,TAU);inked(c,undefined,.1)}
-  c.beginPath();c.moveTo(-.8,0);c.lineTo(.3,0);trace(c,.15)
+  c.beginPath();c.moveTo(-.8,0);c.lineTo(.3,0);trace(c,.22)
   pointe(c,.6,0,0,.27)
 })
 /** Feinte de frappe : un contour en pointillés, puis le vrai départ. */
 export const FEINTE=glyph('jeu-feinte',c=>{
   c.setLineDash([.24,.2])
-  c.beginPath();c.arc(-.2,0,.56,0,TAU);trace(c,.13)
+  c.beginPath();c.arc(-.2,0,.56,0,TAU);trace(c,.2)
   c.setLineDash([])
-  c.beginPath();c.moveTo(-.2,0);c.lineTo(.4,0);trace(c,.15)
+  c.beginPath();c.moveTo(-.2,0);c.lineTo(.4,0);trace(c,.22)
   pointe(c,.7,0,0,.25)
 })
 export const GESTES=[CROCHET,PASSEMENT,ROULETTE,PONT,FEINTE]
@@ -174,7 +174,8 @@ effet('jeu.tacle',(ctx,at)=>{
 /** Tacle glissé : la gerbe du sol part dans le sens de la glissade, étoile au contact. */
 effet('jeu.tacle-glisse',(ctx,at)=>{
   impact(ctx,at.x,at.z,.4,.92,.14,at.r,at.g,at.b)
-  seme(ctx,at.id,at.x-at.dx*.3,at.z-at.dz*.3,at.dx,at.dz,ctx.n(10),2.4,NORMAL)
+  // La gerbe part devant le ballon et retombe à deux mètres : elle sort de sous les joueurs.
+  seme(ctx,at.id,at.x+at.dx*.35,at.z+at.dz*.35,at.dx,at.dz,ctx.n(12),3,NORMAL)
   trait(ctx,at.x-at.dx*.9,.14,at.z-at.dz*.9,at.dx,0,at.dz,1.15,.2,0,at.r,at.g,at.b)
   ctx.feel.shake('light')
 })
@@ -211,7 +212,7 @@ effet('jeu.geste',(ctx,at)=>{
   d.cell=GESTES[at.id]??CROCHET;d.mode=PLANE;d.x=at.x+at.dx*.5+px*.75*side;d.y=.05;d.z=at.z+at.dz*.5+pz*.75*side
   // La rotation couche le dessin le long de la course ; le côté le retourne.
   d.rot=cap(at.dx,at.dz)+(side<0?Math.PI:0);d.long=side<0?-1:1
-  d.size=.5;d.grow=1;d.life=.28;d.step=24;d.fadeOut=.25;d.priority=KEY;d.r=at.r;d.g=at.g;d.b=at.b
+  d.size=.6;d.grow=1.15;d.life=.28;d.step=24;d.fadeOut=.25;d.priority=KEY;d.r=at.r;d.g=at.g;d.b=at.b
   ctx.pool.add()
   eclats(ctx,CROIX,ctx.n(2),d.x,.2,d.z,at.dx,at.dz,2.4,1.6,.28,CREME[0],CREME[1],CREME[2])
 })

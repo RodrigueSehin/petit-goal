@@ -12,13 +12,17 @@ import type { At } from '../catalogue.ts'
 /** Visée de touche. */ export const JAUNE=tint('#ffea72')
 
 const clarte=(c:number[])=>.3*c[0]+.59*c[1]+.11*c[2]
-// Par club : teinte vive, puis teinte d'appui.
+const vivacite=(c:number[])=>{const hi=Math.max(...c),lo=Math.min(...c);return hi?(hi-lo)/hi:0}
+// Par club : teinte vive, puis teinte d'appui. L'accent s'il est clair et
+// coloré ; sinon la plus vive des deux couleurs du maillot assez claires
+// (le rose de Tokyo, l'orange de Londres, le bleu de Naples).
 const P=new Float32Array(squads.length*6)
 for(const s of squads){
   const primary=tint(s.primary),accent=tint(s.accent),secondary=tint(s.secondary)
-  const vive=clarte(accent)>=.4?accent:clarte(primary)>=.4?primary:secondary
-  const appui=vive!==primary&&clarte(primary)>=.3?primary:vive!==secondary?secondary:accent
-  P.set(vive,s.id*6);P.set(appui,s.id*6+3)
+  const choix=[primary,secondary].filter(c=>clarte(c)>=.3).sort((a,b)=>vivacite(b)-vivacite(a))
+  const vive=clarte(accent)>=.4&&vivacite(accent)>=.25?accent:choix[0]??accent
+  const reste=[accent,primary,secondary].filter(c=>c!==vive&&clarte(c)>=.3).sort((a,b)=>clarte(b)-clarte(a))
+  P.set(vive,s.id*6);P.set(reste[0]??vive,s.id*6+3)
 }
 /** Rang du club du camp `team` (0 ou 1) dans `squads`. */
 export const rangDuClub=(team:number)=>club(team).id
