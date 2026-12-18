@@ -13,24 +13,6 @@
 #train:is(:hover,.focused){background:#029884;transform:skew(-6deg) translateY(-3px)}
 #train:active{transform:skew(-6deg) translateY(3px)}
 #levels button:not([aria-pressed=true]):hover{background:#1c6261}
-#overlay{background:linear-gradient(93deg,#021b29df,#021b2955)}
-#overlay.book{place-content:center start;padding-left:6vw;backdrop-filter:blur(4px)}
-.book .panel{width:min(87vw,42em);padding:1.6em 2em;background:radial-gradient(ellipse farthest-corner at top right,#137264,transparent 50%),linear-gradient(118deg,#0c453f,#042b37);border-top-color:var(--sun)}
-.book #title{font:400 2.5em/1.15 var(--display);letter-spacing:.025em;transform:skew(-6deg);text-transform:uppercase;margin:0}
-.book #details{margin:1em 0 0}
-.book nav{display:flex;gap:.4em}
-.book nav button,.station button{flex:1;gap:.38em;margin:0;background:#042533;transform:skew(-6deg);border-radius:6px;padding:.58em;font:700 1.15em var(--bold);text-transform:uppercase;box-shadow:0 .14em #031522}
-.book nav button:hover,.station button:hover{background:#0a635d}
-.book nav [aria-pressed=true],.station [aria-pressed=true]{color:#042533;background:#3cf3c4}
-.book nav button svg{width:1.54em;transform:skew(6deg)}
-.book ul,.station{display:grid;grid-template-columns:1fr 1fr;gap:.25em 1.4em;padding:0;margin:0 0 1em;list-style:none}
-.book li{display:flex;justify-content:space-between;align-items:center;gap:.45em;padding:.46em .1em;border-bottom:1px dashed #6deac75c;font:700 1.08em var(--bold)}
-.coach{border-left:4px solid var(--sun);padding:.73em 1em;background:#001f2e80;border-radius:4px}
-.coach b{color:var(--sun);text-transform:uppercase;font:700 .94em var(--bold);letter-spacing:.085em}
-.coach p{margin:.18em 0 .72em}.coach p:last-child{margin:0}
-.station{gap:.5em;grid-template-columns:1fr 1fr}
-.station button{font-size:.97em;padding:.75em .45em}
-.station button:last-child{grid-column:span 2}
 .practising:not(.freestyle) #hud .score,.practising #hud :is(#timer,#tips),#hud.celebrate #practice{display:none}
 #practice{position:absolute;left:50%;bottom:max(3%,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font-size:clamp(12px,1.3vw,20px);width:max-content;max-width:54vw}
 .lesson{border-radius:.42em;box-shadow:0 .2em var(--edge);background:var(--paper);color:var(--edge);padding:.48em 1.4em .62em;transform:skew(-6deg);border:.14em solid var(--edge);line-height:1.2}
@@ -44,10 +26,6 @@
 .touch #practice .drillButtons button{padding:.58em .64em}
 @media(max-aspect-ratio:1/1){
  .rallyLabel{display:none}
- #overlay.book{padding:0;place-content:center}
- .book .panel{width:94vw;padding:1.1em}
- .book ul{grid-template-columns:1fr}
- .book nav button{padding:.55em .26em;font-size:1em}
  .touch #practice,#practice{top:max(2.6vh,env(safe-area-inset-top));bottom:auto;max-width:88vw}
  .practising.touch #tools,.practising #tools{top:calc(max(2.6vh,env(safe-area-inset-top)) + 110px)}
  .practising #restart{top:27%;bottom:auto}
@@ -57,7 +35,6 @@
  .touch #practice{max-width:34vw}
  #practice{font-size:11px}
  .lesson{padding:.24em .62em .36em}
- .book .panel{width:80vw}
  .touch #practice .drillButtons button{padding:.5em .36em}
 }
 
@@ -95,13 +72,7 @@
 #tips>span,.capGroup{display:inline-flex;gap:.42em;align-items:center}
 #restart,#task,.skillText em{--key:clamp(21px,2.05vw,33px)}
 #charge,.drillButtons{--key:clamp(17px,1.42vw,24px)}
-#details .capGroup{--key:clamp(28px,2.35vw,36px);vertical-align:middle;flex:none}
-#details .finger{display:inline-block;color:#09232b;background:#fff7d9;border-radius:.32em;padding:.12em .53em;font:700 1em var(--bold)}
-.book #details li{padding-block:.35em}
-.book .capGroup small{color:#eddcae;letter-spacing:.03em}
-.book .coach .capGroup{--key:25px}
 .skillText em .keycap{transform:skew(5deg)}
-#details .coach .capGroup small{display:none}
 @media(max-width:1140px){
  body:not(.touch):not(.penos):not(.practising) #hud:not(.celebrate) #tips{gap:.76em}
 }
@@ -111,13 +82,8 @@
 @media(max-width:740px){
  #tips{--key:clamp(16px,3vw,20px);max-width:96vw;column-gap:.54em;row-gap:.5em;flex-wrap:wrap;justify-content:center;width:max-content}
  #tips>span{gap:.25em}
- #details .capGroup{--key:28px}
- .book nav button{font-size:1em;gap:.35em}
- .book nav button svg{display:none}
 }
 @media(max-width:510px){
- .book nav{gap:.35em}
- .book nav button{padding:.66em .18em}
  #tips{--key:22px;font-size:11px}
  #charge{--key:16px}
  #restart{--key:20px}
@@ -125,7 +91,6 @@
 @media(max-height:440px) and (orientation:landscape){
  #charge{--key:16px}
  #restart,#task{--key:18px}
- #details .capGroup{--key:26px}
 }
 
 /* Invitation uniquement sur l'accueil. La rotation et le plein écran restent libres. */
@@ -144,4 +109,25 @@
   [data-view=home] #tools #fullscreen{padding:0 .75em;gap:.42em}
   [data-view=home] #fullscreen span{display:inline-block;transform:skew(6deg)}
   [data-view=home] #fullscreen svg{color:#ffe270}
+}
+
+/* Liens externes sur l'accueil uniquement. */
+.credits{display:flex;align-items:center;gap:1.1em;flex:none}
+#github{
+  display:inline-flex;align-items:center;gap:.45em;min-height:32px;
+  border:1px solid #fef9d984;border-radius:.5em;background:#052f37ce;
+  padding:.36em .78em;letter-spacing:.035em;text-transform:none;font:700 1.04em var(--bold)
+}
+#github svg{height:1.27em;width:1.27em;stroke-width:2.2}
+#github:is(:hover,:focus-visible){color:var(--sun);border-color:var(--sun);background:#052f37;text-decoration:none}
+.credits a:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+@media(max-width:540px){
+  .credits{gap:.72em}
+  #home footer{letter-spacing:.04em;gap:.5em}
+  #device{min-width:0}
+  #github{padding-inline:.58em;min-height:36px;font-size:1.14em}
+}
+@media (max-height:420px) and (orientation:landscape){
+  #home footer{bottom:max(.7dvh,env(safe-area-inset-bottom))}
+  #device{max-width:44vw}
 }

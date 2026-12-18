@@ -1,6 +1,9 @@
 import './style.css'
 import './arcade.css'
 import './street.css'
+import './matchday.css'
+import './signboard.css'
+import { matchBoard, pauseActions, remaining, warmIllustration, type Source } from './signboard'
 import { Practice, drills, freePlay } from './training'
 import { guidePage, devices } from './guide'
 import { glyph, hints, type Device } from './glyphs'
@@ -55,6 +58,7 @@ let portrait=1
 const displayPlayer=roster(id=>{portrait=id;showPlayer(0)})
 let game=new Match(), state:'lineup'|'home'|'play'|'pause'|'end'|'guide'='home',count=0
 let practice:Practice|null=null, guideTab=0
+let guideFrom:Source='home'
 let lastPad:Controls['pad']=null,previous='',choice=2,showFocus=false,ready=false
 const detectTouch=()=>matchMedia('(any-pointer:coarse), (hover:none)').matches||navigator.maxTouchPoints>0||innerWidth<=640
 let touch=detectTouch(),forcedTouch=false
@@ -105,11 +109,18 @@ change(0,0)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function buttons(){
-  return state==='home'?['rules','levels','start','train','roster','guide','sound','dusk']:['continue','retry',...(practice?drills.map((_,i)=>'lesson'+i):[]),'leave'].filter(n=>!el(n).hidden)
+  if(state==='home')return ['rules','levels','start','train','roster','guide','sound','dusk']
+  if(state==='guide')return ['continue']
+  if(state==='end')return ['continue','leave']
+  return pauseActions(!!practice,drills)
 }
 function highlight(){
   document.querySelectorAll('.focused').forEach(i=>i.classList.remove('focused'))
-  if(showFocus&&state!=='play'&&state!=='lineup')el(buttons()[choice])?.classList.add('focused')
+  if(showFocus&&state!=='play'&&state!=='lineup'&&state!=='guide'){
+    const selected=el(buttons()[choice])
+    selected?.classList.add('focused')
+    if(!modal.hidden)selected?.scrollIntoView({block:'nearest'})
+  }
 }
 let demo:Showcase|null=null
 function demonstration(show:boolean){
@@ -130,8 +141,8 @@ el('next').onclick=()=>showPlayer(1)
 function nav(x:number,y:number,confirm:boolean){
   if(state==='guide'){
     if(x)showGuide(guideTab+x)
-    if(y)el('details').parentElement!.scrollBy({top:150*y,behavior:'smooth'})
-    if(confirm)home()
+    if(y)el('details').scrollBy({top:125*y,behavior:'auto'})
+    if(confirm)resume()
     return
   }
   if(state==='lineup'){if(confirm)demonstration(!demo);else showPlayer(x||y);return}
@@ -148,7 +159,7 @@ window.addEventListener('keydown',e=>{
   if(state==='play'||!ready||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
   const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
   const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
-  if(x||y||e.key==='Enter'&&(!(document.activeElement instanceof HTMLButtonElement)||showFocus)){
+  if(x||y||e.key==='Enter'&&(!document.activeElement?.matches('button,a')||showFocus)){
     e.preventDefault();(document.activeElement as HTMLElement)?.blur();nav(x,y,e.key==='Enter')
   }
   if(e.key==='Tab'){showFocus=false;highlight()}
@@ -157,10 +168,10 @@ function mode(s:typeof state){
   el('rush').hidden=true
   state=s;choice=s==='home'?2:0;modal.hidden=['home','play','lineup'].includes(s)
   el('lineup').hidden=s!=='lineup'
-  document.body.dataset.view=s==='guide'?'home':s
+  document.body.dataset.view=s==='guide'?guideFrom:s
   el('tools').inert=!modal.hidden;el('home').inert=!modal.hidden;el('hud').inert=!modal.hidden
   controls.clear();power.clear();(document.activeElement as HTMLElement)?.blur()
-  if(!modal.hidden)el('continue').focus({preventScroll:true})
+  if(!modal.hidden&&s!=='guide')el('continue').focus({preventScroll:true})
   highlight();menuDirty=true
 }
 function training(index:number){
@@ -206,32 +217,44 @@ function sound(){
 sound()
 el('sound').onclick=()=>{enabled=!enabled;audio.enable(enabled);sound()}
 el('guide').onclick=()=>panel('guide')
+el('matchGuide').onclick=()=>panel('guide')
 play.onclick=openMatch
 setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
-  const [a,b]=game.shootout?game.penaltyScore:game.score
-  if(s==='pause')audio.pause(true)
-  set('title',s==='guide'?'Commandes':s==='pause'?'Pause':a>b?'Victoire !':a<b?'Défaite':'Match nul')
-  modal.classList.toggle('book',s==='guide')
-  if(s==='guide')showGuide(devices.indexOf(inputType()))
-  else if(practice){
+  if(s==='guide')guideFrom=state==='pause'?'pause':'home'
+  if(s==='pause'&&state!=='guide')audio.pause(true)
+  modal.classList.toggle('manual',s==='guide')
+  modal.classList.toggle('lessons',!!practice&&s!=='guide')
+  modal.classList.toggle('result',s==='end')
+  el('stoppage').hidden=true
+  if(s==='guide'){
+    set('title','Commandes')
+    showGuide(devices.indexOf(inputType()))
+  }else if(practice){
     set('title','La cour de Mado')
-    el('details').innerHTML='<section class="station">'+drills.map((name,i)=>'<button id="lesson'+i+'" aria-pressed="'+(i===practice!.step)+'">'+(i===freePlay?'★':'0'+(i+1))+'  ·  '+name+'</button>').join('')+'</section>'
+    el('details').innerHTML='<section class="station" aria-label="Choisir un exercice">'+drills.map((name,i)=>'<button id="lesson'+i+'" aria-pressed="'+(i===practice!.step)+'"><b>'+(i===freePlay?'★':'0'+(i+1))+'</b>'+name+'</button>').join('')+'</section>'
     drills.forEach((_,i)=>el('lesson'+i).onclick=()=>training(i))
+  }else{
+    const board=matchBoard(game,s==='end',rules[index][1],levels[difficulty])
+    set('title',board.title)
+    set('timeLeft',board.clock)
+    el('stoppage').hidden=!board.clock
+    el('details').innerHTML=board.html
   }
-  else el('details').innerHTML=
-    (game.shootout?'<div>Match <strong>'+game.score.join(' – ')+'</strong></div><p>Tirs au but</p>':'')+'<div>Verts (toi) <strong>'+a+' &nbsp; – &nbsp; '+b+'</strong> Rouges</div><p>'+rules[index][1]+' · '+levels[difficulty]+'</p>'+(s==='pause'?'<p>'+rules[index][2]+'</p>':'')
+  el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0
-  set('continue',s==='guide'?'Retour':s==='end'?'Revanche':'Reprendre')
-  el('retry').hidden=s!=='pause';el('leave').hidden=s==='guide'
+  el('continue').querySelector('span')!.textContent=s==='guide'?(guideFrom==='pause'?'Retour à la pause':'Retour'):s==='end'?'Revanche':'Reprendre'
+  el('retry').hidden=el('matchGuide').hidden=s!=='pause'
+  el('leave').hidden=s==='guide'
+  el('retry').querySelector('span')!.textContent=practice?'Refaire l’exercice':'Recommencer'
   mode(s)
   if(s==='guide')el('input'+guideTab).focus({preventScroll:true})
-  set('retry',practice?'Refaire l’exercice':'Recommencer')
 }
 function showGuide(page:number){
   guideTab=(page+devices.length)%devices.length
   el('details').innerHTML=guidePage(guideTab)
   for(let i=0;i<devices.length;i++)el('input'+i).onclick=()=>showGuide(i)
+  el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0
   if(devices[guideTab]==='touch'){
     el('stickSide').onclick=()=>{rightStick=!rightStick;save('stick',rightStick?'right':'left');sizeControls()}
@@ -242,11 +265,14 @@ function showGuide(page:number){
 function resume(){
   if(state==='lineup'){if(demo)demonstration(false);else home()}
   else if(state==='end')openMatch()
-  else if(state==='guide')home()
+  else if(state==='guide'){
+    if(guideFrom==='pause')panel('pause')
+    else home()
+  }
   else if(state==='pause'){mode('play');audio.pause(false)}
 }
 el('continue').onclick=resume
-el('retry').onclick=()=>practice?training(practice.step):openMatch
+el('retry').onclick=()=>practice?training(practice.step):openMatch()
 el('leave').onclick=home
 el('pause').onclick=()=>{reveal();panel('pause')}
 function pause(){if(state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
@@ -256,12 +282,11 @@ window.addEventListener('resize',()=>{menuDirty=true;if(!forcedTouch){touch=dete
 function hud(target=-1){
   const [a,b]=game.score
   set('us',''+a);set('them',''+b)
-  const time=Math.max(0,Math.ceil(180-game.time))
   const {rule}=game.options
   const shootout=game.shootout, restart=game.restartKind, team=game.restartTeam
   const spot=shootout||game.penaltyActive
   const title=rule==='sunday'?rules[1][1]:rules[2][1]
-  set('timer',shootout?'Pénos  '+game.penaltyScore.join(' – ')+'   ·   Tir '+Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):rule==='mini'?'Mini Goal  ·  3 buts':rule==='three'?'Premier à 3':title+'  ·  '+Math.floor(time/60)+':'+String(time%60).padStart(2,'0'))
+  set('timer',shootout?'Pénos  '+game.penaltyScore.join(' – ')+'   ·   Tir '+Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):rule==='mini'?'Mini Goal  ·  3 buts':rule==='three'?'Premier à 3':title+'  ·  '+remaining(game.time))
   const action=restart?{throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:shootout?'Péno':'Faute grave · Péno'}[restart]:''
   const device=inputType(),phone=device==='touch'
   const key=glyph(device,'shoot'),move=glyph(device,'move')
@@ -321,6 +346,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     el('dusk').setAttribute('aria-label',dusk?'Jouer de jour':'Jouer le soir')
     el('dusk').querySelector('svg')!.innerHTML=dusk?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
     scene.timeOfDay(dusk)
+    warmIllustration(dusk,localAsset)
   }
   el('dusk').onclick=()=>{dusk=!dusk;save('light',dusk?'dusk':'day');light()}
   light()
@@ -428,7 +454,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
         }
       }
       menuTime+=dt
-      if((menuDirty||menuTime>=1/24)&&(state==='home'||state==='guide')){
+      if((menuDirty||menuTime>=1/24)&&(state==='home'||(state==='guide'&&guideFrom==='home'))){
         scene.frame(game,menuTime,{menu:true});menuTime=0;menuDirty=false
       }
     }

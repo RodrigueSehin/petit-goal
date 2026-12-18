@@ -64,7 +64,15 @@
     <section class="launch"><button id="start" class="primary" disabled><span>Chargement…</span><svg><use href="#arrow"/></svg></button>
     <button id="train" disabled><svg viewBox="0 0 24 24"><path d="M4 18h16l-5-14H9zM7 11h10M2 21h20"/></svg>Entraînement</button></section>
   </section>
-  <footer><span id="device"></span><a href="https://lndev.me/" target="_blank" rel="noopener noreferrer">Développé par <b>LN</b></a></footer>
+  <footer>
+    <span id="device"></span>
+    <div class="credits">
+      <a href="https://lndev.me/" target="_blank" rel="noopener noreferrer">Développé par <b>LN</b></a>
+      <a id="github" href="https://github.com/ln-dev7/petit-goal" aria-label="Petit Goal sur GitHub, nouvel onglet" target="_blank" rel="noopener noreferrer">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 8v8m12-8c0 9-12 2-12 8"/></svg>GitHub
+      </a>
+    </div>
+  </footer>
 </main>
 <aside id="tools">
 <button id="roster" aria-label="Équipes" disabled><svg><use href="#squad"/></svg><span>Équipes</span></button>
@@ -116,13 +124,52 @@
   </section>
   <section id="goalFlash" hidden aria-hidden="true"><span id="shout"></span><strong id="scoreFlash"></strong></section>
 </section>
-<section id="overlay" role="dialog" aria-modal="true" aria-label="Options" hidden>
-  <div class="panel">
-    <div class="tag">PETIT GOAL <em>★</em> BIYEM-ASSI</div>
-    <h2 id="title"></h2><div id="details"></div>
-    <button class="primary" id="continue"></button>
-    <button class="secondary" id="retry">Recommencer</button>
-    <button class="secondary" id="leave">Menu principal</button>
+<section id="overlay" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
+  <div class="mango" aria-hidden="true">
+    <img id="breakDay" alt="" fetchpriority="low">
+    <img id="breakNight" alt="" fetchpriority="low">
+  </div>
+  <div class="signboard">
+    <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="panel">
+      <div class="corner">
+        <svg viewBox="0 0 36 24" aria-hidden="true"><path fill="#08755a" d="M0 0h12v24H0z"/><path fill="#cc1935" d="M12 0h12v24H12z"/><path fill="#f8c720" d="M24 0h12v24H24zM18 6.5l1.3 4H23l-3.2 2.3 1.3 4-3.1-2.4-3.2 2.4 1.3-4-3.2-2.3h3.9z"/></svg>
+        Petit Goal <i></i> Biyem-Assi
+      </div>
+      <div class="boardHeading">
+        <h2 id="title"></h2>
+        <span id="stoppage" hidden>
+          <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M13 6Q24 3 26 16C27 31 6 32 4 18Q3 9 13 6ZM14 5V2m-3 .2 7-.4m4 6 3-3m-1-1 3 3M15 10v7l5 2"/></svg>
+          <span id="timeLeft"></span>
+        </span>
+      </div>
+      <div id="details" tabindex="-1"></div>
+      <div class="decisions">
+        <button id="continue">
+          <svg viewBox="0 0 32 32" aria-hidden="true" class="goBack"><path d="M14 5 2 16l12 11M4 16h25" stroke-width="4"/></svg>
+          <svg viewBox="0 0 32 32" aria-hidden="true" class="goOn"><path d="M6 3 29 16 6 29Z" stroke="currentColor" stroke-width="2.5" fill="currentColor"/></svg>
+          <span>Reprendre</span>
+          <svg class="hurry" viewBox="0 0 62 30" aria-hidden="true"><path d="m10 3 13 12-13 12M28 3l13 12-13 12M46 3l13 12-13 12" stroke-width="5"/></svg>
+        </button>
+        <button id="retry">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14C6-1 29 0 28 17c-.4 14-19 16-23 4M4 5l-.6 10 10-1" stroke-width="3.2"/></svg>
+          <span>Recommencer</span>
+        </button>
+        <button id="matchGuide"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pad"/></svg><span>Commandes</span></button>
+        <button id="leave"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 15 16 3l14 12M6 14l-.5 13 7 .3v-9h7v9h7L26 13" stroke-width="3"/></svg><span>Menu principal</span></button>
+      </div>
+    </div>
+    <svg aria-hidden="true" class="crest" viewBox="0 0 124 96">
+      <g stroke="var(--pen)" stroke-width="3" fill="#ffc923">
+        <path d="m7 56 29-17-14 1L55 17 45 32l23-4-29 29 3-10z"/>
+        <path d="M8 69 32 58M39 69l-15 5m46-60 2-8M46 76l-7 8"/>
+        <path fill="#fff7e0" d="M71 15c38-3 54 46 24 66-19 13-50 4-55-21C36 39 50 17 71 15Z" stroke-width="4"/>
+        <path fill="#efc28c" stroke="none" d="M43 57q39 29 63-12c7 38-48 61-63 12"/>
+        <path fill="var(--pen)" d="m67 39 17-2 7 14-13 13-17-8zM42 43l6-9 6-3 2 5-1 10-9 4zM68 17l12-1 7 2-4 6-13 1-6-5zM98 32l5 1 4 12-5 6-6-10zM83 75l13-6 4 2-8 9-10 2zM49 68l13 2 6 12-10-2z" stroke-width="1.5"/>
+        <path fill="none" d="M76 24l2 14m-23 3 11 5m-6 26 7-15m11 6 9 14m3-30 8-7m-3 31 8-21M68 83l17-4m-34-9-5-21m6-16 13-13m17 1 16 12" stroke-width="2.4"/>
+        <path d="m99 5 5 9 10 1-7 7 2 10-9-5-9 4 2-10-7-8 10 .2zM109 69l4 6 7 1-6 5 .3 7-6-4-7 2 3-7-4-6 7 .7z" stroke-width="2.5"/>
+      </g>
+    </svg>
   </div>
 </section>
 <div id="error" role="alert" hidden></div>

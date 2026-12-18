@@ -8,6 +8,12 @@ Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches
 
 **Commandes** propose les onglets Clavier, PS5, Xbox et Tactile. Les pictogrammes sont construits sur une grille de 36 × 36 unités. Leur taille varie selon le panneau, mais reste identique pour les touches du clavier et de la manette dans une même vue. Les noms accessibles complètent chaque dessin. Les flèches horizontales ou le stick changent de périphérique. Les flèches verticales font défiler les explications. Le bouton de lumière et la touche N agissent dès l’accueil. La [transition](eclairage.md) dure 3,2 s. Un nouvel appui inverse son sens.
 
+## Consulter les touches en pause
+
+Ouvre **Pause** avec Échap, Options, Menu ou le bouton du terrain. Choisis **Commandes** et le périphérique voulu. Ferme le guide pour revenir à la pause. Le score, le temps et l’exercice sont conservés jusqu’à **Reprendre**. Depuis l’accueil, fermer ce même guide ramène à l’accueil.
+
+**Recommencer** repart du coup d’envoi avec le mode et la difficulté en cours. En entraînement, **Refaire l’exercice** revient au début de l’atelier choisi. Les autres ateliers et le jeu libre sont accessibles depuis la pause.
+
 ## Dans la cour de Mado
 
 - Le bouton **Entraînement** entre directement dans le premier défi. Les boutons **Refaire** (T) et **Suivant** (R) relancent l’atelier ou passent au prochain. **Jeu libre** retire le chrono et conserve le 3 contre 3 avec un gardien supplémentaire par équipe.

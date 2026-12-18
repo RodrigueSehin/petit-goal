@@ -14,7 +14,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 .brand{margin:0 0 .15em -.8em;width:114%;font-size:1em;filter:drop-shadow(0 .32em 0 #051b2dbd);transform:rotate(-4deg)}
 .strap{gap:.7em;justify-content:center;font-size:.96em;font-style:italic;letter-spacing:.15em;margin:.94em 0 1.75em}
 .strap b,.flag{color:var(--sun)}
-#rules,#levels,#tools button,#return,.nameplate button,#team button,.primary,.secondary{border:2px solid var(--edge);box-shadow:0 .19em 0 var(--edge),inset 0 2px 0 #ffffff38}
+#rules,#levels,#tools button,#return,.nameplate button,#team button,.primary{border:2px solid var(--edge);box-shadow:0 .19em 0 var(--edge),inset 0 2px 0 #ffffff38}
 #rules,#levels{display:flex;transform:skew(-6deg);border-radius:.52em}
 #rules{background:linear-gradient(172deg,#fffbe7 54%,#fff1cd 55%);color:var(--edge);min-height:7.35em;overflow:hidden;border-width:.19em;box-shadow:0 .29em 0 #061c2b,0 .37em 0 #00b78c}
 #rules>div{flex:1;text-align:center;transform:skew(6deg);display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -52,13 +52,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 .nameplate button{font:600 2.1em/1 Barlow}
 .nameplate{gap:1em}
 .nameplate>div{border-bottom:3px solid var(--sun);padding:0 .8em .42em;background:linear-gradient(transparent,#031a25bc);transform:skew(-6deg)}
-.panel{border:3px solid var(--edge);border-top:5px solid #02d9aa;border-radius:16px;background:linear-gradient(152deg,#0b5450,#062c33 57%);box-shadow:0 6px 0 var(--edge),0 15px 40px #0016}
-.panel #title{color:var(--sun);text-shadow:0 3px 0 var(--edge)}
-.panel .tag{color:#fff7d9}
-.panel .secondary{background:#124449;border-radius:.4em;transform:skew(-6deg)}
-.panel .secondary:hover{background:#09695b}
-.panel .primary{margin-bottom:.32em}
-.panel :focus-visible,.focused{outline-color:#fffce8}
+.focused{outline-color:#fffce8}
 #tools button.focused{outline-color:var(--sun)}
 #levels,#rules{outline-offset:5px}
 
@@ -131,7 +125,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   .shade:after{clip-path:polygon(0 0,100% 0,100% 1%,59% 9%,70% 5%,0 18%)}
 
 
-  #setup{font-size:min(3.61vw,1.62dvh);width:23.8em;left:50%;top:auto;bottom:max(7.6%,calc(3.2em + env(safe-area-inset-bottom)));transform:translateX(-50%)}
+  #setup{font-size:min(3.61vw,1.62dvh);width:23.8em;left:50%;top:auto;bottom:max(7.6%,calc(48px + max(1.45%,env(safe-area-inset-bottom))));transform:translateX(-50%)}
   .brand{width:98%;margin:0 auto;transform:rotate(-5deg)}
   .strap{margin:.51em 0 1em;font-size:.85em}
   #rules{min-height:7em}
@@ -151,9 +145,9 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   #restart{max-width:90vw}
   #hud #timer{font-size:12px}
 }
-@media(max-aspect-ratio:1/2){#setup{bottom:max(9%,calc(4.1em + env(safe-area-inset-bottom)))}}
+@media(max-aspect-ratio:1/2){#setup{bottom:max(9%,calc(max(48px,4.1em) + max(1.45%,env(safe-area-inset-bottom))))}}
 @media(max-aspect-ratio:1/1) and (max-height:660px){
-  #setup{bottom:max(6.6%,calc(2.2em + env(safe-area-inset-bottom)));font-size:min(3.48vw,1.74dvh)}
+  #setup{font-size:min(3.48vw,1.74dvh)}
 
   .strap{margin:.4em 0 .6em}
   #rules{min-height:6.6em}
@@ -165,13 +159,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 @media(orientation:landscape) and (max-width:1030px){
   body:not(.touch) #activeCard{top:calc(max(2.8vh,env(safe-area-inset-top)) + 81px)}
   body.penos:not(.touch) #activeCard{top:auto;bottom:5vh}
-}
-@media(orientation:landscape) and (max-height:480px){
-  body:is([data-view=pause],[data-view=end]) .panel{padding:.9em 1.4em;font-size:clamp(11px,3vh,13px)}
-  .panel .tag{margin-bottom:.62em}
-  #details{margin:.62em 0}
-  #details p{margin:.63em 0}
-  .panel .secondary{padding:.49em .86em}
 }
 @media(max-width:360px) and (orientation:portrait){
   #activeCard{font-size:8px}
