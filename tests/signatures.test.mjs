@@ -15,7 +15,7 @@ function kick(m, id) {
   }
   const dir = id < 3 ? 1 : -1
   const keeper = m.isKeeper(id)
-  const x = dir * (keeper ? -17.08 : 10)
+  const x = dir * (keeper ? 0.92 - m.pitch.halfLength : m.pitch.halfLength - 8)
   m.owner = id
   if (id < 3) m.active = id
   Object.assign(m.players[id], { x, z: 0, think: 0, vx: 0, vz: 0 })
@@ -26,6 +26,8 @@ function kick(m, id) {
 function redAction(id, seed) {
   const m = create(seed)
   for (const p of m.players.slice(3)) p.think = 10
+  // Engager pour que les quatre secondes préalables aux spéciales s'écoulent.
+  tick(m, { x: 1 })
   for (let i = 0; i < 17; i++) m.update(0.25)
   kick(m, id)
   return m

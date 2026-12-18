@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BOOST_COOLDOWN, CELEBRATION, DURATION, Match, PITCH } from '../src/match.ts'
+import { BOOST_COOLDOWN, CELEBRATION, DURATION, Match, PITCH, SMALL_PITCH } from '../src/match.ts'
 
 const create = (options = {}) => new Match({ difficulty: 1, control: 'team', rule: 'three', seed: 7, ...options })
 const input = (keys = {}) => ({ x: 0, z: 0, pass: false, shoot: false, sprint: false, swap: false, ...keys })
+// Pour les scénarios d’IA, une seule poussée vers le but à chaque engagement vert.
+const firstTouch = m => m.awaitingKickoff ? input({ x: 1 }) : undefined
 
 function advance(m, seconds, keys = {}, fps = 60) {
   const actions = []
@@ -17,8 +19,8 @@ function advance(m, seconds, keys = {}, fps = 60) {
 // Situation d’entraînement. Le jeu doit ensuite calculer le tir, le but et la remise au centre.
 function shootOnEmptyGoal(m) {
   m.owner = m.active = 0
-  Object.assign(m.players[0], { x: 12, z: 0 })
-  Object.assign(m.ball, { x: 12.6, z: 0 })
+  Object.assign(m.players[0], { x: m.pitch.halfLength - 6, z: 0 })
+  Object.assign(m.ball, { x: m.pitch.halfLength - 5.4, z: 0 })
   for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
   m.update(1 / 60, input({ shoot: true }))
   assert.deepEqual(m.events, ['kick'])
@@ -26,7 +28,7 @@ function shootOnEmptyGoal(m) {
   assert.ok(m.players[0].kick > 0 && m.ball.vx > 0 && m.ball.vy > 0)
   assert.deepEqual(advance(m, 0.45), ['goal'])
   assert.equal(m.phase, 'goal')
-  assert.ok(m.ball.x >= PITCH.halfLength + PITCH.radius)
+  assert.ok(m.ball.x >= m.pitch.halfLength + PITCH.radius)
   assert.equal(m.scorer, 0)
 }
 
@@ -180,7 +182,8 @@ test('un soutien ouvre la ligne devant le porteur et le second couvre son côté
     const m = create()
     for (const p of m.players.slice(3)) p.think = 5
     if (blocked) Object.assign(m.players[3], { x: 1.6, z: -2.3 })
-    advance(m, 2.5)
+    m.update(1 / 120, firstTouch(m))
+    advance(m, 2.5 - 1 / 120, {}, 120)
     const [p, runner, cover] = m.players
     assert.ok(runner.x > p.x + 2 && cover.x < p.x - 2)
     assert.ok(runner.z < -2 && cover.z > 2)
@@ -205,12 +208,13 @@ test('un choc épaule contre épaule amortit la vitesse normale et conserve cell
 test('le niveau débutant laisse plus de temps à l’engagement et temporise en duel', () => {
   const delay = (difficulty, duel) => {
     const m = create({ difficulty })
+    if (duel) for (const p of m.players.slice(3)) p.think = 5
+    m.update(1 / 120, firstTouch(m))
     if (duel) {
-      for (const p of m.players.slice(3)) p.think = 5
-      advance(m, 2.1)
+      advance(m, 2.1 - 1 / 120, {}, 120)
       Object.assign(m.players[3], { x: 0.98, z: 0, think: 0 })
     }
-    let frames = 0
+    let frames = duel ? 0 : 1
     while (m.owner === 0 && frames < 480) { m.update(1 / 120); frames++ }
     assert.ok(m.owner >= 3)
     return frames / 120
@@ -312,10 +316,11 @@ test('à 180 secondes, seuls les modes chronométrés à égalité ouvrent une s
       const m = create({ rule })
       m.score[0] = 1
       if (equality) m.score[1] = 1
-      // Garder le ballon au milieu sans raccourci sur le temps de jeu.
+      // Engager au premier pas puis garder le ballon au milieu, sans raccourci.
       for (let i = 0; i < DURATION * 4; i++) {
         for (const p of m.players.slice(3)) Object.assign(p, { x: 9 + p.id * 0.8, z: 0 })
-        m.update(0.25)
+        if (i === 0) m.update(1 / 120, firstTouch(m))
+        m.update(i === 0 ? 0.25 - 1 / 120 : 0.25)
         if (i < DURATION * 4 - 1) assert.equal(m.shootout, false)
       }
       assert.equal(m.time, DURATION)
@@ -353,12 +358,17 @@ test('les IA pressent à des vitesses différentes, frappent, marquent et termin
   let previous = 0
   for (const difficulty of [0, 1, 2]) {
     const m = create({ difficulty })
-    advance(m, 0.32)
+    m.update(1 / 60, firstTouch(m))
+    advance(m, 0.32 - 1 / 60)
     const speed = -m.players[3].vx
     assert.ok(speed > previous)
     previous = speed
     // La cage de 2,50 m exige davantage de tentatives au niveau Débutant.
-    const actions = advance(m, 180)
+    const actions = []
+    for (let i = 0; i < 180 * 60 && m.phase !== 'end'; i++) {
+      m.update(1 / 60, firstTouch(m))
+      actions.push(...m.events)
+    }
     assert.ok(actions.includes('tackle'))
     assert.ok(actions.includes('pass'))
     assert.ok(actions.includes('kick'))
@@ -403,7 +413,7 @@ test('une commande de tir juste avant la réception permet la reprise en premiè
 
 // Campagne longue facultative, reproductible sans affichage ni contrôleur.
 if (process.env.PETIT_GOAL_SOAK === '1') {
-  test('180 matchs au chrono, sans entrée humaine et sans erreur numérique', () => {
+  test('180 matchs au chrono, engagements et relances manuelles après une prise, aucune erreur numérique', () => {
     for (const control of ['team', 'solo']) {
       for (const difficulty of [0, 1, 2]) {
         const goals = [0, 0]
@@ -414,7 +424,10 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
           let awaiting = -1
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
             const previous = m.owner
-            m.update(1 / 60)
+            // Le gardien humain pose désormais le ballon au bout de trois
+            // secondes. Commander explicitement une relance après chaque arrêt.
+            const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
+            m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
             if (m.events.includes('boost')) signatures[m.boostPlayer]++
             if (m.events.includes('pass')) {
               awaiting = previous === 2 && m.hasKeepers ? m.receiver : -1
@@ -449,11 +462,11 @@ function sendOut(m, owner, boundary, sign) {
   const lateral = boundary === 'z'
   const p = m.players[owner]
   Object.assign(p, {
-    x: lateral ? 2 : sign * (PITCH.halfLength - 0.34), z: lateral ? sign * (PITCH.halfWidth - 0.34) : 4,
+    x: lateral ? 2 : sign * (m.pitch.halfLength - 0.34), z: lateral ? sign * (m.pitch.halfWidth - 0.34) : 4,
     fx: lateral ? 0 : sign, fz: lateral ? sign : 0,
   })
   Object.assign(m.ball, {
-    x: lateral ? 2 : sign * (PITCH.halfLength + PITCH.radius - 0.01), z: lateral ? sign * (PITCH.halfWidth + PITCH.radius - 0.01) : 4,
+    x: lateral ? 2 : sign * (m.pitch.halfLength + PITCH.radius - 0.01), z: lateral ? sign * (m.pitch.halfWidth + PITCH.radius - 0.01) : 4,
   })
   m.update(1 / 60)
   assert.deepEqual(m.events, ['out'])
@@ -468,7 +481,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
     assert.equal(m.restartKind, 'throw')
     assert.equal(m.restartTeam, 0)
     const thrower = m.restartPlayer
-    assert.ok(m.players[thrower].z * edge > PITCH.halfWidth)
+    assert.ok(m.players[thrower].z * edge > m.pitch.halfWidth)
     assert.equal(m.ball.y, 1.85)
     const time = m.time
     const pos = { ...m.ball }
@@ -497,7 +510,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
     assert.equal(m.throwTime, 0.34)
     assert.equal(m.ball.x, m.players[thrower].x)
     assert.equal(m.ball.y, 1.94)
-    assert.equal(m.ball.z, edge * (PITCH.halfWidth - 0.12))
+    assert.equal(m.ball.z, edge * (m.pitch.halfWidth - 0.12))
     assert.equal(m.thrower, thrower)
     assert.ok(m.throwTime > 0 && m.ball.vy > 0 && m.ball.vz * edge < 0)
     assert.equal(m.restartKind, null)
@@ -508,7 +521,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
       m.update(1 / 120)
       assert.ok(Math.abs(m.players[thrower].z - z) < 0.025, 'retour continu sur le terrain')
     }
-    assert.ok(Math.abs(m.players[thrower].z) <= 9.66)
+    assert.ok(Math.abs(m.players[thrower].z) <= m.pitch.halfWidth - 0.34)
     advance(m, 0.6)
     assert.equal(m.owner, receiver)
     assert.equal(m.thrower, -1)
@@ -659,11 +672,11 @@ test('un tacle grave de dos dans la bonne surface donne un penalty aux Verts com
   for (const team of [0, 1]) {
     for (const rule of ['three', 'mini', 'timed', 'sunday']) {
       const m = create({ rule, difficulty: 2, seed: 0 })
-      assert.deepEqual(challenge(m, team, 13.9, 0), ['penalty'])
+      assert.deepEqual(challenge(m, team, m.pitch.halfLength - 4.1, 0), ['penalty'])
       assert.equal(m.restartKind, 'penalty')
       assert.equal(m.restartTeam, team)
       assert.equal(m.players[m.keeper].team, 1 - team)
-      assert.equal(Math.abs(m.ball.x), PITCH.spot)
+      assert.equal(Math.abs(m.ball.x), m.pitch.spot)
       assert.equal(m.ball.z, 0)
       assert.equal(m.active, team === 0 ? m.restartPlayer : m.keeper)
       assert.ok(m.penaltyActive && !m.shootout)
@@ -687,7 +700,7 @@ test('exclure tacles propres, contacts déjà établis, chocs lents et incidents
 test('un penalty en match crédite le score courant ou donne une sortie de but, sans toucher aux compteurs de séance', () => {
   for (const seed of [0, 1]) {
     const m = create({ rule: 'timed', seed, difficulty: 2 })
-    challenge(m, 0, 13.9, 0)
+    challenge(m, 0, m.pitch.halfLength - 4.1, 0)
     const before = m.time
     assert.equal(m.startShootoutForTesting(), false)
     m.update(1 / 60, input({ x: 1, shoot: true }))
@@ -721,7 +734,7 @@ test('un penalty peut conclure le 2-0 du dimanche ou égaliser avant une séance
   for (const rule of ['sunday', 'timed']) {
     const m = create({ rule, difficulty: 2, seed: 0 })
     m.score[rule === 'sunday' ? 0 : 1] = 1
-    challenge(m, 0, 13.9, 0)
+    challenge(m, 0, m.pitch.halfLength - 4.1, 0)
     m.update(1 / 60, input({ x: 1, shoot: true }))
     advance(m, CELEBRATION + 0.5)
     if (rule === 'sunday') {
@@ -773,7 +786,9 @@ test('séance de 6 tirs alternés, orientation des buts, tireurs et gardiens', (
 })
 
 test('la mort subite attend la réponse adverse, limite à dix paires en cas de nul', () => {
-  for (const [seed, pairs, score] of [[7, 4, [3, 2]], [0, 5, [3, 4]], [404, 10, [8, 8]]]) {
+  // Avec 5,80 m d'ouverture la graine 0 départage les équipes en trois
+  // paires. Garder ce cas et rejouer la cinquième paire avec la graine 59.
+  for (const [seed, pairs, score] of [[7, 4, [3, 2]], [0, 3, [2, 3]], [59, 5, [3, 4]], [404, 10, [8, 8]]]) {
     const m = shootout(seed)
     for (let i = 0; i < 4 * 180 && m.phase !== 'end'; i++) {
       m.update(0.25, input(m.restartTeam === 0 ? { x: 1, shoot: true } : {}))
@@ -844,19 +859,24 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
   assert.ok(m.events.includes('boost'))
 })
 
-test('tous les modes utilisent 36 × 20 m et un point de penalty distinct de la surface', () => {
-  assert.deepEqual([PITCH.halfLength * 2, PITCH.halfWidth * 2], [36, 20])
-  assert.equal(PITCH.halfLength - PITCH.spot, 7)
-  assert.equal(PITCH.boxDepth, 5)
-  assert.equal(PITCH.boxHalfWidth, 4.5)
+test('terrains de 42 × 24 m avec gardiens et 36 × 20 m sans gardiens, penalty à 7 m', () => {
   for (const rule of ['timed', 'sunday', 'mini', 'three']) {
     const m = create({ rule })
+    const pitch = m.hasKeepers ? PITCH : SMALL_PITCH
+    assert.deepEqual([m.pitch.halfLength * 2, m.pitch.halfWidth * 2], m.hasKeepers ? [42, 24] : [36, 20])
+    assert.equal(m.pitch.halfLength, pitch.halfLength)
+    assert.equal(m.pitch.halfWidth, pitch.halfWidth)
+    assert.equal(m.pitch.goalHalfWidth, m.goalHalfWidth)
+    assert.equal(m.pitch.crossbar, m.crossbar)
+    assert.equal(m.pitch.halfLength - m.pitch.spot, 7)
+    assert.equal(m.pitch.boxDepth, 5)
+    assert.equal(m.pitch.boxHalfWidth, 4.5)
     m.owner = -1
     Object.assign(m.ball, { x: 14.2, z: 8.2, vz: 4 })
     m.update(0.1)
     assert.equal(m.restartKind, null)
     assert.equal(m.phase, 'play')
-    assert.ok(!challenge(create({ rule, difficulty: 2 }), 1, PITCH.spot, 0).includes('penalty'))
+    assert.ok(!challenge(create({ rule, difficulty: 2 }), 1, m.pitch.spot, 0).includes('penalty'))
   }
 })
 
@@ -873,6 +893,168 @@ test('le tireur du corner revient en courant sur les deux côtés', () => {
       m.update(1 / 120)
       assert.ok(Math.hypot(p.x - x, p.z - z) < 0.06)
     }
-    assert.ok(Math.abs(p.x) < PITCH.halfLength && Math.abs(p.z) < PITCH.halfWidth)
+    assert.ok(Math.abs(p.x) < m.pitch.halfLength && Math.abs(p.z) < m.pitch.halfWidth)
   }
+})
+
+test('l’atelier conserve les références, met chaque Vert en jeu et remet les compteurs à zéro', () => {
+  const m = create({ rule: 'timed' })
+  const ball = m.ball
+  const roster = [...m.players]
+  for (const id of [-1, 3, 0.5, NaN]) assert.equal(m.placeForTraining(id, 0, 0), false)
+  assert.equal(m.placeForTraining(1, Infinity, 0), false)
+  assert.equal(m.training, false)
+  assert.ok(m.startShootoutForTesting())
+  for (const id of [1, 0, 2]) {
+    assert.ok(m.placeForTraining(id, 3, 2))
+    assert.equal(m.training, true)
+    assert.equal(m.time, 0)
+    assert.equal(m.startShootoutForTesting(), false)
+    assert.equal(m.time, 0)
+    assert.equal(m.phase, 'play')
+    assert.equal(m.restartKind, null)
+    assert.equal(m.shootout, false)
+    assert.equal(m.penaltyActive, false)
+    assert.deepEqual(m.score, [0, 0])
+    assert.equal(m.active, id)
+    assert.equal(m.owner, id)
+    assert.equal(m.ball, ball)
+    assert.ok(m.players.every((p, i) => p === roster[i]))
+    assert.deepEqual([ball.x, ball.z, ball.y], [3.61, 2, m.pitch.radius])
+    assert.ok(m.canBoost)
+    assert.equal(m.dribblePhase, 0)
+    advance(m, 0.1, { x: 1 })
+    assert.ok(m.dribblePhase > 0 && m.dribblePhase < 2 * Math.PI)
+    m.update(1 / 60, input({ shoot: true, boost: true }))
+    assert.ok(m.boostCooldown > 11)
+  }
+})
+
+test('un entraînement dure au-delà de trois minutes, sans déplacement des mannequins ni tirs au but', () => {
+  const m = create({ rule: 'timed' })
+  m.trainingSpeed.fill(0)
+  m.trainingSpeed[0] = 1
+  m.placeForTraining(0, -1, 0)
+  const start = m.players.map(p => [p.x, p.z])
+  const events = advance(m, DURATION + 2, {}, 4)
+  assert.deepEqual(events, [])
+  assert.deepEqual(m.players.map(p => [p.x, p.z]), start)
+  assert.equal(m.phase, 'play')
+  assert.equal(m.time, 0)
+  assert.equal(m.shootout, false)
+  assert.equal(m.owner, 0)
+  m.trainingSpeed[3] = 0.5
+  advance(m, 0.5)
+  assert.ok(m.players[3].x < start[3][0] - 0.5)
+  assert.ok(Math.hypot(m.players[3].vx, m.players[3].vz) <= 2.25 + 1e-8)
+  m.trainingSpeed[3] = 0
+  const frozen = m.players[3]
+  Object.assign(frozen, { x: m.players[0].x + 0.84, z: 0 })
+  const x = frozen.x
+  advance(m, 1, { x: 1, sprint: true })
+  assert.equal(frozen.x, x)
+  assert.ok(m.players[0].x <= x - 0.82)
+  assert.equal(m.owner, 0)
+})
+
+test('l’engagement vert attend sans limite, même face au pressing et au bruit de manette', () => {
+  for (const rule of ['three', 'mini', 'timed', 'sunday']) {
+    for (const control of ['team', 'solo']) {
+      for (const difficulty of [0, 1, 2]) {
+        const m = create({ rule, control, difficulty })
+        assert.ok(m.awaitingKickoff)
+        const players = structuredClone(m.players)
+        const ball = { ...m.ball }
+        assert.deepEqual(advance(m, DURATION + 1, {}, 4), [])
+        const noise = { x: 0.12, z: -0.1, sprint: true, swap: true, camera: true, pause: true }
+        assert.deepEqual(advance(m, 5, noise), [])
+        assert.ok(m.awaitingKickoff)
+        assert.deepEqual(m.players, players)
+        assert.deepEqual(m.ball, ball)
+        assert.equal(m.time, 0)
+        assert.equal(m.owner, 0)
+        assert.equal(m.active, 0)
+        assert.equal(m.phase, 'play')
+        assert.equal(m.shootout, false)
+        assert.deepEqual(m.score, [0, 0])
+      }
+    }
+  }
+})
+
+test('la première action est exécutée à l’engagement et le chrono part au même pas', () => {
+  for (const fps of [30, 60, 144]) {
+    for (const action of ['x', 'z', 'pass', 'lob', 'through', 'shoot', 'boost']) {
+      const m = create({ rule: 'timed' })
+      const target = m.passPreview(0, 0)
+      const movement = action === 'x' || action === 'z'
+      const gesture = movement ? { [action]: 0.7 } : { [action]: true, shoot: action === 'shoot' || action === 'boost' }
+      const x = m.players[0].x
+      m.update(1 / fps, input(gesture))
+      // À 144 Hz le premier pas est plus long qu’une image. N’envoyer
+      // l’impulsion de passe ou de tir qu’une fois, mais tenir la direction.
+      if (m.awaitingKickoff) m.update(1 / fps, input(movement ? gesture : {}))
+      assert.equal(m.awaitingKickoff, false)
+      assert.ok(m.time > 0 && m.time <= 1 / 30)
+      if (movement) {
+        assert.equal(m.owner, 0)
+        assert.ok(action === 'x' ? m.players[0].x > x : m.players[0].z > 0)
+      } else if (action === 'shoot' || action === 'boost') {
+        assert.deepEqual(m.events, action === 'boost' ? ['kick', 'boost'] : ['kick'])
+        assert.ok(m.ball.vx > 0)
+      } else {
+        assert.deepEqual(m.events, ['pass'])
+        assert.equal(m.receiver, target)
+      }
+      advance(m, 0.4)
+      assert.ok(m.time >= 0.4 && !m.awaitingKickoff)
+    }
+  }
+})
+
+test('après un but rouge, la remise au centre protège à nouveau la balle et la recharge', () => {
+  for (const rule of ['timed', 'sunday', 'three', 'mini']) {
+    const m = create({ rule })
+    m.update(1 / 60, input({ shoot: true, boost: true }))
+    assert.equal(m.awaitingKickoff, false)
+    Object.assign(m.ball, { x: -m.pitch.halfLength - 0.15, y: 0.2, z: 0, vx: -10, vz: 0, vy: 0 })
+    m.update(1 / 120)
+    assert.equal(m.phase, 'goal')
+    assert.equal(m.scorer, 1)
+    assert.equal(m.awaitingKickoff, false)
+    const time = m.time, remaining = m.boostCooldown
+    assert.ok(remaining > 0)
+    advance(m, CELEBRATION + 20)
+    assert.equal(m.phase, 'play')
+    assert.ok(m.awaitingKickoff)
+    assert.equal(m.owner, 0)
+    assert.equal(m.time, time)
+    assert.equal(m.boostCooldown, remaining)
+    assert.deepEqual(m.score, [0, 1])
+    m.update(1 / 60, input({ pass: true }))
+    assert.deepEqual(m.events, ['pass'])
+    assert.ok(!m.awaitingKickoff && m.boostCooldown < remaining && m.time > time)
+  }
+})
+
+test('les Rouges réengagent seuls et la protection laisse jouer les exercices et les démonstrations', () => {
+  const m = create({ rule: 'timed' })
+  shootOnEmptyGoal(m)
+  advance(m, CELEBRATION)
+  assert.equal(m.owner, 3)
+  assert.equal(m.awaitingKickoff, false)
+  const time = m.time
+  advance(m, 0.2)
+  assert.ok(m.time > time && m.ball.x < 0)
+  const training = create({ rule: 'timed' })
+  training.placeForTraining(0, -0.61, 0)
+  assert.equal(training.awaitingKickoff, false)
+  const before = training.players[3].x
+  advance(training, 0.3)
+  assert.ok(training.players[3].x < before)
+  for (let i = 0; i < 6; i++) assert.equal(Match.showcase(i).match.awaitingKickoff, false)
+  const touch = create()
+  assert.ok(touch.startThrowForTesting())
+  assert.equal(touch.awaitingKickoff, false)
+  assert.equal(shootout(23).awaitingKickoff, false)
 })

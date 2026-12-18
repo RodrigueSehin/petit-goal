@@ -7,8 +7,8 @@ const keys = input => ({ x: 0, z: 0, shoot: false, pass: false, swap: false, spr
 function keeperBall() {
   const m = new Match({ difficulty: 1, rule: 'timed', seed: 7, control: 'team' })
   m.owner = 3
-  Object.assign(m.players[3], { x: -17.66, z: 4, fx: -1, think: 1 })
-  Object.assign(m.ball, { x: -18.17, z: 4 })
+  Object.assign(m.players[3], { x: 0.34 - m.pitch.halfLength, z: 4, fx: -1, think: 1 })
+  Object.assign(m.ball, { x: -m.pitch.halfLength - 0.17, z: 4 })
   m.update(1 / 120)
   assert.equal(m.restartKind, 'goalKick')
   return m

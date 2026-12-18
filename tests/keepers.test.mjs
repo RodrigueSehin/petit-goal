@@ -54,7 +54,7 @@ test('La Santé par défaut, trois dimensions de buts et trois joueurs par camp'
   assert.equal(standard.crossbar, PITCH.crossbar)
   for (const [rule, width, height, keepers] of [
     ['three', 2.5, 1.1, []], ['mini', 1.65, 0.85, []],
-    ['timed', 4.8, 1.9, [2, 5]], ['sunday', 4.8, 1.9, [2, 5]],
+    ['timed', 5.8, 2.6, [2, 5]], ['sunday', 5.8, 2.6, [2, 5]],
   ]) {
     const m = create(1, { rule })
     assert.deepEqual(m.players.map(p => p.team), [0, 0, 0, 1, 1, 1])
@@ -75,7 +75,7 @@ test('poteaux et barre arrêtent les frappes à la limite de chaque cage', () =>
       const m = create(1, { rule })
       m.owner = -1
       Object.assign(m.ball, {
-        x: 17.81, z: edge * m.goalHalfWidth, y: edge ? 0.3 : m.crossbar, vx: 12,
+        x: m.pitch.halfLength - 0.19, z: edge * m.goalHalfWidth, y: edge ? 0.3 : m.crossbar, vx: 12,
       })
       tick(m)
       assert.deepEqual(m.events, ['post'])
@@ -93,7 +93,7 @@ test('le pressing et le changement de défenseur laissent les deux gardiens dans
     for (let i = 0; i < 100; i++) {
       tick(m, { x: -1, swap: i % 12 === 0, pass: i === 15 })
       assert.ok(m.active === 0 || m.active === 1)
-      assert.ok(m.players[2].x < -13 && m.players[5].x > 13)
+      assert.ok(m.players[2].x < -16 && m.players[5].x > 16)
       assert.ok(Math.abs(m.players[2].z) < 2.5 && Math.abs(m.players[5].z) < 2.5)
     }
     assert.ok(m.players[2].z > 0.2)
@@ -101,7 +101,7 @@ test('le pressing et le changement de défenseur laissent les deux gardiens dans
   }
 })
 
-test('un arrêt contrôlé donne trois secondes pour la relance et déclenche ensuite une passe automatique', () => {
+test('un arrêt contrôlé donne trois secondes de relance puis le gardien humain pose le ballon au pied', () => {
   const m = create()
   launch(m, 5, 0, 15, -1)
   assert.deepEqual(track(m), { event: 'save', dive: 0 })
@@ -112,13 +112,20 @@ test('un arrêt contrôlé donne trois secondes pour la relance et déclenche en
   const time = m.time
   assert.deepEqual(advance(m, 359), [])
   assert.ok(m.keeperRelease > 0 && m.keeperRelease < 0.01)
+  assert.ok(m.catchPose > 0 && !m.keeperRoaming(2))
   tick(m)
-  assert.deepEqual(m.events, ['pass'])
+  assert.deepEqual(m.events, [])
   assert.equal(m.keeperRelease, 0)
-  assert.equal(m.owner, -1)
-  assert.ok(m.active < 2 && m.active === m.receiver)
-  assert.ok(m.ball.vx > 0)
+  assert.equal(m.catchPose, 0)
+  assert.equal(m.owner, 2)
+  assert.equal(m.active, 2)
+  assert.equal(m.receiver, -1)
+  assert.ok(m.keeperRoaming(2))
   assert.ok(Math.abs(m.time - time - 3) < 1e-8)
+  const x = m.players[2].x
+  assert.deepEqual(advance(m, 36, { x: 1 }), [])
+  assert.ok(m.players[2].x > x + 0.75 && m.ball.x > m.players[2].x)
+  assert.equal(m.ball.y, m.pitch.radius)
 })
 
 test('après un arrêt, la passe relance au pied et le tir dégage sans dépenser le boost', () => {
@@ -126,8 +133,8 @@ test('après un arrêt, la passe relance au pied et le tir dégage sans dépense
     const m = create()
     launch(m, 5, 0, 15, -1)
     assert.equal(track(m).event, 'save')
-    Object.assign(m.players[0], { x: -6, z: 3 })
-    Object.assign(m.players[1], { x: -5, z: -4 })
+    Object.assign(m.players[0], { x: -9, z: 3 })
+    Object.assign(m.players[1], { x: -8, z: -4 })
     const expected = m.passPreview(1, 1)
     tick(m, { x: 1, z: 1, shoot, pass: !shoot })
     assert.deepEqual(m.events, ['pass'])
@@ -153,8 +160,10 @@ test('un partenaire peut viser son gardien en retrait, sans le solliciter sur un
   }
   assert.equal(m.owner, 2)
   assert.equal(m.active, 2)
-  assert.ok(m.players[2].x < -13)
-  assert.equal(m.keeperRelease, 3)
+  assert.ok(m.players[2].x < -16)
+  assert.equal(m.keeperRelease, 0)
+  assert.equal(m.catchPose, 0)
+  assert.ok(m.keeperRoaming(2))
 })
 
 test('les gardiens autonomes relancent seuls et le contrôle individuel reste au joueur 0', () => {
@@ -208,7 +217,7 @@ test('un duel de penalty suspend les rôles permanents sans ajouter de joueur', 
   assert.equal(m.isKeeper(2), false)
   assert.equal(m.isKeeper(5), false)
   tick(m, { x: 1 })
-  assert.ok(m.penaltyAim > 1.8 && m.penaltyAim < 2.22)
+  assert.ok(m.penaltyAim > 2.3 && m.penaltyAim < 2.72)
   assert.equal(m.ball.x, PITCH.spot)
   assert.equal(m.keeperRelease, 0)
 })
@@ -218,7 +227,7 @@ test('les tirs cadrés étalonnent la réaction de chaque niveau sans tirage sur
   for (const difficulty of [0, 1, 2]) {
     let stops = 0, powerful = 0
     for (const distance of [4, 6, 8, 10]) {
-      for (let i = -20; i <= 20; i++) {
+      for (let i = -25; i <= 25; i++) {
         const outcomes = []
         for (const seed of [17, 31415]) {
           const m = create(difficulty, { seed })
@@ -239,10 +248,10 @@ test('les tirs cadrés étalonnent la réaction de chaque niveau sans tirage sur
         }
       }
     }
-    assert.ok(stops > 164 * 0.35 && stops < 164 * 0.8)
+    assert.ok(stops > 204 * 0.35 && stops < 204 * 0.8)
     assert.ok(powerful > 0 && powerful < stops)
     totals.push(stops)
-    console.log('Niveau', difficulty, 'sur 164 tirs cadrés, arrêts ordinaires et puissants', stops, powerful)
+    console.log('Niveau', difficulty, 'sur 204 tirs cadrés, arrêts ordinaires et puissants', stops, powerful)
   }
   assert.ok(totals[0] < totals[1] && totals[1] < totals[2])
 })
@@ -300,7 +309,7 @@ test('touches et corners mobilisent les joueurs de champ et gardent chaque cage 
       sendOut(m, edge > 0 ? 1 : 0, edge, lateral)
       assert.equal(m.restartKind, lateral ? 'throw' : 'corner')
       assert.ok(!m.isKeeper(m.restartPlayer))
-      assert.ok(m.players[2].x < -12 && m.players[5].x > 12)
+      assert.ok(m.players[2].x < -15 && m.players[5].x > 15)
       const team = m.restartTeam
       for (let i = 0; i < 300 && m.restartKind; i++) tick(m, { pass: true, x: team === 0 ? -1 : 1 })
       assert.deepEqual(m.events, ['pass'])
@@ -314,10 +323,10 @@ test('après une prise, le pressing se replace sans intercepter chaque relance a
   const m = create(2)
   launch(m, 5, 0, 15, -1)
   assert.equal(track(m).event, 'save')
-  Object.assign(m.players[3], { x: -16.22, z: 0, think: 0 })
+  Object.assign(m.players[3], { x: -19.22, z: 0, think: 0 })
   assert.deepEqual(advance(m, 359), [])
-  assert.ok(m.players[3].x > -13)
-  tick(m)
+  assert.ok(m.players[3].x > -16)
+  tick(m, { pass: true })
   assert.deepEqual(m.events, ['pass'])
   assert.ok(!advance(m, 14).includes('tackle'))
   assert.ok(m.ball.vx > 0)
@@ -331,7 +340,7 @@ test('un but rétablit la formation à six, avec un gardien dans chaque surface'
   assert.equal(m.phase, 'play')
   assert.equal(m.owner, 3)
   assert.equal(m.players.length, 6)
-  assert.ok(m.players[2].x < -12 && m.players[5].x > 12)
+  assert.ok(m.players[2].x < -15 && m.players[5].x > 15)
   assert.equal(m.keeperDive(5), 0)
   assert.equal(m.keeperRelease, 0)
 })
@@ -340,8 +349,8 @@ test('la commande de tir ouvre les angles et le gardien peut repousser un vérit
   for (const boost of [false, true]) {
     for (const z of [0.19, 1, -1]) {
       const m = create()
-      Object.assign(m.players[0], { x: 10, z: 0 })
-      Object.assign(m.ball, { x: 10.61, z: 0 })
+      Object.assign(m.players[0], { x: m.pitch.halfLength - 8, z: 0 })
+      Object.assign(m.ball, { x: m.pitch.halfLength - 7.39, z: 0 })
       for (const id of [3, 4]) Object.assign(m.players[id], { x: 5, z: id === 3 ? 6 : -6, think: 3 })
       tick(m, { shoot: true, boost, z })
       assert.deepEqual(m.events, boost ? ['kick', 'boost'] : ['kick'])
@@ -373,20 +382,139 @@ test('six mètres, un appui entre deux pas conserve le partenaire visé',()=>{
   }
 })
 
-test('le gardien pose la balle au sol avant la relance et ne saisit pas une passe en retrait',()=>{
-  const m=create()
-  launch(m,5,0,15,-1)
-  assert.equal(track(m).event,'save')
-  assert.equal(m.catchPose,1)
-  advance(m,72)
-  assert.ok(m.catchPose>0&&m.catchPose<1)
-  advance(m,20)
-  assert.equal(m.catchPose,0)
-  const back=create()
-  tick(back,{x:-1,pass:true})
-  for(let j=0;j<190&&back.owner<0;j++)tick(back)
-  assert.equal(back.owner,2)
-  assert.equal(back.catchPose,0)
+test('la prise humaine reste visible avant la pose, la prise autonome conserve son geste court', () => {
+  for (const control of ['team', 'solo']) {
+    const m = create(1, { control })
+    const human = control === 'team'
+    launch(m, 5, 0, 15, -1)
+    assert.equal(track(m).event, 'save')
+    assert.equal(m.catchPose, 1)
+    const start = human ? 326 : 55
+    const end = human ? 360 : 89
+    advance(m, start)
+    assert.equal(m.catchPose, 1)
+    assert.ok(m.ball.y > 0.95)
+    const middle = Math.floor((start + end) / 2)
+    advance(m, middle - start)
+    assert.ok(m.catchPose > 0 && m.catchPose < 1)
+    advance(m, end - middle)
+    assert.equal(m.catchPose, 0)
+    assert.equal(m.keeperRoaming(2), human)
+  }
+})
+
+// Partir du vrai coup d’envoi. Les deux attaquants rouges restent à distance
+// pour pouvoir distinguer la fin de la relance d’une récupération adverse.
+function backPass(rule = 'timed', control = 'team') {
+  const m = create(1, { rule, control })
+  m.players[3].think = m.players[4].think = 12
+  tick(m, { x: -1, pass: true })
+  assert.deepEqual(m.events, ['pass'])
+  assert.equal(m.receiver, 2)
+  for (let i = 0; i < 200 && m.owner < 0; i++) {
+    tick(m)
+    assert.ok(!m.events.includes('save'))
+  }
+  assert.equal(m.owner, 2)
+  assert.equal(m.active, control === 'team' ? 2 : 0)
+  assert.equal(m.keeperRoaming(2), control === 'team')
+  assert.equal(m.catchPose, 0)
+  assert.equal(m.keeperRelease, 0)
+  // Le changement de possession réveille normalement les défenseurs.
+  m.players[3].think = m.players[4].think = 12
+  return m
+}
+
+test('à la réception d’une passe au pied, Yvan peut conduire immédiatement avec la direction seule', () => {
+  for (const rule of ['timed', 'sunday']) {
+    const m = backPass(rule)
+    const p = m.players[2]
+    const x = p.x
+    tick(m, { x: 1 })
+    assert.ok(p.x > x && p.vx > 0)
+    assert.deepEqual(advance(m, 40, { x: 1 }), [])
+    assert.ok(p.x > x + 0.85)
+    assert.equal(m.active, 2)
+    assert.equal(m.owner, 2)
+    assert.equal(m.keeperRelease, 0)
+    assert.equal(m.ball.y, m.pitch.radius)
+    assert.ok(m.ball.x > p.x && m.ball.x < p.x + 1)
+  }
+})
+
+test('maintenir la visée de la passe en retrait ne conduit pas dans sa cage, recentrer rend la marche arrière', () => {
+  for (const fps of [30, 60, 144]) {
+    for (const sprint of [false, true]) {
+      const m = create()
+      const p = m.players[2]
+      const frame = (x, pass = false) => m.update(1 / fps, {
+        x, z: 0, sprint, pass, shoot: false, swap: false,
+      })
+      frame(-1, true)
+      for (let i = 0; i < 2 * fps && m.owner !== 2; i++) frame(-1)
+      assert.ok(m.keeperRoaming(2))
+      assert.equal(m.owner, 2)
+      const received = p.x
+      for (let i = 0; i < Math.ceil(fps * 0.6); i++) {
+        frame(-1)
+        assert.equal(m.owner, 2)
+        assert.equal(m.phase, 'play')
+        assert.ok(m.ball.x > -m.pitch.halfLength + m.pitch.radius)
+      }
+      assert.deepEqual(m.score, [0, 0])
+      assert.ok(p.x >= received - 0.05)
+      // Le gardien doit pouvoir reculer volontairement après un retour au neutre.
+      for (let i = 0; i < Math.ceil(fps * 0.04); i++) frame(0)
+      const x = p.x
+      for (let i = 0; i < Math.ceil(fps * 0.06); i++) frame(-1)
+      assert.ok(p.vx < 0 && p.x < x - 0.03)
+      assert.equal(m.owner, 2)
+    }
+  }
+})
+
+test('isolé après une passe en retrait, le gardien peut garder la balle au pied puis passer ou tirer', () => {
+  for (const shoot of [false, true]) {
+    const m = backPass()
+    const time = m.time
+    assert.deepEqual(advance(m, 600), [])
+    assert.ok(m.time - time >= 4.99)
+    assert.equal(m.owner, 2)
+    assert.equal(m.active, 2)
+    assert.equal(m.keeperRelease, 0)
+    assert.ok(m.keeperRoaming(2))
+    const target = m.passPreview(0, 1)
+    assert.ok(target === 0 || target === 1)
+    tick(m, { pass: !shoot, shoot, z: 1 })
+    assert.deepEqual(m.events, [shoot ? 'kick' : 'pass'])
+    assert.equal(m.owner, -1)
+    assert.equal(m.receiver, shoot ? -1 : target)
+    assert.ok(m.ball.vx > 0)
+    assert.equal(m.boostCooldown, 0)
+  }
+})
+
+test('une passe en retrait au gardien humain reste disputable dans sa surface', () => {
+  const m = backPass()
+  advance(m, 60, { x: 1 })
+  const p = m.players[2]
+  assert.ok(p.x < m.pitch.boxDepth - m.pitch.halfLength)
+  Object.assign(m.players[3], { x: p.x + 1, z: p.z, think: 1 })
+  tick(m)
+  assert.deepEqual(m.events, ['tackle'])
+  assert.equal(m.owner, 3)
+  tick(m)
+  assert.ok(m.active < 2)
+})
+
+test('en individuel, la passe en retrait laisse Yvan autonome et il relance au pied après 850 ms', () => {
+  const m = backPass('timed', 'solo')
+  assert.deepEqual(advance(m, 101), [])
+  tick(m)
+  assert.deepEqual(m.events, ['pass'])
+  assert.ok(m.receiver === 0 || m.receiver === 1)
+  assert.equal(m.active, 0)
+  assert.equal(m.keeperRoaming(2), false)
 })
 
 test('les relances à 144 Hz visent le bon couloir et les joueurs rejoignent la balle en courant', () => {
@@ -398,8 +526,8 @@ test('les relances à 144 Hz visent le bon couloir et les joueurs rejoignent la 
           for (let seed = 0; seed < 12; seed++) {
             const m = create(difficulty, { seed })
             m.owner = 3
-            Object.assign(m.players[3], { x: -17.66, z: edge * 4, fx: -1, think: 1 })
-            Object.assign(m.ball, { x: -18.17, z: edge * 4 })
+            Object.assign(m.players[3], { x: 0.34 - m.pitch.halfLength, z: edge * 4, fx: -1, think: 1 })
+            Object.assign(m.ball, { x: -m.pitch.halfLength - 0.17, z: edge * 4 })
             tick(m)
             assert.equal(m.restartKind, 'goalKick')
             const target = m.passPreview(0, z)
@@ -468,4 +596,207 @@ test('la prise à la main autorise la visée et le dégagement orienté entre de
     assert.ok(Math.abs(m.ball.y - before.y) < 0.15)
     assert.equal(m.catchPose, 0)
   }
+})
+
+test('à la prise, viser ou garder le sprint du défenseur ne fait pas partir le gardien', () => {
+  for (const rule of ['timed', 'sunday']) {
+    const m = create(1, { rule })
+    launch(m, 5, 0, 15, -1)
+    for (let i = 0; i < 75 && m.owner < 0; i++) tick(m, { sprint: true, x: 1 })
+    assert.equal(m.owner, 2)
+    const p = m.players[2]
+    const x = p.x
+    advance(m, 31, { sprint: true, x: 1 })
+    assert.equal(m.keeperRoaming(2), false)
+    assert.equal(m.catchPose, 1)
+    assert.equal(p.x, x)
+    tick(m, { z: -1 })
+    assert.ok(m.passPreview(0, -1) >= 0)
+    assert.ok(m.keeperRelease > 0)
+    tick(m, { sprint: true, x: 1 })
+    assert.ok(m.keeperRoaming(2) && m.isKeeper(2))
+    assert.ok(!m.keeperRoaming(5) && !m.keeperRoaming(-1))
+    assert.equal(m.keeperRelease, 0)
+    assert.equal(m.catchPose, 0)
+    advance(m, 18, { x: 1 })
+    assert.ok(p.x > x + 0.2 && p.x < x + 0.8)
+    assert.ok(m.ball.y < 0.2)
+  }
+})
+
+test('sur six mètres, le gardien peut aussi prendre la balle au pied puis avancer sans relance imposée', () => {
+  const m = create()
+  sendOut(m, 1, -1)
+  const p = m.players[2]
+  const { x, z } = p
+  advance(m, 12, { z: -1 })
+  assert.equal(m.restartKind, 'goalKick')
+  assert.equal(p.x, x)
+  tick(m, { sprint: true, x: 1 })
+  assert.deepEqual(m.events, [])
+  assert.equal(m.restartKind, null)
+  assert.ok(m.keeperRoaming(2))
+  assert.ok(Math.hypot(p.x - x, p.z - z) < 0.05)
+  advance(m, 40, { x: 1 })
+  assert.ok(p.x > x + 0.8)
+  assert.equal(m.owner, 2)
+  assert.equal(m.active, 2)
+  assert.equal(m.keeperRelease, 0)
+  assert.ok(m.time > 0.3)
+})
+
+test('Changer seul pose la balle après une prise ou sur six mètres, même entre deux pas à 144 Hz', () => {
+  for (const rule of ['timed', 'sunday']) {
+    for (const sixMetres of [false, true]) {
+      const m = create(1, { rule })
+      if (sixMetres) {
+        sendOut(m, 1, -1)
+        assert.equal(m.restartKind, 'goalKick')
+      } else {
+        launch(m, 5, 0, 15, -1)
+        assert.equal(track(m).event, 'save')
+      }
+      const p = m.players[2]
+      const { x, z } = p
+      advance(m, 60, { z: -1 })
+      assert.equal(m.keeperRoaming(2), false)
+      assert.ok(m.passPreview(0, -1) >= 0)
+      if (!sixMetres) assert.ok(m.ball.y > 0.95 && m.keeperRelease > 2.4)
+      const height = m.ball.y
+      m.update(1 / 144, { x: 0, z: 0, swap: true, sprint: false, pass: false, shoot: false })
+      assert.equal(m.keeperRoaming(2), false)
+      tick(m)
+      assert.deepEqual(m.events, [])
+      assert.equal(m.owner, 2)
+      assert.equal(m.active, 2)
+      assert.equal(m.receiver, -1)
+      assert.equal(m.restartKind, null)
+      assert.equal(m.keeperRelease, 0)
+      assert.equal(m.catchPose, 0)
+      assert.ok(m.keeperRoaming(2))
+      assert.ok(Math.abs(m.ball.y - height) < 0.15)
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 0.05)
+      assert.deepEqual(advance(m, 36, { x: 1 }), [])
+      assert.ok(p.x > x + 0.75)
+      assert.equal(m.ball.y, m.pitch.radius)
+      assert.equal(m.owner, 2)
+    }
+  }
+})
+
+test('une sortie de but humaine sans action conserve son délai de quatre secondes et sa relance', () => {
+  const m = create()
+  sendOut(m, 1, -1)
+  const time = m.time
+  assert.deepEqual(advance(m, 479), [])
+  assert.equal(m.restartKind, 'goalKick')
+  assert.equal(m.keeperRoaming(2), false)
+  assert.ok(m.restartTime > 0 && m.restartTime < 0.01)
+  tick(m)
+  assert.deepEqual(m.events, ['pass'])
+  assert.equal(m.owner, -1)
+  assert.equal(m.restartKind, null)
+  assert.equal(m.active, m.receiver)
+  assert.equal(m.time, time)
+})
+
+function openTraining(id, x, seed = 7, held = false) {
+  const m = create(2, { seed })
+  assert.ok(m.placeForTraining(id, x, 0, held))
+  for (const p of m.players) {
+    if (p.id === id) continue
+    Object.assign(p, { x: p.id * 3, z: p.id % 2 ? 7 : -7 })
+    m.trainingSpeed[p.id] = 0
+  }
+  return m
+}
+
+test('une seule impulsion suffit pour traverser le milieu, passer puis rentrer en courant sans saut de position', () => {
+  const m = openTraining(2, -19, 7, true)
+  const p = m.players[2]
+  assert.equal(m.keeperRoaming(2), false)
+  for (let i = 0; i < 720; i++) {
+    const { x, z } = p
+    tick(m, { x: 1, sprint: i === 0 })
+    assert.equal(m.owner, 2)
+    assert.equal(m.active, 2)
+    assert.ok(m.keeperRoaming(2))
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 0.05)
+    assert.ok(Math.hypot(m.ball.x - p.x, m.ball.z - p.z) < 1)
+  }
+  assert.ok(p.x > 4 && m.ball.x > p.x)
+  const receiver = m.passPreview(0, 1)
+  tick(m, { pass: true, z: 1 })
+  assert.deepEqual(m.events, ['pass'])
+  assert.equal(m.receiver, receiver)
+  assert.ok(m.active < 2)
+  for (let i = 0; i < 650 && m.keeperRoaming(2); i++) {
+    const { x, z } = p
+    tick(m)
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 0.05)
+  }
+  assert.ok(!m.keeperRoaming(2))
+  assert.ok(p.x < -19 && Math.abs(p.z) < 0.5)
+  assert.equal(m.owner, receiver)
+})
+
+test('en conduite le gardien peut tirer au but, ou utiliser sa passe Flèche', () => {
+  for (const boost of [false, true]) {
+    const m = openTraining(2, 13)
+    assert.ok(m.keeperRoaming(2))
+    const receiver = m.passPreview(0, 1)
+    tick(m, { shoot: true, boost, z: 1 })
+    if (boost) {
+      assert.deepEqual(m.events, ['pass', 'boost'])
+      assert.equal(m.boostPlayer, 2)
+      assert.equal(m.receiver, receiver)
+      assert.ok(m.boostCooldown > 11)
+    } else {
+      assert.deepEqual(m.events, ['kick'])
+      assert.equal(m.receiver, -1)
+      assert.equal(m.boostCooldown, 0)
+      assert.ok(advance(m, 75).includes('goal'))
+      assert.equal(m.goalPlayer, 2)
+      assert.deepEqual(m.score, [1, 0])
+    }
+  }
+})
+
+test('après perte dans le camp adverse, retour du gardien et tir lointain de l’IA dans la cage délaissée', () => {
+  const m = openTraining(2, 3.7)
+  const keeper = m.players[2]
+  const rival = m.players[3]
+  advance(m, 60)
+  Object.assign(rival, { x: keeper.x + 1, z: 0.1 })
+  m.trainingSpeed[3] = 1
+  tick(m)
+  assert.deepEqual(m.events, ['tackle'])
+  assert.equal(m.owner, 3)
+  assert.ok(m.keeperRoaming(2))
+  const x = keeper.x
+  for (let i = 0; i < 160 && m.owner === 3; i++) tick(m)
+  assert.ok(m.active < 2)
+  assert.ok(keeper.x < x - 0.2 && keeper.x > -8)
+  assert.deepEqual(m.events, ['kick'])
+  assert.ok(m.ball.x > -1 && m.ball.vx < -20)
+  assert.equal(m.keeperDive(2), 0)
+})
+
+test('une frappe axiale peut passer au-dessus du gardien et sous la barre de 2,60 m', () => {
+  const m = openTraining(0, 6.7, 482)
+  Object.assign(m.players[5], { x: 20.08, z: 0 })
+  m.trainingSpeed[5] = 1
+  tick(m, { shoot: true, z: 0.19 })
+  let overhead = false
+  for (let i = 0; i < 160 && m.phase === 'play'; i++) {
+    tick(m)
+    if (Math.abs(m.ball.x - m.players[5].x) < 0.18) {
+      assert.ok(Math.abs(m.ball.z - m.players[5].z) < 0.15)
+      assert.ok(m.ball.y > 1.95 && m.ball.y + m.pitch.radius < m.crossbar)
+      overhead = true
+    }
+    assert.ok(!m.events.includes('save'))
+  }
+  assert.ok(overhead)
+  assert.deepEqual(m.events, ['goal'])
 })
