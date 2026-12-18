@@ -131,7 +131,7 @@ function sole(l){
 test('100 départs de tir en jeu et sur pénalty, les deux chaussures quittent le sol',()=>{
   let jumps=0
   for(let i=0;i<100;i++){
-    const m=new Match({rule:i%2?'timed':'sunday',difficulty:i%3,control:'team',seed:10+i})
+    const m=new Match({rule:i%2?'timed':'sunday',difficulty:i%3,control:'team',classicPenalties:true,seed:10+i})
     const p=m.players[5],r=model(5)
     if(i%4===0)assert.ok(m.startShootoutForTesting())
     else assert.ok(m.placeForTraining(0,8+i%7,Math.sin(i)*2))

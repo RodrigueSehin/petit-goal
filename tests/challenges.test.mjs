@@ -105,5 +105,5 @@ test('500 décisions de tacle en matchs IA, trois niveaux alternés',()=>{
 test('aucune divergence du solo avec tacles après ajout des terrains puis de J2',()=>{
  const afterReferee=JSON.parse(readFileSync(new URL('fixtures/biyem-060.json',import.meta.url)))
  assert.equal(afterReferee.length,24)
- for(const row of afterReferee)assert.deepEqual(reference(row.seed),row)
+ for(const row of afterReferee)assert.deepEqual(reference(row.seed,false,true),row)
 })

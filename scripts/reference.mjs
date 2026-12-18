@@ -1,7 +1,7 @@
 // Produit un témoin déterministe pour la simulation solo et les décisions de tacle.
 import {Match} from '../src/match.ts'
-export function reference(seed,disableLunges=false){
- const m=new Match({rule:'timed',control:'team',difficulty:seed%3,seed})
+export function reference(seed,disableLunges=false,classicPenalties=false){
+ const m=new Match({rule:'timed',control:'team',difficulty:seed%3,seed,classicPenalties})
  if(disableLunges)m.tackle=()=>{}
  const log=[]
  const kickoff={x:1,z:0,shoot:false,pass:false,sprint:false,swap:false}

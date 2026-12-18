@@ -4,7 +4,7 @@ import {Approach,STEP_IN} from '../src/approach.ts'
 import {Match} from '../src/match.ts'
 
 const fresh=()=>{
-  const m=new Match({difficulty:1,rule:'timed',control:'team',seed:31})
+  const m=new Match({difficulty:1,rule:'timed',control:'team',seed:31,classicPenalties:true})
   assert.ok(m.startShootoutForTesting())
   return m
 }

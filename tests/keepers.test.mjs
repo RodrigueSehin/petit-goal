@@ -211,6 +211,7 @@ test('un gardien déplacé ou déjà dépassé ne peut pas arrêter le tir à di
 test('un duel de penalty suspend les rôles permanents sans ajouter de joueur', () => {
   const m = create()
   assert.ok(m.startShootoutForTesting())
+  m.series.skip();m.update(1/120)
   assert.equal(m.keeper, 5)
   assert.equal(m.players.length, 8)
   assert.ok(m.hasKeepers && m.penaltyActive)

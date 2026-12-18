@@ -326,7 +326,13 @@ test('à 180 secondes, seuls les modes chronométrés à égalité ouvrent une s
       assert.equal(m.time, DURATION)
       const timed = rule === 'timed' || rule === 'sunday'
       assert.equal(m.shootout, timed && equality)
-      assert.equal(m.restartKind, timed && equality ? 'penalty' : null)
+      assert.equal(m.series.intro,timed && equality)
+      assert.equal(m.restartKind,null)
+      if(m.series.intro){
+        m.series.skip()
+        m.update(1/120)
+        assert.equal(m.restartKind,'penalty')
+      }
       assert.equal(m.phase, timed && !equality ? 'end' : 'play')
       assert.deepEqual(m.score, [1, Number(equality)])
     }
@@ -342,13 +348,15 @@ test('le raccourci de développement respecte les règles et ne peut pas réinit
   m.score[1] = 1
   assert.equal(m.startShootoutForTesting(), true)
   assert.equal(m.startShootoutForTesting(), false)
+  assert.ok(m.shootout&&m.series.intro)
+  for(let i=0;i<504;i++)m.update(1/120)
   assert.ok(m.shootout && m.penaltyActive)
   assert.equal(m.time, 180)
   assert.deepEqual(m.events, ['penalty'])
 })
 
 function shootout(seed, difficulty = 1) {
-  const m = create({ rule: 'timed', seed, difficulty })
+  const m = create({ rule: 'timed', seed, difficulty, classicPenalties:true })
   m.score[0] = m.score[1] = 1
   assert.ok(m.startShootoutForTesting())
   return m
@@ -699,7 +707,7 @@ test('exclure tacles propres, contacts déjà établis, chocs lents et incidents
 
 test('un penalty en match crédite le score courant ou donne une sortie de but, sans toucher aux compteurs de séance', () => {
   for (const seed of [0, 1]) {
-    const m = create({ rule: 'timed', seed, difficulty: 2 })
+    const m = create({ rule: 'timed', seed, difficulty: 2, classicPenalties:true })
     challenge(m, 0, m.pitch.halfLength - 4.1, 0)
     const before = m.time
     assert.equal(m.startShootoutForTesting(), false)
@@ -732,7 +740,7 @@ test('un penalty en match crédite le score courant ou donne une sortie de but, 
 
 test('un penalty peut conclure le 2-0 du dimanche ou égaliser avant une séance indépendante', () => {
   for (const rule of ['sunday', 'timed']) {
-    const m = create({ rule, difficulty: 2, seed: 0 })
+    const m = create({ rule, difficulty: 2, seed: 0, classicPenalties:true })
     m.score[rule === 'sunday' ? 0 : 1] = 1
     challenge(m, 0, m.pitch.halfLength - 4.1, 0)
     m.update(1 / 60, input({ x: 1, shoot: true }))

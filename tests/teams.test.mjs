@@ -87,7 +87,7 @@ test('Nono et Grâce peuvent obtenir un penalty, même si le tacleur porte lui a
 })
 
 test('en séance, les trois joueurs de champ passent avant chaque gardien, puis le cycle reprend', () => {
-  const m = game('timed', 1, 404)
+  const m = new Match({rule:'timed',difficulty:1,seed:404,control:'team',classicPenalties:true})
   m.score.fill(1)
   assert.ok(m.startShootoutForTesting())
   const shooters = []
