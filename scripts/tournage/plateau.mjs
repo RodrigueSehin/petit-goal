@@ -32,7 +32,7 @@ export async function plateau({shot,secret,portrait}){
    const put=(j,x,z,k={})=>Object.assign(m.players[j],{x,z,...k})
    if(evening||id==='elan'){put(3,5,-7);put(4,1,4);put(7,6,8)}
    if(pass){put(1,15,-1);put(6,14,6);put(3,12,-7);put(4,11,10);put(7,6,-7);m.meter[0]=30}
-   if(id==='tacle'){m.age=1;put(3,2.45,3.15,{fx:0,fz:-1,vz:-5.4});m.players[0].vx=3.8}
+   if(id==='tacle'){m.age=1;put(4,6,-8);put(7,10,8);put(3,2.45,3.15,{fx:0,fz:-1,vz:-5.4});m.players[0].vx=3.8}
    if(id==='geste'){m.age=1;put(3,2.7,0,{think:1})}
    if(id==='thierry'){
     m.age=1;m.owner=3;put(3,-16.3,.2,{fx:-1,think:5});Object.assign(m.ball,{x:-16.91,z:.2})
@@ -42,7 +42,7 @@ export async function plateau({shot,secret,portrait}){
     s.timeOfDay(true)
     for(let j=0;j<(evening?34:16);j++)app.fire('update',.1)
   }
-  s.clockAt(0)
+  s.clockAt(id==='paris'?4.6:['douala','rio'].includes(id)?.6:0)
   post=new pc.CameraFrame(app,cam.camera)
   post.rendering.samples=4
   Object.assign(post.dof,{enabled:true,nearBlur:true,focusRange:2,blurRadius:4,highQuality:true})
@@ -86,36 +86,39 @@ export async function plateau({shot,secret,portrait}){
  }
  function lens(){
   const t=n/(shot.frames-1),u=portrait?1:0
-  const p=m.players[id==='elan'?1:0],ball=m.ball
+  const p=m.players[id==='elan'?1:0],ball=m.phase==='goal'&&id==='tonnerre'?s.ball.getPosition():m.ball
   const x=p.x,z=p.z,y=ball.y
   const k=ease((t-.36)/.64)
   switch(id){
   case 'elan':case 'tonnerre':case 'ambre':{
     const rise=id==='ambre',back=id==='tonnerre'?-1:1
-    const gl=rise?ease((t-.25)/.54):k
+    const gl=rise?ease((t-.29)/.33):id==='tonnerre'?ease((t-.33)/.30):ease((t-.39)/.31)
     const aimX=mix(x+.45,ball.x,gl)
     const aimZ=mix(z,ball.z,gl)
     const dist=(rise?7:3.35)+u*1.52+gl*1.55
-    aim([aimX+(1.36-3*gl)*back,rise?1.85:.32+.35*gl,aimZ+dist*back],[aimX,.87+gl*(y-.74),aimZ],rise?42:43,1.9,5)
+    aim([aimX+(1.36-2.15*gl)*back,rise?1.85:.32+.35*gl,aimZ+dist*back],[aimX,.87+gl*(y-.74),aimZ],rise?42:43,1.9,5)
     break
   }
   case 'volee':{
-   const l=ease((t-.26)/.44)
-   aim([21.6+.26*t,.41,4.42+u*.6],[mix(16,21.8,l),mix(.94,1.38,l),mix(4.25,1.75,l)],49+u*13,3.2,4)
+   const l=ease((t-.36+.04*u)/.35)
+   aim([20.42+.35*t,.42,3.25+u*1.15],[mix(15.4,21.78,l),mix(.91,1.35,l),mix(4.41,1.81,l)],53+u*16,3.2,4)
    break
   }
-  case 'tacle':aim([5.2-t*.6,.53, -4.4-u*1.05],[2.77+.5*t,.69,.84-t*1.58],42+u*8,3,4);break
+  case 'tacle':aim([7.3-t*.6+u*2,.75,-1.2-u*.55],[2.77+.5*t,.69,.84-t*1.58],42+u*8,3,4);break
   case 'geste':aim([2.8+t*1.12,1.15,4.1+u*1.8],[x+.36,.78,z],40+u*7,2.6,4);break
   case 'triangle':{
     const tx=mix(11,19,ease(t)),tz=2+Math.cos(t*Math.PI)*1.2
     aim([tx-4,5.8+u*3,11+u*2],[tx,.68,tz],46+u*14,8,2);break
   }
-  case 'thierry':aim([-15.4-.65*t,.66,3.7+u*1.8],[-18.3+.45*t,.84,0],42+u*5,2.8,4);break
-  case 'peno':aim([8.45+t*.7,1.64,-1.43],[19.79,.95,.2+1.3*ease(t)],32+u*21,16,2);break
+  case 'thierry':aim([-15.4-.65*t,.66,3.7+u*3.3],[-18.3+.45*t,.84,0],42+u*14,2.8,4);break
+  case 'peno':aim([8.45+t*.7,1.64,1.43],[19.79,.95,.21],32+u*21,16,2);break
   case 'douala':case 'rio':case 'paris':
-    aim([t*3-3,2.1,-2],[t*4-1,id==='paris'?2.5:1.44,-17],47+u*7,15,2);break
-  case 'soir':aim([x*.6+1.3,1.74,-15.5],[x+.34,.76,-.8],30+u*6,5,9);break
-  case 'dos':aim([x-3.6-t,1.43,z-1.09],[x+5.6,1.13,0],39+u*9,10,3);break
+    if(id==='paris')aim([t*3-3,2.1,-2],[t*4-1,2.5,-17],47+u*7,15,2)
+    else if(id==='douala')aim([t*3-4,3.1,4.2-u*1.5],[t*4-1,1.33,19],42+u*9,16,2)
+    else aim([6-2*t,5.9-t*.96,1.98],[t*3,1.45,15],48+u*6,19,2)
+    break
+  case 'soir':aim([x*.6+1.3,2.75+u*.4,-16.6+u*.92],[x+.34,.76,-.8],30+u*6,5,9);break
+  case 'dos':aim([x-2.75-t,1.49,z-2.54],[x+1.2+3*t,.96,-.72],43+u*15,10,3);break
   case 'trio':{
     const r=s.rigs[0].entity.getPosition()
     aim([r.x+.87-1.72*t,.79+t*.25,r.z+(u?9.8:4.55)],[r.x,1.17,r.z-.36],u?48:34,.72,8,(u?9.8:4.55)+.99*(1-ease(t)))
@@ -129,13 +132,13 @@ export async function plateau({shot,secret,portrait}){
    if(m.phase==='goal')Object.assign(opts,{preview:preview??Math.max(.001,(i-goalAt-1)/120),previewVariant:4})
    s.frame(m,delta,opts)
    s.ring.enabled=s.partnerRing.enabled=false
-   if(id==='trio')lens()
+   if(id==='trio'||id==='tonnerre'&&m.phase==='goal')lens()
    if(id==='filet'){
     const b=s.ball.getPosition()
     aim([23.52,1.83,3.38],[b.x,b.y,b.z],21+(portrait?9:0),.48,10)
    }
  }
- for(;i<offset;){tick();if(i%2===0&&(!q||i>850))draw(1/60)}
+ for(;i<offset;){tick();if(!shot.hud&&i%2===0&&(!q||i>850))draw(1/60)}
  window.nextImage=async(frame,keep)=>{
   n=frame
   if(id==='filet'){
@@ -156,7 +159,7 @@ export async function plateau({shot,secret,portrait}){
     ctx.drawImage(pitch,0,0)
     if(!['trio','filet','peno'].includes(id))ctx.drawImage(document.querySelector('#effects'),0,0,c.width,c.height)
     const transfer=new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(Error('Image absente')),'image/png'))
-       .then(blob=>fetch(secret+n,{method:'POST',body:blob})).then(r=>{if(!r.ok)throw Error('Export refusé')})
+       .then(blob=>fetch(secret+frame,{method:'POST',body:blob})).then(r=>{if(!r.ok)throw Error('Export refusé')})
     pending.push(transfer)
     if(pending.length>=4)await pending.shift()
    }

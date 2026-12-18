@@ -33,6 +33,7 @@ const greffon={name:'tournage',enforce:'pre',
     .replace('app.graphicsDevice.maxPixelRatio=scale','app.graphicsDevice.maxPixelRatio=devicePixelRatio')
     .replace('shadowResolution:mobile?1024:2048','shadowResolution:4096')
     .replace('app.start()', "app.start();if(location.search.includes('tournage'))cancelAnimationFrame(app.frameRequestId)")
+    .replace('visible=signal||!goal&&','visible=signal||(!goal||lensTime<.7)&&')
     .replace('stroke(m,cam.camera!', 'window.shotCamera?.();stroke(m,cam.camera!')
     .replace('return {app,frame,playerAt','return {cam,rigs,ball,ring,shadows,partnerRing,pc,clockAt:(t)=>{clock=t},app,frame,playerAt')
   if(id.endsWith('/src/main.ts'))return src
@@ -61,7 +62,7 @@ async function open(shot,portrait=tall){
  await page.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()})
  await page.goto(url+'?tournage'+(shot.id==='peno'?'&penos=1':shot.id==='cour'?'&atelierCombo=9':''),{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.plateau&&!document.body.classList.contains('boot'),null,{timeout:45000})
- await page.evaluate(async()=>{await document.fonts.ready;document.documentElement.style.cursor='none';document.getElementById('loader')?.remove();for(const t of document.getAnimations())if(t.playState==='running'&&isFinite(t.effect.getTiming().iterations))t.finish()})
+ await page.evaluate(async()=>{await document.fonts.ready;document.documentElement.style.cursor='none';document.getElementById('loader').style.setProperty('display','none','important');for(const t of document.getAnimations())if(t.playState==='running'&&isFinite(t.effect.getTiming().iterations))t.finish()})
  return page
 }
 async function wifi(shot){
@@ -84,21 +85,25 @@ async function wifi(shot){
  await mac.close();await phone.close()
  const w=tall?1440:2560,h=tall?2560:1440
  const parts=await Promise.all([desktop,mobile].map(async(b,i)=>{
-   const width=tall?(i?582:1240):(i?606:1620)
-   const {data,info}=await sharp(b).resize(width).png().toBuffer({resolveWithObject:true})
-   return {input:data,left:tall?Math.round((w-width)/2):i?1788:130,top:tall?i?1036:294:Math.round((h-info.height)/2)}
+   // Recadrer les fonds du site en conservant les deux dialogues entiers.
+   const im=sharp(b),{width,height}=await im.metadata()
+   const side=i?width:Math.floor(height*1.03)
+   const cropped=im.extract({left:Math.floor((width-side)/2),top:i?Math.floor(height*.176):0,width:side,height:i?Math.floor(height*.65):height})
+   const {data,info}=await cropped.resize({height:tall?824:1080}).png().toBuffer({resolveWithObject:true})
+   return {input:data,left:Math.round((tall?w/2:i?1870:690)-info.width/2),top:tall?i?1196:344:Math.round((h-info.height)/2)}
  }))
  await sharp({create:{width:w,height:h,channels:3,background:'#052e38'}}).composite(parts).png().toFile(dest(0))
  // Le mouvement de ces deux écrans est fait à la table de montage.
  const {copyFileSync}=await import('node:fs')
  for(let n=1;n<limit;n++)if(!proof||n%12===0||n===limit-1)copyFileSync(dest(0),dest(n))
 }
-const menu={0:['ArrowUp','ArrowUp'],22:['ArrowLeft','ArrowLeft'],43:['ArrowRight','ArrowRight','ArrowRight'],65:Array(4).fill('ArrowUp'),70:['Enter','ArrowRight','ArrowRight','ArrowRight','Enter'],96:['Escape','ArrowUp','ArrowUp','ArrowUp']}
+const menu={0:['ArrowUp','ArrowUp'],22:['ArrowLeft','ArrowLeft'],43:['ArrowRight','ArrowRight','ArrowRight'],65:Array(4).fill('ArrowUp'),70:['Enter','ArrowRight','ArrowRight','ArrowRight','Enter'],96:['Escape'],98:['ArrowUp','ArrowUp','ArrowUp']}
 async function film(shot){
  const page=await open(shot)
  try{
   await page.evaluate(plateau,{shot,secret,portrait:tall})
   for(let n=0;n<limit;n++){
+   if(shot.id==='menu'&&n===98)await page.waitForSelector('#duoDesk',{state:'hidden',timeout:3000})
    if(shot.id==='menu')for(const key of menu[n]??[])await page.keyboard.press(key)
    const keep=(!proof||n%Math.max(1,Math.floor(limit/8))===0||n===limit-1)
    const summary=await page.evaluate(([n,keep])=>window.nextImage(n,keep),[n,keep])
@@ -129,6 +134,7 @@ try{
    limit=s.frames;folder=join(output,s.id);mkdirSync(folder,{recursive:true})
    const start=Date.now()
    if(kind!=='planche'&&(!process.env.REPRISE||!existsSync(dest(limit-1))))await (s.id==='wifi'?wifi(s):film(s))
+   if(!proof)for(let i=0;i<limit;i++)if(!existsSync(dest(i)))throw Error(s.id+' image absente '+i)
    await board(s)
    console.log(format,s.id,limit,Math.round((Date.now()-start)/100)/10+' s')
  }
