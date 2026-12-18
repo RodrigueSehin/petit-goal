@@ -51,7 +51,7 @@ function clearance(limb:Bones['limbs'][number],body:GraphNode,pelvis:number){
 // Retrouver sa position à la libération puis figer le point de frappe. Le
 // pied traverse cette cible et revient vers la foulée qui continue en dessous.
 export function strikePose(r:Bones,id:number,kick:number,charge:number,special:boolean,
-  pace:number,ball?:Ball,dt=1/60){
+  pace:number,ball?:Ball,dt=1/60,sync=false){
   let s=memory.get(r.body)
   if(!s){s=state();memory.set(r.body,s)}
   if(!kick&&!charge){s.remaining=s.loaded=0;return}
@@ -95,7 +95,7 @@ export function strikePose(r:Bones,id:number,kick:number,charge:number,special:b
   s.remaining=kick
   const leg=r.limbs[s.foot],side=s.foot?-1:1
   const support=r.limbs[1-s.foot]
-  const enter=smooth((t+.009)/.044)
+  const enter=sync&&kick>0?1:smooth((t+.009)/.044)
   const through=smooth((t-.026)/.094)
   const rebound=smooth((t-.125)/.136)
   const sweep=through*(1-rebound)
@@ -131,8 +131,9 @@ export function strikePose(r:Bones,id:number,kick:number,charge:number,special:b
   // l'axe du tibia. L'armé replie le talon puis la frappe ouvre le genou.
   const torso=r.body.getLocalRotation()
   torso.transformVector(leg.leg.getLocalPosition(),hip)
-  const reach=kick?s.z+(.839-s.z)*sweep-.14*rebound:-.29-.17*load
-  const high=kick?s.y+(.285+rise)*sweep+.068*rebound:.22+.18*load
+  const release=sync&&!kick?smooth((load-.69)/.31):0
+  const reach=kick?s.z+(.839-s.z)*sweep-.14*rebound:-.29-.17*load+.67*release
+  const high=kick?s.y+(.285+rise)*sweep+.068*rebound:.22+.18*load-.26*release
   const lane=kick?s.x+side*(.036+.15*sweep)+s.angle*.36:side*.196
   const azimuth=kick?s.angle*.48+side*curve*sweep/deg:side*.055
   const sn=Math.sin(azimuth),cs=Math.cos(azimuth)
@@ -163,4 +164,23 @@ export function strikePose(r:Bones,id:number,kick:number,charge:number,special:b
   }
   if(!kick){s.thigh.copy(leg.leg.getLocalRotation());s.calf.copy(leg.shin.getLocalRotation());s.loaded=load}
   r.head.rotateLocal(4*load-6*push,-twist*.76,-side*(load*5+push*6))
+}
+
+
+// Le pas physique a déjà avancé la balle. Au premier rendu, accrocher
+// uniquement sa représentation à la chaussure puis rattraper sa trajectoire.
+// Aucune écriture dans le ballon, aucune latence de commande supplémentaire.
+const boot=new Vec3(0,-.407,.19),pointOfContact=new Vec3()
+export function displayContact(r:Bones,b:Ball,kick:number,dt:number){
+  const state=memory.get(r.body)
+  if(!state||kick<=.22)return null
+  const speed=Math.hypot(b.vx??0,b.vz??0)
+  if(speed<2)return null
+  const u=smooth((.32-kick-Math.min(.067,dt))/.066)
+  r.limbs[state.foot].shin.getWorldTransform().transformPoint(boot,pointOfContact)
+  const x=pointOfContact.x+.202*(b.vx??0)/speed
+  const z=pointOfContact.z+.202*(b.vz??0)/speed
+  // Ne pas rappeler un tir détourné, un autre ballon ou un ballon sorti.
+  if(Math.hypot(x-b.x,z-b.z)>.47+speed*(.332-kick))return null
+  return {x:x+(b.x-x)*u,z:z+(b.z-z)*u,y:Math.max(.2115,pointOfContact.y+.063+(b.y-pointOfContact.y-.063)*u)}
 }

@@ -152,6 +152,7 @@ export class Match {
   private celebration = 0
   private switchLock = 0
   private lastKick = -1
+  get lastKicker(){return this.lastKick}
   private call = 0
   private buffer = 0
   private bufferedShot = false
