@@ -2,10 +2,14 @@ import * as pc from 'playcanvas'
 import type { Match } from './match.ts'
 import type { Stadium } from './stadiums.ts'
 import { Scenery, paint, shopSign, type XYZ } from './scenery.ts'
-import { facade, palm, pine, vendor, cloth, figure, transport } from './stadiumDetails.ts'
+import { facade, palm as makePalm, pine, vendor, cloth as washing, transport } from './stadiumDetails.ts'
+
+import {Foliage} from './stadiumFoliage.ts'
+import {localPerson} from './extras.ts'
+import {placeLayers} from './stadiumLayers.ts'
 
 const {sin,cos,PI}=Math
-const cream=0xffedc8,iron=0x26344a,amber=0xffbc44,blue=0x278ec5,brick=0xb75447
+const cream=0xffedc8,iron=0x26344a,amber=0xffbc44,brick=0xb75447
 const cycle=(t:number)=>t-Math.floor(t)
 const breezeShader=`
   float windPhase = pgBreeze*1.92 + 1.26*dPositionW.x + .38*dPositionW.z;
@@ -26,10 +30,18 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   shaders.set('litUserMainEndVS',breezeShader)
   flutter.update()
   const breeze=app.graphicsDevice.scope.resolve('pgBreeze')
-  const g=new Scenery(),lit=new Scenery(),wind=new Scenery()
+  const g=new Scenery(),lit=new Scenery(),wind=new Scenery(),leaves=new Foliage()
   const moves:Movement[]=[]
   const X=small?18:21,Z=small?10:12
   const fx:pc.Entity[]=[]
+  const shared:string[]=[]
+  function cloth(a:Scenery,b:Scenery,x:number,y:number,z:number,w:number,index:number){
+    shared.push('Fil de linge')
+    washing(a,b,x,y,z,w,index)
+  }
+  function palm(x:number,z:number,h:number){
+    makePalm(g,leaves,x,z,h,id)
+  }
   let seed=927+id.charCodeAt(2)
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function motion(model:Scenery,name:string,step:(node:pc.Entity,t:number,age:number,pulse:number,m?:Match)=>void,optional=false,material=solid){
@@ -42,10 +54,20 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   // franchissent le bord hors champ avant de revenir. Une seule géométrie par convoi.
   function transit(type:Parameters<typeof transport>[0],col:number,z:number,y:number,period:number,phase:number,steep=0){
     const train=type==='rail'
+    if(type==='moto'||train)shared.push(type)
+    const bus=type==='bus'||type==='double'
+    const pilot=localPerson(root,{role:bus||train?'driver':'rider',x:0,y:0,z,yaw:PI/2})
     motion(transport(type,col),type,(node,t)=>{
       const s=cycle(t/period+phase),x=(s-.5)*(train?112:82)
       const hill=steep*(s*s*(3-2*s))
-      node.setLocalPosition(x,y+hill+.018*sin(x*3.5),z+(train?0:.3*sin(x*.24)))
+      const az=train?0:-3*cos(x*.24)*PI/180
+      const u=train?12.95:bus?2.59:-.18,lateral=train||bus?.39:0
+      const v=y+hill+.018*sin(x*3.5),w=z+(train?0:.3*sin(x*.24))
+      node.setLocalPosition(x,v,w)
+      pilot.x=x+u*cos(az)+lateral*sin(az)
+      pilot.z=w-u*sin(az)+lateral*cos(az)
+      pilot.y=v+(train||bus?1.19:.92)
+      pilot.yaw=PI/2+az
       node.setLocalEulerAngles(0,train?0:-3*cos(x*.24),steep*6*s*(1-s)*.7)
     })
   }
@@ -60,6 +82,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     positions.forEach((x,i)=>house(x,0,z-random()*.64,w,levels+i%2,i))
   }
   function portals(y:number,z:number,w:number,lamp:boolean){
+    shared.push("Lampadaire","Lampadaire")
     for(const sign of [-1,1]){
       const x=w*sign
       g.rod([x,0,z],[x,y,z],.095,iron,.063)
@@ -71,6 +94,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     }
   }
   function fence(z:number,h:number,w:number,material:number){
+    shared.push("Grillage")
     for(let x=-w;x<=w;x+=.5){
       if((x+w)%3===0)g.box(x,h/2,z,.08,h,.08,material)
       const end=Math.min(w,x+h),span=end-x
@@ -83,7 +107,14 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     g.box(0,.125,z,w*2,.22,.08,material)
   }
   function water(z:number,col:number){
-    g.box(0,.006,z-13,82,.049,26,col)
+    const depth=id==='kribi'?51:26
+    g.box(0,.006,z-depth/2,114,.049,depth,col)
+    if(id==='kribi'){
+      for(let k=0;k<5;k++){
+        const shade=[0x1289a0,0x08718d,0x076686,0x115379,0x194f73][k]
+        g.box(0,.031,z-6.5*k-3.25,112,.006,6.5,shade)
+      }
+    }
     const ripples=new Scenery()
     for(let j=0;j<140;j++){
       const x=(random()-.5)*68,w=random()**2*3+.31,u=z-.85-random()*12
@@ -92,30 +123,81 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     motion(ripples,'Reflets',(e,t)=>e.setLocalPosition(.63*sin(t*.72),.008*cos(1.26*t),.49*sin(t*.94)))
   }
   function stop(){
+    shared.push("Chaussée")
     g.box(0,.02,-18,68,.08,3.71,0x484150)
     for(let x=-34;x<35;x+=4)g.box(x,.08,-17.67,1.93,.03,.074,cream)
     g.box(0,.133,-16.1,68,.24,.16,0x978676)
   }
-  function walkers(){
-    const walkers=new Scenery()
-    for(let i=0;i<2;i++)figure(walkers,i*.64,0,-i*.27,i?blue:amber,.95+.09*i,4-i)
-    motion(walkers,'Passants',(e,t)=>{
-      e.setLocalPosition(34-68*cycle(.58+t/47),.076*Math.abs(sin(6*t)),-20)
-      e.setLocalEulerAngles(0,-69,3*sin(t*6))
-    },true)
+  function walkers(z=-20){
+    for(const i of [0,1]){
+      const passer=localPerson(root,{role:'passer',x:0,y:0,z:z-.41*i,yaw:-PI/2})
+      moves.push(t=>{
+        passer.x=34-68*cycle(.58+t/47)+i*.81
+        passer.y=.056*Math.abs(sin(5.4*t+i))
+        passer.yaw=-PI/2+.13*sin(t+i)
+      })
+    }
   }
-  if(id!=='biyem'&&id!=='kribi'&&id!=='dschang'){
-    for(const s of [-1,1])for(let i=0;i<5;i++){
-      const high=id==='tokyo'||id==='london'
-      house((high?32:27)*s,high?-1:0,-18+i*7.52,7.32,high?5+(i%3):2+i%2,i+4,-s*PI/2)
+  function stall(x:number,z:number,color:number){
+    shared.push("Auvent de marché")
+    vendor(g,x,z,color)
+    localPerson(root,{role:'vendor',x,y:0,z:z-.34,yaw:0})
+  }
+  // Feuillage en grappes irrégulières, reliées par un réseau de branches.
+  function grove(x:number,y:number,z:number,height:number,radius:number){
+    g.rod([x,y,z],[x,y+height*.85,z],.163,0x694631,.078)
+    for(let n=0;n<6;n++){
+      const angle=2.4*n+x
+      const reach=n?radius*(.46+.33*random()):0
+      const u=x+reach*cos(angle),v=z+reach*sin(angle)
+      const top=y+height-radius*(n?.41+.36*random():.12)
+      g.rod([x,y+height*.49,z],[u,top,v],.074,0x67432d,.031,4)
+      const size=radius*(.53+.29*random())
+      if(n===0||n===3)wind.oval(u,top,v,size*.72,size*.61,size*.72,0x294f22,5)
+      leaves.bush(u,top,v,size*1.11)
+    }
+  }
+  // Voiries latérales, profondeurs et décrochements propres à chaque îlot.
+  for(const side of [-1,1]){
+    const wing=(x:number,z:number,w:number,n:number,level:number,step:number,angle:number)=>{
+      for(let i=0;i<n;i++)house((x+step*i)*side,0,z+w*i,w-.17,level+i%2,i+4,-side*angle)
+    }
+    switch(id){
+      case 'douala':wing(26,-11,7,4,1,.74,1.71);break
+      case 'paris':wing(32,-8,9,3,4,0,PI/2);break
+      case 'rio':wing(26,-9,5.8,4,2,1.5,1.83);break
+      case 'naples':wing(24,-13,6,5,3,.21,1.60);break
+      case 'buenos':wing(28,-9,8.8,3,1,2.4,1.81);break
+      case 'london':wing(31,-7,8,3,4,-.65,1.49);break
+      case 'tokyo':wing(34,-15,6,6,5,1.12,1.76);break
     }
   }
   if(id==='biyem'){
     transit('moto',0xdc4a2f,-18.1,.02,17,.31)
-    vendor(g,1.94,-16.86,0x21968b)
+    stall(1.94,-16.86,0x21968b)
   }
   if(id==='douala'){
     stop()
+    for(let j=0;j<12;j++){
+      const x=j*5.54-30.5,w=4.53+.95*random(),stories=[2,3,2,2,1,4,2,3,1,3,2,3][j]
+      const h=stories*2.45,z=-31-random()*5
+      g.box(x,h*.5,z,w,h,5,[0xb57352,0xb7856e,0xb06139,0xe59f55][j%4])
+      g.box(x,h,z,w+.13,.28,5.1,0x85524a)
+      for(let n=0;n<stories;n++){
+        const y=n*2.45
+        for(const s of [-1,1]){
+          g.panel(x+s*w*.24,y+1.37,z+2.53,1.53,1.33,0xecd4ad)
+          g.panel(x+s*w*.24,y+1.37,z+2.55,1.33,1.12,0x473941)
+          g.panel(x+s*w*.24,y+1.37,z+2.57,.083,1.19,0xe4a978)
+        }
+        if(n>0&&(n+j)%2){
+          g.box(x,y+.29,z+2.93,w-.47,.14,1.01,cream)
+          g.panel(x,y+1.08,z+3.43,w-.47,.099,0x4d3628)
+          for(let k=-5;k<=5;k++)g.panel(x+k*(w-.65)*.1,y+.67,z+3.44,.054,.78,0x4d3628)
+        }
+      }
+      if(j%3!==1)grove(x-1.4,0,z+5.14,4.52+random()*3.63,1.53+random())
+    }
     row([-27,-20,-13,1,8,15,22,29],-21,6.83,1)
     // Petit clocher ouvert vers la rue. Les fresques restent fictives.
     g.box(-6,2.09,-23,6.5,4.26,4.24,0xffdf93)
@@ -124,64 +206,183 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     g.rod([-6,6.46,-21],[-6,7.88,-21],1.53,0x924232,.04,4)
     g.box(-6,7.94,-21,.092,1.13,.092,cream);g.box(-6,8.13,-21,.78,.098,.106,cream)
     for(let i=-1;i<=1;i++)g.panel(-6+1.87*i,1.33,-20.29,1.16,i?1.71:2.67,0x724139)
-    g.box(3.47,1.06,-20,8.68,2.21,.25,0x309e89)
-    for(let i=0;i<12;i++){
-      const x=.08+.61*i
-      g.face(i%2?amber:cream,[x-.23,.53,-19.86],[x+.23,.53,-19.86],[x,1.31,-19.86])
+    // Comptoir sous une avancée en toile. La tranche des étagères reçoit
+    // la lumière des ampoules sans éclaircir le renfoncement de la boutique.
+    g.box(3.47,1.39,-20.62,8.68,2.79,.22,0x173632)
+    g.box(3.47,.54,-19.92,8.68,1.08,.46,0x14745e)
+    g.box(3.47,1.11,-19.88,8.95,.14,.67,0x864128)
+    g.box(3.47,1.21,-19.88,8.99,.06,.69,0xe39e51)
+    for(const x of [-.73,1.47,5.45,7.68]){
+      g.box(x,1.53,-20,.17,3.07,.86,0x653722)
+      g.box(x,1.96,-19.55,.13,1.59,.08,0x137266)
+      lit.oval(x,2.46,-19.44,.074,.1,.079,0xffd06b,6)
     }
-    sign(3.6,1.87,-19.8,4.9,'NEW BELL   •   BAR','#ad432c')
-    cloth(g,wind,8,4.28,-19.7,9,2);cloth(g,wind,-16,3.81,-20.2,8,1)
-    palm(g,wind,-11.7,-20,6.8);palm(g,wind,11.76,-20,7.73)
-    walkers();transit('moto',0xe84d35,-17.42,.09,15,.43);transit('moto',0x66aaec,-18.65,.09,19,.61)
+    for(let i=0;i<13;i++){
+      const x=-.22+.61*i
+      g.face(i%2?amber:cream,[x-.23,.31,-19.67],[x+.23,.31,-19.67],[x,.89,-19.67])
+    }
+    for(const y of [1.34,1.92,2.46])g.box(3.47,y,-20.28,8.38,.068,.44,0xb06938)
+    for(let i=0;i<19;i++){
+      const x=-.32+i*.42
+      for(let j=0;j<2;j++){
+        if((i+3*j)%7===1)continue
+        const y=1.38+j*.58,h=.21+.08*cos(i*2.9+j),tint=[0x597439,0x99551f,0x167363,0xbb6126][(j+i)%4]
+        g.rod([x,y,-20.21],[x,y+h,-20.21],.087,tint,.085,5)
+        g.rod([x,y+h,-20.21],[x,y+h+.13,-20.21],.085,tint,.038,5)
+        g.panel(x,y+.12,-20.12,.127,.097,(i+j)%2?0xfabc49:cream)
+      }
+    }
+    for(let j=0;j<16;j++){
+      const u=-1.02+j*.563,v=u+.563,shade=j%2?0xf4d682:0x13836d
+      g.face(shade,[u,2.74,-19.08],[v,2.74,-19.08],[v,3.18,-20.96],[u,3.18,-20.96])
+      g.panel((u+v)/2,2.64,-19.08,.563,.21,shade)
+    }
+    g.box(3.48,3.4,-19.14,6.33,1.26,.115,0x622919)
+    sign(3.48,3.4,-19.028,6.19,'NEW BELL   •   BAR','#962514')
+    for(const [x,y,z,w,j] of [[10.59,4.15,-19.7,7.3,2],[-16,3.81,-20.2,8,1]]){
+      cloth(g,wind,x,y,z,w,j)
+      for(const s of [-1,1])g.rod([x+s*w/2,0,z],[x+s*w/2,y+.11,z],.067,0x65392c,.048)
+    }
+    palm(-11.7,-20,6.8);palm(11.76,-20,7.73)
+    walkers(-18.94);transit('moto',0xe84d35,-16.92,.09,15,.43);transit('moto',0x66aaec,-18.01,.09,19,.61)
   }
   if(id==='dschang'){
     water(-20.2,0x499eae)
-    for(let i=0;i<11;i++){
-      const x=(i-5)*7
-      g.oval(x,-2,-37,8.83,7.31+4*sin(i*.8)+random()*2,7.42,0x477463)
+    // Profil continu à partir de la rive. Les arbres de l'autre côté du lac
+    // prennent leur hauteur au pied dans le même champ que les collines.
+    const hillPoint=(x:number,t:number):XYZ=>{
+      const z=-31.8-19.2*t
+      const height=5.75+1.89*sin(x*.19+t)+1.01*cos(x*.33-1.7*t)+1.38*sin(.11*x)
+      return [x,height*(.5-.5*cos(PI*t)),z]
     }
-    g.box(6,2.68,-32,8.54,3.41,3,0xad7947)
+    for(let k=0;k<6;k++)for(let j=-23;j<23;j++){
+      const x=j*1.9,t=k/6,next=(k+1)/6
+      g.face([0x29533a,0x365d38,0x476434,0x536e41,0x46644c,0x3b6156][k],
+        hillPoint(x,t),hillPoint(x+1.9,t),hillPoint(x+1.9,next),hillPoint(x,next))
+    }
+    for(let j=0;j<35;j++){
+      const [x,y,z]=hillPoint(1.79*(j-17)+random(),.17+.69*random())
+      pine(g,leaves,x,z,1.7+random()*2.46,y-.16)
+    }
+    g.box(6,2.18,-32,8.54,4.44,3,0xa76939)
+    g.box(6,4.45,-32,8.66,.22,3.46,0x80432d)
+    g.box(6,.22,-31.43,11.69,.57,5.51,0x614b3c)
+    for(let k=0;k<6;k++){
+      const x=3.59+.96*k
+      g.panel(x,3.32,-30.47,.54,.91,0x513326)
+      g.panel(x,3.32,-30.44,.41,.77,k%2?0x2c4751:0x724b30)
+      g.panel(x,3.32,-30.39,.063,.81,cream)
+      g.box(x,2.81,-30.42,.72,.086,.28,0xedbc7e)
+    }
+    g.panel(6,1.39,-30.43,1.45,2.14,0x423336)
+    for(let k=-2;k<=2;k++)g.panel(6+k*.24,1.39,-30.41,.22,1.85,0x7f412a)
     for(const x of [2,10]){
       g.box(x,3.28,-31,2.1,5.48,3,0xc08c56)
       g.rod([x,6,-31],[x,7.43,-31],2.14,0x8a503a,.018,4)
-      g.panel(x,5.3,-29.45,.57,.62,iron)
+      for(const y of [1.56,3.35,5.18]){
+        g.panel(x,y,-29.45,.97,1.21,0xefba74)
+        g.panel(x,y,-29.43,.79,1.06,0x372b2c)
+        g.panel(x,y,-29.41,.062,1.05,0xd4995f)
+        g.panel(x,y+.11,-29.4,.82,.064,0xd4995f)
+        g.box(x,y-.61,-29.36,1.13,.11,.31,0x724230)
+        for(const s of [-1,1])g.box(x+1.06*s,y,-30.91,.035,1.08,.66,0x372b2c)
+      }
+      g.box(x,5.95,-31,2.41,.18,3.12,0x6e372a)
     }
-    for(const x of [-26,-23,-20,-17,-14,-10,-8,-4,7,10,12,13.7,17,21,24,26])pine(g,wind,x,-19.67+random(),3+random()*6)
-    for(const s of [-1,1])for(let i=-3;i<3;i++)pine(g,wind,s*(26+random()),i*5,3+random()*6)
-    for(let i=0;i<3;i++)vendor(g,-11.6+3.54*i,-18.7,[0x23836a,brick,amber][i])
-    sign(-8.2,2.43,-17.79,3.9,'MARCHÉ   A','#b45528')
-    transit('moto',0x1d896c,-16.1,.01,22,.33)
+    // La lisière laisse tout le front des auvents libre, y compris en plongée.
+    for(const x of [-26,-23,-20,-17,-15.6,-1,12.6,14.2,17,21,24,26]){
+      const z=-19.93+1.46*random()
+      pine(g,leaves,x,z,3.46+random()*3.91)
+      leaves.bush(x,.09,z,.77+random()*.61)
+    }
+    for(let j=0;j<35;j++){
+      const x=-22+1.3*j,z=-20.11+.18*cos(j*.77)
+      g.oval(x,.024,z,.79+random()*.52,.23+random()*.27,.71,0x665541,5)
+      leaves.bush(x,.21,z,.7+random()*.61,3)
+    }
+    for(const s of [-1,1])for(let i=-3;i<3;i++)pine(g,leaves,s*(26+random()),i*5,3+random()*6)
+    for(let i=0;i<3;i++)stall(-11.6+3.54*i,-18.7,[0x23836a,brick,amber][i])
+    for(const x of [-14.23,-2.1]){
+      g.box(x,.41,-18.38,1.18,.81,.88,0x7b442c)
+      for(let k=0;k<5;k++)g.box(x,.12+.15*k,-17.91,1.26,.11,.06,0xcf894b)
+      for(let k=-2;k<=2;k++)g.oval(x+.22*k,.91,-18.36,.136,.153,.22,k%2?0xf5b340:0xd84828,6)
+      for(const s of [-1,1])leaves.bush(x+s*.67,0,-18.85,.69)
+    }
+    for(const x of [-11.6,-8.06,-4.52]){
+      for(let k=0;k<3;k++){
+        const u=x-1.14+.39*k
+        g.rod([u,2.65,-18.6],[u,2.23-.1*k,-18.36],.022,0x643827)
+        g.oval(u,2.18-.1*k,-18.36,.146,.154,.17,[0xb6381a,0x8aa025,0xf5c43b][k],5)
+      }
+    }
+    sign(-8.2,2.43,-17.79,3.9,'MARCHÉ   A','#96371e')
+    transit('moto',0x1d896c,-17.19,.01,22,.33)
     const mist=new Scenery()
-    for(let i=0;i<12;i++)mist.oval(-26+4*i,.59+random(),-27-random(),3.11,.136,.51,0xa0c2bd,6)
+    for(let i=0;i<12;i++)mist.oval(-26+4*i,.39+.21*random(),-27-random(),2.65,.059,.3,0x89b4ae,6)
     motion(mist,'Brume du lac',(e,t)=>e.setLocalPosition(3.2*sin(.14*t),.22*sin(.58*t),0),true)
     // Annonceur et son micro près du marché.
-    figure(g,3.78,.17,-16.1,0xe98435,1.01,1)
+    localPerson(root,{role:'vendor',x:3.78,y:.22,z:-16.1,yaw:0})
     g.box(3.78,.092,-16.1,1.45,.25,.94,0x785438)
     g.rod([3.63,.23,-15.78],[3.63,1.68,-15.78],.022,iron)
     g.oval(3.68,1.68,-15.78,.08,.07,.07,iron)
   }
   if(id==='kribi'){
-    water(-16,0x218da2)
+    water(-16,0x116689)
     const falls=new Scenery()
     for(let i=0;i<22;i++){
       const x=-2.1+.69*i,h=2.27+1.16*sin(i*.22)+random()*.52
-      g.oval(x,h*.42,-24.7,1.63,h*.75,1.56,i%2?0x675d57:0x785944)
-      g.oval(x,h+1.83,-25,2,.98+random(),1.95,i%2?0x43743b:0x32693d)
+      const rock=0x594337+(i%3)*0x070809,bank=h+.18+random()*.71
+      g.oval(x,h*.42,-24.52,1.18+random()*.75,h*.76,1.46,rock)
+      g.rod([x,0,-25.54],[x,bank,-25.55],1.51,rock,1.24,7)
+      g.oval(x,bank-.18,-25.51,1.42,.57,1.47,0x426329,6)
+      if(i===0||i===4||i===12||i===16||i===21)grove(x,bank,-25.72,1.45+random()*2.42,1.03+random()*.67)
+      if(i%3===1)g.oval(x,.41,-22.12,.54+random()*.47,.47+random()*.52,.62,0x594132,6)
       if(i===7||i===14||i>19)continue
-      g.box(x,h*.54,-22.95,.79,h*1.13,1,0x79bec2)
+      for(let j=0;j<5;j++){
+        const u=x-.39+.156*j,r=h*(1.06+.036*sin(i+j))
+        g.face([0x53b2c1,0x83cfd5,0x77c8cd,0x52abbc,0x5ababf][j],
+          [u-.08,.12,-22.14],[u+.081,.12,-22.14],[u+.161,r,-22.45],[u,r,-22.45])
+        g.face(0xd1eee2,[u,r,-22.45],[u+.16,r,-22.45],[u+.16,h*1.113,-22.58],[u,h*1.113,-22.58])
+      }
+      g.face(0x229ab1,[x-.39,h*1.105,-22.45],[x+.39,h*1.105,-22.45],[x+.39,h*1.13,-24.37],[x-.39,h*1.13,-24.37])
       g.oval(x,.24,-22.06,.98,.41,.96,0xdef5e8)
       for(let k=0;k<9;k++){
         const u=x+random()*.74-.34
-        falls.panel(u,random()*(h-.54)+.42,-22.42,.034+random()*.101,.23+random()*.69,k%3?0xe1f7ef:0xa6eae1)
+        falls.panel(u,random()*(h-.72)+.32,-22.09,.024+random()*.068,.19+random()*.61,k%3?0xe1f7ef:0xa6eae1)
       }
     }
     motion(falls,'Écume de la Lobé',(e,t)=>e.setLocalPosition(0,.37-.77*cycle(1.71*t),0),false,glow)
     g.rod([-14,0,-27],[-14,6.4,-27],1.03,cream,.58,10)
+    g.oval(-14,.02,-27,2.63,.92,2.37,0x5e5549)
+    for(let k=0;k<3;k++){
+      const y=1.23+k*1.62,r=1.048-.07*y
+      g.rod([-14,y,-27],[-14,y+.54,-27],r,brick,r-.031,10)
+    }
     g.box(-14,6.42,-27,1.7,.42,1.75,brick);lit.box(-14,7.04,-27,.81,1,1,amber)
     g.rod([-14,7.51,-27],[-14,8.13,-27],1.21,brick,.03)
-    for(const x of [-23,-18.9,-9.2,10.8,14,18,22,26])palm(g,wind,x,-15.9,4.66+random()*3.63)
+    // Le cône de vue vers la lanterne reste libre. Le ressac suit
+    // les roches et se décompose en courts rubans autour de leur base.
+    for(const x of [-23.5,-20.1,-18.9,13.7,17.8,22,24.1]){
+      const z=-15.19-.21*cos(x)
+      palm(x,z,4.52+random()*2.71)
+      leaves.bush(x-1,.07,z,.67,3)
+    }
+    for(let k=0;k<17;k++){
+      const x=-3.2+k*1.08,y=.24+random()*.56,z=-22.73-.31*cos(k*.67)
+      if(k<3||k===6||k===11||k>13){
+        g.oval(x,y*.51,z,1.01,y*1.23,.96,k%2?0x403a30:0x74503b,7)
+        leaves.bush(x,1.18*y,z,.54+random()*.68,3)
+      }
+      const u=x+.77*sin(k),v=.36+random()*.22
+      leaves.bush(u,2.27+1.16*sin(k*.33)+v,-24.35,.93+random()*.39)
+    }
+    for(let k=0;k<76;k++){
+      const x=-3.67+random()*16.44,z=-21.6+random()*1.27
+      const r=.11+random()*.41
+      g.oval(x,.088+random()*.12,z,r,.043+random()*.14,r*.68,k%2?0xf8fce3:0xb7e5d7,5)
+    }
     for(const s of [-1,1]){
-      for(let j=-3;j<3;j++)palm(g,wind,s*(25+random()*2),j*6,5.81+random()*2)
+      for(let j=-2;j<3;j++)palm(s*(25+random()*2),j*6,5.81+random()*2)
       const boat=new Scenery()
       boat.oval(0,0,0,2.21,.35,.55,s<0?0xe45b35:0x13968e,8)
       boat.box(0,.22,0,3.44,.16,.57,amber)
@@ -192,14 +393,16 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         e.setLocalEulerAngles(0,s*12,4*cos(t*1.63))
       })
     }
-    vendor(g,-15,-14.6,0xb94a36)
+    stall(-15,-15.57,0xb94a36)
     const smoke=new Scenery()
     for(let i=0;i<7;i++)smoke.oval(sin(i)*.19,i*.34,0,.08+.024*i,.16,.14,0xe3d9be)
-    motion(smoke,'Braise',(e,t)=>e.setLocalPosition(-13.43+.17*sin(t),1.28+cycle(t)*.36,-14.2),true)
+    motion(smoke,'Braise',(e,t)=>e.setLocalPosition(-13.43+.17*sin(t),1.28+cycle(t)*.36,-15.44),true)
   }
   if(id==='paris'){
     stop();row([-28,-20,-12,-4,4,12,20,28],-23,7.91,3)
-    for(let j=-3;j<=3;j++){
+    // La rame de 27,42 m se déplace jusqu’à ±56 m. Le tablier la porte
+    // entièrement aux deux extrémités, y compris dans les vues de coin.
+    for(let j=-7;j<=7;j++){
       const x=j*10-3
       g.box(x,2,-19,.85,4.46,1.75,0x456363)
       g.box(x,.33,-19,1.64,.66,2.39,0x9a9381)
@@ -207,25 +410,27 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       for(const s of [-1,1])g.rod([x,2.54,-18.58],[x+s*2.49,4.38,-18.58],.18,0x3c6560,.25,5)
       for(let k=0;k<10;k++){
         const u=x+k
+        if(k%2===0)g.box(u,4.51,-17.09,.13,.17,.14,0xb4c5a4)
         g.rod([u,4.55,-17.14],[u+.51,5.19,-17.14],.073,0x235353)
         g.rod([u+.51,5.19,-17.14],[u+1,4.55,-17.14],.073,0x235353)
       }
     }
-    g.box(0,4.83,-19,72,.82,3.53,0x578179)
-    g.box(0,5.16,-19,72,.11,3.95,0xa0b9a3)
+    g.box(2,4.83,-19,150,.82,3.53,0x47796f)
+    g.box(2,5.23,-19,150,.11,3.95,0x8ba699)
+    for(const s of [-1,1])g.box(2,5.35,-18.98+s*.81,150,.13,.11,iron)
     sign(-3,3.64,-18.04,2.09,'DUPLEIX','#17345c')
-    transit('rail',0x279b89,-18.98,5.03,17,.43)
+    transit('rail',0x279b89,-18.98,5.43,17,.43)
     transit('cycle',0xdb523b,-16.85,.1,19,.68)
     portals(3.89,-15.82,12,true)
-    fence(-13.4,2.96,21.5,0x5e7b7b)
+    walkers(-15.58)
     for(const s of [-1,1]){
       const y=small?2.63:3.96
-      g.box(s*(X+1.25),y*.5,0,.127,y,.13,iron)
-      g.box(s*(X+1.21),y,0,.12,1.18,1.78,cream)
-      g.box(s*(X+1.12),y,0,.07,.72,1,brick)
-      g.box(s*(X+1.05),y,0,.07,.62,.9,cream)
+      g.box(s*(X+1.98),y*.5,0,.127,y,.13,iron)
+      g.box(s*(X+1.95),y,0,.12,1.18,1.78,cream)
+      g.box(s*(X+1.86),y,0,.07,.72,1,brick)
+      g.box(s*(X+1.78),y,0,.07,.62,.9,cream)
       for(let i=0;i<16;i++){
-        const rim=(a:number):XYZ=>[s*(X+.75)+.277*cos(PI*a/8),y-.32,.277*sin(PI*a/8)]
+        const rim=(a:number):XYZ=>[s*(X+1.48)+.277*cos(PI*a/8),y-.32,.277*sin(PI*a/8)]
         g.rod(rim(i),rim(i+1),.039,brick)
       }
     }
@@ -243,7 +448,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     for(const x of [-18,-5,8,21])g.box(x,3.06,-16.74,.151,6.13,.16,0x694a45)
     for(let i=-18;i<20;i+=13){
       for(const y of [5.95,5.75,5.56])g.cable([i,y,-16.74],[i+13,y,-16.74],1.27,iron)
-      cloth(g,wind,i+6.5,3.5,-20.02,8,i+27)
+      cloth(g,wind,i+6.5,3.73,-16.74,13,i+27)
     }
     for(let i=0;i<3;i++){
       const kite=new Scenery()
@@ -256,26 +461,48 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       })
     }
     transit('moto',0x1099ad,-19,.048,13,.59,1.43)
-    g.rod([-34,0,-19],[34,1.43,-19],.24,0x73574e)
-    palm(g,wind,20.77,-20.65,5.71)
+    for(let k=0;k<24;k++){
+      const p=(j:number,z:number):XYZ=>{
+        const u=j/24
+        return [82*(u-.5),1.43*u*u*(3-2*u),z]
+      }
+      g.face(0x73574e,p(k,-17.97),p(k+1,-17.97),p(k+1,-20.07),p(k,-20.07))
+      g.face(0xbb896b,p(k,-17.97),p(k+1,-17.97),[(k+1)*82/24-41,0,-17.97],[k*82/24-41,0,-17.97])
+    }
+    palm(20.77,-20.65,5.71)
   }
   if(id==='naples'){
-    row([-27,-21,-15,-9,-3,3,9,15,21,27],-19.38,5.81,3)
+    const balconies=new Map<number,number>()
+    for(let j=0;j<10;j++){
+      const x=-27+j*6,z=-19.38-random()*.64
+      house(x,0,z,5.81,3+j%2,j)
+      balconies.set(x,z+.84)
+    }
     for(const x of [-18,-6,6,18]){
-      cloth(g,wind,x,5.82,-18.42,10,x+22)
-      cloth(g,wind,x,3.88,-18.1,10,x+31)
-      const people=new Scenery()
-      figure(people,0,0,0,blue,.87,7)
-      motion(people,'Balcon',(e,t)=>{
-        e.setLocalPosition(x+1.55+.12*sin(t*.87+x),3.45,-18.95)
-        e.setLocalEulerAngles(5+6*sin(t+x),0,0)
-      },true)
+      // Les extrémités reposent sur des potences de garde-corps.
+      // La corde du haut est au niveau supérieur, loin des visages.
+      for(const y of [6.98,4.10]){
+        const r=3+5.81*.24
+        cloth(g,wind,x,y,-18.31,2*r,x+(y>6?22:31))
+        for(const s of [-1,1]){
+          const u=x+r*s,v=balconies.get(x+3*s)!
+          g.rod([u,y,v],[u,y,-18.31],.041,iron)
+          g.rod([u,y-.52,v],[u,y,-18.31],.03,iron)
+          g.box(u,y,-18.31,.11,.12,.12,0xc2a672)
+        }
+      }
+      const neighbor=localPerson(root,{role:'passer',x:x+1.55,y:3.36,z:balconies.get(x+3)!-.37,yaw:0})
+      moves.push(t=>{
+        neighbor.x=x+1.55+.12*sin(t*.87+x)
+        neighbor.yaw=.38*sin(t*.9+x)
+      })
     }
     g.box(-2,1.02,-18.25,1.27,2.04,.54,cream)
     g.rod([-2,2,-18.25],[-2,2.57,-18.25],1.01,brick,.08,4)
     g.panel(-2,1.53,-17.96,.81,.82,0x39698a)
     lit.panel(-2,1.53,-17.95,.28,.52,amber)
     for(let i=-2;i<=2;i++)lit.box(-2+i*.18,1.065,-17.92,.102,.22,.11,0xffce78)
+    for(const u of [2.86,5.14])g.rod([u,2.42,-17.85],[u,2.42,-19.98],.048,iron)
     sign(4,2.42,-17.8,3.28,'VICOLO  AZZURRO','#1569af')
     transit('scooter',0x4bbaab,-16.81,0,16,.35)
   }
@@ -283,20 +510,83 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     const london=id==='london'
     stop()
     row([-29,-21,-13,-5,3,11,19,27],london?-24:-22,7.8,london?5:1)
-    transit(london?'double':'bus',london?0xd13c43:0x983345,-17.78,.05,london?28:22,.39)
+    transit(london?'double':'bus',london?0xe60924:0x983345,-17.78,.05,london?28:22,.39)
     if(london){
-      fence(-Z-.12,3.84,X,0x273e47)
+      for(let k=0;k<2;k++){
+        const walker=localPerson(root,{role:'passer',x:0,y:0,z:-20.79,yaw:PI/2})
+        moves.push(t=>{walker.x=-31+62*cycle(t/39)+k;walker.y=.042*Math.abs(sin(t*7))})
+      }
+      g.box(0,.084,-Z-.12,2*X,.16,.12,iron)
       for(const s of [-1,1]){
-        for(const half of [-1,1])g.at(s*(X+.13),0,.5*half*(Z+3.1),-s*PI/2,()=>fence(0,3.71,(Z-3.1)*.5,iron))
+        for(const half of [-1,1])g.at(s*(X+2.21),0,.5*half*(Z+3.1),-s*PI/2,()=>fence(0,3.71,(Z-3.1)*.5,iron))
         // Au premier plan, conserver la plinthe sans masquer la caméra basse.
-        g.box(s*X/2,.079,Z+.12,X,.16,.12,iron)
-        g.box(s*(X+1.49),1.21,0,.078,2.42,.12,iron)
+        g.box(s*X/2,.029,Z+.81,X,.058,.12,iron)
+        g.box(s*(X+2.21),1.21,0,.078,2.42,.12,iron)
       }
       for(let i=0;i<4;i++){
         const x=i*5.89-8.87
         g.box(x,1.45,-22.9,5.85,2.9,2.18,0x995239)
-        g.panel(x,1.12,-21.73,4.99,2.08,0x346171)
-        for(let j=-2;j<=2;j++)g.panel(x+j*.83,1.12,-21.71,.093,2.08,cream)
+        const storefront=[0x294257,0x702e2b,0x0e5442,0x8b4928][i]
+        g.box(x,1.13,-21.76,5.53,2.26,.26,storefront)
+        g.panel(x,1.11,-21.61,5.16,2.02,[0x295d6e,0x59433f,0x395542,0x52453a][i])
+        const door=x+(i%2?1.89:-1.86)
+        g.box(door,1.04,-21.55,1.04,2.09,.18,0x27363f)
+        g.panel(door,1.4,-21.451,.79,1.11,0x547685)
+        g.box(door+.36,.91,-21.395,.051,.38,.082,cream)
+        if(i===0){
+          for(let j=0;j<4;j++){
+            const u=x-1.17+j*.89
+            g.box(u,1.16,-21.49,.084,2.13,.17,cream)
+            for(let k=0;k<3;k++){
+              g.box(u+.43,.31+.56*k,-21.42,.86,.081,.25,0x51362a)
+              for(let d=0;d<3;d++)g.panel(u+.19+.23*d,.52+.56*k,-21.32,.167,.29,[amber,brick,0x409775,cream][(d+k+j)%4])
+            }
+          }
+        }else if(i===1){
+          // Deux fauteuils devant les glaces et un cylindre rayé de barbier.
+          for(const u of [x-1.37,x+.24]){
+            g.panel(u,1.43,-21.56,1.17,1.26,0xede1bb)
+            g.panel(u,1.43,-21.53,1.02,1.09,0x89b4be)
+            g.box(u,.48,-21.16,.77,.21,.76,iron)
+            g.box(u,.79,-20.92,.74,.63,.13,0x742923)
+            g.rod([u,.01,-21.15],[u,.49,-21.15],.105,0xbebdb8)
+            g.box(u,1.13,-20.92,.41,.22,.13,iron)
+          }
+          const u=x+2.61
+          g.box(u,1.28,-21.37,.17,.97,.52,iron)
+          g.rod([u,.63,-21.08],[u,1.98,-21.08],.179,cream,.179,9)
+          for(let k=0;k<5;k++){
+            const y=.65+k*.261
+            g.face(k%2?0xb91e30:0x254687,[u-.16,y,-20.895],[u+.16,y+.15,-20.895],[u+.16,y+.26,-20.895],[u-.16,y+.11,-20.895])
+          }
+          for(const y of [.63,1.98])lit.oval(u,y,-21.08,.204,.128,.199,0xffefc4,8)
+        }else if(i===2){
+          for(let j=0;j<3;j++){
+            const u=x-.71+j*1.18
+            g.panel(u,1.24,-21.53,1.012,1.66,0x3e6e50)
+            g.panel(u,1.21,-21.52,.93,1.52,0xe9aa62)
+            g.box(u,1.12,-21.48,.071,2.09,.089,storefront)
+            g.box(u,.48,-21.26,1.07,.32,.56,0x864832)
+            leaves.bush(u,.58,-21.24,.57)
+          }
+        }else{
+          for(let j=0;j<3;j++){
+            const u=x-1.81+j*1.11
+            g.box(u,.46,-21.17,1.04,.9,.73,0x8a4a25)
+            for(let k=0;k<4;k++)g.panel(u,.16+.21*k,-20.795,1.08,.127,0xc98a47)
+            for(let k=0;k<7;k++){
+              const v=u+.135*(k-3)
+              g.oval(v,1+.18*cos(k*.31),-21.13,.112,.144,.21,[0xeab33a,0x75a847,0xcd572c][j],5)
+              g.oval(v,.95,-20.91,.107,.144,.141,[0xf2c651,0x629939,0xbf3724][j],5)
+            }
+          }
+        }
+        if(i!==1)for(let k=0;k<12;k++){
+          const u=x-2.71+.45*k,c=k%2?storefront:cream
+          const z=i===2?-20.61:-20.84
+          g.face(c,[u,2.06,z],[u+.45,2.06,z],[u+.45,2.33,-21.64],[u,2.33,-21.64])
+          g.panel(u+.225,1.991,z,.45,.14,c)
+        }
         sign(x,2.67,-21.52,5.73,['PECKHAM','AFRO  CUTS','LITTLE  LAGOS','PLANTAIN'][i],['#1d384e','#a1392d','#086b55','#bf6f32'][i])
       }
       const rain=new Scenery()
@@ -307,6 +597,13 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       motion(rain,'Averse',(e,t)=>e.setLocalPosition(-.9*cycle(2.43*t),-4*cycle(2.43*t),0),true)
       portals(4.15,-16.07,14,true)
     }else{
+      for(const x of [-24,-18,-9.41,-2.12,6.7,15.26,22.79]){
+        const z=-20.84+.16*sin(x)
+        leaves.bush(x,.11,z,1.15+random()*.41)
+        leaves.bush(x+.78,.1,z+.11,.51+random()*.69,3)
+        g.rod([x,0,z],[x,.75,z],.108,0x805038,.061)
+      }
+      for(const x of [-10,8])localPerson(root,{role:'wall',x,y:1.1,z:-15.88,yaw:0})
       for(let j=0;j<7;j++){
         const x=-21+j*7,h=j%2?1.1:.8
         g.box(x,h*.5,-16,6.97,h,.16,0xa95139)
@@ -315,7 +612,13 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
           for(let b=0;b<12;b++)g.panel(x-3.2+b*.566+.24*(k%2),k*.198+.16,-15.906,.023,.19,0xffcd94)
         }
       }
-      sign(1.26,.73,-15.83,4.63,'VILLA  FIORITO','#79333c')
+      for(const s of [-1,1]){
+        const x=1.26+s*2.26
+        g.box(x,1.73,-16,.12,3.46,.12,iron)
+        g.box(x,1.56,-16,.155,.26,.155,cream)
+      }
+      g.box(1.26,3.05,-15.912,5.65,1.15,.096,0x482639)
+      sign(1.26,3.05,-15.81,5.54,'VILLA  FIORITO','#7b1e38')
       const papers=new Scenery()
       for(let j=0;j<183;j++)papers.panel(random()*42-21,random()*2,random()*2,.104,.159,j%2?cream:0xe08d69)
       motion(papers,'Papelitos',(e,t,a)=>{
@@ -324,6 +627,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         e.setLocalScale(1,fly>=1?0.001:1,1)
       },true)
     }
+    shared.push("Quadrupède")
     const dog=new Scenery(),fur=london?0xc36533:0x916246
     dog.oval(0,.41,0,.46,.19,.16,fur)
     dog.oval(.36,.6,0,.21,.174,.15,fur)
@@ -333,7 +637,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       for(const u of [-1,1])dog.rod([u*.28,.36,s*.085],[u*.34,.05,s*.085],.053,fur)
     }
     motion(dog,london?'Renard':'Chien',(e,t)=>{
-      e.setLocalPosition(-31+62*cycle(t/22+.54),.07*Math.abs(sin(t*8)),-13.94)
+      e.setLocalPosition(-31+62*cycle(t/22+.54),.07*Math.abs(sin(t*8)),london?-16.42:-15.01)
       e.setLocalEulerAngles(0,0,6*sin(t*8))
     },true)
   }
@@ -344,16 +648,25 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       house(x,-4,-31-random()*3,4.7,4+Math.floor(random()*6),i)
       lit.box(x+1.18,6+i%5,-29.6,.105,8,.13,i%2?0xf64e9b:0x14ecf4)
     }
-    g.box(0,.24,-Z-.66,49,.57,.45,iron)
-    g.box(0,.16,-23,68,.31,2.18,0x304368)
-    fence(-Z-.81,4.75,X+.5,0x2e4251)
+    g.box(0,.24,-Z-3.81,49,.57,.45,iron)
+    g.box(0,.16,-23,144,.31,2.18,0x304368)
+    for(const s of [-1,1])g.box(0,.34,-23.1+s*.81,144,.089,.115,0x506493)
+
     for(const s of [-1,1]){
-      g.at(s*(X+1.4),0,0,-s*PI/2,()=>fence(0,4.72,Z+.5,0x276677))
-      lit.box(s*(X+1.4),4.72,0,.085,.08,2*Z+1,0x38c9d9)
-      lit.box(s*X*.5,4.72,-Z-.81,X,.075,.08,0xf95fbc)
+      g.at(s*(X+2.48),0,0,-s*PI/2,()=>fence(0,4.72,Z+.5,0x276677))
+      lit.box(s*(X+2.48),4.72,0,.085,.08,2*Z+1,0x38c9d9)
+      lit.box(s*X*.5,4.72,-Z-3.77,X,.075,.08,0xf95fbc)
     }
-    transit('rail',0x34568c,-23.1,.11,19,.57)
-    sign(.82,3.08,-Z-.62,5.28,'池袋     •     NIGHT  03','#1e3464')
+    transit('rail',0x34568c,-23.1,.393,19,.57)
+    for(const s of [-1,1]){
+      const x=.82+2.23*s,z=-Z-3.68
+      g.box(x,2.36,z,.142,4.72,.19,0x242e49)
+      g.box(x,.66,z,.33,.22,.42,0x5e6487)
+      lit.panel(x,1.53,z+.105,.063,1.36,s===1?0xfa6dbc:0x2be3df)
+    }
+    g.box(.82,3.08,-Z-3.606,5.42,1.13,.113,0x282c46)
+    lit.box(.82,3.64,-Z-3.59,5.42,.049,.062,0x54d6e7)
+    sign(.82,3.08,-Z-3.52,5.28,'池袋     •     NIGHT  03','#1e3464')
     const jet=new Scenery()
     jet.oval(0,0,0,1.38,.11,.14,cream)
     jet.rod([-.3,0,-1.13],[.15,0,0],.13,cream)
@@ -361,21 +674,109 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     jet.face(0xfa4971,[-1.1,0,0],[-.72,0,0],[-1.22,.48,0])
     motion(jet,'Avion',(e,t)=>e.setLocalPosition(-32+64*cycle(t/35+.18),8.32+2*sin(t*.23),-26),true,glow)
   }
-  // Six figurants complètent les douze personnages animés du premier terrain.
-  // Les groupes suivent des phases de respiration et d’acclamation décalées.
-  const fans=[0x275664,amber,0xdf573b,blue,0xe07634,0x246666]
-  for(let j=0;j<2;j++){
-    const local=new Scenery()
-    for(let i=0;i<3;i++){
-      const k=3*j+i
-      figure(local,(i-1)*.61,0,(i%2)*.27,fans[k],.9+.06*(k%3),k)
+  // Contrechamp des caméras basses. La caméra de match culmine à z ≈ 29.
+  // Les constructions de la rive sud commencent derrière cette limite.
+  if(id==='biyem'){
+    for(const [x,z,w,h] of [[-22,33,9,4.72],[-12,35,8,6.14],[6,36,9,4.1],[16,32,7,5.45],[24,34,7,3.28]]){
+      g.at(x,0,z,PI,()=>{
+        g.box(0,h/2,-2.3,w,h,4.6,h>5?0xce6a41:0xd59964)
+        for(let k=0;k<2;k++){
+          const sign=k?1:-1
+          g.face(0x974333,[0,h+1.17,.73],[sign*(w/2+.37),h,.73],[sign*(w/2+.37),h,-5.1],[0,h+1.17,-5.1])
+          g.box(sign*(w/2-.25),h*.5,.61,.17,h,.19,cream)
+          g.panel(sign*w*.29,1.57,.062,1.66,1.32,0x3c514c)
+          for(let n=0;n<6;n++)g.panel(sign*w*.29,.96+n*.228,.074,1.67,.057,0x995831)
+          if(h>4.6)g.panel(sign*w*.29,3.94,.078,1.66,1.09,0x2d5149)
+        }
+        g.face(0xcc8e55,[-w/2,h,.01],[w/2,h,.01],[0,h+1.17,.01])
+        g.panel(0,1.22,.06,1.41,2.44,0x563728)
+        g.box(0,2.64,.36,w,.12,1.13,0x147161)
+      })
     }
-    motion(local,'Public '+j,(e,t,a,p)=>{
-      const offset=Math.max(0,1-a*.71)*Math.abs(sin(a*9+j))
-      e.setLocalPosition((j?1:-1)*14.51,.016+offset*.28+.046*p,-14.77)
-      e.setLocalEulerAngles(3*sin(t*2+j)+p*9,j?-21:21,(id==='dschang'?5.5:1.41)*sin(t*3.2+j))
-    },j===1)
+    for(const x of [-24,-16,-9,-6,1,12,21])grove(x,0,31+random()*2,4.6+random()*3.77,2.4+random())
+    for(let i=0;i<4;i++){
+      const x=-24+i*12
+      g.rod([x,0,31],[x,5.73,31],.092,0x6b402e)
+      if(i)g.cable([x-12,5.59,31],[x,5.59,31],1.09,iron)
+    }
   }
+  if(id==='douala'){
+    for(let i=0;i<7;i++)house(-22.2+i*7.41,0,33+.57*sin(i),7.25,1,i+3,PI)
+    for(const x of [-16,-3,12,22])palm(x,31.65,5.6+random()*2)
+  }
+  if(id==='dschang'){
+    for(let k=0;k<7;k++){
+      const x=k*9-27
+      for(let m=0;m<6;m++){
+        const u=x+m*1.5
+        const ridge=(a:number):XYZ=>[a,3.36+1.39*cos(a*.22)+.41*sin(.63*a),46]
+        g.face(0x335539,[u,0,34],[u+1.5,0,34],ridge(u+1.5),ridge(u))
+      }
+      for(const s of [-1,1])pine(g,leaves,x+s*(1.45+random()),31.18+random()*4,3.18+random()*5.74)
+    }
+    for(let k=0;k<6;k++){
+      const x=-20+k*8
+      g.rod([x,0,30],[x,1.1,30],.12,0x795335,.076)
+      if(k)for(const y of [.42,.84])g.rod([x-8,y,30],[x,y,30],.063,0x956b44,.054)
+    }
+  }
+  if(id==='kribi'){
+    g.box(0,.005,40.8,84,.035,41,0x116585)
+    for(let k=0;k<56;k++){
+      const x=random()*57-28,z=21+random()*15
+      g.face(k%3?0x469ba9:0xd2e4d3,[x,.029,z],[x+1.03,.029,z],[x+1.66,.029,z+.06],[x-.11,.029,z+.06])
+    }
+    for(const [x,z] of [[-16,32],[13,37],[22,29]]){
+      g.oval(x,.25,z,1.72,.29,.69,0xae5131,7)
+      g.rod([x,.27,z],[x,3.45,z],.046,0x503839)
+      g.face(cream,[x,.62,z],[x,3.43,z],[x-1.49,.62,z])
+      g.face(0xe99743,[x+.1,.67,z],[x+.1,2.76,z],[x+1.14,.67,z])
+    }
+  }
+  if(id==='paris'){
+    for(let i=0;i<6;i++)house(-24+i*9.6,0,35.8,9.45,2+i%2,i+4,PI)
+    for(const x of [-19,-9,1,12,20]){
+      g.rod([x,0,31],[x,4.9,31],.134,0x284944,.068)
+      g.rod([x,4.91,31],[x,5.64,31],.35,0x294c44,.011)
+      lit.oval(x,4.83,31,.29,.41,.29,0xffd997,6)
+    }
+  }
+  if(id==='rio'){
+    for(let j=0;j<2;j++)for(let i=0;i<8;i++){
+      const x=-23+i*6.23+j*1.42,h=1.41*j+.21*(i%4),z=31+5*j+1.32*cos(i)
+      if(x>7&&x<16)continue
+      g.box(x,h*.5,z+1.21,5.98,h,3.09,0x915539)
+      house(x,h,z,5.94,1+(j+i)%2,i+3*j,PI)
+    }
+    palm(13.45,31.4,6.7)
+  }
+  if(id==='naples')for(let k=0;k<8;k++)house(-21+k*6.18,0,32.5+1.81*cos(k*.7),6.06,2+k%2,7+k,PI)
+  if(id==='buenos'){
+    for(let k=0;k<5;k++)house(-20+k*9.53,0,32.86+random()*3,8.22,1,4+k,PI)
+    for(const x of [-24,-14,-5,4,13,22])grove(x,0,31.68,3.51+random()*2.11,1.42)
+  }
+  if(id==='london'){
+    for(let k=0;k<7;k++)house(-23+k*7.7,0,34.37,7.57,2+k%3,k+3,PI)
+    for(let k=0;k<7;k++){
+      const x=-22+k*7.4
+      g.box(x,1.42,30.5,7.27,2.84,1.28,k%2?0x8e4937:0xad633b)
+      g.box(x,2.85,30.5,7.28,.21,1.51,0x283846)
+      g.box(x,1.24,29.84,6.27,2.34,.18,0x32606a)
+      for(let n=-3;n<=3;n++)g.box(x+n,.98,29.74,.091,1.96,.18,iron)
+      lit.box(x,2.28,29.72,6.11,.066,.12,0xffcc6a)
+    }
+  }
+  if(id==='tokyo'){
+    for(let k=0;k<10;k++)house(-25+k*5.73,-4,34.79+random()*4,5.5,4+(k*3)%7,k+2,PI)
+    for(const s of [-1,1]){
+      lit.box(s*X/2,2.8,30.1,X,.067,.06,0x3adbde)
+      for(let k=0;k<5;k++)g.box(s*k*X*.25,1.4,30.1,.1,2.8,.1,iron)
+      lit.box(s*(X+1.24),4.72,-Z-3.77,2.48,.074,.074,0xf95fbc)
+      lit.box(s*(X+2.48),4.72,-Z-2.12,.074,.074,3.32,0x38c9d9)
+      g.box(s*(X+2.48),2.36,-Z-3.77,.14,4.72,.14,iron)
+    }
+  }
+  const details=placeLayers({g,wind,lit,id,X,Z,random,motion})
   if(['biyem','douala','buenos','dschang','kribi'].includes(id)){
     const dust=new Scenery()
     const col=id==='douala'?0x87babc:id==='kribi'?0xf5db95:0xd19b66
@@ -391,13 +792,16 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       e.render!.enabled=u<1
     },true)
   }
+  g.illuminate(details.probes,venue.light)
+  wind.illuminate(details.probes,venue.light)
+  leaves.build(app,root,flutter)
   if(g.size)g.build(app,root,'Quartier',solid)
   if(wind.size)wind.build(app,root,'Brise',flutter,false)
   if(lit.size)lit.build(app,root,'Enseignes',glow,false)
 
   let previous=0,cost=0,frames=0,reduced=false
   return {
-    root,
+    root,details,shared,
     update(time:number,age:number,pulse:number,m?:Match){
       const dt=time-previous
       previous=time

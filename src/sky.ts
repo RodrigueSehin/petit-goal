@@ -202,6 +202,7 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     return (t:number)=> t<.5?result.lerp(a,b,2*t):result.lerp(b,c,2*t-1)
   }
   const haze=tones('#ffe4c2','#ffa477','#273460')
+  const overcast=tones('#a1b6bb','#b49492','#253452')
   const ambient=tones('#a8b1c7','#a58394','#364c78')
   const backdrop=tones('#115da5','#835982','#030824')
   const key=tones('#ffe2b6','#ffa267','#74bdff')
@@ -219,8 +220,11 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     shade.setValue(t)
     bulbs(isHome?lamps:0,isHome?insects:0)
     const fog=app.scene.fog
-    fog.start=lerp(cool?21:30,17,t);fog.end=lerp(cool?62:76,66,t)
-    fog.color=haze(t)
+    // Depuis la vue haute, la rive des supporters se trouve vers 36–40 m.
+    // Seuls les plans successifs du quartier se teintent progressivement.
+    fog.start=lerp(cool?41:43,38,t)
+    fog.end=lerp(cool?109:121,106,t)
+    fog.color=cool?overcast(t):haze(t)
     app.scene.ambientLight=ambient(t)
     cam.camera!.clearColor=backdrop(t)
     sun.setLocalEulerAngles(lerp(stadium.elevation,32,night)-amber*6,-42,0)

@@ -10,7 +10,27 @@ const unit=(v:XYZ):XYZ=>{
   return [v[0]*k,v[1]*k,v[2]*k]
 }
 
+export type Probe={center:XYZ,radius:number,tint:number,power:number}
+
 export class Scenery {
+  // Irradiance locale et occlusion au pied des murs, inscrites dans la couleur
+  // avant transfert. La lumière directe et le brouillard restent ceux du ciel.
+  illuminate(probes:Probe[],sun:string){
+    const rgb=parseInt(sun.slice(1),16)
+    for(let i=0,j=0;i<this.xyz.length;i+=3,j+=4){
+      const x=this.xyz[i],y=this.xyz[i+1],z=this.xyz[i+2]
+      const shade=.99-.18*Math.max(0,1-Math.max(0,y)/1.48)-.096*Math.max(0,-this.normals[i+1])
+      for(let c=0;c<3;c++){
+        this.colors[j+c]*=shade*(.93+.07*((rgb>>(16-8*c))&255)/255)
+      }
+      for(const {center,radius,tint,power} of probes){
+        const d=((x-center[0])**2+(y-center[1])**2+(z-center[2])**2)/(radius*radius)
+        if(d>=1)continue
+        const w=power*(1-d)**2
+        for(let c=0;c<3;c++)this.colors[j+c]+=w*((tint>>(16-8*c))&255)
+      }
+    }
+  }
   private xyz:number[]=[]
   private colors:number[]=[]
   private normals:number[]=[]
@@ -85,9 +105,10 @@ export class Scenery {
     }
   }
   get size(){return this.triangles.length/3}
-  build(app:pc.Application,root:pc.Entity,name:string,material:pc.StandardMaterial,shadows=true){
+  build(app:pc.Application,root:pc.Entity,name:string,material:pc.StandardMaterial,shadows=true,uvs?:number[]){
     const mesh=new pc.Mesh(app.graphicsDevice)
     mesh.setPositions(this.xyz);mesh.setNormals(this.normals)
+    if(uvs)mesh.setUvs(0,uvs)
     mesh.setColors32(new Uint8ClampedArray(this.colors));mesh.setIndices(this.triangles);mesh.update()
     const node=new pc.Entity(name)
     root.addChild(node)

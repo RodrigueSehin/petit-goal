@@ -47,3 +47,24 @@ Expression, yeux, cheveux, naturel. Tour 1 **à reprendre**, 4 / 3 / 4 / 3. En p
 **Public validé** sur les 120 comparaisons, avec échantillonnage des dix films. Finition par rapport aux joueurs 4, variété 5, accord avec la ville 4, vie au repos 4, réactions 4, absence de rangée clonée 4. Mains et ombres restent plus simples que celles des joueurs.
 
 **Remise**. Lisibilité, geste, contact, intégration, rythme. Tour 1 **à reprendre**, 3 / 4 / 2 / 4 / 3. La numéro 10 masque le lancer. Tour 2 **à reprendre**, 4 / 4 / 2 / 4 / 3. Le profil montre que la joueuse tourne le dos à la réception. Tour 3 **validé** à Biyem, 5 / 4 / 4 / 4 / 4. Réception de face au niveau du buste, puis pivot, avec un retour au plan large encore rapide.
+
+**Contrôle des films de cinq secondes des lots 6 et 9**. Sur 60 images par film, le bas du maillot s'écarte du short et retombe. Le 9 reste lisible. Le freinage de la démonstration sur place paraît brusque. Cette séquence ne mesure pas la glisse d'un pied. Sur le portrait, deux clignements vers 0,5 et 4,6 s. Regard et mèches stables, même sourire sur toute la prise. Les notes restent celles des tours validés.
+
+## 11. Dix terrains
+
+Les sept chiffres se lisent de gauche à droite, chacun sur 5. Les critères sont le décor, la finesse, la lumière, l’ambiance, le public, la lisibilité du jeu et la propreté. La deuxième lecture utilisait parfois des demi-points. Le tableau les arrondit par défaut pour garder le seuil à 4. Les notes sont une appréciation visuelle indépendante sur une sélection de poses. Elles ne mesurent pas la vitesse du jeu.
+
+| Terrain | Tour 1 | Tour 2 | Tour 3 | Retouche contrôlée |
+| --- | --- | --- | --- | --- |
+| Biyem-Assi | 5444554 | 5445444 | 5555544 | Densité du terrain, contrechamp |
+| Douala | 4344554 | 4344444 | 4445454 | Comptoir, enseigne, palmiers et reflets des flaques |
+| Dschang | 4324442 | 3343443 | 4444454 | Brume, branches, collines et berge |
+| Kribi | 5334443 | 4344443 | 5445444 | Cascade, dégagement du phare et palmiers sur le sable |
+| Paris | 5435452 | 4444454 | 5444453 | Rame et voie du viaduc |
+| Rio | 5435553 | 4444444 | 5445454 | Câbles et linge |
+| Naples | 5544453 | 4444444 | 4455554 | Pavés et attaches du linge |
+| Buenos Aires | 3344454 | 4344444 | 4444444 | Herbe en bord de touche et arbustes |
+| Londres | 4434544 | 4344443 | 4444454 | Conducteur dans la cabine, vitrines et ligne de touche |
+| Tokyo | 5455453 | 4444444 | 4455443 | Attaches, enseignes et contraste des maillots |
+
+Tour 4 **validé**. Les conducteurs de Paris et Tokyo restaient assis hors de leur rame. Après découpe de la cabine et déplacement des sièges, la même grille donne 5444454 pour Paris et 4455444 pour Tokyo. La relecture couvre 12 nouvelles captures et cinq détails à taille réelle. Les dix terrains atteignent maintenant le seuil. La berge de Dschang reste étroite au plan large, le bus londonien masque brièvement deux enseignes. Les [fiches de chaque lieu](stades/README.md) complètent les vues.

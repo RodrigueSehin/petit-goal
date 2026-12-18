@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="232" viewBox="0 0 768 232">
+<title>Dupleix · Paris · boulevard de Grenelle</title>
+<rect width="768" height="232" fill="#f7f1e1"/>
+<path d="M0 164v-98h48v98" fill="#578179" opacity="0.92"/>
+<path d="M48 164v-98h48v98" fill="#e3cdb0" opacity="0.72"/>
+<path d="M96 164v-98h48v98" fill="#d2914b" opacity="0.92"/>
+<path d="M144 164v-112h48v112" fill="#578179" opacity="0.72"/>
+<path d="M192 164v-98h48v98" fill="#e3cdb0" opacity="0.92"/>
+<path d="M240 164v-112h48v112" fill="#d2914b" opacity="0.72"/>
+<path d="M288 164v-112h48v112" fill="#578179" opacity="0.92"/>
+<path d="M336 164v-98h48v98" fill="#e3cdb0" opacity="0.72"/>
+<path d="M384 164v-112h48v112" fill="#d2914b" opacity="0.92"/>
+<path d="M432 164v-98h48v98" fill="#578179" opacity="0.72"/>
+<path d="M480 164v-98h48v98" fill="#e3cdb0" opacity="0.92"/>
+<path d="M528 164v-112h48v112" fill="#d2914b" opacity="0.72"/>
+<path d="M576 164v-98h48v98" fill="#578179" opacity="0.92"/>
+<path d="M624 164v-112h48v112" fill="#e3cdb0" opacity="0.72"/>
+<path d="M672 164v-98h48v98" fill="#d2914b" opacity="0.92"/>
+<path d="M720 164v-98h48v98" fill="#578179" opacity="0.72"/>
+<path d="M0 142h768v44H0" fill="#555c6a"/><path d="M92 181l34-30h516l34 30zm292-30v30" fill="none" stroke="#fff8df" stroke-width="2"/>
+<rect x="12" y="198" width="58" height="21" fill="#555c6a"/><text x="80" y="215" font-family="monospace" font-size="18" fill="#1c2636">#555c6a</text>
+<rect x="204" y="198" width="58" height="21" fill="#578179"/><text x="272" y="215" font-family="monospace" font-size="18" fill="#1c2636">#578179</text>
+<rect x="396" y="198" width="58" height="21" fill="#e3cdb0"/><text x="464" y="215" font-family="monospace" font-size="18" fill="#1c2636">#e3cdb0</text>
+<rect x="588" y="198" width="58" height="21" fill="#d2914b"/><text x="656" y="215" font-family="monospace" font-size="18" fill="#1c2636">#d2914b</text>
+</svg>

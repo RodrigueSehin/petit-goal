@@ -1,5 +1,7 @@
 # Les dix terrains de Petit Goal
 
+La [version 0.8](stades/README.md) précise les sources de chaque ville, les retouches du décor et les budgets mesurés. Les paragraphes suivants décrivent le premier aménagement.
+
 ## Choix et principes
 
 Sur l’accueil, ouvrir le choix des équipes et du terrain. « Surprise » tire l’un des dix lieux. Les clubs restent libres de jouer ailleurs. En réseau, l’hôte arrête le tirage avant le match et le transmet à l’autre appareil. L’ordre de la liste sert au protocole. Le modifier implique de revoir la version de ce protocole.
