@@ -7,7 +7,6 @@ import { listenFrom } from './terrace'
 import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
-import { rays } from './specials/rays'
 import {fade,type Take} from './shootout/cinema'
 import {emotion,plant,shake,flecks} from './shootout/direction'
 import {signaturePose} from './specials/gesture'
@@ -142,7 +141,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const idleCloth={x:0,z:0,vx:0,vz:0}
   const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
-  const stroke=rays(app)
   const vfx=createVfx(app,cam)
   const staging:Stage={view:TOP,hero:-1,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
   const vfxOptions={goal:0,quiet:false,top:true,charge:0}
@@ -402,7 +400,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       ring.enabled=partnerRing.enabled=false
       tip.hidden=true
     }
-    stroke(m,cam.camera!,clock,quiet||reduced.matches)
     let slide
     if(close){
       slide=celebrate(m,rigs,shadows,cam,hero,lensTime,clock,variant)

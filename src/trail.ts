@@ -1,4 +1,6 @@
-import { flourish } from './specials/mark.ts'
+// Ancienne traînée 2D des spéciales. Le jeu ne l'appelle plus : le sillage
+// est dessiné en 3D par src/vfx/familles/speciales.ts. Le fichier reste
+// pour le contrôle des huit tracés d'origine (tests/pose.test.mjs).
 import { SIGNATURES } from './signatures.ts'
 
 type Pixel={x:number,y:number}
@@ -91,5 +93,4 @@ export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,ti
     }
   }
   c.restore()
-  flourish(c,skill,points,time,k,fade)
 }
