@@ -125,6 +125,125 @@ P0
 
 Les cheveux ont un pivot indépendant sous la tête. La racine des cheveux reste solidaire du crâne, les mèches libres, les tresses et les boucles peuvent suivre les accélérations avec un léger retard. [Le rendu du jeu](../src/scene.ts) pilote cet effet par des rotations limitées, sans simulation brin par brin. Le bassin est à 0,91 m. Une rotation négative autour de X avance une cuisse ou un bras, une rotation positive replie le tibia. Les mains suivent les avant-bras et les chaussures suivent les tibias. Le modèle utilise des segments rigides articulés. Il ne contient ni clips d’animation ni simulation automatique du tissu. La pose est pilotée en temps réel par le jeu.
 
+## Squelette 0.10 et couche corps
+
+La hiérarchie ci-dessus est celle du modèle source `players.glb`, inchangée. Le modèle de jeu `motion.glb` a depuis le prompt 6 un squelette de 66 os par personnage, décrit par une seule table, [scripts/squelette.mjs](../scripts/squelette.mjs). Les raisons de chaque choix sont dans [decisions.md](decisions.md#squelette-détail). **Ce squelette est gelé** : les noms, les parents et les positions de repos ne changent plus.
+
+```text
+Body                          racine du personnage, bassin à 0,91 m
+├── Pelvis                    même position que Body
+│   └── ThighL/R → Shin → Foot → Toe ; Short, Rear sous Thigh
+├── Drape                     bas du maillot, à 1,219 m
+│   └── Hem0..7 → Hem*Tip
+└── Spine (1,07) → Chest (1,29)
+    ├── ClavicleL/R           (±0,025 ; 1,355 ; 0,030), près du sternum
+    │   └── ArmL/R            (±0,205 ; 1,314 ; 0)
+    │       ├── ArmTwistL/R   feuille à l'épaule, 25 % de la torsion du bras
+    │       ├── SleeveL/R
+    │       └── ForearmL/R
+    │           ├── ForearmTwist1L/R, ForearmTwist2L/R   feuilles, ⅓ et ⅔ de la pronation
+    │           ├── CuffL/R
+    │           └── HandL/R
+    ├── Neck (1,387) → Head (1,448) → SocketL/R → Eye, Light ; Hair
+    └── YokeL/R, BackL/R, Collar, Bib      os de tissu du haut, sans poids à l'étape du squelette
+```
+
+### La phase de jeu
+
+Le code de jeu pose un personnage comme avant la 0.10. Il écrit les rotations locales de `Arm`, `Forearm`, `Hand` et `Head`, et la position locale de `Arm`, **dans le repère de `Body`** ; il peut aussi lire et écrire des positions et rotations monde (`getPosition`, `setRotation`).
+
+Pour que ce soit exact, le squelette a deux états.
+
+- **Phase de jeu**, entre `reprendre()` et `appliquer()`. `Spine`, `Chest`, `Neck` et `Clavicle` ont une rotation nulle, et `Clavicle` est rabattue sur l'origine de `Body`. `Arm` se trouve donc à `(±0,205 ; 0,404 ; 0)` en local, comme quand il était enfant de `Body`. Le code de jeu n'écrit jamais `Pelvis`, `Spine`, `Chest`, `Neck`, `Clavicle` ni les os de torsion.
+- **Pose appliquée**, de `appliquer()` au `reprendre()` suivant : la hiérarchie est en place, le tronc et les clavicules ont leur pose, et cou, tête et bras sont ré-exprimés dans leur vrai parent. C'est l'état que lisent le tissu, les appuis, le regard et le rendu.
+
+`reprendre()` rend au jeu, au bit près, ce qu'il avait écrit à l'image précédente : un geste qui part de la rotation précédente (lissage des bras, fondus) retrouve sa valeur.
+
+### Contrat de `src/corps/`
+
+```ts
+import {creerCorps,corpsDe,type Corps,type Contexte,type Etat} from './corps/index.ts'
+
+const corps=creerCorps(racine)        // racine = P0 à P7 ; met le personnage en phase de jeu
+corps.reprendre()                     // début d'image : rend la phase de jeu (sans effet si déjà en phase de jeu)
+corps.appliquer(dt,{id,horloge,vitesse:{x,z},allure,phase,virage,cap,regard,libre,coupure,etat})
+corpsDe(racine)                       // retrouve la couche d'un personnage
+```
+
+Ordre dans `scene.ts`, pour chaque image :
+
+1. `for(const r of rigs)r.corps.reprendre()`, au début de `frame()` et de `showcase()`.
+2. Toutes les poses de jeu du personnage (allures, frappe, touche, tacle, gardien, célébration, penalty).
+3. `incarner(r,id,p,dt,libre,virage,regard,etat,coupure)` : le **seul** appel de `appliquer`, placé juste avant chaque appel du tissu. `dt` est la durée réelle de l'image, y compris à la première.
+4. `r.cloth(...)` : ressorts du tissu, puis correction des appuis.
+5. Regard, niveau de détail, rendu. Un filet dans le `prerender` applique la couche à un personnage visible resté en phase de jeu.
+
+Le contexte reçu par les points d'extension :
+
+| Champ | Contenu |
+| --- | --- |
+| `dt`, `id`, `horloge` | Durée de l'image en secondes, emplacement 0 à 7, horloge du rendu |
+| `vitesse`, `acceleration` | Repère monde, m/s et m/s². L'accélération est calculée par la couche (nulle à la première image et après une coupure) |
+| `allure`, `phase`, `virage`, `cap` | `r.run` de 0 à 1, phase de la foulée en radians, écart de cap en radians, cap affiché en radians |
+| `regard` | Point regardé en repère monde (ballon ou partenaire), ou `null` |
+| `libre` | Geste libre : locomotion sans duel, garde, prise, touche, penalty, frappe ni fente. C'est le drapeau que reçoit aussi le tissu |
+| `coupure` | Première image d'une séquence ou personnage replacé : les ressorts d'un point d'extension repartent de leur cible |
+| `etat` | `gardien`, `plongeon` (−1 à 1), `tientBallon`, `touche`, `frappe`, `charge`, `tacle` (0 à 1), `duel`, `penalty`, `celebration`, `ramassage`, `porteur` |
+
+Ce que fait `appliquer`, dans l'ordre :
+
+1. Lit la pose écrite par le jeu dans `pose.ecrit` (lecture seule) et la copie dans `pose.bras` et `pose.tete` (copie de travail).
+2. Remplit `pose` avec le comportement d'avant la 0.10 : `cou` et `colonne` suivent la tête (`src/neck.ts`), `buste` vaut la piste d'allure (`demande.buste`) si `libre`, l'identité sinon, `bassin` et `clavicules` au repos, `suivi` à 0, `torsion` à `reglages.torsion` (0).
+3. Appelle `poser(corps,ctx)` de `tronc.ts`, `epaules.ts`, `secondaire.ts`, puis `gardien.ts`.
+4. Écrit les os : `Pelvis`, `Spine`, `Chest` ; `Neck` et `Head` ; `Clavicle`, `Arm`, `ArmTwist`, `Sleeve`, `Forearm`, `ForearmTwist1/2`, `Hand`.
+5. Appelle `finir(corps,ctx)` des quatre mêmes fichiers, transformations monde à jour.
+
+Les réglages de `pose` :
+
+| Champ | Effet | Valeur à l'étape du squelette |
+| --- | --- | --- |
+| `bassin.p`, `bassin.q` | Position et rotation locales de `Pelvis` | zéro, identité |
+| `colonne`, `buste` | Rotations locales de `Spine` et `Chest` | celles d'avant la 0.10 |
+| `cou` | Rotation de `Neck` dans le repère de `Body` | 30 % du tangage, 34 % du lacet, 31 % du roulis de la tête |
+| `clavicules[k]` | Rotation locale de `ClavicleL/R` | identité |
+| `suivi.bras`, `suivi.tete` | 0 : pose monde du jeu conservée quoi que fasse le tronc. 1 : portés par la clavicule et le cou | 0 |
+| `torsion` | 0 : torsion entière dans `Arm` et `Forearm`. 1 : répartie (25 % à la calotte, ⅓, ⅔, main), `Sleeve` et `Cuff` hors torsion | 0 |
+
+Un fichier par chantier, pour que les fusions ne se croisent pas :
+
+| Fichier | Rôle | État |
+| --- | --- | --- |
+| `index.ts` | Types, fabrique, phase de jeu, ré-expression, passe de torsion | fait |
+| `rotations.ts` | Séparation balancement / torsion, composition, ressort critique `Spring` | fait |
+| `ik.ts` | Cinématique inverse à deux os avec vecteur de pôle : `bras()`, `jambe()`, `atteindre()` | fait, testé |
+| `tronc.ts` | Bassin, contre-rotation, répartition colonne-cou-tête, regard | vide |
+| `epaules.ts` | Clavicules automatiques, torsion, formes correctives | vide |
+| `secondaire.ts` | Retards de l'avant-bras et de la main, respiration | vide |
+| `gardien.ts` | Corps du gardien, appelé en dernier | vide |
+
+Chaque fichier vide exporte `memoire()` (son état par personnage, rangé dans `corps.memoire`), `poser()` et `finir()`.
+
+Règles pour qui pose un personnage hors de `scene.ts` (tests, scripts) : `sample(id)` de [scripts/skin-sample.mjs](../scripts/skin-sample.mjs) crée la couche et rend le personnage en phase de jeu ; `r.apply(dt,etat)` applique la couche (à appeler avant le tissu), `r.update(dt,etat,retouche)` l'applique si besoin, lit les matrices puis rend la phase de jeu. Un squelette construit à la main depuis `motion.glb`, sans couche, reste dans sa pose de repos vraie : les rotations s'y écrivent comme avant, mais pas la position locale de `Arm`.
+
+Même découpage pour le shader d'encre : `src/ink.ts` insère les morceaux de `src/encre/tissu.ts`, `yeux.ts` et `cheveux.ts` (déclarations, `lumiere`, `couleur`, autres morceaux), vides à cette étape.
+
+### Mesures du squelette
+
+Relevées par `node --experimental-strip-types --test tests/squelette.test.mjs`.
+
+| Mesure | Valeur |
+| --- | --- |
+| Parité de pose avec le squelette d'avant, 50 os communs, 43 120 poses (allures, matchs simulés, touche, gardien, penalty, célébrations) | écart de position maximal 0,021 mm (bruit d'arrondi en simple précision) ; genoux et semelles 0 mm hors gardien |
+| Pente de l'épaule du maillot, col → tête de manche | 20,0° (8,1° avant) |
+| Pente de l'épaule de la peau, base du cou → deltoïde | 17,75° (14,1° avant) |
+| Clavicule à ±20°, modèle distribué | aucun triangle retourné sur les huit squelettes ; l'épaule monte de 6,4 cm |
+| Clavicule à ±20°, patron complet | 0 triangle retourné sur les quatre rotations simples, 0 à 2 sur les quatre combinées (repli de l'aisselle) |
+| Pronation de 90°, avant-bras tendu | volume perdu 14,9 % sans os de torsion, 3,7 % avec ; rayon minimal perdu 28,9 % sans, 3,5 % avec |
+| Pronation de 90°, coude plié à 60° | volume perdu 8,2 % avec os de torsion |
+| Jonction cou-tête, 1 600 poses (lacet ±70°, tangage ±20°, roulis ±10°) | arête menton-mâchoire la plus longue 80,8 mm (inchangée), 0 triangle retourné |
+| Même chose à tangage ±32° et roulis ±18° | 80 triangles retournés sur 614 400 : défaut d'avant la 0.10, laissé au chantier « corps » |
+| Cinématique inverse | 0,001 mm d'écart au plus, pli minimal 20°, pose continue |
+
 ## Animation des mains
 
 Les seize objets `Pn_ForearmL` et `Pn_ForearmR` portent chacun une cible de déformation `Grip` à l’indice 0. Le poids initial vaut zéro. Dans [src/scene.ts](../src/scene.ts), la main gauche et la main droite reçoivent leur poids séparément. Les valeurs suivantes servent de repères pour les animateurs.

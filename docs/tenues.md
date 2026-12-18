@@ -28,6 +28,10 @@ Le modèle léger garde toutes les ouvertures et leurs tranches. Il est choisi �
 
 `tests/tenues.test.mjs` lit les sommets pondérés des deux niveaux. Sur la coupe de référence au repos, la différence des rayons moyens entre chaque revers et le bras est de 46,7 mm, celle du short et de la cuisse de 54,0 à 54,2 mm, et l’ourlet garde une marge de 55,0 mm sur le short. Les points des épaules sont à 12,9 mm. Ce sont des mesures de coupe au repos.
 
+### Ligne d'épaules (prompt 6)
+
+La ligne d'épaule du maillot et du maillot de gardien descend à 20° du point de col au sommet de la tête de manche (8,1° avant), puis s'arrondit sur le deltoïde : segments à 15,7°, 21,7°, 39,2° et 67,3°. La tête de manche descend de 37 mm, l'anneau suivant de 17 mm, le haut de l'emmanchure de 4 mm. La carrure (demi-largeur 0,3933 m), le col, l'aisselle et le bord de manche ne changent pas. La peau suit : 17,75° de la base du cou au deltoïde. Raisons et mesures dans [decisions.md](decisions.md#squelette-détail). Les os de tissu du haut (`Drape`, `Yoke`, `Back`, `Collar`, `Bib`) existent dans le squelette et n'ont pas encore de poids.
+
 ## Mouvement
 
 La compilation nécessite également Blender 5.3. L’exécutable est lu dans `BLENDER`, le PATH ou l’installation macOS standard. `scripts/transfert.py` crée le modificateur Data Transfer de Blender en mode POLYINTERP_NEAREST, puis applique six lissages à 0,47. Chaque pièce filtre les influences des membres voisins à l’aisselle et à l’entrejambe, conserve 22 % de ses poids de construction et réserve progressivement les derniers 53 à 56 % aux ressorts. Les côtés et la doublure héritent ensuite de ces valeurs. Les quatre influences principales sont normalisées en octets de somme 255.

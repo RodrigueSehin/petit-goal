@@ -193,3 +193,96 @@ Ce sont des points de départ, réglés ensuite sur capture.
 - Cheveux : masse opaque et cartes au bord seulement, en alpha-à-couverture, sans tri de transparence. Tresses, queues et locks sur six chaînes de trois os.
 - Plongeon du gardien : le cahier des charges dit « appel du pied côté balle ». Les mesures lues (Ibrahim 2019 et 2020) montrent que ce pied fait le premier pas et la dernière poussée, mais que la première poussée vient de la jambe opposée. On suit la mesure.
 - Le lissage des bras de `locomotion.ts` dépendait de la fréquence d’affichage (fraction fixe par image). Il est remplacé par `1 − exp(−dt/τ)`.
+
+## Squelette, détail
+
+Étape 3 du prompt 6, 18 décembre 2026. Le squelette est gelé à la fin de cette étape : après elle, seuls les poids, les pilotes et les formes changent. La table des os est dans [scripts/squelette.mjs](../scripts/squelette.mjs), le contrat de la couche corps dans [personnages.md](personnages.md#squelette-010-et-couche-corps), les mesures dans [tests/squelette.test.mjs](../tests/squelette.test.mjs).
+
+### Les 66 os
+
+Par personnage, 50 os avant, 66 après. Les 50 os d'avant gardent leur nom et leur position monde au repos (écart maximal mesuré sur les huit squelettes : moins de 1 µm). Toutes les rotations locales sont nulles au repos, seule `Head` garde son échelle.
+
+| Groupe | Os | Nombre |
+| --- | --- | ---: |
+| Racine et tronc | `Body`, `Pelvis` (neuf), `Spine`, `Chest` | 4 |
+| Jambes, sous `Pelvis` | `Thigh`, `Shin`, `Foot`, `Toe`, `Short`, `Rear`, gauche et droite | 12 |
+| Épaules et bras, sous `Chest` | `Clavicle` (neuf), `Arm`, `ArmTwist` (neuf), `Forearm`, `ForearmTwist1` et `ForearmTwist2` (neufs), `Hand`, `Cuff`, `Sleeve`, gauche et droite | 18 |
+| Cou et tête, sous `Chest` | `Neck`, `Head`, `Socket`, `Eye`, `Light` gauche et droite, `Hair` | 9 |
+| Bas du maillot, sous `Body` | `Drape` (neuf), `Hem0` à `Hem7` et leurs `Tip` | 17 |
+| Haut du maillot, sous `Chest` (neufs, sans poids) | `YokeL/R`, `BackL/R`, `Collar`, `Bib` | 6 |
+
+Les cheveux n'ont pas d'os dans le modèle : les coupes sont construites à l'exécution (`haircuts.ts`), et des chaînes de tresses se créent de la même façon, sous `Hair`.
+
+### Pivots
+
+- **`Pelvis`** : même position que `Body`, translation nulle. Raison : les cuisses gardent leurs translations au bit près, donc les jambes du nouveau squelette sont identiques à celles d'avant tant que le bassin est au repos (0 mm d'écart mesuré aux genoux et aux semelles).
+- **`Clavicle`** : (±0,025 ; 1,355 ; 0,030) m, soit (±0,025 ; +0,065 ; +0,030) depuis `Chest`. C'est l'articulation sterno-claviculaire : près de l'axe, à la hauteur de la clavicule sculptée dans `patron.py` (crête à 1,36 m), au tiers avant du thorax (le sternum est à z = 0,09). Bras de levier jusqu'à l'épaule : 0,187 m. 20° d'élévation montent le pivot du bras de 6,4 cm (mesuré : 6,4 cm sur le modèle), la recherche demandait 4 à 6 cm pour 18°.
+- **`ArmTwist`** : à l'épaule, sur le pivot de `Arm`. C'est une feuille : elle ne porte ni le coude ni la manche.
+- **`ForearmTwist1`, `ForearmTwist2`** : au tiers et aux deux tiers de l'axe coude → poignet (le décalage de `Hand` depuis `Forearm`), feuilles elles aussi.
+- **`Neck` et `Head`** : mêmes positions monde, parents changés (`Chest` puis `Neck`).
+- **Os de tissu** : positions de la recherche tissu § 3.1, reprises telles quelles. La retouche des épaules n'a pas déplacé le point de col (0,123 ; 1,383), donc `Yoke` et `Collar` n'ont pas bougé.
+
+### Torsion : emplacement, sens, parts
+
+- Avant-bras, variante A de la recherche : la rotation locale de `Forearm` est séparée en balancement et en torsion autour de l'axe coude → poignet. `Forearm` ne garde que le balancement (part 0), `ForearmTwist1` reçoit ⅓ de la torsion, `ForearmTwist2` ⅔, et la torsion entière est reportée dans la rotation locale de `Hand` (part 1). Raison : l'origine de `Hand` est sur l'axe, donc la main garde exactement la pose monde écrite par le jeu, et `Cuff`, enfant de `Forearm`, hérite du balancement sans la pronation sans rien faire de plus.
+- Bras : `Arm` garde toute sa rotation, parce qu'il porte le coude. `ArmTwist` tourne en sens inverse de 75 % de la torsion du bras autour de l'axe épaule → coude : la calotte de l'épaule ne reçoit que 25 % (part fixée par l'orchestrateur, estimation de la recherche). La torsion se mesure dans le repère de la clavicule.
+- `Sleeve` : la passe de torsion déplace son pivot et publie `pose.detorsion`, que `tailoring.ts` applique avant la rotation du ressort. La manche suit le balancement du bras, pas sa torsion.
+- Les parts sont des nombres de la passe (`TORSION` dans `src/corps/index.ts`), pas des poids : elles se règlent sans recompiler le modèle.
+- **À l'étape du squelette, la passe est écrite et testée mais au repos** (`reglages.torsion = 0`) : toute la torsion reste dans `Arm` et `Forearm`, comme avant. Raison : le cahier des charges demande que cette étape rende les poses d'avant, torsion au repos. Le chantier « corps » l'active depuis `src/corps/epaules.ts`.
+- Limites connues de la passe : la séparation balancement / torsion est indéfinie quand le balancement vaut 180° ; quand le jeu allonge l'avant-bras (prise de balle de la touche), le report de la torsion vers la main n'est exact qu'à l'échelle près.
+
+### Poids
+
+- Règle générale : les nouveaux poids **raffinent** les anciens sans rien déplacer au repos. `Body` → `Pelvis` et `Spine` (rampe lisse de 0,99 à 1,15 m, centrée sur le pivot de `Spine`), `Chest` → `Chest` et `Clavicle` (champ nul au sternum, sous l'aisselle et sur le cou, entier sur le dessus de l'épaule), `Arm` → `ArmTwist` et `Arm` (la retenue se relâche sur 55 % du bras), `Forearm` → `Forearm`, `ForearmTwist1`, `ForearmTwist2` (chapeaux linéaires centrés sur 0, ⅓ et ⅔ : la torsion croît linéairement le long de l'avant-bras). Quatre influences au plus, somme 255.
+- Mains : la main sculptée commence à 88 % de l'avant-bras. Sa part hors poignet passe de `Forearm` à `ForearmTwist2`.
+- Raccord de l'épaule, sous le maillot : le bord de l'emmanchure prend jusqu'à 40 % de `ArmTwist`, les deux premiers anneaux du bras 35 % et 12 % de ceinture scapulaire (plus du côté tourné vers le corps). Raison : avant, tout le pli tenait sur une rangée d'arêtes. Mesure sur le patron complet, bras levé à 150° sur le côté : 17 triangles retournés avant, 4 après ; bras levé devant à 170° : 10 avant, 11 après (ils sont tous dans le repli de l'aisselle, déjà replié au repos) ; étirement maximal des arêtes 4,3 avant, 2,1 après. Ces faces sont sous le maillot et ne sont pas dans le modèle distribué : le raccord compte pour le chantier « tenues », qui pondère le maillot depuis cette peau.
+- Le rang du haut de l'emmanchure borde la peau visible dans le col : il garde ses poids d'avant, pour ne pas bouger avec le bras sous le maillot.
+- Vêtements : `transfert.py` part des poids de la peau d'avant la 0.10 (`w0`). Le maillot et le maillot de gardien ne prennent donc aucun poids sur `Clavicle`, `ArmTwist` ni `ForearmTwist`, et leur bas reste sur `Body` (le chantier « tenues » le passera sur `Drape`). Le short prend `Pelvis` là où il prenait `Body`.
+- Contrôle avant la retouche des épaules : sur les dix maillages de P0, P2 et P5, 0 sommet déplacé et 0 poids différent une fois les nouveaux os repliés sur les anciens (comparaison au modèle du commit `2075ba7`).
+
+### Forme de repos des épaules
+
+- Cible : **20° sous l'horizontale** sur la ligne du maillot, du point de col (rang 10, sur le côté) au sommet de la tête de manche. Raison : la recherche donnait 18 à 24° (estimation), la référence de LN montre une ligne de cet ordre, et à 20° la tête de manche passe sous le prolongement de la ligne col → épaule. Mesuré : 8,1° avant, 20,0° après, sur le maillot et le maillot de gardien des huit personnages. Segments successifs : 15,7°, 21,7°, 39,2°, 67,3° (aucun angle droit : la pente croît à chaque anneau).
+- Moyens : le sommet extérieur de la tête de manche descend de 37 mm (1,3595 → 1,3225 m), l'anneau suivant de 17 mm, le haut de l'emmanchure de 4 mm. La moitié des anneaux tournée vers le corps garde son inclinaison : l'aisselle ne change pas.
+- Peau : cible 18°, de la base du cou au sommet du deltoïde. Mesuré 14,1° avant, 17,75° après (dessus du deltoïde abaissé de 11 mm, haut de l'emmanchure de 4 mm). La peau est un peu moins pentue que le maillot parce que le tissu est plus loin d'elle au col (17 mm) qu'au deltoïde (12 mm).
+- Inchangés, mesurés : demi-largeur du maillot 0,3933 m, du maillot de gardien 0,4165 m, sommet du col 1,4115 m, point de col 1,3832 m, base du cou de la peau, pivots, bord de manche.
+- Les plis, l'aisance et les ouvertures ne sont pas touchés (chantier « tenues »).
+
+### Couche corps
+
+- **Problème.** Le code de jeu écrit la position locale de `Arm` dans le repère de `Body` (`upper.setLocalPosition(side*.205,.404…)`, sept endroits dans `scene.ts`, `stride.ts`, `celebration.ts`, `pickupPose.ts`, `courtyard.ts`), ses rotations locales comme si `Arm` et `Head` pendaient de `Body`, et lit ou écrit aussi des positions et rotations monde (prise de balle de `throw.ts`, mains du gardien). Le prompt 4 écrit en ce moment du code du même genre.
+- **Choix : une « phase de jeu ».** Entre `reprendre()` et `appliquer()`, le squelette présente au code de jeu le repère de `Body` : `Spine`, `Chest`, `Neck` et `Clavicle` ont une rotation nulle et `Clavicle` est rabattue sur l'origine de `Body`. Le parent de `Arm` coïncide alors avec `Body` : toutes les écritures et lectures d'avant, locales ou monde, valent ce qu'elles valaient. `appliquer()` remet la hiérarchie en place, pose le tronc et les clavicules, puis ré-exprime cou, tête et bras pour qu'ils gardent la pose monde écrite.
+- Raison du rabattement plutôt que d'une conversion des sept écritures : aucun fichier partagé n'a à changer sa façon d'écrire, et du code écrit contre l'ancien squelette continue de marcher après fusion.
+- Si un personnage visible n'est pas passé par `appliquer`, il se rend comme l'ancien squelette, sans mouvement du tronc ; seule la peau pondérée sur la clavicule serait décalée. Un filet dans le `prerender` de `scene.ts` applique la couche dans ce cas.
+- **Qui possède `Spine` et `Chest` : la couche.** La piste de buste des allures n'écrit plus l'os : `locomotion.ts` la remet à la couche (`demande.buste`). `fabric.ts` ne remet plus `Chest` à zéro : la couche met le buste au repos hors des gestes libres (`ctx.libre`), le tissu lit la pose. `neck.ts` ne touche plus aux os : il calcule, la couche applique.
+- **Ordre dans `scene.ts`** : `reprendre()` pour tous au début de `frame()` et de `showcase()` ; poses de jeu ; `incarner()` (le seul appel de `appliquer`) ; tissu et correction des appuis (`r.cloth`) ; regard. Raison : le solveur d'appuis doit voir le bassin final, et le tissu la pose finale.
+- À cette étape la couche reproduit exactement l'ancien comportement : `suivi = 0` (tête et bras gardent la pose monde du jeu), clavicules, bassin et torsion au repos.
+- Écarts voulus avec l'ancien comportement : le buste revient à zéro quand la piste d'allure ne joue pas (avant, il restait figé sur sa dernière valeur pendant un but) ; la nuque est calculée avant le tissu et non après (même image, même résultat).
+- `tailoring.ts` lit l'inclinaison des bras dans la pose écrite (`pose.ecrit`) et non dans la rotation locale ré-exprimée : le correctif « bras levés » se déclenche comme avant.
+- `locomotion.ts` : le retard des bras est `1 − exp(−dt/τ)`, avec τ = 15,4 ms en ligne droite et 28,7 ms en virage serré, équivalents exacts à 60 Hz des fractions 0,66 et 0,44 appliquées jusque-là une fois par image.
+
+### Contrôles de parité
+
+Trois contrôles, du plus large au plus proche du rendu. Tous comparent au code et au modèle du commit `2075ba7`.
+
+- **Test Node** (`tests/squelette.test.mjs`) : le même code de pose joué sur le squelette d'avant (`tests/fixtures/squelette-0.9.json`) et sur le nouveau, couche corps comprise. 43 120 poses : repos et cinq allures sur les huit squelettes, quatre matchs simulés (course, frappe, tacle debout et glissé, gardien, prise, touche), touche armée puis lancée, 40 arrêts et 18 plongeons de penalty, cinq célébrations. Écart de position maximal sur les 50 os communs : 0,021 mm (avant-bras du gardien au penalty), 0,004 mm ailleurs. Genoux et semelles : 0 mm, sauf 0,002 mm au penalty. C'est le bruit d'arrondi en simple précision à 20 m de l'origine.
+- **Moteur réel** : une sonde lance le vrai `scene.ts` dans Chrome pour l'ancien code et pour le nouveau, pose un joueur comme `scripts/renders.mjs` (repos, course, sprint, virage, arrêt, frappe, tacle, touche, plongeon), et relève la matrice monde de chaque os sur trois images. 33 relevés : écart de position maximal 0,002 mm, aucune différence d'orientation au-delà de 5 × 10⁻⁶ sur les 50 os communs.
+- **Captures** : 76 captures (`renders.mjs --lot tenues,pieds,tacles,visages`, 1 920 × 1 080 et 390 × 844) prises sur le squelette neuf **avant** la retouche des épaules, comparées pixel à pixel aux captures « avant ». Part de pixels qui diffèrent de plus de 24 niveaux sur 255 : 0,008 % au plus (19 captures identiques au pixel près). Le reste est du bruit d'encodage WebP.
+- La sonde a trouvé un défaut que le test Node ne voyait pas : la couche recevait 0,2 s à la première image, comme le tissu, alors que la nuque d'avant recevait la durée réelle. La nuque et la colonne partaient de leur cible au lieu de la rejoindre, soit 4° d'écart sur `Neck` pendant 0,3 s. Corrigé : la couche reçoit la durée réelle, et le contexte porte un drapeau `coupure` à part.
+- Un écart de 7 cm aux pieds pendant les tacles glissés est apparu en cours de route. Cause : `clearGrass` de `duels.ts` choisit le coin de semelle le plus bas, deux coins sont à égalité au dixième de micron, et la translation des cuisses avait été arrondie au micromètre en changeant de parent. Les translations qui ne changent pas sont maintenant recopiées au bit près.
+
+### Budgets
+
+- `public/models/motion.glb` : 1 913 056 octets (1 887 980 avant), sous le plafond de 2,6 Mo. `public/models/anims.glb` : 43 200 octets.
+- `npm run bench-cloth`, corps, ressorts et matrices pour huit joueurs : temps écoulé au 95ᵉ percentile de 0,20 à 0,31 ms sur le poste de travail (0,19 à 0,23 ms avec l'ancien code sur la même machine, qui est environ deux fois plus lente que le Mac de référence). Détail dans [bench-cloth.md](bench-cloth.md). Budget de 0,5 ms tenu ici ; à refaire sur le Mac.
+- Traversées : 0 sur les 324 poses de l'échantillon existant (`tests/tenues.test.mjs`), torsion au repos comme torsion répartie.
+- `art/motion.blend` est régénéré par `scripts/studio.py` avec la passerelle `bpy` ; le script vérifie 66 os par armature et les nouveaux parents.
+
+### Cinématique inverse
+
+`src/corps/ik.ts` : deux os, vecteur de pôle, pour le bras comme pour la jambe. Le milieu de la chaîne est une charnière dont l'axe est commun aux deux os en repère monde : pas de torsion au coude, et le pli se fait toujours du côté du pôle. Portée bornée à 98,5 % de la longueur (pli minimal 20°, pas de verrouillage). Quand le pôle s'aligne avec l'axe, la dernière direction du coude est gardée. Allongement optionnel pour les prises de balle. Mesuré : 0,001 mm d'écart au plus sur 480 cibles par bras.
+
+### Shader et compilateur
+
+- `src/ink.ts` reçoit trois points d'insertion nommés, alimentés par `src/encre/tissu.ts`, `yeux.ts` et `cheveux.ts` (déclarations, lumière, couleur, autres morceaux). Vides, ils laissent le texte du shader identique au caractère près.
+- `scripts/motion-glb.mjs` : la table des os sort dans `scripts/squelette.mjs`. Le reste n'est pas découpé : les yeux sont déjà dans `orbit.mjs`, la doublure et les correctifs dans `doublure.mjs`, les patrons dans les scripts Python, et les fonctions restantes (`build` pour la peau, `outfit` pour les tenues, `shapes` pour le visage) sont des blocs distincts du fichier.
