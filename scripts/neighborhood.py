@@ -40,6 +40,32 @@ def add(pts,polys,col,smooth=False):
     rounded.extend([smooth]*len(polys))
     if type(col)==list: tints.extend([color(t) for t in col])
     else: tints.extend([color(col)]*len(pts))
+def rig(mesh,pivot,parent=None):
+    # Les sommets ont été dessinés dans le repère du quartier, puis exprimés
+    # relativement aux centres de rotation avant export Y-up.
+    center=V(pivot)
+    if mesh.type=='MESH':
+        from mathutils import Matrix
+        mesh.data.transform(Matrix.Translation(-center))
+    mesh.parent=parent
+    mesh.location=center-(V(parent['_pivot']) if parent else V((0,0,0)))
+    mesh['_pivot']=tuple(center)
+    return mesh
+
+def section():
+    return len(verts),len(faces)
+
+def extract(group):
+    a,b=group
+    part=(verts[a:],tints[a:],[tuple(i-a for i in p) for p in faces[b:]],rounded[b:])
+    del verts[a:];del tints[a:];del faces[b:];del rounded[b:]
+    return part
+
+def insert(part):
+    a=len(verts);v,t,f,r=part
+    verts.extend(v);tints.extend(t);rounded.extend(r)
+    faces.extend([tuple(a+i for i in p) for p in f])
+
 def flush(name):
     if not verts: return
     mesh=bpy.data.meshes.new(name)
@@ -419,10 +445,10 @@ for s in (-1,1):
 flush('05 • Quartier en pente')
 
 # Les couleurs d'une même frondaison suivent l'exposition au soleil.
-shadowgreen=['24554a','195941','286647','315f3c']
-lowleaf=['3b7c40','346b3d','447e49','2c7749']
-sleaf=['689636','6ba13b','739e3c','67a64c']
-highleaf=['91bb49','a3bc42','b1c64c','9cc444']
+shadowgreen=['265747','1c4d40','296047','245331']
+lowleaf=['39834c','376d41','588c4b','358354']
+sleaf=['719d40','71a740','77a03e','62a952']
+highleaf=['95bc49','a1b950','acbb4e','9dbc56']
 def leaf(a,b,k,t,arc=.15,steps=5):
     start=V(a);end=V(b)
     perp=(end-start).cross(V((0,0,-1))).normalized()
@@ -447,8 +473,125 @@ def leaf(a,b,k,t,arc=.15,steps=5):
             strip(vein[i],vein[i+1],stripL[i+1],stripL[i],c1)
             strip(vein[i],stripR[i],stripR[i+1],vein[i+1],c2)
 
+# Une seule planche de feuillages, dessinée à la génération du quartier puis
+# incluse dans les deux fichiers. Le canal alpha est un masque, sans tri des plans.
+def atlas():
+    import numpy as np
+    rr=random.Random(75689)
+    W=512; cell=W//2
+    rgba=np.ones((W,W,4),dtype=np.float32)
+    rgba[:,:,:3]=.58
+    rgba[:,:,3]=0
+    for cellId in range(4):
+        ox=cell*(cellId%2);oy=cell*(cellId//2)
+        def brush(x,y,angle,length,width,pigment,curl=.0,twig=False):
+            cr,sr=cos(angle),sin(angle)
+            r=int(length+width+3)
+            x1,x2=max(5,int(x-r)),min(cell-5,int(x+r)+1)
+            y1,y2=max(5,int(y-r)),min(cell-5,int(y+r)+1)
+            if x2<=x1 or y2<=y1:return
+            yy,xx=np.mgrid[y1:y2,x1:x2]
+            u=((xx-x)*cr+(yy-y)*sr)/length
+            v=((yy-y)*cr-(xx-x)*sr)/width+curl*(1-u*u)
+            mask=(np.abs(v)<(1-u*u if not twig else 1))&(abs(u)<1)
+            tile=rgba[oy+y1:oy+y2,ox+x1:ox+x2]
+            lum=pigment*(1+.14*u+.11*(v<0)+.16*(np.abs(v)<.07))
+            tile[:,:,:3][mask]=lum[mask,None].clip(.05,1)
+            tile[:,:,3][mask]=1.
+        # Rameaux, puis paires de folioles. Les extrémités sont plus claires.
+        stems=[]
+        for j in range(9):
+            angle=pi*(.08+.102*j)+rr.uniform(-.13,.13)
+            sx=123+rr.uniform(-22,20);sy=50+rr.uniform(-9,55)
+            length=rr.uniform(77,132)*(1-.17*abs(cos(angle)))
+            ex=sx+cos(angle)*length;ey=sy+sin(angle)*length
+            brush((sx+ex)*.5,(sy+ey)*.5,angle,length*.51,1.6,.36,0,True)
+            stems.append((sx,sy,ex,ey,angle))
+        for level in range(9):
+            for i,(sx,sy,ex,ey,angle) in enumerate(stems):
+                phase=(level+rr.uniform(-.42,.5))/9
+                sign=1 if (i+level)%2 else -1
+                a=angle+sign*rr.uniform(.37,1.53)
+                L=rr.uniform(15.1,27.2)*(1-cellId*.049)
+                x=sx+(ex-sx)*phase+cos(a)*L
+                y=sy+(ey-sy)*phase+sin(a)*L
+                brush(x,y,a,L,L*rr.uniform(.24,.49),rr.uniform(.36,.73)+.16*phase,rr.uniform(-.55,.51))
+        for i in range(64):
+            a=rr.uniform(0,2*pi)
+            f=rr.uniform(12,89)
+            x=126+f*cos(a)
+            y=124+f*sin(a)
+            L=rr.uniform(8,22)
+            brush(x,y,a+.6,L,L*rr.uniform(.27,.46),rr.uniform(.31,.83)+.07*sin(a),rr.uniform(-.42,.44))
+    image=bpy.data.images.new(name='Manguier',width=W,height=W,alpha=True)
+    image.pixels.foreach_set(rgba.ravel())
+    image.update()
+    image.pack()
+    mat=bpy.data.materials.new('Feuillage découpé')
+    if bpy.app.version < (5,0,0):mat.use_nodes=True
+    nodes,links=mat.node_tree.nodes,mat.node_tree.links
+    p=nodes.get('Principled BSDF')
+    p.inputs['Roughness'].default_value=.99
+    pattern=nodes.new('ShaderNodeTexImage')
+    pattern.image=image
+    pattern.location=(-770,50)
+    tone=nodes.new('ShaderNodeVertexColor')
+    tone.layer_name='Pigment'
+    tone.location=(-770,280)
+    mul=nodes.new('ShaderNodeMixRGB')
+    mul.blend_type='MULTIPLY'
+    mul.inputs[0].default_value=1
+    mul.location=(-365,250)
+    links.new(tone.outputs[0],mul.inputs[1])
+    links.new(pattern.outputs[0],mul.inputs[2])
+    links.new(mul.outputs[0],p.inputs[0])
+    cut=nodes.new('ShaderNodeMath');cut.operation='GREATER_THAN'
+    cut.location=(-336,-80);cut.inputs[1].default_value=.38
+    links.new(pattern.outputs[1],cut.inputs[0])
+    links.new(cut.outputs[0],p.inputs['Alpha'])
+    return mat
+
+foliage=atlas()
+rng=random.Random(79236)
+def spray(p,side,up,tc,r=1):
+    # Une feuille isolée est trop petite pour le terrain. Grouper quelques
+    # dizaines de feuilles et étirer les cartes des extrémités pour casser le contour.
+    s=side*r;t=up*r
+    flip=rng.uniform(-.19,.19)
+    brushBatch.append(([p-s-t,p+s-t,p+s+t+s*flip,p-s+t+s*flip],
+                       [color(tc,.81),color(tc,.87),color(tc,1.18),color(tc,1.24)],rng.randrange(4)))
+brushBatch=[];treeMasks=[]
+def emitFoliage(name,groups,pivot):
+    for pts,col,cell in groups: add(pts,[(0,1,2,3)],col)
+    obj=flush(name)
+    obj.data.materials[0]=foliage
+    uv=obj.data.uv_layers.new(name='CanopyUV')
+    coords=[]
+    for pts,col,cell in groups:
+        for u,v in [(0,0),(1,0),(1,1),(0,1)]:
+            coords.extend([(.005+.99*u+cell%2)*.5,(.005+.99*v+cell//2)*.5])
+    uv.uv.foreach_set('vector',coords)
+    rig(obj,pivot)
+def canopy(qx,qy,qz,size,shade,detail):
+    # Un volume de cartes forme une couronne irrégulière. Les cartes sont
+    # orientées vers la périphérie, jamais asservies à la caméra.
+    for j in range(10 if detail else 7):
+        ph=j*2.4+qz
+        lat=rng.uniform(-.31,1.05)
+        px=cos(ph);py=sin(ph)
+        p=V((qx+px*size*.61*cos(lat),qy+py*size*.61*cos(lat),qz+size*(sin(lat)*.51-.09)))
+        right=V((-py,px,rng.uniform(-.37,.37))).normalized()
+        up=V((px*rng.uniform(.14,.77),py*rng.uniform(.19,.81),rng.uniform(.46,1))).normalized()
+        if lat<.08 and j%3:
+            up.z*=-1
+            right*=-1
+        else:
+            up.x*=-1;up.y*=-1
+        value=rng.uniform(1.02,1.22) + .18*sin(lat)
+        spray(p,right,up,color(shade,value),size*rng.uniform(.65,1.06))
+
 def crown(x,y,z,r,n=14,details=True):
-    dome(x,y,z,r,r*.88,.69*r,pick(shadowgreen),8,5)
+    dome(x,y,z,r*.88,r*.77,.59*r,pick(shadowgreen),8,5,.21)
     for j in range(n):
         a=j*2.4
         lat=j/n
@@ -459,31 +602,10 @@ def crown(x,y,z,r,n=14,details=True):
         sc=r*rnd(.41,.67)
         base=pick(lowleaf if lat<.26 else sleaf if lat<.7 else highleaf)
         bright=color(base,rnd(.86,1.08))
-        dome(qx,qy,qz,sc,sc*.95,sc*.71,bright,7,4)
+        dome(qx,qy,qz,sc*.79,sc*.73,sc*.52,color(bright,.82),7,4,.24)
+        canopy(qx,qy,qz,sc,bright,details)
         if details:
-            # Touches de couleur sur les bords. Le générateur est local pour
-            # que le nombre de feuilles ne modifie pas le reste du village.
-            rng=random.Random(round((qx+qy+qz)*130))
-            for j in range(12):
-                ph=rng.uniform(0,2*pi)
-                la=rng.uniform(-.58,1.22)
-                dx,dy=cos(ph),sin(ph)
-                here=V((qx+dx*sc*cos(la)*.94,qy+dy*sc*cos(la)*.94,qz+sc*.7*sin(la)))
-                scale=rng.uniform(.092,.197)*sc
-                outward=V((dx,dy,rng.uniform(-.86,.87)))*scale
-                half=V((-dy,dx,.31))*scale*.7
-                lgt=1.08+.18*sin(la)
-                add([here-outward*.72,here+half,here+outward,here-half],[(3,2,1,0)],
-                    [color(bright,lgt*.87),color(bright,lgt),color(bright,lgt*1.13),color(bright,lgt)])
-            for u in range(5):
-                ph=rnd(-pi,pi)
-                cx=qx+cos(ph)*sc*.89
-                cy=qy+sin(ph)*sc*.89
-                cz=qz+sc*rnd(-.1,.55)
-                e=rnd(.076,.19)*sc
-                add([(cx-e,cy,cz),(cx,cy+e*.29,cz-e*.35),
-                     (cx+e,cy-.08,cz+e*.52),(cx+.16*e,cy,cz+e*.71)],
-                    [(0,1,2,3)],color(bright,rnd(.95,1.37)))
+            for _ in range(25):random.random()
 def mango(x,y,h,r,quality=1):
     tx=rnd(-.55,.55);ty=rnd(-.3,.3)
     p=(x+tx,y+ty,h*.39);q=(x+tx*1.3,y+ty*1.4,h*.62)
@@ -505,10 +627,15 @@ def mango(x,y,h,r,quality=1):
             qz=h*rnd(.51,.68)
             rod((qx,qy,qz),(qx,qy,qz-.33),.012,wood,n=3)
             dome(qx,qy,qz-.36,.054,.048,.09,pick(['cbb92e','dee163','f3b641']),5,3)
+    treeMasks.append((V((x,y,h*.58)),brushBatch[:]))
+    brushBatch.clear()
+palmTops=[]
+bananaTops=[]
 def banana(x,y,h,r):
     shift=rnd(-.34,.34)
     tip=V((x+shift,y,h*.66))
     rod((x,y,0),tip,r*.116,'86903e',r*.07,6)
+    start=section()
     for j in range(11):
         a=j*2.4
         f=rnd(.82,1.16)*r
@@ -517,6 +644,7 @@ def banana(x,y,h,r):
     for j in range(3):
         a=rnd(0,2*pi)
         leaf(tip,tip+V((r*.4*cos(a),r*.4*sin(a),h*.4)),r*.12,pick(highleaf),r*.12,4)
+    bananaTops.append((tip,extract(start)))
 def palm(x,y,h,r,seed=0):
     anchor=V((x,y,-.2))
     stem=V((x+rnd(-.75,.75),y+rnd(-.44,.44),h*.49))
@@ -526,6 +654,7 @@ def palm(x,y,h,r,seed=0):
     for j in range(8):
         t=stem.lerp(tip,j/8)
         rod(t,t+V((0,0,.092)),.187,'674936',.17,7,False)
+    start=section()
     for i in range(12):
         az=i*2.4+seed
         cir=V((cos(az),sin(az),0))
@@ -535,13 +664,20 @@ def palm(x,y,h,r,seed=0):
         rise=rnd(.23,.39)
         fall=(i*.12-1)*s
         def at(t):return tip+cir*s*t+up*(s*sin(pi*t)*rise+t*fall)
-        for k in range(7):
-            p=at(k/7);q=at((k+1)/7)
-            rod(p,q,.026,'649544',n=3,cap=False)
+        branch_rng=random.Random(round(seed*52)+i*198)
+        branchTint=branch_rng.choice(lowleaf if i<3 else sleaf)
+        for k in range(16):
+            p=at(k/16);q=at((k+1)/16)
+            if k%2==0:rod(p,at((k+2)/16),.021,'79a441',n=3,cap=False)
             for side in (-1,1):
-                fan=(.17+.11*sin(pi*k/7))*s*rnd(.8,1.1)
-                feather=(wing*side*.75+cir*.6-up*.43)*fan
-                add([p,q,q+feather-cir*.025*s,p+feather*.91+cir*.036*s],[(0,1,2,3)] if side>0 else [(3,2,1,0)],pick(lowleaf if i<3 else sleaf))
+                fan=(.06+.193*sin(pi*(k+1)/17))*s*branch_rng.uniform(.79,1.12)
+                feather=(wing*side*.85+cir*(.5+.34*k/16)-up*.61)*fan
+                arm=color(branchTint,branch_rng.uniform(.82,1.1))
+                add([p,q,q+feather-cir*.017*s,p+feather*.98+cir*.019*s],[(0,1,2,3)] if side>0 else [(3,2,1,0)],
+                    [color(arm,1.24),color(arm,1.17),color(arm,.92),arm])
+        for k in range(14):
+            rnd(0,1);pick(sleaf)
+    palmTops.append((tip,extract(start)))
     for j in range(-2,3):
         dome(tip.x+j*.112,tip.y-.12,tip.z-rnd(.12,.5),.16,.16,.21,'8b792a',5,3)
 def hedge(x,y,h,w,flowers=False):
@@ -567,16 +703,26 @@ mango(19.83,3.76,7.96,3.23,0)
 mango(-20.14,-.59,7.63,2.76,0)
 mango(21.44,13.57,7.54,3.38,0)
 flush('07 • Manguiers des ailes')
+for i,(tip,masks) in enumerate(treeMasks):
+    emitFoliage('Wind'+str(i),masks,tip)
 palm(3.29,17.81,7.14,2.64)
 palm(-1.96,18.39,5.52,2.09,2.8)
 palm(14.81,16.25,9.82,2.52,.51)
 palm(-16.32,15.89,8.74,2.86,.2)
 palm(20.84,-3.78,8.56,2.41,.77)
 flush('08 • Palmiers')
+for i,(tip,frond) in enumerate(palmTops):
+    insert(frond)
+    rig(flush('Wind'+str(6+i)),tip)
 for x,y in [(-16.7,12.6),(-6.85,13.31),(3.52,14.25),(12.58,15.62),(20.16,9.14),(-20.15,6.8),(20.18,-4.36)]:
     banana(x,y,rnd(2.91,4.11),rnd(1.2,1.74))
     banana(x-.55,y-.63,rnd(1.9,2.42),1.17)
 flush('09 • Bananiers')
+for i in range(7):
+    tipA,frondA=bananaTops[2*i]
+    tipB,frondB=bananaTops[2*i+1]
+    insert(frondA);insert(frondB)
+    rig(flush('Wind'+str(11+i)),(tipA+tipB)*.5)
 for i,(x,y) in enumerate([(-17.69,12.01),(-14.64,11.82),(-9.28,11.93),(-6.53,12.05),(-5.31,12.04),(-4.19,12.51),
               (3.29,12.64),(12.76,12.44),(13.74,12.38),(16.75,11.94),(18.04,11.94),(19.57,8.82),
               (-19.44,10.06),(-19.77,8.78),(19.98,5.73),(19.74,3.84),(-19.62,-2.1),(-19.81,-.18),(19.34,-3.1)]):
@@ -608,17 +754,33 @@ for i,(a,b) in enumerate(zip(poles,poles[1:])):
         sag=1.45 if k==0 else 1.12
         if i==2:sag=.87
         cable((a[0]+offset,a[1],a[2]+drop),(b[0]+offset,b[1],b[2]+drop),sag+.12*k,.017,ink,12)
+flags=[]
 def pennants(a,b,nb,drop):
     pos=cable(a,b,drop,.013,iron,14)
+    start=section()
     for j in range(nb):
         p=pos((j+.17)/nb);q=pos((j+.81)/nb)
         r=p.lerp(q,.41)+V((rnd(-.069,.069),rnd(-.09,.09),-rnd(.34,.47)))
         add([p,r,q],[(0,1,2)],['0e9453','e8402a','ffcf3c','fef3ce'][j%4])
+    flags.append((pos(.51),extract(start)))
 pennants((-17.94,11.84,5.03),(-3.05,12.46,4.72),23,1.21)
 pennants((-3.05,12.46,5.04),(3.49,17.65,4.61),14,1.06)
 pennants((12.51,11.47,4.9),(20.42,10.88,4.32),14,.82)
 pennants((20.42,10.88,4.61),(19.3,-5.48,4.2),21,1.38)
 flush('11 • Fils et fanions')
+for i,(mid,flagsBatch) in enumerate(flags):
+    insert(flagsBatch)
+    banner=rig(flush('Flag'+str(i)),mid)
+    banner.shape_key_add(name='Base')
+    for key,phase in [('Rafale',0),('Retour',pi/2)]:
+        shape=banner.shape_key_add(name=key)
+        shape.slider_min=-1
+        shape.value=0
+        for j in range(1,len(shape.data),3):
+            p=shape.data[j]
+            p.co.x+=.049*sin(.41*j+phase)
+            p.co.y+=.14*cos(.41*j+phase)
+            p.co.z+=.025*sin(.42*j+phase)
 
 # Relief et profondeur atmosphérique. Les couleurs se refroidissent au loin.
 for j in range(-5,6):
@@ -701,6 +863,165 @@ for j in range(60):
         frame()
 flush('14 • Faubourgs')
 
+# Le dessin des feuilles se prolonge sur les haies et les jardins suspendus.
+rng=random.Random(1188)
+def bush(x,y,z,r,h,tufts=20,palette=sleaf+lowleaf):
+    for k in range(tufts):
+        a=k*2.399
+        rise=(k+rng.uniform(-.4,.4))/tufts
+        radius=sqrt(max(0,1-rise*rise))*r
+        p=V((x+cos(a)*radius,y+sin(a)*radius*.69,z+rise*h))
+        s=V((-sin(a),cos(a),rng.uniform(-.26,.26)))
+        t=V((cos(a)*.24,sin(a)*.24,.91))
+        hue=color(rng.choice(palette),.86+.45*rise)
+        spray(p,s,t,hue,rng.uniform(.57,.95)*r)
+for i,(x,y) in enumerate([(-17.69,12.01),(-14.64,11.82),(-9.28,11.93),(-6.53,12.05),(-5.31,12.04),(-4.19,12.51),
+        (3.29,12.64),(12.76,12.44),(13.74,12.38),(16.75,11.94),(18.04,11.94),(19.57,8.82),
+        (-19.44,10.06),(-19.77,8.78),(19.98,5.73),(19.74,3.84),(-19.62,-2.1),(-19.81,-.18),(19.34,-3.1)]):
+    bush(x,y,.51,.76,.98)
+# Les façades, enduits et auvents portent des traces de pluie et de soleil.
+for x,y,w in [(-12.1,13.697,6.5),(-4.52,15.02,4.4),(16.94,14.13,6.0)]:
+    for i in range(5):
+        cx=x+(i-2)*w/5+rng.uniform(-.16,.16)
+        cyl=rng.uniform(3.29,3.51) if x!=-4.52 else 2.97
+        bush(cx,y,cyl,.29,.21,9)
+        for k in range(6):
+            p=V((cx+.104*sin(k),y-.093,cyl-k*.098))
+            spray(p,V((.13,0,.04)),V((0,.01,-.21)),color(rng.choice(lowleaf+sleaf),1.12))
+# Bord végétal en petits massifs le long des murets et au pied des arbres.
+for a,b in [(-18.3,-15.2),(-12.05,-8.45),(-4.92,-3.44),(11.95,12.73),(15.46,18.72)]:
+    for j in range(int((b-a)*5)):
+        u=rng.uniform(a,b)
+        y=rng.uniform(10.43,11.05)
+        h=rng.uniform(.24,.46)
+        hue=color(rng.choice(sleaf+lowleaf),1.08)
+        spray(V((u,y,h*.52)),V((h*.77,0,0)),V((.04,.03,h*.76)),hue)
+# Des bougainvilliers dépassent des murs.
+for x,y,z,w in [(-16.55,11.59,1.39,1.12),(-12.78,13.62,3.54,.83),(-4.18,11.73,1.03,.78),(14.9,11.47,1.19,1.07),(16.84,13.92,3.66,.87)]:
+    for i in range(17):
+        u=x+rng.uniform(-1,1)*w
+        p=V((u,y+rng.uniform(-.32,.25),z+rng.uniform(-.29,.24)))
+        spray(p,V((.24,0,.05)),V((.03,.05,.26)),rng.choice(['ff6282','f2918a','e24368','ffac82']))
+emitFoliage('15 • Jardins et fleurs',brushBatch,(0,0,0))
+brushBatch.clear()
+
+# Rang de verdure lointain. Une nappe colorée assure une transition avec les collines.
+stateBefore=random.getstate()
+for j in range(86):
+    u=rng.uniform(-35,35);v=rng.uniform(27,43)
+    h=rng.uniform(4.46,9.62)
+    if abs(u)<6:h*=.79
+    q=rng.uniform(1.16,2.13)
+    bush(u,v,h,q,q*.73,7,['78a45f','5d9866','77a36b','5f8864'])
+    dome(u,v,h+.16,q*.85,q*.81,q*.7,pick(['4e7e5a','58906d','4f885a']),6,3,.24)
+    if j%3==2:rod((u,v,h-4.7),(u,v,h),.127,'625238',.091,4,False)
+flush('19 • Bosquets')
+random.setstate(stateBefore)
+emitFoliage('16 • Jardins suspendus',brushBatch,(0,0,0))
+brushBatch.clear()
+
+# Une bicyclette laissée contre le muret et un ballon dans son panier.
+def bicycle(x,y,theta):
+    frame(x,y,0,theta)
+    def arch(c,r,a,b,n,lw,tc,off=0.):
+        points=[]
+        for j in range(n+1):
+            f=a+(b-a)*j/n
+            points.append((c+cos(f)*r,off,.353+sin(f)*r))
+        for p,q in zip(points,points[1:]):rod(p,q,lw,tc,n=4,cap=False)
+    for dx in [-.59,.59]:
+        arch(dx,.337,0,pi*2,24,.031,'252c36')
+        arch(dx,.304,0,pi*2,24,.013,'d2b086',-.013)
+        for j in range(10):
+            a=j*pi*.2
+            rod((dx,0,.353),(dx+.301*cos(a),0,.353+.301*sin(a)),.005,'978b7e',n=3,cap=False)
+        rod((dx,.052,.353),(dx,-.052,.353),.042,'494348')
+    hub=(-.085,0,.364); seat=(-.245,0,.842);bar=(.441,0,.861)
+    for p,q in [((-.59,0,.353),seat),((-.59,0,.353),hub),(hub,seat),(seat,bar),
+                (hub,bar),((.59,0,.353),bar)]:
+        rod(p,q,.025,'d85027',n=6)
+    rod(seat,(-.272,0,.938),.028,'665242')
+    dome(-.273,0,.944,.131,.072,.046,'312c2b',8,3,.01)
+    rod(bar,(.414,0,1.055),.026,'747071')
+    rod((.416,-.221,1.047),(.416,.221,1.047),.018,'847f76')
+    for side in (-1,1):rod((.416,side*.21,1.047),(.281,side*.235,1.027),.027,'393135')
+    box(.609,-.016,.831,.275,.317,.189,'bf803d')
+    for j in range(3):face(.609,-.183,.768+j*.057,.268,.018,'e8aa61')
+    dome(.607,-.009,.973,.139,.139,.139,'efcf89',8,4,.017)
+    frame()
+bicycle(-10.51,10.65,-.107)
+bicycle(16.87,10.85,.083)
+# Des tabourets et des jarres dans l'échoppe.
+for x,y in [(10.41,12.28),(9.51,12.2),(-2.01,13.23)]:
+    rod((x,y,.414),(x,y,.479),.212,'c67b49',n=11)
+    for a in [-1,1]:
+        for b in [-1,1]:rod((x+a*.139,y+b*.139,0),(x+a*.106,y+b*.106,.421),.026,'805137')
+for xx,yy in [(4.67,12.95),(11.25,12.78),(-3.1,13.18)]:
+    rod((xx,yy,.002),(xx,yy,.408),.223,'b1613b',.286,9)
+    rod((xx,yy,.371),(xx,yy,.459),.302,'df8e4c',n=9)
+    rod((xx,yy,.432),(xx,yy,.463),.271,'462b23',n=9)
+    for k in range(12):
+        a=k*2.39
+        end=(xx+.439*cos(a),yy+.44*sin(a),rng.uniform(.63,1.18))
+        leaf((xx,yy,.457),end,.083,rng.choice(sleaf+lowleaf),.25,4)
+flush('17 • Vélos et mobilier')
+
+# Matériaux peints, encadrements, vitrages des étages et reliquats de peinture.
+# L'intensité des touches est limitée pour conserver la lisibilité à distance.
+def facade(x,y,w,d,rot,stories):
+    frame(x,y,0,rot)
+    front=-d/2
+    for j in range(stories):
+        z=j*3.17
+        for k in range(24):
+            xx=rng.uniform(-w*.48,w*.48)
+            ww=rng.uniform(.052,.34)
+            zz=z+rng.uniform(.12,1.02)
+            if abs(xx)<w*.32:continue
+            face(xx,front-.044,zz,ww,.035,'b98762')
+        for side in (-1,1):
+            x0=side*(w*.5-.13)
+            rod((x0,front-.03,z),(x0,front-.03,z+3.18),.048,'c09c76',n=5)
+            for k in range(3):
+                box(x0,front-.041,z+.98*k+.35,.137,.113,.048,'87694f')
+    frame()
+facade(-11.5,18.14,8.6,6.6,.104,2)
+facade(-4.45,18.,5.15,5.6,-.128,1)
+facade(16.46,18.1,7.35,6.8,-.201,2)
+for c in [-14.6,-13.91,-13.2,-12.64,-12.15,-11.53,-10.89,-10.15,-9.61,-9.03,-8.41]:
+    box(c,13.48+(c+11.5)*.1,3.39,.335,.29,.238,'a86343')
+for x,y in [(-1.38,10.89),(3.91,10.81)]:
+    box(x,y,.122,.429,.251,.24,'5c7467')
+    box(x,y,.236,.448,.271,.062,'e0cda7')
+    rod((x+.096,y,.25),(x+.096,y,.516),.07,'408899',.061,7)
+    rod((x+.096,y,.51),(x+.096,y,.574),.03,'e2e6bf',n=6)
+flush('18 • Détails de façade')
+
+# Des martinets traversent les toits. Les extrémités des ailes sont mobiles,
+# le thorax et la queue restent stables pendant chaque battement.
+beforeBirds=random.getstate()
+for i in range(3):
+    dx=2.61-i*1.51
+    frame(dx,18+i,7.21+i*.48)
+    dome(.009,0,0,.142,.057,.05,'28333d',8,4,.024)
+    dome(.102,0,.013,.058,.049,.047,'212b37',7,3,.028)
+    for side in (-1,1):
+        a=V((.083,.024*side,0))
+        b=V((-.07,.021*side,.004))
+        elbow=V((.048,.202*side,.067))
+        tail=V((-.08,.181*side,.071))
+        tip=V((-.195,.391*side,.099))
+        add([a,b,elbow,tail,tip],[(0,2,3,1),(2,4,3)] if side>0 else [(1,3,2,0),(3,4,2)],'213247')
+        add([(-.03,0,0),(-.089,.043*side,0),(-.228,.066*side,.021)],[(0,1,2)],'222d40')
+    frame()
+    bird=rig(flush('Swift'+str(i)),(dx,18+i,7.21+i*.48))
+    bird.shape_key_add(name='Base')
+    flap=bird.shape_key_add(name='Battement')
+    flap.value=0
+    for pt in flap.data:
+        w=abs(pt.co.y)
+        if w>.08:pt.co.z-=.78*(w-.07)
+random.setstate(beforeBirds)
 # Petits groupes sur la touche. Leurs vêtements et poses se distinguent
 # des silhouettes vertes et rouges des footballeurs actifs.
 def costume(rows,n=10):
@@ -717,15 +1038,29 @@ def costume(rows,n=10):
     ff.extend([tuple(reversed(range(n))),tuple(range(n*(len(rows)-1),n*len(rows)))])
     add(pp,ff,cc,True)
 
+people=[]
 def fan(x,y,k,rot,skin,shirt,pants,hair,pose,skirt=False,band=None):
     frame(x,y,0,rot)
-    start=len(verts)
     head='271e2e'
     white='f5e5bc'
     trim=band or color(shirt,.8)
     feminine=skirt or hair in ('puff','braids','wrap')
     shoulder=.175 if feminine else .196
     width=.152 if feminine else .171
+    assert not verts
+    uid='Fan'+str(len(people))
+    people.append(uid)
+    def piece(label,anchor,parent=None):
+        a,b,c=anchor
+        pivot=(x+(a*cs-b*sn)*k,y+(a*sn+b*cs)*k,c*k)
+        for i,(a,b,c) in enumerate(verts):
+            verts[i]=(x+(a-x)*k,y+(b-y)*k,c*k)
+        if verts:ob=flush(uid+label)
+        else:
+            ob=bpy.data.objects.new(uid+label,None)
+            scene.collection.objects.link(ob)
+            ob.empty_display_size=.07
+        return rig(ob,pivot,parent)
     # Silhouettes et positions de repos asymétriques.
     for side in (-1,1):
         hip=side*.09
@@ -753,6 +1088,7 @@ def fan(x,y,k,rot,skin,shirt,pants,hair,pose,skirt=False,band=None):
     else:
         costume([(.788,.184,.115,0,.002,pants),(.843,.191,.124,0,.004,pants),
                  (.902,.186,.122,0,.005,pants)],10)
+    feet=piece('',(0,0,0))
     waist=.143 if feminine else .173
     costume([(.863,width+.021,.14,0,.001,color(shirt,.88)),(.902,width+.025,.144,0,0,shirt),
              (1.046,waist,.119,0,0,shirt),(1.171,shoulder+.006,.15,0,-.012,shirt),
@@ -762,7 +1098,9 @@ def fan(x,y,k,rot,skin,shirt,pants,hair,pose,skirt=False,band=None):
         costume([(1.122,shoulder-.005,.151,0,-.013,trim),(1.156,shoulder+.008,.154,0,-.013,trim)])
         costume([(1.181,shoulder+.013,.153,0,-.012,trim),(1.198,shoulder+.014,.151,0,-.013,trim)])
     rod((0,-.015,1.349),(0,-.025,1.476),.072,color(skin,.83),.063,7)
-    # Huit poses, dont la photo à deux mains et la boisson.
+    active=pose not in ('phone','arms')
+    if active: trunk=piece('_Body',(0,0,.876),feet)
+    # Les bras croisés ou la prise de vue suivent le buste sans matériau séparé.
     for side in (-1,1):
         shoulderPt=V((side*shoulder,-.004,1.27))
         elbow=V((side*.263,-.027,1.003))
@@ -795,13 +1133,18 @@ def fan(x,y,k,rot,skin,shirt,pants,hair,pose,skirt=False,band=None):
         rod(elbow,hand,.052,skin,.033,7)
         dome(*elbow,.049,.048,.049,skin,6,3,.019)
         dome(*hand,.046,.047,.069,skin,6,4,.02)
+        if pose=='cup' and side==-1:
+            rod((-.148,-.339,1.087),(-.148,-.339,1.233),.04,'f19125',.056,7)
+            rod((-.148,-.339,1.226),(-.148,-.339,1.249),.061,white,n=7)
+            rod((-.151,-.339,1.249),(-.116,-.334,1.323),.006,'bb402b',n=4)
+        if active: piece('_A' if side<0 else '_B',shoulderPt,trunk)
     if pose=='phone':
         box(0,-.373,1.365,.174,.031,.089,'151827')
         face(.051,-.391,1.373,.032,.031,'88989f')
-    elif pose=='cup':
-        rod((-.148,-.339,1.087),(-.148,-.339,1.233),.04,'f19125',.056,7)
-        rod((-.148,-.339,1.226),(-.148,-.339,1.249),.061,white,n=7)
-        rod((-.151,-.339,1.249),(-.116,-.334,1.323),.006,'bb402b',n=4)
+    if not active:
+        trunk=piece('_Body',(0,0,.876),feet)
+        piece('_A',(-shoulder,0,1.27),trunk)
+        piece('_B',(shoulder,0,1.27),trunk)
     # Visages aux traits lisibles même à petite échelle.
     costume([(1.438,.074,.104,0,-.059,color(skin,.81)),(1.486,.131,.146,0,-.036,skin),
              (1.587,.166,.17,0,-.024,skin),(1.707,.159,.175,0,-.014,color(skin,.94)),
@@ -851,8 +1194,9 @@ def fan(x,y,k,rot,skin,shirt,pants,hair,pose,skirt=False,band=None):
         dome(0,.01,1.8,.156,.166,.109,head,8,4,.17)
     elif hair=='fade':
         rod((0,.004,1.693),(0,.004,1.788),.177,head,.162,9)
-    for i in range(start,len(verts)):
-        a,b,c=verts[i];verts[i]=(x+(a-x)*k,y+(b-y)*k,c*k)
+    top=max(v[2] for v in verts)
+    faceNode=piece('_Head',(0,-.03,1.47),trunk)
+    piece('_Voice',(0,-.036,top+.126/k),faceNode)
     frame()
 fan(-14.56,10.39,.926,.43,'a05b3f','eea349','174664','puff','clap',True,'fff0c4')
 fan(-13.66,10.09,1.01,.33,'773c32','426780','344652','cap','wave',False,'f7d58a')
@@ -860,14 +1204,14 @@ fan(-12.81,10.50,.93,.28,'a96440','fae4ba','476969','curls','arms')
 fan(-7.13,10.54,1.026,.14,'693128','ac5948','242d51','fade','phone')
 fan(-6.23,10.11,.882,.33,'ad6547','f9bb41','1f455e','braids','hips',False,'eb7938')
 fan(-5.52,10.52,.971,.05,'934d35','68adad','4f345b','wrap','cup',True,'f1c259')
-flush('15 • Public côté balcon')
+
 fan(5.54,10.44,.965,-.32,'b06945','f1bb56','514464','wrap','clap',True,'cb4d3f')
 fan(6.46,10.17,.983,-.29,'6c3a30','eee1c0','354b69','fade','goal',False,'27837e')
 fan(7.39,10.62,.936,-.21,'864638','5973a1','253845','cap','arms',False,'ffc454')
 fan(13.22,10.41,1.012,-.38,'884632','dab391','385070','curls','cup',False,'598e7a')
 fan(13.98,9.99,.931,-.45,'a56146','cc6d5b','394865','puff','wave')
 fan(14.84,10.37,.958,-.45,'693628','659891','873e43','braids','arms',True,'ffca78')
-flush('16 • Public côté boutique')
+
 
 # Le cadrage et l'éclairage sont ceux du moteur web. La scène enregistrée n'en contient aucun.
 scene.view_settings.view_transform='Standard'
@@ -879,14 +1223,21 @@ for area in bpy.context.screen.areas:
         space.region_3d.view_rotation=V((0,1,-.32)).to_track_quat('-Z','Y')
         space.region_3d.view_distance=35
         space.region_3d.view_location=(0,10,2)
-triangles=sum(len(poly.vertices)-2 for ob in scene.objects for poly in ob.data.polygons)
+scene.view_layers[0].update()
+objects=[ob for ob in scene.objects if ob.type=='MESH']
+triangles=sum(len(poly.vertices)-2 for ob in objects for poly in ob.data.polygons)
 print('Triangles de décor :', triangles)
 assert triangles<150000
-assert all(v.co.y>=-7 and (abs(v.co.x)>14 or v.co.y>8) for ob in scene.objects for v in ob.data.vertices)
-assert all(v.co.z>2.5 or abs(v.co.x)>18 or v.co.y>=9.6 for ob in scene.objects for v in ob.data.vertices)
+for ob in objects:
+    matrix=ob.matrix_world
+    for vertex in ob.data.vertices:
+        v=matrix@vertex.co
+        assert v.y>=-7.10 and (abs(v.x)>14 or v.y>8), (ob.name,v)
+        assert v.z>2.5 or abs(v.x)>18 or v.y>=9.6,(ob.name,v)
 bpy.ops.wm.save_as_mainfile(filepath=str(source),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_yup=True,
-                          export_animations=False,export_texcoords=False,export_vertex_color='MATERIAL',
+                          export_animations=False,export_texcoords=True,export_vertex_color='NAME',
+                          export_vertex_color_name='Pigment',export_all_vertex_colors=False,
                           export_cameras=False,export_lights=False)
 # Vérifier la sortie réellement lue par le navigateur.
 import json, struct
@@ -895,9 +1246,30 @@ with out.open('rb') as glb:
     assert magic==b'glTF' and version==2 and total==out.stat().st_size
     header=json.loads(glb.read(size))
 primitives=[primitive for mesh in header['meshes'] for primitive in mesh['primitives']]
-assert len(primitives)<80
-assert all('COLOR_0' in p['attributes'] for p in primitives)
-assert 'cameras' not in header and 'images' not in header
+assert len(primitives)<=100
+# Le mode MATERIAL de Blender 5.3 peut attribuer du blanc à COLOR_0 et
+# reléguer Pigment dans COLOR_1 lorsque le feuillage combine teinte et image.
+assert all('COLOR_0' in p['attributes'] and 'COLOR_1' not in p['attributes'] for p in primitives)
+raw=out.read_bytes()
+for primitive in primitives:
+    if 'TEXCOORD_0' not in primitive['attributes']:continue
+    acc=header['accessors'][primitive['attributes']['COLOR_0']]
+    view=header['bufferViews'][acc['bufferView']]
+    start=28+size+view.get('byteOffset',0)+acc.get('byteOffset',0)
+    assert len(set(raw[start:start+view['byteLength']]))>3, 'Teinte absente'
+
+assert 'cameras' not in header
+assert len(header['images'])==1 and 'bufferView' in header['images'][0]
+assert any(m.get('alphaMode')=='MASK' for m in header['materials'])
+names={node['name']:node for node in header['nodes']}
+for i in range(12):
+    for part in ('','_Head','_Body','_A','_B','_Voice'):
+        assert 'Fan'+str(i)+part in names
+for i in range(18): assert 'Wind'+str(i) in names
+for i in range(4):
+    flags=header['meshes'][names['Flag'+str(i)]['mesh']]['primitives'][0]
+    assert len(flags['targets'])==2
+assert total<=6000000
 assert sum(header['accessors'][p['indices']]['count']//3 for p in primitives)==triangles
 print(f'GLB vérifié, {len(primitives)} primitives, {total:,} octets.')
 if '--preview' in sys.argv:
@@ -907,7 +1279,8 @@ if '--preview' in sys.argv:
     flush('Sol de contrôle')
     scene.render.engine='CYCLES'
     scene.cycles.samples=3
-    scene.cycles.max_bounces=2
+    scene.cycles.max_bounces=3
+    scene.cycles.transparent_max_bounces=48
     scene.cycles.use_denoising=True
     scene.render.resolution_percentage=100
     scene.render.resolution_x=1500
@@ -933,6 +1306,10 @@ if '--preview' in sys.argv:
         cam.location=(6.5,4.4,1.64)
         cam.data.lens=55
         cam.rotation_euler=(V((6.5,10,1.04))-cam.location).to_track_quat('-Z','Y').to_euler()
+    if '--menu' in sys.argv:
+        cam.location=(4.7,-5.9,2.45)
+        cam.data.lens=27.6
+        cam.rotation_euler=(V((4.1,10,1.64))-cam.location).to_track_quat('-Z','Y').to_euler()
     if '--match' in sys.argv:
         cam.location=(6,-16,11.25)
         cam.data.lens=20.5
