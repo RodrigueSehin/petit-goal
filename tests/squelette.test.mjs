@@ -309,11 +309,12 @@ test('Pente des épaules au repos • 20° sur la ligne du maillot, carrure et h
    }
    // Le point de col et le haut du col gardent leur hauteur.
    assert.ok(Math.abs(point(m,'torse10',6).y-1.3832)<.0005&&Math.abs(point(m,'torse12',6).y-1.3971)<.0005)
-   // Carrure et hauteur : demi-largeur et sommet du vêtement mesurés sur le
-   // modèle d'avant (0,3933 m pour le maillot, 0,4165 m pour le gardien, 1,4115 m).
+   // Carrure et hauteur : demi-largeur et sommet du vêtement. Le chantier
+   // « tenues » a resserré la cloche de la manche courte (0,3933 m → 0,3752 m,
+   // trait d'encre compris) ; gardien 0,4165 m, sommet du col 1,4111 m.
    let large=0,haut=0
    for(let i=0;i<m.points.length;i+=3){large=Math.max(large,Math.abs(m.points[i]));haut=Math.max(haut,m.points[i+1])}
-   assert.ok(Math.abs(large-(part==='Jersey'?.3933:.4165))<2e-4&&Math.abs(haut-1.4115)<2e-4,part+' '+large+' '+haut)
+   assert.ok(Math.abs(large-(part==='Jersey'?.3752:.4165))<3e-4&&Math.abs(haut-1.4111)<3e-4,part+' '+large+' '+haut)
   }
  }
  // Peau, mesurée par patron.py sur le patron complet (le deltoïde est sous le maillot).

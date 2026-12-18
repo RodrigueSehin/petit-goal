@@ -1,22 +1,84 @@
 // Le volume est ajouté après le transfert des poids. Les deux lèvres d’un
 // ourlet ont donc exactement les mêmes poids et les mêmes clés correctives.
 const clamp=x=>Math.min(1,Math.max(0,x))
+// Épaisseur de la doublure : 5 mm partout, plus un bourrelet près de chaque
+// bord pour que la tranche se lise (13 mm à l'ourlet et au short, 10 mm au
+// col, 9 mm aux manches où le bras est plus près). `LEVRE` est la largeur
+// de la bande concernée, mesurée le long du tissu.
+export const LEVRE=.03
+export const BORD_ENCRE=.007
+const epaisseur={Jersey:[.008,.005,.004],Keeper:[.008,.005,.003],Shorts:[.007,.007,.007]}
+function bordure(vertices,outside,rim,normals){
+ // Distance de chaque sommet au bord le plus proche, le long des arêtes.
+ const near=new Map(),dist=new Map(),which=new Map()
+ const link=(a,b)=>{(near.get(a)??near.set(a,new Set()).get(a)).add(b)}
+ for(const f of outside)for(let i=0;i<3;i++){link(f[i],f[(i+1)%3]);link(f[(i+1)%3],f[i])}
+ const queue=[]
+ for(const [a] of rim.values()){dist.set(a,0);queue.push(a)}
+ // Les bords se suivent : chaque composante reçoit le rang de son sommet le plus haut.
+ const group=new Map(),next=new Map([...rim.values()])
+ for(const start of next.keys()){
+  if(group.has(start))continue
+  const loop=[start]
+  for(let i=next.get(start);i!==start&&i!==undefined;i=next.get(i))loop.push(i)
+  const y=loop.reduce((s,i)=>s+vertices[i].p[1],0)/loop.length
+  const x=loop.reduce((s,i)=>s+Math.abs(vertices[i].p[0]),0)/loop.length
+  for(const i of loop)group.set(i,{y,x})
+ }
+ for(const [a] of rim.values())which.set(a,group.get(a))
+ while(queue.length){
+  queue.sort((a,b)=>dist.get(b)-dist.get(a))
+  const a=queue.pop(),d=dist.get(a)
+  if(d>LEVRE)continue
+  for(const b of near.get(a)??[]){
+   const p=vertices[a].p,q=vertices[b].p,e=d+Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])
+   if(e<(dist.get(b)??Infinity)){dist.set(b,e);which.set(b,which.get(a));queue.push(b)}
+  }
+ }
+ // Direction qui prolonge le tissu au-delà de chaque sommet du bord : du
+ // centre de ses voisins intérieurs vers lui, dans le plan du tissu.
+ const beyond=new Map()
+ for(const [a] of rim.values()){
+  const p=vertices[a].p,n=normals[a],inner=[...near.get(a)].filter(b=>!group.has(b))
+  if(!inner.length)continue
+  const c=[0,1,2].map(k=>inner.reduce((s,b)=>s+vertices[b].p[k],0)/inner.length)
+  const d=p.map((v,k)=>v-c[k]),along=d[0]*n[0]+d[1]*n[1]+d[2]*n[2]
+  const t=d.map((v,k)=>v-along*n[k]),l=Math.hypot(...t)
+  if(l>1e-6)beyond.set(a,t.map(v=>v/l))
+ }
+ return {dist,which,beyond}
+}
 export function solidify(pattern,part,normalsAt){
  const {vertices,triangles,shell,loops}=pattern
  const outside=triangles.slice(0,shell),marks=triangles.slice(shell)
  const normals=normalsAt(vertices.map(v=>v.p),triangles)
  const lining=[],rims=[],rim=new Map()
  const all=vertices.map((v,i)=>({...v,n:normals[i]}))
- const offset=(i,d,tag)=>{
+ const offset=(i,d,tag,c)=>{
   const v=vertices[i],n=normals[i]
-  return all.push({...v,p:v.p.map((x,j)=>x+d*n[j]),n:n.map(x=>-x),tag})-1
+  return all.push({...v,p:v.p.map((x,j)=>x+d*n[j]),n:n.map(x=>-x),tag,c:c??v.c})-1
  }
- const inside=new Map(),ink=new Map()
  for(const face of outside)for(let i=0;i<3;i++){
   const a=face[i],b=face[(i+1)%3]
-  if(!inside.has(a))inside.set(a,offset(a,-.005,'lining'))
-  if(!ink.has(a))ink.set(a,offset(a,part==='Socks'?.004:.0075,'ink'))
   if(!rim.delete(b+'/'+a))rim.set(a+'/'+b,[a,b])
+ }
+ const {dist,which,beyond}=part==='Socks'?{dist:new Map(),which:new Map(),beyond:new Map()}:bordure(vertices,outside,rim,normals)
+ const inside=new Map(),ink=new Map()
+ for(const face of outside)for(const a of face){
+  if(inside.has(a))continue
+  const d=dist.get(a)??Infinity,near=clamp(1-d/LEVRE),g=which.get(a)
+  // Ourlet du maillot (bas), col (haut, près de l'axe) ou manche ; le short
+  // a la même lèvre partout.
+  const kind=!g?0:g.y<1.05?0:g.x<.2?1:2
+  const lip=(epaisseur[part]?.[kind]??0)*near*near*(3-2*near)
+  // Doublure en deux tons : claire sur la bande du bord, sombre au fond.
+  inside.set(a,offset(a,-.005-lip,d<LEVRE*.75?'bord':'lining',.34))
+  const k=offset(a,part==='Socks'?.004:.0075,'ink')
+  // Le trait d'encre dépasse de 7 mm chaque bord libre : col, revers, ourlet
+  // et jambes du short sont cernés comme la silhouette, vus de face ou d'en haut.
+  const t=beyond.get(a)
+  if(t)all[k].p=all[k].p.map((x,j)=>x+BORD_ENCRE*t[j])
+  ink.set(a,k)
  }
  if(part!=='Socks'){
   for(const [a,b] of rim.values()){
@@ -30,13 +92,12 @@ export function solidify(pattern,part,normalsAt){
  })).map(face=>face.map(i=>ink.get(i)).reverse())
  return {all,loops,panels:[outside,lining,rims,marks,contours]}
 }
-const pigments=['main','trim','stripe','hem','collar','lining','ink','stroke']
+const pigments=['main','trim','stripe','hem','collar','lining','ink','stroke','bord']
 export function dye(v){
  const tag=pigments.indexOf(v.tag)
  if(tag<0)throw Error(v.tag)
  return [Math.round(255*clamp(v.c)),tag,v.row??0,255]
 }
-
 export function corrections(part,v){
  const [x,y,z]=v.p
  const ramp=clamp((1.18-y)/.23)

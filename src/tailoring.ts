@@ -1,5 +1,6 @@
-import {Quat,Vec3,type GraphNode,type Entity,type MorphInstance} from 'playcanvas'
+import {AppBase,Quat,Vec3,type GraphNode,type Entity,type MorphInstance,type MeshInstance} from 'playcanvas'
 import {corpsDe} from './corps/index.ts'
+import {BORDS,PARAMETRE} from './encre/tissu.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -43,6 +44,79 @@ const tilt=(bone:GraphNode,written?:Quat)=>{
  const q=written??bone.getLocalRotation()
  return Math.acos(clamp(1-2*(q.x*q.x+q.z*q.z),-1,1))*deg
 }
+// ——— Ombres de contact ———
+// Chaque bord de vêtement (manches, jambes du short, col, ourlet) est décrit
+// dans le repère de l'os qui le porte, puis envoyé au shader en repère monde
+// (src/encre/tissu.ts). L'ombre suit donc le tissu, ressorts compris.
+type Bord={os:GraphNode,e:Vec3,a:Vec3,x:Vec3,r:number,l:number,pli:number}
+const pE=new Vec3(),pA=new Vec3(),pX=new Vec3(),pC=new Vec3(),pN=new Vec3(),pU=new Vec3(),pV=new Vec3()
+function poser(out:Float32Array,slot:number,b:Bord|null){
+ const o=slot*12
+ if(!b){out[o+3]=0;return}
+ const m=b.os.getWorldTransform()
+ m.transformPoint(b.e,pE);m.transformVector(b.a,pA).normalize();m.transformVector(b.x,pX).normalize()
+ out[o]=pE.x;out[o+1]=pE.y;out[o+2]=pE.z;out[o+3]=b.r
+ out[o+4]=pA.x;out[o+5]=pA.y;out[o+6]=pA.z;out[o+7]=b.l
+ out[o+8]=pX.x;out[o+9]=pX.y;out[o+10]=pX.z;out[o+11]=b.pli
+}
+function contacts(root:GraphNode){
+ const node=(key:string)=>root.findByName(key)!
+ const part=(key:string)=>(root.findByName(root.name+'_'+key) as Entity|null)?.render??null
+ const vide=new Float32Array(BORDS*12),peau=new Float32Array(BORDS*12),short=new Float32Array(BORDS*12)
+ // Repos : Sleeve (±0,235 ; 1,291 ; 0), Thigh (±0,092 ; 0,91 ; 0), Chest (0 ; 1,29 ; 0).
+ const manches=[1,-1].map((s,i):Bord=>({os:node('Sleeve'+'LR'[i]),e:new Vec3(.0545*s,-.154,0),
+  a:new Vec3(-.46*s,1,0).normalize(),x:new Vec3(0,0,1),r:.088,l:.085,pli:0}))
+ const jambes=[1,-1].map((s,i):Bord=>({os:node('Thigh'+'LR'[i]),e:new Vec3(.031*s,-.3035,-.006),
+  a:new Vec3(0,1,.218).normalize(),x:new Vec3(1,0,0),r:.108,l:.095,pli:0}))
+ const col:Bord={os:node('Chest'),e:new Vec3(0,.0828,0),a:new Vec3(0,-1,-.309).normalize(),x:new Vec3(1,0,0),r:.17,l:.03,pli:.2}
+ const pointes=Array.from({length:8},(_,k)=>{
+  const a=k*Math.PI/4
+  return {os:node('Hem'+k+'Tip'),p:new Vec3(.016*Math.sin(a),-.153,.013*Math.cos(a)),w:new Vec3()}
+ })
+ const tronc=node('Body')
+ const long=part('Keeper'),tous=new Set<MeshInstance>()
+ let age=0
+ // Tout maillage du personnage reçoit le paramètre : sans lui, il hériterait
+ // des bords du maillage dessiné juste avant avec le même matériau. Les
+ // coiffures changent de maillage en cours de partie, d'où la relecture.
+ function distribuer(){
+  const receveurs=new Map<MeshInstance,Float32Array>()
+  for(const m of part('Skin')?.meshInstances??[])receveurs.set(m,peau)
+  for(const key of ['Shorts','ShortsLow'])for(const m of part(key)?.meshInstances??[])receveurs.set(m,short)
+  const e=root as Entity
+  if(!e.findComponents)return
+  for(const render of e.findComponents('render') as unknown as {meshInstances:MeshInstance[]}[])for(const m of render.meshInstances??[]){
+   if(tous.has(m))continue
+   tous.add(m)
+   m.setParameter(PARAMETRE,receveurs.get(m)??vide)
+  }
+ }
+ const calculer=()=>{
+  if(age--<=0){distribuer();age=90}
+  // Les manches longues du gardien couvrent le bras : pas d'ombre de revers.
+  const gardien=!!long?.enabled
+  for(let i=0;i<2;i++){poser(peau,i,gardien?null:manches[i]);poser(peau,2+i,jambes[i])}
+  poser(peau,4,col)
+  // Ourlet : plan moyen des huit pointes, pour suivre le battement du tissu.
+  pC.set(0,0,0);pN.set(0,0,0)
+  for(const h of pointes)pC.add(h.os.getWorldTransform().transformPoint(h.p,h.w))
+  pC.mulScalar(1/8)
+  for(let k=0;k<8;k++)pN.add(pU.cross(pV.sub2(pointes[k].w,pC),pE.sub2(pointes[(k+1)%8].w,pC)))
+  tronc.getWorldTransform().transformVector(Vec3.UP,pU)
+  if(pN.lengthSq()<1e-12)pN.copy(pU)
+  pN.normalize()
+  if(pN.dot(pU)<0)pN.mulScalar(-1)
+  short[0]=pC.x;short[1]=pC.y;short[2]=pC.z;short[3]=.34
+  short[4]=pN.x;short[5]=pN.y;short[6]=pN.z;short[7]=.13
+  short[8]=1;short[9]=0;short[10]=0;short[11]=0
+ }
+ // Dans le jeu, les bords sont relevés juste avant le rendu : un personnage
+ // tourné ou déplacé après le tissu (studio, menus) garde ses ombres en place.
+ // Sans application (tests, banc), ils le sont à la fin du tissu.
+ const app=(root as Entity).findComponents?AppBase.getApplication():undefined
+ app?.on('prerender',()=>{if((root as Entity).enabled)calculer()})
+ return Object.assign(()=>{if(!app)calculer()},{peau,short})
+}
 export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
  const node=(key:string)=>root.findByName(key)!
  const body=node('Body')
@@ -63,10 +137,11 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
  const correct={Overhead:0,Lean:0,KickL:0,KickR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
- const thighLimit=barrier(clearance(0,-.321,.125,-.4,0,.084),.22,18)
+ const thighLimit=barrier(clearance(0,-.321,.1165,-.4,0,.084),.22,18)
  let vx=0,vz=0,acc=0,clock=0,active=false,lastCycle=0
+ const ombres=contacts(root)
  return (p:Motion,dt:number,cycle:number,playing:boolean)=>{
-  if(dt===0&&active&&playing)return
+  if(dt===0&&active&&playing){ombres();return}
   const skip=dt<=0||dt>.12||!active||!playing
   if(skip){
    for(const h of hems)h.spring.clear()
@@ -139,6 +214,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
    s.face.setWeight(s.i,correct[s.key]*weight)
   }
   lastCycle=cycle;vx=p.vx;vz=p.vz
+  ombres()
  }
 }
 export function clothTargets(root:Entity){
