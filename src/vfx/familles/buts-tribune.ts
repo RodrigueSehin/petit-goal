@@ -11,6 +11,7 @@ import { SON } from '../sons.ts'
 import { DRAPEAU,SERPENTIN } from './buts-formes.ts'
 import { FIN } from './buts-regles.ts'
 import { R,seme,tire } from './buts-hasard.ts'
+import { marque } from './buts-partitions.ts'
 
 const TAU=Math.PI*2
 /** Places par moitié de tribune, places du kop (les plus proches du milieu), et recul de la rangée derrière la touche, en mètres. */
@@ -58,31 +59,36 @@ export const AMBIANCES=STADIUMS.map(s=>{
 // Bâtons lumineux de Tokyo : magenta et cyan des néons.
 const NEON=three('#ff4fa3','#6fe9ff','#fff2a8')
 
-// La réaction entière est posée d'un coup, au moment qui la déclenche,
-// avec des retards : la tribune n'émet rien pendant les images suivantes.
-// Seuls le son (en retard de 0,22 s, avec l'image) et les flashs de
-// téléphone (comptés par `feel` à l'instant où ils partent) attendent ici.
-const CUE=0,CUE_X=1,CUE_LEVEL=2,LEFT=3,LEVEL=4,TEAM=5,SINCE=6,BEAT=7,SERIAL=8,INDEX=9
-const st=new Float64Array(10)
-export function resetTribune(){st.fill(0);st[CUE]=-1;st[SINCE]=ECART_FLASH}
+// Une réaction entière est composée d'un coup, avec des retards, puis gardée
+// en partition (buts-partitions.ts) : la tribune n'émet rien pendant les
+// images suivantes. Seuls le son (en retard de 0,22 s, avec l'image) et les
+// flashs de téléphone (comptés par `feel` à l'instant où ils partent) attendent ici.
+const CUE=0,CUE_X=1,CUE_LEVEL=2,LEFT=3,SINCE=4,BEAT=5
+const st=new Float64Array(6)
+// Tirage des flashs en petits entiers (suite congruente modulo 65 537) : même interprété, il n'alloue rien.
+const HASH=0,SEUIL=1,TEAM=2
+const it=new Int32Array(3)
+export function resetTribune(){st.fill(0);it.fill(0);st[CUE]=-1;st[SINCE]=ECART_FLASH}
 resetTribune()
 /** Secondes de réaction restantes (tests). */
 export const tribuneActive=()=>st[LEFT]
+/** Durée réelle d'une réaction : celle d'un but tient dans la célébration, rien ne survit à la reprise. */
+export const dureeReaction=(seconds:number,goal:boolean)=>goal?Math.min(seconds,FIN-RETARD-.12):seconds
 
 /**
- * Lance une réaction. `stadium` : rang dans STADIUMS ; `team` : le camp
- * qui réagit (sa moitié de tribune) ; `level` : 0,4 pour un montant, 1
- * pour un but ordinaire, 2,4 pour un but décisif ; `goal` : la réaction
- * suit un but (elle s'arrête avant la reprise) ; `tints` : neuf nombres,
- * primaire, secondaire et accent du camp. Rend le nombre de pièces posées.
+ * Compose une réaction dans la réserve courante, pour le camp des Verts
+ * (moitié gauche de la tribune ; la partition se retourne pour les
+ * Rouges). `stadium` : rang dans STADIUMS ; `level` : 0,4 pour un montant,
+ * 1 pour un but ordinaire, 2,4 pour un but décisif ; `goal` : la réaction
+ * suit un but ; `variant` change les tirages. Les teintes du camp sont
+ * les marqueurs 2 à 4 de la palette. Rend le nombre de pièces posées.
  */
-export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:number,serial:number,goal:boolean,tints:Float32Array){
+export function composeTribune(ctx:Ctx,stadium:number,level:number,seconds:number,variant:number,goal:boolean){
   const m=ctx.m,p=ctx.pool,a=AMBIANCES[stadium],k=ctx.budget.crowd
   const wide=m.pitch.halfWidth>11,space=wide?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
-  // Rien ne survit à la reprise : une réaction de but tient dans la célébration.
-  const total=goal?Math.min(seconds,FIN-RETARD-.12):seconds
+  const total=dureeReaction(seconds,goal)
   let made=0
-  seme(4001,serial+1,team+2)
+  seme(4001,variant+1,stadium+2)
   // Le camp qui réagit se serre vers la ligne médiane, comme un kop : c'est là que regarde la caméra de
   // célébration (le buteur fête près du milieu, devant les supporters adverses). `idx` compte les places
   // depuis le milieu de la tribune.
@@ -90,7 +96,7 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
   const flags=a.flags?Math.min(10,Math.max(level>=.5?1:0,Math.round(a.flags*level*k))):0
   const loops=Math.max(1,Math.round(total/POSE)),pose=total/loops
   for(let j=0;j<flags;j++){
-    const idx=j+(j>>1),x=(team?.5+idx:-.5-idx)*space
+    const idx=j+(j>>1),x=(-.5-idx)*space
     for(let l=0;l<loops;l++){
       const d=p.draft(),lean=((l+j)%2?1:-1)*(.16+.05*(j%3))
       d.x=x;d.z=z-.18;d.delay=RETARD+l*pose;d.life=pose;d.fadeOut=0;d.priority=AMBIENT
@@ -100,10 +106,9 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
         const n=(j%2)*3
         d.r=NEON[n];d.g=NEON[n+1];d.b=NEON[n+2]
       }else{
-        d.y=2.8+.2*((j*5+serial)%3);d.cell=DRAPEAU;d.frames=3;d.size=d.grow=1.55+.22*(j%3)
+        d.y=2.8+.2*((j*5+variant)%3);d.cell=DRAPEAU;d.frames=3;d.size=d.grow=1.55+.22*(j%3)
         d.rot=-lean;d.spin=lean*2/pose
-        const n=(j%2)*3
-        d.r=tints[n];d.g=tints[n+1];d.b=tints[n+2]
+        d.r=marque(2+j%2);d.g=0;d.b=0
       }
       // Le drapeau se lève à la première pose et se replie à la dernière.
       if(l===0)d.size*=.3
@@ -114,29 +119,28 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
   // Papiers : lancés vers le terrain par poignées pendant les deux premiers tiers.
   const throws=Math.max(1,Math.floor(total*.68/BATTEMENT))
   const papers=a.papers?Math.min(14,Math.max(level>=.9?1:0,Math.round(a.papers*level*k))):0
-  const local=a.tints.length?a.tints:tints
   for(let t=0;t<throws;t++)for(let j=0;j<papers;j++){
     tire(13)
     const delay=RETARD+(t+.6*R[12])*BATTEMENT,life=Math.min(1.2+.5*R[0],goal?FIN-.1-delay:9)
     if(life<.4)continue
     const d=p.draft(),idx=R[1]*KOP|0,cell=j%2?a.other:a.paper
-    d.x=(team?.5+idx:-.5-idx)*space-.3+.6*R[2];d.y=1.7+.4*R[3];d.z=z+.2;d.delay=delay
+    d.x=(-.5-idx)*space-.3+.6*R[2];d.y=1.7+.4*R[3];d.z=z+.2;d.delay=delay
     d.vx=-1.3+2.6*R[4];d.vy=(4+2.6*R[5])*a.lift;d.vz=.6+1.6*R[6]
     d.gravity=-7.4;d.drag=1.5;d.floor=.03;d.bounce=.2
     d.cell=cell;d.mode=FACE
     d.size=a.size*(.85+.4*R[7])*(cell===SERPENTIN?2.2:1);d.grow=d.size*.8
     d.rot=TAU*R[8];d.spin=(R[9]<.5?-1:1)*(3+5*R[10])
     d.life=life;d.fadeIn=.05;d.fadeOut=.12;d.priority=AMBIENT
-    const n=(R[11]*3|0)*3
-    d.r=local[n];d.g=local[n+1];d.b=local[n+2]
+    const n=R[11]*3|0
+    if(a.tints.length){d.r=a.tints[n*3];d.g=a.tints[n*3+1];d.b=a.tints[n*3+2]}
+    else{d.r=marque(2+n);d.g=0;d.b=0}
     if(p.add())made++
   }
   // Fumigènes : une torche et un panache de bouffées dessinées par foyer.
   const fires=a.smoke?Math.min(a.smoke,Math.max(level>=.9?1:0,Math.round(a.smoke*Math.min(1,level)*Math.max(k,.5)))):0
   const puffs=Math.max(0,Math.floor((total-.5)/(BATTEMENT*.5))),torches=Math.max(0,Math.floor((total-.3)/BATTEMENT))
   for(let j=0;j<fires;j++){
-    const idx=1+j*4,x=(team?.5+idx:-.5-idx)*space
-    const hz=a.haze.length?a.haze:tints,n=a.haze.length?0:(j%2)*3
+    const idx=1+j*4,x=(-.5-idx)*space
     for(let q=0;q<puffs;q++){
       tire(6)
       const delay=RETARD+q*BATTEMENT*.5,life=Math.min(1.05+.3*R[0],goal?FIN-.1-delay:9)
@@ -146,7 +150,8 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
       d.vx=-.35+.7*R[2];d.vy=1.2+.7*R[3];d.drag=.5
       d.cell=BOUFFEE;d.frames=3;d.step=12
       d.size=.55;d.grow=1.5+.5*R[4];d.life=life;d.fadeOut=.22;d.rot=-.4+.8*R[5];d.priority=AMBIENT
-      d.r=hz[n];d.g=hz[n+1];d.b=hz[n+2]
+      if(a.haze.length){d.r=a.haze[0];d.g=a.haze[1];d.b=a.haze[2]}
+      else{d.r=marque(2+j%2);d.g=0;d.b=0}
       if(p.add())made++
     }
     if(!a.haze.length)for(let q=0;q<torches;q++){
@@ -157,14 +162,19 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
       if(p.add())made++
     }
   }
-  // Son et flashs : à leur heure, dans `tribune`.
-  st[CUE]=RETARD;st[CUE_X]=(team?9:-9)*space;st[CUE_LEVEL]=Math.min(1,.45+.3*level)
-  st[LEFT]=RETARD+total;st[LEVEL]=level;st[TEAM]=team;st[BEAT]=-RETARD;st[SERIAL]=serial;st[INDEX]=0
   return made
 }
+/** Annonce une réaction qui vient d'être rejouée : son et flashs partiront à leur heure, dans `tribune`. */
+export function annonce(ctx:Ctx,stadium:number,team:number,level:number,seconds:number,serial:number,goal:boolean){
+  const space=ctx.m.pitch.halfWidth>11?1.055:.945
+  st[CUE]=RETARD;st[CUE_X]=(team?9:-9)*space;st[CUE_LEVEL]=Math.min(1,.45+.3*level)
+  st[LEFT]=RETARD+dureeReaction(seconds,goal);st[BEAT]=-RETARD
+  // Chance d'un flash par battement, ramenée à un seuil entier.
+  it[SEUIL]=AMBIANCES[stadium].flash*Math.min(1.4,level)*.6*65537|0;it[TEAM]=team;it[HASH]=(serial*7919+team*31+1)%65537
+}
 
-/** À appeler à chaque image : son de la réaction et flashs de téléphone. `stadium` = rang dans STADIUMS. */
-export function tribune(ctx:Ctx,stadium:number){
+/** À appeler à chaque image : son de la réaction et flashs de téléphone. */
+export function tribune(ctx:Ctx){
   const dt=ctx.dt
   st[SINCE]+=dt
   if(st[CUE]>=0&&(st[CUE]-=dt)<=0){
@@ -177,13 +187,11 @@ export function tribune(ctx:Ctx,stadium:number){
   st[BEAT]-=BATTEMENT
   // Flash de téléphone, la nuit seulement : petit, un par seconde au plus, et compté par `feel`.
   if(!ctx.night||st[SINCE]<ECART_FLASH)return
-  const a=AMBIANCES[stadium]
-  seme(4099,st[SERIAL]+1,st[INDEX]++)
-  tire(2)
-  if(R[0]>=a.flash*(st[LEVEL]>1.4?1.4:st[LEVEL])*.6||!ctx.feel.flash())return
+  const h=it[HASH]=(it[HASH]*75+74)%65537
+  if(h>=it[SEUIL]||!ctx.feel.flash())return
   st[SINCE]=0
   const m=ctx.m,p=ctx.pool,space=m.pitch.halfWidth>11?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
-  const idx=R[1]*KOP|0,x=(st[TEAM]?.5+idx:-.5-idx)*space
+  const idx=h%KOP,x=(it[TEAM]?.5+idx:-.5-idx)*space
   let d=p.draft()
   d.x=x;d.y=1.58;d.z=z+.25
   d.cell=HALO;d.blend=GLOW;d.size=.5;d.grow=.9;d.life=.08;d.alpha=.85;d.fadeOut=.5;d.priority=AMBIENT

@@ -145,7 +145,7 @@ effet('buts.rayons',(ctx,at)=>{
     tire(5)
     const d=p.draft(),a=TAU*R[0],r=(.9+.7*R[1])*k,c=Math.cos(a),s=Math.sin(a)
     d.x=at.x+at.dx*b+(v[0]*c+v[3]*s)*r
-    d.y=Math.max(.2,at.y+at.dy*b+v[4]*s*r)
+    d.y=at.y+at.dy*b+v[4]*s*r
     d.z=at.z+at.dz*b+(v[2]*c+v[5]*s)*r
     d.vx=sign*(.6+R[2]);d.vy=.4+R[3]
     d.cell=ETOILE;d.delay=.12+.06*i;d.size=.5*k;d.grow=.1;d.life=.5;d.step=12;d.spin=R[4]<.5?-3:3;d.fadeOut=.1
@@ -187,7 +187,7 @@ effet('buts.sacre',(ctx,at)=>{
     const a=turn+i*TAU/n,c=Math.cos(a),sn=Math.sin(a)
     const x=v[0]*c+v[3]*sn,y=v[1]*c+v[4]*sn,z=v[2]*c+v[5]*sn
     const d=p.draft(),out=2.5+3*R[0]
-    d.x=at.x+at.dx*b+x*.8*k;d.y=Math.max(.2,at.y+at.dy*b+y*.8*k);d.z=at.z+at.dz*b+z*.8*k
+    d.x=at.x+at.dx*b+x*.8*k;d.y=at.y+at.dy*b+y*.8*k;d.z=at.z+at.dz*b+z*.8*k
     d.vx=x*out+at.dx*(.5+2*R[1]);d.vy=y*out+2.5+3*R[2];d.vz=z*out+at.dz*(.5+2*R[3])
     d.gravity=-12;d.drag=.9;d.floor=.12;d.bounce=.5
     d.cell=ETOILE5;d.delay=.1+.025*i;d.size=(.4+.16*R[4])*k;d.grow=d.size*.45;d.life=.85+.25*R[5];d.step=24

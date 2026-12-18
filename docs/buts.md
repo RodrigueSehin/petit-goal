@@ -86,8 +86,8 @@ Les papiers du stade se mêlent aussi à la pluie de confettis autour du buteur.
 
 - « Réduire les effets » : `feel` refuse la secousse, l'arrêt sur image et tout éclair (celui du but et les flashs). Les formes restent (essai).
 - Pointe mesurée sous Node pendant un but décisif sur combo d'équipe : voir le journal des passes. Plafonds de particules et de surface additive tenus dans les deux qualités (essai) ; la tribune est de priorité `AMBIENT` et sa densité suit `budget.crowd`.
-- La famille n'émet que trois fois par but (au but, à 0,74 s, à 1,6 s), avec des retards ; entre-temps son code d'image ne fait que compter, sans allocation (essai).
-- Rien n'est tiré au hasard local : le hasard de la famille est semé par le rang du but et le camp (`buts-hasard.ts`), la position de l'éclatement se déduit du match (`ballDepth` de `net.ts`), la variante de célébration de l'état partagé ([celebrations.md](celebrations.md)).
+- La famille ne pose des pièces que trois fois par but (au but, à 0,74 s, à 1,6 s), avec des retards. Chaque effet est une **partition** : composé une seule fois par clé (palier, stade, taille de cage, qualité) à l'origine du repère, gardé en nombres, puis rejoué par copie, déplacé, retourné et teinté (`buts-partitions.ts`). Rejouer ne crée rien : sur le match de deux minutes de l'essai du cœur, la famille seule laisse 99,8 % d'images sans allocation, 49 Ko en tout et aucune image au-dessus de 0,5 Ko, une fois les partitions composées (essai).
+- Rien n'est tiré au hasard local : une partition ne dépend que de sa clé (`buts-hasard.ts` est semé par elle), la position de l'éclatement se déduit du match (`ballDepth` de `net.ts`), le camp d'une réaction de tribune se lit sur le terrain (côté de l'arrêt ou du montant, `m.rush.team`), la variante de célébration vient de l'état partagé ([celebrations.md](celebrations.md)).
 
 ```sh
 node --experimental-strip-types --test tests/vfx-buts.test.mjs

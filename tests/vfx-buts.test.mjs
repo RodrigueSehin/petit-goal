@@ -26,6 +26,8 @@ import { decisif,palier,DUREE,FINALE,ORDINAIRE,SPECIALE,EQUIPE,DECISIF,PALIERS }
 import { AMBIANCES,PLACES,RECUL_TRIBUNE,RETARD } from '../src/vfx/familles/buts-tribune.ts'
 import { SOLS,FIN,DEBIT,vitesseGlissade,GLISSE } from '../src/vfx/familles/buts-fete.ts'
 import { MOTIF,MOTIFS } from '../src/vfx/familles/buts-formes.ts'
+import { partitions,partition,compose,fin,rejoue,partitionsFrame,palette,marque } from '../src/vfx/familles/buts-partitions.ts'
+import { seme } from '../src/vfx/familles/buts-hasard.ts'
 
 const desk={mobile:false,cores:8,memory:16},phone={mobile:true,cores:4,memory:3}
 const idle={x:0,z:0,pass:false,shoot:false,swap:false,sprint:false}
@@ -60,10 +62,16 @@ function joue(engine,m,o={},chaque){
   const scene={view:0,hero:0,variant:o.variant??1,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
   const options={goal:0,scene,night:!!o.night,reduced:!!o.reduced,top:false}
   // Départ d'une spéciale ou d'un combo d'équipe juste avant le but : les drapeaux du moment en découlent.
+  // Ce sont les événements du match qui comptent, comme chez l'invité du Wi-Fi : `rush` puis `combo`
+  // pendant le combo d'équipe, `boost` au départ de la spéciale.
   if(tier===SPECIALE||o.special){m.events.push('boost');m.boostPlayer=0}
-  if(tier>=EQUIPE)m.comboResult='team'
+  if(tier>=EQUIPE){
+    m.rush={team:m.ball.vx>0?0:1,club:0,source:0,relay:1,finisher:6,stage:2,since:0}
+    m.events.push('rush','combo')
+  }
   scene.bx=m.ball.x;scene.by=m.ball.y;scene.bz=m.ball.z
   engine.step(m,1/60,options)
+  m.rush=null
   let g=0,hitY=0,sign=1,net=null
   for(let i=0;i<frames;i++){
     m.update(1/60,idle)
@@ -336,7 +344,9 @@ test('chaque stade a son ambiance de tribune, du côté du camp qui marque',()=>
 
 test('la tribune réagit brièvement à un arrêt, un montant et un départ de combo d’équipe',()=>{
   seule(()=>{
-    for(const [event,team,more] of [['save',1,m=>{m.keeper=5}],['post',0,m=>{m.lastKick=0}],['rush',0,m=>{m.rush={team:0,club:0,source:0,relay:1,finisher:6,stage:0,since:0}}]]){
+    // Le camp se lit sur le terrain : un arrêt du côté +X est celui du gardien rouge, un montant du côté +X un tir vert.
+    for(const [event,team,more] of [['save',1,m=>{m.keeper=5;m.ball.x=19}],['save',0,m=>{m.keeper=2;m.ball.x=-19}],['post',0,m=>{m.ball.x=20.9}],['post',1,m=>{m.ball.x=-20.9}],
+      ['rush',0,m=>{m.rush={team:0,club:0,source:0,relay:1,finisher:6,stage:0,since:0}}],['rush',1,m=>{m.rush={team:1,club:1,source:3,relay:4,finisher:7,stage:0,since:0}}]]){
       const engine=moteur(),m=new Match({difficulty:1,control:'team',rule:'timed',seed:5,stadium:'naples'})
       m.series.intro=false
       engine.step(m,1/60,{})
@@ -479,19 +489,19 @@ test('hôte et invité dessinent la même séquence de but',()=>{
   })
 })
 
-test('pas d’allocation notable : la famille n’émet que trois fois par but, le reste du temps elle compte',()=>{
+test('pas d’allocation notable : chaque effet est une partition rejouée par copie',()=>{
   seule(()=>{
     const engine=moteur()
     const heap=()=>process.memoryUsage().heapUsed
     let base=Infinity
     for(let i=0;i<50;i++){const a=heap(),b=heap();base=Math.min(base,b-a)}
     const scene={view:0,hero:0,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
-    const options={goal:0,scene,night:true,reduced:false,top:false}
-    function play(tier){
+    const options={goal:0,scene,night:false,reduced:false,top:false}
+    function play(tier,night){
       const m=avantBut({tier,stadium:'buenos'})
-      if(tier>=EQUIPE)m.comboResult='team'
       const grown=[],born=[]
       let g=0,before=0
+      options.night=night
       for(let i=0;i<230;i++){
         m.update(1/60,idle)
         g=m.phase==='goal'?g+1/60:0
@@ -506,20 +516,108 @@ test('pas d’allocation notable : la famille n’émet que trois fois par but, 
       }
       return {grown,born}
     }
-    // Mise à chaud : tant qu'une fonction est interprétée, V8 alloue ses nombres temporaires.
-    for(let i=0;i<8;i++)play(i%2?DECISIF:EQUIPE)
+    // Premier usage : les partitions se composent (une fois par clé) et le compilateur se met à chaud.
+    for(let i=0;i<6;i++)play(DECISIF,i%2===1)
+    // Le code d'image (une copie factice par image) est compilé après quelques milliers d'images, comme dans un vrai match.
+    const quiet=avantBut({stadium:'buenos'})
+    quiet.ball.vx=0
+    for(let i=0;i<6000;i++)engine.step(quiet,1/60,options)
+    const kept=partitions()
+    assert.ok(kept>=3,'les partitions du but décisif sont gardées : '+kept)
     // Une vraie allocation revient à la même image ; le bruit du ramasse-miettes, non.
-    const runs=[play(DECISIF),play(DECISIF),play(DECISIF),play(DECISIF)]
-    const least=runs[0].grown.map((_,i)=>Math.min(...runs.map(r=>r.grown[i])))
-    const emits=runs[0].born.filter(Boolean).length
-    assert.ok(emits<=4,'images où la famille émet pendant un but décisif : '+emits)
-    const quiet=least.filter((_,i)=>!runs[0].born[i])
-    const clean=quiet.filter(v=>v<=64).length/quiet.length
-    if(process.env.PG_MESURE)console.log('alloc',emits,clean,least.map(v=>Math.round(v)).join(' '))
-    assert.ok(clean>=.99,'images sans allocation hors émission : '+(100*clean).toFixed(1)+' %')
-    // Aux trois émissions : des nombres temporaires, jamais de structure qui grossit d'un but à l'autre.
-    const emitted=least.filter((_,i)=>runs[0].born[i]).reduce((a,b)=>a+b,0)
-    assert.ok(emitted<400000,'octets alloués par les émissions d’un but décisif : '+emitted)
+    for(const night of [false,true]){
+      const runs=[play(DECISIF,night),play(DECISIF,night),play(DECISIF,night),play(DECISIF,night)]
+      const least=runs[0].grown.map((_,i)=>Math.min(...runs.map(r=>r.grown[i])))
+      const emits=runs[0].born.filter(Boolean).length
+      if(process.env.PG_MESURE)console.log('alloc',night,emits,least.map(v=>Math.round(v)).join(' '))
+      // De jour : le but (tribune et éclatement en attente) puis deux volées. La nuit s'ajoutent les flashs de téléphone.
+      assert.ok(emits<=(night?7:3),'images où la famille pose des pièces pendant un but décisif : '+emits)
+      const clean=least.filter(v=>v<=64).length/least.length,total=least.reduce((a,b)=>a+b,0)
+      assert.ok(Math.max(...least)<8192,'aucune image au-dessus de 8 Ko : '+Math.max(...least))
+      assert.ok(clean>=.97,'images sans allocation pendant un but décisif : '+(100*clean).toFixed(1)+' %')
+      assert.ok(total<24000,'octets alloués pendant tout un but décisif : '+total)
+    }
+    assert.equal(partitions(),kept,'rejouer ne compose plus rien')
+  })
+})
+
+test('une partition rejouée vaut l’effet composé sur place, des deux côtés du terrain',()=>{
+  seule(()=>{
+    const tints=[.1,.6,.5, 1,.8,.2]
+    // Chaque pièce, sans son ordre : les couronnes retournées se parcourent dans l'autre sens.
+    const rows=engine=>{
+      const out=[]
+      for(let k=0;k<engine.pool.count;k++){
+        const row=Array.from(engine.pool.data.subarray(k*STRIDE,(k+1)*STRIDE),v=>Math.round(v*1000)/1000+0)
+        // Un angle vaut à un tour près ; la priorité alterne le long d'une couronne, donc selon le sens de parcours.
+        const turn=((row[F.ROT]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)
+        row[F.ROT]=Math.round(turn*100)/100%6.28;row[F.PRIO]=0
+        out.push(row.join(' '))
+      }
+      return out.sort()
+    }
+    for(const sign of [1,-1])for(const tier of [ORDINAIRE,DECISIF]){
+      const club=5,origin=[sign*22.4,1.3,-.8],key=9e6+tier*2+(sign>0?1:0)
+      // Sur place : la recette, avec ses vraies teintes, tournée vers le fond de la cage.
+      const direct=moteur(),m=avantBut()
+      direct.step(m,1/60,{})
+      direct.pool.clear()
+      const at=direct.ctx.at()
+      at.x=origin[0];at.y=origin[1];at.z=origin[2];at.dx=sign;at.power=tier;at.scale=1;at.id=club
+      at.r=tints[0];at.g=tints[1];at.b=tints[2];at.r2=tints[3];at.g2=tints[4];at.b2=tints[5]
+      seme(31,tier+1,7)
+      direct.ctx.play('buts.eclat',at)
+      // En partition : composée à l'origine avec des marqueurs de teinte, puis rejouée.
+      const replay=moteur()
+      replay.step(m,1/60,{})
+      assert.equal(partition(key),undefined)
+      compose(replay.ctx)
+      const zero=replay.ctx.at()
+      zero.dx=1;zero.power=tier;zero.scale=1;zero.id=0
+      zero.r=marque(0);zero.g=zero.b=0;zero.r2=marque(1);zero.g2=zero.b2=0
+      seme(31,tier+1,7)
+      replay.ctx.play('buts.eclat',zero)
+      const part=fin(replay.ctx,key)
+      assert.equal(partition(key),part)
+      replay.pool.clear()
+      palette.set(tints)
+      assert.ok(rejoue(part,origin[0],origin[1],origin[2],sign,0,0,1,club,true))
+      partitionsFrame(replay.ctx)
+      const a=rows(direct),b=rows(replay)
+      assert.equal(b.length,a.length,'autant de pièces')
+      assert.ok(a.length>=20)
+      // Les arcs posés dans le plan du but : une couronne décalée d'un angle se retrouve en miroir quand on
+      // la retourne. On compare donc les autres pièces une à une, et chaque arc à sa règle : il s'écarte du
+      // centre et bombe vers l'extérieur (repère de build.ts pour la normale ±X).
+      const flat=x=>x.split(' ')[F.MODE]!=='3'
+      assert.deepEqual(b.filter(flat),a.filter(flat),`côté ${sign}, palier ${tier}`)
+      let arcs=0
+      for(let k=0;k<replay.pool.count;k++){
+        if(lit(replay,k,F.MODE)!==3)continue
+        arcs++
+        const oy=lit(replay,k,F.Y)-origin[1],oz=lit(replay,k,F.Z)-origin[2],l=Math.hypot(oy,oz),rot=lit(replay,k,F.ROT),ax=lit(replay,k,F.AX)
+        assert.equal(ax,sign)
+        assert.ok((ax*Math.sin(rot)*oy-Math.cos(rot)*oz)/l>.999,'un arc bombe vers l’extérieur')
+        assert.ok((lit(replay,k,F.VY)*oy+lit(replay,k,F.VZ)*oz)/l>5,'et s’écarte du centre')
+        assert.ok(sign*(lit(replay,k,F.X)-origin[0])>.9,'derrière le ballon')
+      }
+      assert.equal(arcs,a.length-a.filter(flat).length)
+      // Un éclair refusé : les mêmes pièces moins l'additive.
+      replay.pool.clear()
+      rejoue(part,origin[0],origin[1],origin[2],sign,0,0,1,club,false)
+      partitionsFrame(replay.ctx)
+      assert.equal(replay.pool.count,a.length-1)
+      // Retard, dérive et taille s'appliquent à chaque pièce.
+      replay.pool.clear()
+      rejoue(part,0,0,0,1,.5,2,1.5,club,true)
+      partitionsFrame(replay.ctx)
+      for(let k=0;k<replay.pool.count;k++){
+        const delay=-part[k*STRIDE+F.AGE]
+        assert.ok(Math.abs(lit(replay,k,F.AGE)+delay+.5)<1e-5)
+        assert.ok(Math.abs(lit(replay,k,F.Z)-part[k*STRIDE+F.Z]-2*delay)<1e-5)
+        assert.ok(Math.abs(lit(replay,k,F.S0)-1.5*part[k*STRIDE+F.S0])<1e-5)
+      }
+    }
   })
 })
 

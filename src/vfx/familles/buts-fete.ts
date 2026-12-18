@@ -13,6 +13,7 @@ import { SPECIALE,EQUIPE,DECISIF,FIN } from './buts-regles.ts'
 import { AMBIANCES } from './buts-tribune.ts'
 import { CREME,OR } from './buts-eclat.ts'
 import { R,tire } from './buts-hasard.ts'
+import { marque } from './buts-partitions.ts'
 
 const TAU=Math.PI*2
 export { FIN }
@@ -21,8 +22,11 @@ export const DEBIT=[32,40,48,56],SERPENTINS=[0,0,9,9],ETOILES=[0,0,0,13]
 /** Couloir laissé libre devant le buteur, en mètres de part et d'autre. */
 export const COULOIR=1.3
 
-/** Teintes de la fête : primaire, secondaire, appoint (signature ou accent). Remplies par buts.ts. */
-export const teintes=new Float32Array(9)
+/**
+ * Teintes de la fête : primaire, secondaire, appoint (signature ou accent). Les émetteurs y lisent des
+ * marqueurs de palette (5 à 7) : les vraies teintes sont posées quand la partition est rejouée.
+ */
+export const teintes=new Float32Array([marque(5),0,0,marque(6),0,0,marque(7),0,0])
 /**
  * Où et quand tombe une volée : centre x, centre z, âge du but au moment
  * de la volée, durée couverte, et dérive du centre en z (m/s : le buteur
@@ -48,7 +52,7 @@ function colour(ctx:Ctx,tier:number,u:number){
  */
 export function confettis(ctx:Ctx,count:number,tier:number,penalty:boolean,stadium:number){
   const p=ctx.pool,cx=lieu[0],cz=lieu[1],span=lieu[3]
-  const wide=penalty?3:3.2,deep=penalty?4:5.5,front=penalty?4:1.4,big=ctx.portrait?1.15:1
+  const wide=penalty?3:3.2,deep=penalty?4:5.5,front=penalty?4:1.4
   // Les papiers du public se mêlent aux confettis du club : leur forme et leurs teintes
   // sont celles de la tribune du stade, d'autant plus nombreux qu'elle en lance.
   const a=AMBIANCES[stadium],every=a.tints.length?(a.papers>=12?2:a.papers>=6?3:5):0
@@ -66,12 +70,12 @@ export function confettis(ctx:Ctx,count:number,tier:number,penalty:boolean,stadi
     d.vx=-.6+1.2*R[4];d.vy=-.3-1.1*R[5];d.vz=-.4+.9*R[6]
     d.gravity=-5.2;d.drag=2.3;d.floor=.03;d.bounce=.32
     d.cell=CONFETTI;d.mode=FACE;d.long=i%3===2?.42:1
-    d.size=(.24+.14*R[7])*big;d.grow=d.size*.8
+    d.size=.24+.14*R[7];d.grow=d.size*.8
     d.rot=TAU*R[8];d.spin=(R[9]<.5?-1:1)*(3.5+5.5*R[10])
     d.life=life;d.fadeIn=.04;d.fadeOut=.1;d.priority=NORMAL
     if(every&&i%every===1){
       const n=(R[11]*3|0)*3,cell=i%2?a.other:a.paper
-      d.cell=cell;d.long=1;d.size=(cell===SERPENTIN?.6:a.size*1.5)*(.85+.4*R[7])*big;d.grow=d.size*.8
+      d.cell=cell;d.long=1;d.size=(cell===SERPENTIN?.6:a.size*1.5)*(.85+.4*R[7]);d.grow=d.size*.8
       d.r=a.tints[n];d.g=a.tints[n+1];d.b=a.tints[n+2]
     }else colour(ctx,tier,R[11])
     p.add()
