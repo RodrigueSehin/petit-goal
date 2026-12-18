@@ -1,14 +1,16 @@
+import { flourish } from './specials/mark.ts'
 import { SIGNATURES } from './signatures.ts'
 
 type Pixel={x:number,y:number}
 const {sin,cos,PI}=Math
 
-// Un même trajet projeté reçoit huit motifs. Les coordonnées restent dans
+// Le tracé dépend du joueur, même après permutation des camps. Les coordonnées restent dans
 // le repère de l'écran, même si la caméra pivote pendant une passe lobée.
 export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,time:number,k:number,fade:number){
   const n=points.length
   if(n<2||!SIGNATURES[id])return
-  const color=SIGNATURES[id].color
+  const skill=SIGNATURES[id],color=skill.color
+  id=skill.legacy??-1
   const last=points[n-1], prev=points[n-2]
   const theta=Math.atan2(last.y-prev.y,last.x-prev.x)
   c.save()
@@ -89,4 +91,5 @@ export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,ti
     }
   }
   c.restore()
+  flourish(c,skill,points,time,k,fade)
 }

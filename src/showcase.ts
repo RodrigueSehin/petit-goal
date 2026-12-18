@@ -15,18 +15,19 @@ export class Showcase {
     this.match=take.match
     this.release=take.release
   }
-  get charge(){return this.launched?0:this.age/.67}
+  get prepare(){return this.match.techniques[this.id].charge+.09}
+  get charge(){return this.launched?0:this.age/this.prepare}
   get netTime(){return this.match.phase==='goal'?this.landing:0}
   get finished(){return this.landing>=.63||this.age>=7}
   update(dt:number){
     const m=this.match
     this.age+=dt
-    if(this.age<.67)return
+    if(this.age<this.prepare)return
     if(!this.launched){
       this.launched=true
       this.release()
     }else if(m.boosted&&m.phase==='play'){
-      m.update(dt*(this.id===5?.52:.29))
+      m.update(dt*(m.moves[m.players[this.id].team]?1:m.techniques[this.id].id==='bell'?.52:.29))
     }else{
       this.landing+=dt
       if(m.phase==='play')m.update(dt*.35)

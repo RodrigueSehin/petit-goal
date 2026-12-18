@@ -1,8 +1,10 @@
+import { isBallTrail } from './specials/visual'
 import * as pc from 'playcanvas'
 import { crowd } from './neighborhood'
 import { type Match } from './match'
 import { SIGNATURES } from './signatures'
 import { penaltyCaption } from './penalty'
+import { signal } from './specials/mark'
 import { drawTrail } from './trail'
 import type { Caption } from './sound'
 
@@ -74,11 +76,12 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       c.restore()
     }
     if(!goal){
+      signal(c,m,project,time,k,charge)
       if(m.events.includes('boost')&&stroke!==m.boostPlayer){stroke=m.boostPlayer;trail=[]}
-      if(m.boosted){left=.19;stroke=m.boostPlayer}
+      if(m.boosted&&isBallTrail(m)){left=.19;stroke=m.boostPlayer}
       else left=Math.max(0,left-dt)
       if(left){
-        if(m.boosted){
+        if(m.boosted&&isBallTrail(m)){
           // Échantillons espacés dans le monde pour ne pas raccourcir le
           // sillage sur les écrans rapides ou dans la galerie au ralenti.
           const prev=trail[trail.length-2]
@@ -88,7 +91,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
         }else trail.shift()
         drawTrail(c,trail.map(project),stroke,time,k,left/.19)
       }
-      if(charge){
+      if(charge&&m.chargeTarget()===p.id){
         const at=project([b.x,.22,b.z])
         c.save();c.translate(at.x,at.y);c.rotate(time*9)
         for(let j=0;j<3;j++){
@@ -98,7 +101,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
         }
         c.restore()
       }
-      if(m.restartKind==='penalty'&&m.restartTeam===0){
+      if(!m.spot&&m.restartKind==='penalty'&&m.restartTeam===0){
         // Repère au sol, dans le même plan que le point de frappe.
         c.save();c.strokeStyle='#ffae35';c.lineWidth=1.5*k;c.beginPath()
         for(let j=0;j<=48;j++){
@@ -118,6 +121,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       if(m.events.includes('kick')||m.events.includes('post')){
         for(let i=0;i<(m.boosted?27:8);i++)dust.push({at:[b.x,b.y,b.z],dx:Math.random()*180-90,dy:Math.random()*110-18,t:0,bright:true})
       }
+      if(dust.length>160)dust.splice(0,dust.length-160)
       for(const part of dust){
         part.t+=dt
         const {x,y}=project(part.at), t=part.t,s=part.bright
