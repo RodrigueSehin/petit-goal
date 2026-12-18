@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#09251c"><title>Petit Goal · Football de quartier</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='28' fill='%23054a37'/%3E%3Cpath d='M30 8L35 24L52 24L38 34L43 51L30 41L16 51L22 34L8 24L25 24Z' fill='%23ffd534'/%3E%3C/svg%3E">
+</head>
+<body data-view="home">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="squad" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3Q22 15 22 20"/></symbol>
+<symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 5l1 6c.5 4-3 5-5 2l-2-2H9l-2 2c-2 3-5.5 2-5-2l1-6q1-5 5-5zM6 10h4M8 8v4m8 0h.1m2-3h.1"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="max" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+</svg>
+<canvas id="pitch" aria-label="Petit Goal, terrain de Biyem-Assi"></canvas>
+<main id="home">
+  <div class="hero"><i></i><i></i><i></i><img src="./duel.webp" alt="Une joueuse des Verts et un joueur des Rouges au duel"></div>
+  <div class="shade"></div>
+  <header><div class="place"><svg><use href="#pin"/></svg>BIYEM-ASSI <em>·</em> YAOUNDÉ</div></header>
+  <section id="setup">
+    <div class="brand"><h1>PETIT <span>GOAL</span></h1><div class="stripe"></div></div>
+    <div class="strap"><span class="flag">★</span>3 CONTRE 3 <b>•</b> FACE À L’IA</div>
+    <div class="options">
+      <section id="rules" class="row">
+        <div><small>Mode de jeu</small><strong id="rule">Petit Goal</strong></div>
+        <button data-step="-1" aria-label="Mode précédent">‹</button><button data-step="1" aria-label="Mode suivant">›</button>
+      </section>
+      <p id="desc">La première équipe à 3 buts gagne.</p>
+      <section id="levels" class="row">
+        <div><small>Difficulté</small><strong id="level">Confirmé</strong><span class="bars"><i></i><i></i><i></i></span></div>
+        <button data-step="-1" aria-label="Niveau précédent">‹</button><button data-step="1" aria-label="Niveau suivant">›</button>
+      </section>
+    </div>
+    <button id="start" class="primary" disabled><span>Chargement…</span><svg><use href="#arrow"/></svg></button>
+  </section>
+  <footer><span id="device"></span><span>FOOTBALL DE QUARTIER <em>★</em> CAMEROUN</span></footer>
+</main>
+<aside id="tools">
+<button id="roster" aria-label="Équipes" disabled><svg><use href="#squad"/></svg><span>Équipes</span></button>
+<button id="guide" aria-label="Commandes"><svg><use href="#pad"/></svg><span>Commandes</span></button>
+<button id="sound" aria-label="Couper le son"><svg><use href="#speaker"/></svg></button>
+<button id="fullscreen" aria-label="Plein écran"><svg><use href="#max"/></svg></button>
+<button id="pause" aria-label="Pause"><svg><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+</aside>
+<section id="lineup" hidden>
+  <button id="return">‹ &nbsp; Menu</button>
+  <div class="nameplate">
+    <button id="prev" aria-label="Personnage précédent">‹</button>
+    <div><p id="club"></p><h2 id="name"></h2></div>
+    <button id="next" aria-label="Personnage suivant">›</button>
+  </div>
+</section>
+<section id="hud">
+  <div class="score"><span>VERTS <sup>TOI</sup></span><strong id="us">0</strong><strong id="them">0</strong><span>ROUGES</span></div>
+  <div id="timer"></div><i id="pointer"></i>
+  <div id="tips"></div>
+  <div id="touch">
+    <div id="stick"><div id="nub"></div></div>
+    <div class="actions"><button data-action="swap">Changer</button><button data-action="sprint">Sprint</button><button data-action="pass">Passe</button><button data-action="shoot">Tir</button></div>
+  </div>
+  <div id="cue"></div>
+</section>
+<section id="overlay" role="dialog" aria-modal="true" aria-label="Options" hidden>
+  <div class="panel">
+    <div class="tag">PETIT GOAL <em>★</em> BIYEM-ASSI</div>
+    <h2 id="title"></h2><div id="details"></div>
+    <button class="primary" id="continue"></button>
+    <button class="secondary" id="retry">Recommencer</button>
+    <button class="secondary" id="leave">Menu principal</button>
+  </div>
+</section>
+<div id="error" role="alert" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

@@ -1,0 +1,179 @@
+import { test, beforeEach, afterEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { Controls } from '../src/controls.ts'
+
+// Doubles minimaux pour exercer les vrais écouteurs sans simuler le moteur de jeu.
+class Element extends EventTarget {
+  constructor(action) {
+    super()
+    this.dataset = { action }
+    this.style = {}
+    this.offsetWidth = 30
+    this.captures = new Set()
+    this.classList = new Set()
+    this.classList.remove = key => this.classList.delete(key)
+  }
+  getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100 } }
+  setPointerCapture(id) { this.captures.add(id) }
+  hasPointerCapture(id) { return this.captures.has(id) }
+  releasePointerCapture(id) { this.captures.delete(id) }
+}
+
+const emit = (node, type, fields = {}) =>
+  node.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), fields))
+const key = (code, fields) => emit(window, 'keydown', { code, ...fields })
+const up = code => emit(window, 'keyup', { code })
+const pointer = (element, pointerId, clientX = 0, clientY = 0) =>
+  emit(element, 'pointerdown', { button: 0, pointerId, clientX, clientY })
+
+function gamepad(id, index = 0) {
+  return {
+    id, index, connected: true, mapping: 'standard', axes: [0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+  }
+}
+
+let controls, stick, nub, actions, pads
+beforeEach(() => {
+  globalThis.window = new EventTarget()
+  globalThis.HTMLElement = Element
+  stick = new Element()
+  nub = new Element()
+  actions = Object.fromEntries(['pass', 'shoot', 'swap', 'sprint'].map(a => [a, new Element(a)]))
+  globalThis.document = Object.assign(new EventTarget(), {
+    hidden: false,
+    querySelector: selector => selector === '#nub' ? nub : stick,
+    querySelectorAll: () => Object.values(actions),
+  })
+  pads = []
+  navigator.getGamepads = () => pads
+  controls = new Controls()
+})
+
+afterEach(() => controls.dispose())
+
+test('flèches, ZQSD, WASD, course et diagonales normalisées', () => {
+  for (const code of ['ArrowUp', 'KeyZ', 'KeyW']) {
+    key(code)
+    assert.equal(controls.read().z, -1)
+    up(code)
+  }
+  for (const code of ['KeyQ', 'KeyA', 'ArrowLeft']) {
+    key(code)
+    assert.equal(controls.read().x, -1)
+    up(code)
+  }
+  key('ShiftRight')
+  key('KeyS')
+  key('KeyD')
+  const s = controls.read()
+  assert.ok(s.sprint && s.x > 0 && s.z > 0)
+  assert.ok(Math.abs(Math.hypot(s.x, s.z) - 1) < 1e-6)
+  assert.equal(s.navX, 0)
+  assert.equal(s.navY, 0)
+  emit(window, 'blur')
+  assert.equal(controls.read().x, 0)
+  assert.equal(controls.read().sprint, false)
+})
+
+test('tir, passe, changement et Échap sont des impulsions sans répétition', () => {
+  for (const [code, action] of [['KeyJ', 'pass'], ['KeyK', 'shoot'], ['Space', 'shoot'], ['KeyL', 'swap'], ['Escape', 'pause']]) {
+    key(code)
+    const first = controls.read()
+    assert.equal(first[action], true)
+    assert.equal(first.back, false)
+    assert.equal(first.confirm, false)
+    key(code, { repeat: true })
+    key(code)
+    assert.equal(controls.read()[action], false)
+    up(code)
+    key(code)
+    up(code)
+    assert.equal(controls.read()[action], true)
+  }
+  key('KeyJ', { metaKey: true })
+  assert.equal(controls.read().pass, false)
+})
+
+test('DualSense et Xbox, boutons standard, gâchette et déconnexion', () => {
+  for (const [name, label] of [['DualSense Wireless Controller', 'ps'], ['Xbox Wireless Controller', 'xbox']]) {
+    const pad = gamepad(name, 1)
+    pads = [null, pad]
+    pad.axes[0] = 0.12
+    assert.equal(controls.read().x, 0)
+    assert.equal(controls.pad, label)
+    pad.axes[0] = -1
+    for (const id of [0, 1, 4, 9]) pad.buttons[id].pressed = true
+    pad.buttons[7].value = 0.46
+    const state = controls.read()
+    assert.ok(state.pass && state.confirm && state.shoot && state.back && state.pause && state.swap && state.sprint)
+    assert.equal(state.x, -1)
+    assert.equal(state.navX, -1)
+    controls.clear()
+    const next = controls.read()
+    assert.ok(!next.pass && !next.confirm && !next.shoot && !next.back && !next.pause && !next.swap && next.sprint)
+    assert.equal(next.navX, 0)
+    pad.connected = false
+    assert.equal(controls.read().sprint, false)
+    assert.equal(controls.pad, null)
+  }
+})
+
+test('croix directionnelle et stick, un déplacement par impulsion de menu', () => {
+  const pad = gamepad('Wireless Controller')
+  pads = [pad]
+  pad.buttons[12].pressed = true
+  assert.equal(controls.read().navY, -1)
+  assert.equal(controls.read().navY, 0)
+  pad.buttons[12].pressed = false
+  pad.axes = [0, 0]
+  controls.read()
+  pad.axes = [0.86, 0.8]
+  assert.equal(controls.read().navX, 1)
+  pad.axes = [0.8, 0.86]
+  assert.equal(controls.read().navY, 0)
+  pad.axes = [0, 1]
+  assert.equal(controls.read().navY, 1)
+  pad.axes = [0, -1]
+  assert.equal(controls.read().navY, -1)
+})
+
+test('aucune manette active ou permission refusée, le clavier reste utilisable', () => {
+  pads = [gamepad('Xbox'), gamepad('DualSense', 1)]
+  pads[1].buttons[0].pressed = true
+  assert.equal(controls.read().pass, true)
+  assert.equal(controls.pad, 'ps')
+  navigator.getGamepads = () => { throw new DOMException('blocked', 'SecurityError') }
+  key('KeyJ')
+  assert.equal(controls.read().pass, true)
+  assert.equal(controls.pad, null)
+})
+
+test('trois contacts indépendants, annulation et perte de capture du stick', () => {
+  pointer(stick, 11, 100, 50)
+  pointer(actions.sprint, 12)
+  pointer(actions.pass, 13)
+  const s = controls.read()
+  assert.ok(s.sprint && s.pass && s.x === 1 && s.z === 0)
+  assert.equal(nub.style.translate, '35px 0px')
+  emit(window, 'pointerup', { pointerId: 13 })
+  emit(window, 'pointermove', { pointerId: 11, clientX: 50, clientY: 0 })
+  assert.equal(controls.read().z, -1)
+  assert.ok(controls.read().sprint && !controls.read().pass)
+  emit(window, 'pointercancel', { pointerId: 12 })
+  emit(stick, 'lostpointercapture', { pointerId: 11 })
+  assert.equal(nub.style.translate, '0px 0px')
+  assert.ok(!controls.read().sprint && !stick.classList.has('pressed'))
+})
+
+test('onglet masqué, le lecteur libère toutes les touches et tous les contacts', () => {
+  pointer(actions.shoot, 3)
+  pointer(actions.swap, 4)
+  pointer(actions.sprint, 5)
+  key('ArrowRight')
+  document.hidden = true
+  emit(document, 'visibilitychange')
+  const state = controls.read()
+  assert.ok(!state.swap && !state.shoot && !state.sprint && state.x === 0)
+  assert.ok(!actions.shoot.captures.size && !actions.sprint.classList.size)
+})

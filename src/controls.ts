@@ -1,0 +1,229 @@
+import type { Input } from './match'
+
+type Axis = -1 | 0 | 1
+type Vector = { x: number; z: number }
+type Trigger = 'pass' | 'shoot' | 'swap' | 'pause'
+type Touch = { element: HTMLElement; action: 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
+type Pad = 'ps' | 'xbox'
+
+export type ControlsState = Input & {
+  pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
+}
+
+const trigger: Partial<Record<string, Trigger>> = {
+  KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
+}
+const motion = new Set([
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+  'KeyW', 'KeyA', 'KeyZ', 'KeyQ', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight',
+])
+const neutral = { x: 0, z: 0 }
+const strength = (v: Vector) => Math.hypot(v.x, v.z)
+const emptyEdges = () => ({ pass: false, shoot: false, swap: false, pause: false })
+
+function vector(x: number, z: number, dead = 0): Vector {
+  const length = Math.hypot(x, z)
+  if (!Number.isFinite(length) || length <= dead) return neutral
+  const gain = Math.min(1, (length - dead) / (1 - dead))
+  return { x: (x / length) * gain, z: (z / length) * gain }
+}
+
+function nameOfPad(id: string): Pad {
+  if (/xbox|xinput|045e/i.test(id)) return 'xbox'
+  return /dualsense|dualshock|playstation|sony|054c|^wireless controller/i.test(id) ? 'ps' : 'xbox'
+}
+
+function pads() {
+  // Le navigateur peut interdire cette API dans une iframe ou en contexte non sécurisé.
+  try {
+    const list = navigator.getGamepads?.() ?? []
+    return Array.from(list).filter((p): p is Gamepad =>
+      !!p && p.connected !== false && p.mapping === 'standard')
+  } catch {
+    return []
+  }
+}
+
+function sample(g: Gamepad) {
+  const button = (index: number, threshold = 0.5) =>
+    !!g.buttons[index]?.pressed || g.buttons[index]?.value > threshold
+  const horizontal = Number(button(15)) - Number(button(14))
+  const vertical = Number(button(13)) - Number(button(12))
+  const stick = horizontal || vertical
+    ? vector(horizontal, vertical)
+    : vector(g.axes[0] ?? 0, g.axes[1] ?? 0, 0.18)
+  const pass = button(0)
+  const shoot = button(1)
+  const swap = button(4)
+  const sprint = button(7, 0.27)
+  const pause = button(9)
+  return {
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, pass, shoot, swap, sprint, pause,
+    engaged: !!(pass || shoot || swap || sprint || pause || strength(stick) > 0),
+  }
+}
+
+/** Un seul lecteur d’entrées pour le match et les menus. Appeler read une fois par image. */
+export class Controls {
+  pad: Pad | null = null
+  private buttons = new Set<string>()
+  private edges = emptyEdges()
+  private pointers = new Map<number, Touch>()
+  private touch = neutral
+  private nub = document.querySelector<HTMLElement>('#nub')
+  private previous?: ReturnType<typeof sample>
+  private navX: Axis = 0
+  private navY: Axis = 0
+  private listeners = new AbortController()
+
+  constructor() {
+    const opt = { signal: this.listeners.signal }
+    window.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))) return
+      const action = trigger[e.code]
+      if (!action && !motion.has(e.code)) return
+      e.preventDefault()
+      if (e.repeat || this.buttons.has(e.code)) return
+      this.buttons.add(e.code)
+      if (action) this.edges[action] = true
+    }, opt)
+    window.addEventListener('keyup', e => { this.buttons.delete(e.code) }, opt)
+    window.addEventListener('blur', () => this.clear(), opt)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear() }, opt)
+
+    const stick = document.querySelector<HTMLElement>('#stick')
+    if (stick) this.bind({ element: stick, action: 'stick' })
+    for (const element of document.querySelectorAll<HTMLElement>('[data-action]')) {
+      const action = element.dataset.action
+      if (action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
+        this.bind({ element, action })
+      }
+    }
+    window.addEventListener('pointermove', e => {
+      const held = this.pointers.get(e.pointerId)
+      if (held?.action === 'stick') this.aim(e, held.element)
+    }, opt)
+    window.addEventListener('pointerup', e => this.release(e.pointerId), opt)
+    window.addEventListener('pointercancel', e => this.release(e.pointerId), opt)
+  }
+
+  private bind(binding: Touch) {
+    const { element, action } = binding
+    const opt = { signal: this.listeners.signal }
+    element.style.touchAction = 'none'
+    element.addEventListener('contextmenu', e => e.preventDefault(), opt)
+    element.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || this.pointers.has(e.pointerId)) return
+      e.preventDefault()
+      if (action === 'stick' && this.held('stick')) return
+      this.pointers.set(e.pointerId, binding)
+      element.classList.add('pressed')
+      // Les événements remontent aussi à window si la capture n’est plus disponible.
+      try { element.setPointerCapture(e.pointerId) } catch { /* contact déjà terminé */ }
+      if (action === 'stick') this.aim(e, element)
+      else if (action !== 'sprint') this.edges[action] = true
+    }, opt)
+    element.addEventListener('lostpointercapture', e => this.release(e.pointerId), opt)
+  }
+
+  private held(action: Touch['action']) {
+    for (const held of this.pointers.values()) if (held.action === action) return true
+    return false
+  }
+
+  private aim(e: PointerEvent, element: HTMLElement) {
+    const box = element.getBoundingClientRect()
+    const radius = Math.min(box.width, box.height) / 2
+    if (radius <= 0) return
+    const dx = e.clientX - box.left - box.width / 2
+    const dz = e.clientY - box.top - box.height / 2
+    this.touch = vector(dx / (radius * 0.72), dz / (radius * 0.72), 0.10)
+    if (this.nub) {
+      const travel = Math.max(0, radius - this.nub.offsetWidth / 2)
+      this.nub.style.translate = this.touch.x * travel + 'px ' + this.touch.z * travel + 'px'
+    }
+  }
+
+  private release(id: number) {
+    const held = this.pointers.get(id)
+    if (!held) return
+    this.pointers.delete(id)
+    if (!this.held(held.action)) held.element.classList.remove('pressed')
+    if (held.action === 'stick') {
+      this.touch = neutral
+      if (this.nub) this.nub.style.translate = '0px 0px'
+    }
+    if (held.element.hasPointerCapture?.(id)) held.element.releasePointerCapture(id)
+  }
+
+  private poll() {
+    const list = pads().map(sample)
+    const current = list.find(p => p.key === this.previous?.key)
+    const chosen = current?.engaged ? current : list.find(p => p.engaged) ?? current ?? list[0]
+    this.pad = chosen?.label ?? null
+    return chosen
+  }
+
+  // Une diagonale ne doit déplacer la sélection que sur un axe. Conserver le
+  // cap tant que sa composante reste marquée évite le rebond près de 45°.
+  private navigate(stick: Vector) {
+    if (strength(stick) < 0.32) {
+      this.navX = this.navY = 0
+    } else if (strength(stick) > 0.57 && stick.x * this.navX + stick.z * this.navY < 0.35) {
+      const horizontal = Math.abs(stick.x) > Math.abs(stick.z)
+      this.navX = horizontal ? Math.sign(stick.x) as Axis : 0
+      this.navY = horizontal ? 0 : Math.sign(stick.z) as Axis
+    }
+  }
+
+  read(): ControlsState {
+    const down = (code: string) => this.buttons.has(code)
+    const keys = vector(
+      Number(down('ArrowRight') || down('KeyD')) - Number(down('ArrowLeft') || down('KeyA') || down('KeyQ')),
+      Number(down('ArrowDown') || down('KeyS')) - Number(down('ArrowUp') || down('KeyW') || down('KeyZ')),
+    )
+    const pad = this.poll()
+    const old = pad && this.previous?.key === pad.key ? this.previous : undefined
+    if (!old) this.navX = this.navY = 0
+    this.previous = pad
+    const stick = pad?.stick ?? neutral
+    let axis = strength(keys) > 0 ? keys : stick
+    if (this.held('stick')) axis = this.touch
+
+    const confirm = !!pad?.pass && !old?.pass
+    const back = !!pad?.shoot && !old?.shoot
+    const edges = this.edges
+    this.edges = emptyEdges()
+
+    const priorX = this.navX
+    const priorY = this.navY
+    this.navigate(stick)
+    return {
+      x: axis.x, z: axis.z,
+      pass: edges.pass || confirm, shoot: edges.shoot || back,
+      swap: edges.swap || (!!pad?.swap && !old?.swap),
+      sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!pad?.sprint,
+      pause: edges.pause || (!!pad?.pause && !old?.pause),
+      confirm, back,
+      navX: this.navX === priorX ? 0 : this.navX,
+      navY: this.navY === priorY ? 0 : this.navY,
+    }
+  }
+
+  clear() {
+    this.buttons.clear()
+    this.edges = emptyEdges()
+    for (const id of this.pointers.keys()) this.release(id)
+    // Garder en mémoire les boutons physiques maintenus pour qu’une validation
+    // dans le menu ne redéclenche pas une passe à l’entrée sur le terrain.
+    this.previous = this.poll()
+    this.navX = this.navY = 0
+    this.navigate(this.previous?.stick ?? neutral)
+  }
+
+  dispose() {
+    this.clear()
+    this.listeners.abort()
+  }
+}
