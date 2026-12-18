@@ -1,5 +1,15 @@
 # Marche, course, conduite et frappe
 
+## Version 0.6.0
+
+À l’échelle du jeu, un joueur avoisine 1,9 m. Le stick permet la marche à vitesse réduite. Les repères de course et sprint sont 4,35 et 5,8 m/s, réduits de 10 % en conduite. L’accélération varie de 35 à 21 m/s², le freinage de 34 à 44 m/s². Le tacle peut monter à 60 m/s². Une frappe dure 0,32 s. Le rayon de simulation vaut 18 cm et le rayon affiché en match vaut 21,15 cm.
+
+Les pistes d’épaule, coude, poignet et buste sont chargées une fois et partagées. La pose des jambes reste calculée avec le solveur des chaussures. Les chevilles corrigent l’appui dans le référentiel du tibia. Le contact du tir est raccordé visuellement durant les premières dizaines de millisecondes, sans écrire dans la balle du moteur. Voir les [mesures par geste](mesure-appuis.md), les [gardiens](gardien.md) et la [comparaison](decisions.md).
+
+Pour reproduire les deux séquences de mesure, lancer la commande d’en-tête de `scripts/movement-reel.mjs` avec puis sans `--legacy` après le nom du script. La caméra latérale du banc de mesure montre une course, un freinage, un aller-retour, la conduite, une passe et une frappe chargée. L’outil garde la géométrie source dans les deux vues afin de comparer les poses.
+
+## Notes antérieures et détails de construction
+
 Révision 0.5 du 18 décembre 2026. [La simulation](../src/match.ts) détermine les trajectoires et les contacts qui comptent pour le score. [La scène](../src/scene.ts) oriente les personnages, pilote les cheveux et les mains, puis appelle [stridePose](../src/stride.ts) et [strikePose](../src/strike.ts). Ces deux fonctions modifient la pose du modèle et gardent les coordonnées du match intactes.
 
 ## Construire une foulée
