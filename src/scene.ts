@@ -56,7 +56,15 @@ function rig(root:pc.Entity,id:number) {
   const get=(part:string)=>(entity.findByName(name+part)??entity.findByName(part.slice(1))) as pc.Entity
   const surface=get('_Surface')
   const skin=get('_Skin')
-  for(const surface of [get('_Surface'),skin])if(surface?.render){
+  const kit=['Jersey','Shorts','Socks'].map(name=>[get('_'+name),get('_'+name+'Low')])
+  let cheap:boolean|undefined
+  function lod(low:boolean){
+    if(low===cheap)return
+    cheap=low
+    for(const [main,small] of kit)if(main&&small){main.enabled=!low;small.enabled=low}
+  }
+  lod(false)
+  for(const surface of [get('_Surface'),skin,...kit.flat()])if(surface?.render){
     surface.render.rootBone=entity
     surface.render.customAabb=new pc.BoundingBox(new pc.Vec3(0,1,0),new pc.Vec3(1.6,1.7,1.6))
   }
@@ -69,7 +77,7 @@ function rig(root:pc.Entity,id:number) {
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
   const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
-  return {neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  return {lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,"On trace les lignes…")
@@ -111,6 +119,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const dress=makeInk(players)
   dress()
   const rigs=names.map((_,i)=>rig(players,i))
+  const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const effects=createEffects(cam.camera!,rigs)
   const stroke=rays(app)
   const protect=protectPlay(cam.camera!)
@@ -159,7 +168,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right
       playRally(reduced.matches?.12:clock,ratio)
-      for(const r of rigs)if(r.entity.enabled)r.neck(dt)
+      for(const r of rigs)if(r.entity.enabled){r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
       return
@@ -502,7 +511,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
-    for(const r of rigs)if(r.entity.enabled)r.neck(dt)
+    for(const r of rigs)if(r.entity.enabled){r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
     metrics?.record(performance.now()-tick)
     ball.enabled=!close
     const size=s||transition?.22:inSpot?.26:.423
@@ -581,7 +590,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.upper.setLocalEulerAngles(2+12*side*swing,0,-side*(10+1.5*idle))
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
-    r.neck(dt)
+    r.neck(dt);r.lod(false)
     wasMenu=true
   }
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la

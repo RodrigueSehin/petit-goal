@@ -87,6 +87,25 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
   }
 }
 
+// Le compilateur encode le modelé dans le rouge, la nature du tissu
+// dans le vert et le numéro de rangée du patron dans le bleu.
+function uniform(id:number,part:string,keeper:boolean,shirt:string){
+  const team=club(sideOf(id)),socks=part.startsWith('Socks'),short=part.startsWith('Shorts')
+  const main=linear(keeper?(sideOf(id)?'#ffca25':'#8065f6'):shirt)
+  const edge=linear(keeper?'#fcf6e7':(team.id===0?'#fff6dc':team.secondary))
+  const base=short&&!keeper?linear('#fff8e9'):main
+  const ink=linear('#22142e')
+  return (shade:number,channel:number,row:number)=>{
+    const tag=Math.round(channel*255)
+    if(tag===6)return ink
+    if(tag===5)return base.map(v=>.12*v+.008)
+    const trim=tag===1||tag===2||tag===4
+    const contrast=short?main:edge
+    const color=socks&&Math.round(255*row)===7?base:trim?contrast:base
+    return color.map(v=>v*shade)
+  }
+}
+
 export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
   const buf=mi.mesh?.vertexBuffer
   if(!buf)return
@@ -105,6 +124,7 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const it=new pc.VertexIterator(buf)
     const p=it.element[pc.SEMANTIC_POSITION],c=it.element[pc.SEMANTIC_COLOR]
     const dye=recolor(id,part,keeper,shirt),player=member(id)
+    const fabric=/^(Jersey|Shorts|Socks)/.test(part)?uniform(id,part,keeper,shirt):null
     const [wide,tall]=builds[player.build]
     const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
     for(let i=0;i<src.length;i+=6){
@@ -115,12 +135,12 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
       }else if(part==='Head'){
         const [a,b,d]=sculpt(x,y,z,player)
         p.set(a,b+(tall-1)*.39*zone(y,.23,.42),d)
-      }else if(part==='Surface'||part==='Skin'){
+      }else if(part==='Surface'||part==='Skin'||fabric){
         const w=(wide-1)*zone(y,1.22,.36)
         p.set(x*(1+w),y+(tall-1)*.28*zone(y,1.315,.321),z*(1+w))
       }
       const r=src[i+3],g=src[i+4],b=src[i+5]
-      const tone=dye(x,y,r,g,b)
+      const tone=fabric?fabric(r,g,b):dye(x,y,r,g,b)
       if(tone)c.set(encode(tone[0]),encode(tone[1]),encode(tone[2]),scale)
       else c.set(encode(r),encode(g),encode(b),scale)
       it.next()

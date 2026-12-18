@@ -1467,8 +1467,9 @@ def player(i):
     for s,label in ((1,'L'),(-1,'R')):
         leg(body,s,label)
         arm(body,s,label)
-    head(body)
+    h=head(body)
     root.obj.location.x=((i-2.5) if i<6 else (-3.5 if i==6 else 3.5))*1.14
+    return h
 
 
 def check_fit(ids,posed=False):
@@ -1840,7 +1841,15 @@ def preview(path,sprint=None,faces=None):
         bpy.ops.render.render(write_still=True)
 
 if __name__=='__main__':
-    for i in range(CAST_SIZE): player(i)
+    heads=[player(i) for i in range(CAST_SIZE)]
+    # La peau et la tenue sont un seul patron par type de pièce. Les sommets
+    # de la mâchoire sont partagés sans recouvrement avec la peau du torse.
+    sys.path.insert(0,str(BASE/'scripts'))
+    import os, patron
+    jaws=[]
+    for h in heads:
+        jaws.append([(x,z,-y) for x,y,z in (v+h.org for v in h.v[64:96])])
+    clothes=patron.assemble(jaws)
     check_fit(range(CAST_SIZE))
     export()
     if '--' in sys.argv: preview(*sys.argv[sys.argv.index('--')+1:])
@@ -1849,9 +1858,12 @@ if __name__=='__main__':
     import runpy, subprocess, tempfile
     subprocess.run(['node','--experimental-strip-types','scripts/clips.mjs'],cwd=BASE,check=True)
     compiler=['node',str(BASE/'scripts/motion-glb.mjs')]
-    subprocess.run(compiler,cwd=BASE,check=True)
     with tempfile.TemporaryDirectory() as tmp:
+        patterns=Path(tmp)/'patrons.json'
+        patterns.write_text(json.dumps(clothes))
+        env=dict(os.environ,PG_COUTURE=str(patterns))
+        subprocess.run(compiler,cwd=BASE,env=env,check=True)
         model=str(Path(tmp)/'editable.glb')
-        subprocess.run(compiler+[model],cwd=BASE,check=True)
+        subprocess.run(compiler+[model],cwd=BASE,env=env,check=True)
         sys.argv=['blender','--',model,str(BASE/'art/motion.blend')]
         runpy.run_path(str(BASE/'scripts/studio.py'),run_name='__main__')

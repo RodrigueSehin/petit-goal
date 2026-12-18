@@ -127,7 +127,7 @@ test('Teintures • les maillots, les traits et les mèches changent sans accumu
     const original=buffers()
     dress(2,5)
     const guarded=buffers()
-    for(const key in original)assert.equal(guarded[key].equals(original[key]),!/^P[25]_Surface$/.test(key),key)
+    for(const key in original)assert.equal(guarded[key].equals(original[key]),!/^P[25]_(Jersey|Shorts|Socks)(Low)?$/.test(key),key)
     setSquads(10,2)
     dress(2,5)
     const visitors=buffers()

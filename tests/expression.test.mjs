@@ -7,7 +7,7 @@ import {Sound} from '../src/sound.ts'
 
 const binary=readFileSync(new URL('../public/models/motion.glb',import.meta.url))
 const model=JSON.parse(binary.subarray(20,20+binary.readUInt32LE(12)))
-const faces=model.meshes.filter(m=>m.extras?.targetNames.includes('Smile'))
+const faces=model.meshes.filter(m=>m.extras?.targetNames?.includes('Smile'))
 function replica(names=faces[0].extras.targetNames){
   const weights={}
   const morph={targets:names.map(name=>({name}))}
@@ -30,7 +30,7 @@ test('Parole • vingt pistes ordonnées, les onze poses de lèvres sur chaque v
     }
   }
   assert.equal(keys.size,11)
-  for(const face of faces)for(const key of keys)assert.ok(face.extras.targetNames.includes(key))
+  for(const face of faces)for(const key of keys)assert.ok(face.extras.targetNames?.includes(key))
 })
 test('Parole • fermeture de 40 ms pour p/b, y compris en plein sprint, six formes au plus',()=>{
   const {weights,update}=replica()

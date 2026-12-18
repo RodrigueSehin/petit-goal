@@ -132,11 +132,14 @@ def skin(jaw):
             m.sew(ring,leg)
             if j<2:m.groups.setdefault('cache_short',[]).extend(range(start,len(m.faces)))
             leg=ring
+    m.groups['cache_chaussettes']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<.412]
     m.check(5)
     return m
 
 def assemble(data):
-    return [{'Skin':skin(jaw).export()} for jaw in data]
+    from couture import outfits
+    clothes=outfits(skin(data[0]))
+    return [dict(Skin=skin(jaw).export(),**clothes) for jaw in data]
 
 if __name__=='__main__':
     json.dump(assemble(json.load(sys.stdin)),sys.stdout,separators=(',',':'))

@@ -76,7 +76,7 @@ export function makeInk(root:pc.Entity){
     const name=render.entity.name
     const match=/^P(\d+)_(.+)$/.exec(name)
     const id=match?Number(match[1]):-1,part=match?.[2]??''
-    const cotton=/^(Body|Arm[LR]|Surface)$/.test(part)
+    const cotton=/^(Body|Arm[LR]|Surface|(?:Jersey|Shorts|Socks)(?:Low)?)$/.test(part)
     return render.meshInstances.map(mesh=>({
       mesh,original:mesh.material as pc.StandardMaterial,id,cotton,previous:'',
       paint:id<0?undefined:styleMesh(mesh,id,part)

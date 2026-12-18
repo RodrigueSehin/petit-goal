@@ -17,3 +17,7 @@ Critères dans l’ordre geste, contact et posture. Tour 1 **à reprendre**, tac
 ## 4. Corps et cou
 
 **Validé**. Continuité tête–cou 4, naturel 4. En profil et trois quarts la nuque suit la tête. Petits triangles de peau au bord du col sur cette étape intermédiaire.
+
+## 5. Coupe
+
+Volumes, séparation peau–vêtement, détails et finition. Tour 1 **à reprendre**, 3 / 5 / 3 / 3. Col crénelé, épaules raides, panneaux du short trop plans. Tour 2 **à reprendre**, 4 / 4 / 4 / 3. Épaules et col corrigés. Plis de l’entrejambe à reprendre en frappe et au tacle. Le contrôle se poursuit avec le même patron animé.
