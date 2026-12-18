@@ -1,0 +1,165 @@
+# Effets spéciaux : audit de la 0.9.0
+
+Audit du code du commit `c0f33eb`, lu dans la copie propre `../pg-avant`. Les numéros de ligne renvoient à ce commit. Les preuves viennent du [banc de tournage](renders/effets/README.md) : 93 moments, rendus avec les vraies commandes du jeu, hasard à graine et temps simulé.
+
+Chaque verdict porte sa source :
+
+- **[image]** image fixe prise par le banc (`--images`), dans [renders/effets/avant/images](renders/effets/avant/images/) ;
+- **[mesure]** part du ballon couverte par les effets à cet instant (`--couverture`, seuil ΔRVB > 40) ;
+- **[essai]** chronologie des événements d’un essai sans image (`--essai`) ;
+- **[code]** lecture du code seule, rien n’a été filmé.
+
+Les films des paliers A, B et C ne sont pas encore tournés au moment de cet audit. Il repose sur 57 images fixes de 28 moments, toutes en 960 × 540 et vue de dessus, nommées `moment_instant.webp`, et sur une prise filmée de `thunder` ([film](renders/effets/avant/A/speciales/thunder.webm), [planche](renders/effets/avant/planches/thunder.webp)). Les chiffres de couverture seront à confirmer sur `renders/effets/avant/couverture.json` après le tournage. Rien n’a été regardé en vue trois quarts, en 390 × 844 ni en 1920 × 1080.
+
+## 1. Inventaire
+
+Abréviations : 2D = calque `<canvas id="effects">` de [effects.ts](../src/effects.ts), dessiné par-dessus le rendu WebGL ; `k` = `clamp(hauteur/740, 0,63, 1,4)`, soit 0,73 en 960 × 540 ; « pas » = pas de simulation de 1/120 s.
+
+### En jeu courant
+
+| Effet | Code | Technique | Déclencheur | Durée | Emprise à l’écran | Son associé |
+| --- | --- | --- | --- | --- | --- | --- |
+| Anneau du receveur | effects.ts 35-43 | 2D, ellipse 21k × 10k px, contour sombre 4k puis arc clair 2,8k qui se referme avec la distance du ballon. Jaune si le combo est armé ou pendant un combo d’équipe | `m.phase==='play'`, `m.link` ou `m.rush`, `m.receiver>=0`. Toute passe entre joueurs de champ crée un `link` (match.ts 2410) | Le vol de la passe | Aux pieds du receveur, 31 × 15 px en 540p | Aucun. Bruit de passe (`strike` 0,59) |
+| Flèche de une-deux | effects.ts 44-51 | 2D, trait et pointe, mêmes épaisseur et couleur que l’anneau | `link.kind==='return'` et pas encore `returning` | Jusqu’à la remise | 3 m devant le premier passeur | Aucun |
+| Rayons des combos d’équipe | effects.ts 52-97 | 2D, onze dessins au trait (un `case` par club : éclairs, ondes, sillage, brume, vague, rails, ruban, soleil, spirale, chevrons, zigzag), ancrés sur le ballon, tournés selon sa vitesse, trait 2,2 px, halo `shadowBlur` 5, couleurs `accent` et `primary` du club | `m.rush` non nul et un receveur | 180 pas au plus, ou 48 pas après la frappe finale. À vitesse 0,6, soit 2,5 s réelles au plus | 10 à 41 px × k autour du ballon | `sound.ts` 441-452 : 1 à 5 impulsions `tone` + `hiss` par club, réaction de tribune `special` |
+| Bandeau `#teamAction` | main.ts 470-476, matchday.css 282-283 | HTML : nom du combo en haut (12 vh), cadre de 5 px et lueur intérieure de 2 em sur tout l’écran | `game.rush` | Comme les rayons | Tout le pourtour, titre de 3,5 vh | Idem |
+| Ralenti du combo d’équipe | main.ts 645 | Temps : `dt × 0,6` pour la simulation, le son et la scène | `game.rush` et écran de jeu | Comme les rayons | Tout | — |
+| Jauge d’équipe `#meters` | main.ts 461-468 | HTML, deux barres 0-30, or à 30 | Points de passe, d’interception, de combo | Permanent | Sous le score | Aucun |
+| Anneaux de charge | effects.ts 177-186 | 2D, trois arcs de 1,45 rad qui tournent (9 rad/s) autour du ballon au sol, rayon `(12+23c+3j)k`, épaisseur `(2+3c)k`, couleur de la spéciale et crème | `charge>0` et le joueur visé est le joueur actif | La tenue de Tir, 0,58 s (0,25 s pour Zeca) | 9 à 28 px de rayon autour du ballon | `cueSpecial` (specials/sound.ts) dès 18 % : 1 à 5 notes montantes propres à la spéciale |
+| Jauge de charge `#power` | main.ts 438-444, style.css 123-124 | HTML, trait de 3-4 px sous le nom du porteur, turquoise pendant la charge, couleur de la spéciale sinon, texte « Charge… », recharge « 12 s » | `power.value`, recharge d’équipe | Permanent | Fiche du porteur, en haut à gauche | — |
+| Marque de préparation et d’impact (`signal`) | specials/mark.ts 74-112 | 2D : 14 éclats projetés depuis le sol sur un cercle de 0,43 à 0,98 m, trait 2-3k, plus le sceau de la spéciale (`seal`, tracé au trait dans un repère de 24 unités, contour sombre 4,2 puis couleur 2,1) | Pour chaque joueur : charge en cours (locale, IA ou reçue du réseau), geste en cours (`m.moves`), ou 0,32 s après la frappe spéciale | Charge, puis durée du geste (0,56 à 12 s), ou 0,32 s | Autour du joueur. Sceau de 13 à 26 px × k. À 1,18 m de haut pour un gardien | `cueSpecial`, puis `boost` : `tone` 175→740 Hz et `hiss` (sound.ts 453-456) |
+| Sceaux | specials/mark.ts 7-52 | 44 tracés SVG, un par spéciale, tous différents | Appelés par `signal`, `flourish`, la visée de la Lucarne | — | — | — |
+| Visée de la Lucarne | specials/mark.ts 106-110 | 2D, sceau posé sur la lucarne visée | Charge d’Issa (`top`) | La charge | 17 px | — |
+| Traînée de spéciale | effects.ts 163-176, trail.ts | 2D : ruban de 16 points espacés de 0,24 m, épaisseur `(1+13f)k` (19 pour le Canon, 7 pour Flèche et Rasante, 10 pour la Vrille), halo `shadowBlur` 9k, motif propre aux huit spéciales d’origine (`legacy` 0-7 : éclair en dents de scie, double ruban, chevrons, ondes, pétales, anneaux, stries, double brin), ondulation simple pour les 36 autres, puis un sceau tous les cinq points (`flourish`) | `m.boosted` et spéciale de type passe, tir, dribble ou `fake` (`isBallTrail`) | Le vol, puis fondu de 0,19 s | Jusqu’à 3,6 m derrière le ballon, tête du ruban sur le ballon | Bruit de frappe |
+| Rayons 3D | specials/rays.ts | Lignes 3D (`app.drawLines`, test de profondeur actif) : 24 segments en hélice derrière le ballon, rayon 0,12 à 0,30 m, couleur de la spéciale, nombre de tours pris dans `note[3]` (1 à 5) | Mêmes conditions que la traînée, vitesse > 0,8 m/s, hors effets réduits | Le vol | Cylindre de 0,6 m derrière le ballon | — |
+| Resserrement du champ | specials/rays.ts 30 | Caméra : `fov × (1 − 0,023 sin)` | Pendant `kick` du tireur, hors remise en jeu | 0,32 s | Tout, 2,3 % | — |
+| Carte de spéciale `#rush` | roster.ts 83-96, arcade.css 76-80 et 189-198 | HTML : portrait, nom de la spéciale, joueur et libellé du son, sur un éclat hachuré. Entre par la droite (par la gauche pour l’adversaire) | Événement `boost` en phase de jeu | 0,82 s (`setTimeout` et animation CSS) | 21 vmin × 16 vmin à 20-23 % du haut, bord droit | Celui de `boost` |
+| Pose de signature | specials/gesture.ts | Squelette : buste, bras, jambe libre selon `pose` du catalogue | Charge, geste, 0,32 s après la frappe | — | Le joueur | — |
+| Étincelles de contact | effects.ts 227-237 | 2D : 8 particules (27 si spéciale) de 2 × 3 px × k, jaune pâle, vitesses tirées par `Math.random` | Événements `kick`, `tackle` ou `post` | 0,41 s | Départ sur le ballon, 30 à 60 px de portée | `strike` (1 pour un tir, 0,59 passe, 0,37 tacle, 0,46 + trois partiels métalliques pour le poteau) |
+| Poussière de course et de glissade | effects.ts 202-214, 231-237 | 2D : ellipses beiges à 23 % d’opacité qui grossissent, 2 par appui marqué, 4 par image de glissade, `Math.random` | Stades `kribi, biyem, douala, buenos, dschang` seulement. Appui posé (`prints` de sole.ts) avec changement d’allure, course > 3,8 m/s ou glissade | 0,41 s | 6 à 18 px sous les pieds | Pas de bruit propre (pas : `hiss`) |
+| Traces dans le sable | effects.ts 215-225 | 2D : 72 ellipses brunes à 27 % | Kribi, à chaque appui | 3 s | Sous les pieds | — |
+| Vibration du cadre et du filet | net.ts, scene.ts 257-258 | Maillage déformé | Événement `post` | 0,84 s | La cage | Poteau |
+| Anneau du joueur actif, pointeur, offre de passe, prochain défenseur | pitch.ts 247, scene.ts, style.css 41, 205, 237 | Maillage au sol et éléments HTML | Permanent en jeu | — | — | — |
+| Bulle du public | effects.ts 294-325, sound.ts 330-340 | 2D : étiquette crème arrondie, inclinée de 2,6°, texte 14-22 px, pointe vers un spectateur visible du bon côté, sinon préfixe « Public · » | `audio.speech` : réaction `score`, `save`, `miss`, `special`, `chance`… après un délai de 0,2 à 0,5 s (`Math.random`) | 1,55 s, 2,25 s pour un but | Près de la tribune, ou à 29 % du haut | Chœur de tribune |
+| Visée de touche | effects.ts 100-113 | 2D : tirets jaunes animés et pointe, trait 4k | Touche des Verts, cible choisie, avant l’élan | Jusqu’au lancer | Du lanceur au receveur | — |
+| Craie d’entraînement | effects.ts 114-160 | 2D : chevrons, ligne en tirets, cercle, équerres des lucarnes | Leçons 1 à 6 de la cour | La consigne | Au sol | — |
+| Numéros d’épaule | scene.ts 704 | 2D | Écran en portrait | Permanent | Au-dessus des joueurs | — |
+
+### But et célébration
+
+| Effet | Code | Technique | Déclencheur | Durée | Emprise | Son |
+| --- | --- | --- | --- | --- | --- | --- |
+| Caméra de filet | scene.ts 369-376 | Caméra au ras de la ligne, focale 39° → 33° | `phase==='goal'`, 0 à 0,69 s | 0,69 s | Tout | `hiss` 3 560 Hz, cri de joie, jingle |
+| Filet creusé | net.ts, scene.ts 258 | Maillage : poche de 52 à 71 cm, onde | Idem | 1,12 s | La cage | — |
+| Éclatement du but | effects.ts 265-279 | 2D additif : 34 lames triangulaires (orange, crème, menthe) de 2 à 5 px d’épaisseur, rayon de 9 à 68 % du petit côté de l’écran, opacité `0,71 sin` | `goal` entre 0,056 et 0,62 s, hors effets réduits | 0,52 s | Rayonne depuis le ballon jusqu’aux bords | — |
+| Mot `#cue` « BUT ! » | main.ts 445, style.css 44, 195-200 | HTML, 5,4 vw, puis carton `glory` avec le nom du buteur en bas à gauche | Phase de but | 3,55 s | Bas de l’écran | — |
+| Bandeau `#goalFlash` | scene.ts 242-255, street.css 50-57 | HTML : cri (« Dedans ! », selon la variante) et « nom ★ score » sur un bandeau incliné, glisse de gauche à droite | 0,43 à 1,06 s, hors effets réduits | 0,63 s | 40 % de la hauteur, toute la largeur | — |
+| Score qui saute | matchday.css 225-229 | CSS, 0,42 s | Classe `celebrate` | 0,42 s | Tableau de score | — |
+| Caméra de célébration | celebration.ts 366-385 | Caméra basse en orbite, cinq variantes tirées par `Math.random` (goalShow.ts) | 0,69 à 3,55 s | 2,86 s | Tout | — |
+| Confettis | effects.ts 280-293 | 2D : 48 rectangles de 10 × 5 px × k en deux colonnes latérales | 0,86 à 3,48 s | 2,6 s | 22 à 48 % de part et d’autre du centre | — |
+| Bokeh | effects.ts 253-262 | 2D additif : 47 disques de 1,5 à 6,5 px × k, atténués au centre | Après 0,68 s | 2,9 s | Tout l’écran | — |
+| Poussière de glissade | effects.ts 239-252 | 2D : 35 dégradés radiaux beiges, 42 % d’opacité au plus | Variante Glissade, 1,49 à 2,6 s | 1,1 s | 36 à 230 px autour des genoux | — |
+
+### Penalties
+
+| Effet | Code | Technique | Déclencheur | Durée | Emprise | Son |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cible et jauge du pupitre | shootout/desk.ts, desk.css | HTML : réticule dont le diamètre suit la dispersion, jauge de puissance, minuteur | Séance | Avant la frappe | Dans la cage, et en bas à gauche | Sifflet, trois notes de tribune |
+| Gel, ralenti, zoom | shootout/cinema.ts 69-99 | Temps : gel de 60 à 75 ms au contact, reprise progressive, zoom de 8 % sur 0,3 s | Contact du gardien, hors effets réduits | 1,78 s | Tout | `save` : `strike`, `tone` 138→54 Hz |
+| Secousse | shootout/direction.ts 74-80 | Caméra : bruit de gradient, 8 px et 1,5° au plus, `trauma=(0,4−1,5 t)²` | Idem | 0,27 s | Tout | — |
+| Éclats | shootout/direction.ts 82-110 | 2D : 17 traits de 2k px, crème et or au contact, verts ou terre à la réception du plongeon | Contact du gardien, puis 0,62 s après le plongeon | 0,36 s | 40 à 60 px autour du gant, puis du sol | — |
+| Reprise au ralenti | cinema.ts 72-78, bouton `#pgFilm` | Caméra latérale, vitesse 0,5 | Arrêt, ou but décisif | 2 s | Tout | — |
+| Repères de penalty du calque 2D | effects.ts 187-201 | 2D : cercle orange au sol et viseur | `!m.spot` et penalty des Verts | — | — | — |
+
+### Début et fin
+
+| Effet | Code | Technique | Déclencheur | Durée | Emprise | Son |
+| --- | --- | --- | --- | --- | --- | --- |
+| Carte de match et décompte | main.ts 324-326, 445, 688-691, loading.ts | HTML : carte du stade, puis « 3, 2, 1, Go ! » dans `#cue` | `openMatch` | 3,1 s | Centre | Sifflet et jingle à la fin du décompte |
+| Fin de match | ui/endScreens.ts, endScreens.css 34-48 | HTML : bandeau « sifflet » qui entre par la gauche, puis résultats | Événement `end` | 1,5 s puis écran de résultats | Centre | Triple sifflet |
+
+`lightKit` (scene.ts 139) n’est pas un effet : sur un appareil tactile à quatre cœurs ou moins, il force le niveau de détail bas des personnages (`r.lod`), sans toucher au calque 2D ni aux lignes 3D.
+
+## 2. Verdicts
+
+| Effet | Verdict | Preuve |
+| --- | --- | --- |
+| Traînée de spéciale | **gênant** | [mesure] Film `thunder` : ballon couvert à 95 % au pire (image 36), 13 % en moyenne sur 42 mesures, charge et attente comprises. Images fixes : 92 % (`thunder`, `boost+0.07`), 89 % (`thunder`, `boost+0.3`), 99 % (`switch`), 98 % (`bike`), 81 % (`turn`), 69 % (`half`), et 84 puis 92 % sur la frappe finale de `triangle`. [image] La tête du ruban, son halo et le dernier sceau sont dessinés sur le ballon pendant tout le vol : on suit une flamme, plus le ballon |
+| Traînée, différences entre spéciales | **incohérent** | [code] trail.ts 13 : seules les huit spéciales `legacy` ont un motif. Les 36 autres partagent le même ruban et la même ondulation : elles ne se distinguent que par la couleur, le sceau de 24 unités répété le long du ruban et le nombre de tours des rayons 3D |
+| Rayons 3D | **faible** | [image] `thunder` `boost+0.07` et `boost+0.3` : l’hélice de 24 segments d’un pixel se confond avec le ruban 2D. [code] Seul effet du jeu caché par les joueurs et le décor, alors que le ruban 2D qui l’accompagne passe devant tout |
+| Carte `#rush` | **gênant** | [image] `thunder` `boost+0.3` et `triangle` `combo+0.5` : la carte couvre la cage et le gardien adverse, côté droit, pendant les 0,82 s où le tir arrive. Pour une spéciale adverse elle couvre notre propre cage. [code] Fermée par `setTimeout`, donc en temps réel : pendant un combo d’équipe au ralenti elle dure moins longtemps en temps de jeu |
+| Anneaux de charge | **correct**, épais près du joueur | [mesure] `thunder` à 0,85 s : ballon couvert à 10 %, porteur à 40 %. `jauge` à 0,9 s : 5 % et 37 %. [image] Les arcs passent devant les jambes du porteur |
+| Marque `signal` (éclats et sceau) | **incohérent** | [image] `thunder` 0,85 s, `magnet` `boost+0.2`, `turn` `boost+0.3` : sceau lisible, mais dessiné devant le joueur. [mesure] `turn` : porteur couvert à 36 %. `magnet` à l’arrêt : ballon 29 %, gardien 36 %. [code] Pour l’invité du Wi-Fi, `progress` reconstruit la phase d’un geste à partir de la recharge au vingtième de seconde : la marque d’un dribble ou d’une parade n’a pas la même phase sur les deux écrans |
+| Rayons des combos d’équipe | **faible** | [image] `triangle` (`rush+0.2`, `rush+0.7`), `neon` et `vesuvio` (`rush+0.5`) : motif de 15 à 30 px, trait de 2 px, illisible à cette échelle et impossible à distinguer d’un club à l’autre. [mesure] 0 à 2 % du ballon couvert sur ces quatre images : les dessins commencent à 10 px du centre |
+| Bandeau `#teamAction` | **correct** | [image] `triangle`, `neon` : nom lisible, cadre coloré. Seul signe clair du combo à l’échelle du film |
+| Ralenti du combo d’équipe | **correct** | [essai] `triangle` : passes à 0,50 et 0,90 s, frappe à 1,35 s. La carte `#rush` et les animations CSS ne suivent pas ce ralenti |
+| Anneau du receveur et flèche de une-deux | **correct**, passe devant le joueur | [image] `une-deux` `pass+0.2` : anneau et flèche lisibles. [code] Dessinés après le rendu 3D : l’anneau, posé au sol, passe sur les chevilles du receveur au lieu de passer derrière |
+| Étincelles de frappe | **faible** | [image] `frappe-puissante` `kick` et `kick+0.07` (Douala, nuit) : quelques points pâles de 2 px près du pied. [mesure] 20 % du ballon touché sur l’image de la frappe, 0 % à `kick+0.07` et `kick+0.2` : l’effet a déjà quitté le ballon et ne se lit pas. Même effet pour un tir, un tacle (27 %), une interception (22 %) et un poteau |
+| Étincelles au poteau | **faible** | [image] `poteau` `post` et `post+0.1` (Londres, nuit) : rien de lisible à l’échelle du film. [mesure] 21 % du ballon sur l’image du choc, 0 % un dixième de seconde plus tard |
+| Poussière de glissade | **faible** et **incohérent** | [image] `tacle-glisse` `tackle` et `tackle+0.1` (Douala) : voile beige à peine visible. [mesure] 24 % du ballon touché au contact (étincelles et voile, dessinés devant lui), 1 % ensuite. [code] Absente de cinq stades sur dix, y compris la pelouse de Tokyo et le béton de Rio |
+| Traces dans le sable | non vérifié | [code] Kribi seulement. Aucune image prise |
+| Éclatement du but | **faible** | [image] `but-ordinaire` `goal+0.3` (Biyem-Assi, nuit) : une dizaine de traits fins dispersés vers les bords, aucun éclat autour du ballon. Les lames partent à 9 % du petit côté de l’écran et s’éloignent : le centre reste vide |
+| Bandeau `#goalFlash` | **gênant** | [image] `but-ordinaire` `goal+0.75` : le bandeau occupe 40 % de la hauteur et cache le buteur au début de sa célébration |
+| Mot « BUT ! » | **correct** | [image] `but-ordinaire` `goal+0.3`, `penalty-marque` `goal+0.3` |
+| Confettis et bokeh | **faible** | [image] `celebration-glissade` `goal+2` (Tokyo, nuit) : confettis de 7 × 4 px sur les côtés, bokeh indiscernable |
+| Poussière de la glissade de célébration | **faible** | [image] `celebration-glissade` `goal+2` : pas de panache visible aux genoux |
+| Variante de célébration | **incohérent** entre deux appareils | [code] scene.ts 233 et goalShow.ts : tirée par `Math.random` sur chaque appareil. Rien dans duoProtocol.ts ni duoRoom.ts ne la transmet : l’hôte et l’invité peuvent voir deux danses et deux cris différents pour le même but |
+| Bulle du public | **gênant** quand la tribune est hors champ | [image] `sortie` `out+0.3` (Kribi) : « Public · Vas-y ! » posé au milieu du terrain, sur le jeu, à 29 % de la hauteur. `bulle-public` `save+0.6`, `penalty-arrete` `miss+1.2`, `celebration-glissade` : accrochée à la tribune, lisible. [code] Texte, variante et délai tirés par `Math.random` sur chaque appareil |
+| Éclats et secousse de penalty | **correct** | [image] `penalty-arrete` `save+0.03` : éclats nets autour du gant. [mesure] 37 % du ballon couvert pendant le gel de 60 à 75 ms, 3 % à `save+0.2` |
+| Reprise au ralenti | **correct** | [image] `penalty-arrete` `miss+1.2` : plan latéral, bouton « Ralenti ›› Passer » |
+| Cible et jauge du pupitre | **correct** | [image] `penalty-arrete` 0,5 s, `penalty-marque` 0,8 s |
+| Repères de penalty du calque 2D | **cassé** (code mort) | [code] effects.ts 187 exige `!m.spot`. Toute séance crée un `spot` (match.ts 981, `penalty`) : le cercle orange et le viseur ne sont plus dessinés que dans la relecture `classicPenalties` |
+| Visée de touche | **correct** | [image] `touche` 1,5 s |
+| Craie d’entraînement | **correct** | [image] `craie-couloir` et `craie-lucarnes` à 1 s. [mesure] 0 % du ballon, 3 % du porteur |
+| Jauge de charge `#power` | **faible** | [image] `thunder` 0,85 s : trait de 3 px sous le nom, loin du ballon. La charge se lit sur les anneaux, pas sur la jauge |
+| Fin de match | non vérifié à l’image, défaut latent | [image] `fin-match` `end+0.5` et `end+2` : le banc ne montre pas le bandeau du sifflet et rend l’écran de résultats flou, sans texte. C’est très probablement son pilotage des animations CSS de endScreens.css, pas le jeu : moment à corriger avant de juger. [code] Après `end`, `Match.update` ne vide plus `m.events` (match.ts 422-423) et la scène continue d’appeler `effects` : un `kick`, `tackle` ou `post` tombé sur le dernier pas ferait naître des étincelles à chaque image de l’écran de fin |
+| Décompte | **correct** | [image] `coup-envoi` à 1, 2,5 et 3,3 s |
+
+### Constats transversaux
+
+- **Aucune occlusion sur le calque 2D.** `#effects` est un second canevas posé sur le rendu (style.css 119). Anneau du receveur, flèche, marques, traînée, anneaux de charge, poussière, étincelles et éclatement passent devant les joueurs, les poteaux et le filet. Seuls les rayons 3D de `rays.ts` respectent la profondeur.
+- **Trois techniques, trois écritures.** Le calque 2D trace des traits de 2 à 19 px avec halo. Les lignes 3D font un pixel, sans halo. Les bandeaux HTML sont des aplats hachurés à contour épais. Les durées ne s’accordent pas non plus : 0,19 s de fondu pour la traînée, 0,32 s pour la marque d’impact, 0,41 s pour les étincelles, 0,82 s pour la carte.
+- **Échelle.** Les tailles 2D suivent la hauteur de l’écran (`k`), pas la distance de la caméra. En vue de dessus, le ballon fait une dizaine de pixels en 540p quand la tête du ruban en fait 10 à 14, halo en plus : c’est la cause directe des couvertures de 69 à 99 %.
+- **Hasard et horloge locale.** Étincelles et poussière (`Math.random`, effects.ts 209-228), variante de célébration, bulle du public, phase des motifs (`clock` de la scène, propre à chaque appareil), fermeture de la carte `#rush` (`setTimeout`). L’invité du Wi-Fi reçoit les événements (`kick`, `boost`, `goal`…), les positions à 20 Hz, `boosted`, `boostPlayer`, la charge sur un octet, et par le message `motion` : `rush`, `link`, `trick`, jauges et `playTick`. Il ne reçoit ni `m.moves`, ni la trajectoire (`flight`), ni aucun tirage d’effet. Les deux écrans montrent donc le même moment avec des particules, une danse et une bulle différentes.
+- **Effets réduits.** `prefers-reduced-motion` ou le réglage du jeu coupent les rayons 3D, le bandeau de but, l’éclatement, les éclats de penalty et la secousse. La traînée, les étincelles et les confettis restent.
+
+## 3. Moments sans effet
+
+| Moment | Image | Son | Preuve |
+| --- | --- | --- | --- |
+| Frappe ordinaire puissante | 8 étincelles de 2 px au départ, comme pour une passe ratée. Rien pendant le vol, rien selon la puissance | `strike` à pleine force, cri d’effort du tireur | [image] `frappe-puissante`, [essai] `kick` à 0,70 s |
+| Poteau | 8 étincelles de 2 px, vibration du cadre et onde du filet | `strike` 0,46 et trois partiels (491, 1 230, 2 070 Hz), bulle `miss` | [image] `poteau` : seule la vibration existe à l’écran |
+| Transversale | Comme le poteau, même événement `post`. Le toit du filet se soulève | Identique au poteau | [essai] `transversale` : `post` à 1,15 s. [code] |
+| Arrêt du gardien | Rien sur le calque d’effets en jeu courant. Plongeon et prise du gardien, bulle `save` | `strike` 0,36 et `hiss` 950 Hz, réaction de tribune | [image] `arret` `save` et `save+0.1` : aucun effet. [mesure] 0 % |
+| Tacle réussi | 8 étincelles de 2 px. Le porteur trébuche (`stumble`) | Cri d’effort, `strike` 0,37 et `hiss` 1 540 Hz | [image] `tacle` `tackle` |
+| Tacle glissé | Étincelles, poussière dans cinq stades seulement | Idem | [image] `tacle-glisse` |
+| Interception | Même événement `tackle` que le tacle : 8 étincelles. +2 à la jauge d’équipe, sans retour visuel | Idem tacle | [image] `interception` `tackle` |
+| Dribble réussi | Rien. Le geste déclenche `trick`, l’esquive `dodge` : aucun des deux n’est lu par effects.ts. L’adversaire trébuche | `dodge` : `hiss` 1 750 Hz et `tone` 275→530 Hz. Rien pour `trick` | [essai] cinq gestes : `trick` à 0,50 s. [code] sound.ts 475-477 |
+| Ballon qui sort | Rien sur le ballon ni sur la ligne. Le calque est remis à zéro (`m.restartKind`). Ramasseur, caméra de remise en jeu, parfois une bulle du public | Coup de sifflet | [image] `sortie` `out+0.3` et `out+2` |
+| Coup d’envoi | Décompte « 3, 2, 1, Go ! », message « À toi d’engager ». Rien sur le terrain | Sifflet et jingle de quatre notes | [image] `coup-envoi` |
+| Fin de mi-temps | N’existe pas : le match dure 180 s d’un seul tenant (`DURATION`, match.ts 60) | — | [code] |
+| Fin de match | Bandeau HTML puis résultats. Rien sur le terrain, pas de ralenti ni d’arrêt sur image | Triple sifflet, fond de tribune coupé en 0,34 s | [code] ui/endScreens.ts, sound.ts 493-501. Image du banc inexploitable |
+
+## 4. Comment refaire les clips
+
+Depuis la racine, avec `CHROME_PATH`, Node 22 et FFmpeg. Le détail des options, le plan de paliers et la raison de sa réduction sont dans [renders/effets/README.md](renders/effets/README.md).
+
+```sh
+git worktree add ../pg-avant c0f33eb          # une fois ; node_modules est lié par le banc
+node scripts/filme-effets.mjs --tag avant --palier A --couverture
+node scripts/filme-effets.mjs --tag avant --palier B,C,stades --couverture
+node scripts/filme-effets.mjs --tag apres --palier tout --couverture
+node scripts/filme-effets.mjs --cote-a-cote --palier A,B,C
+```
+
+Les images de cet audit :
+
+```sh
+node scripts/filme-effets.mjs --tag avant --seul thunder --images 0.85,boost+0.07,boost+0.3 --couverture
+node scripts/filme-effets.mjs --tag avant --seul but-ordinaire --images goal+0.3,goal+0.75,goal+1.5
+node scripts/filme-effets.mjs --tag avant --seul frappe-puissante --images kick,kick+0.07,kick+0.2 --couverture
+```
+
+Plan réduit : palier A, les 93 moments une fois en 960 × 540 vue de dessus, sur six stades et deux heures en rotation ; palier B, douze moments clés en vue trois quarts et en 390 × 844 ; palier C, quatre moments en 1920 × 1080 de jour et de nuit ; vingt images de l’éclatement de but dans les dix stades. Le rendu logiciel du conteneur (0,35 s par image en 540p) interdit la matrice complète.
+
+## Direction

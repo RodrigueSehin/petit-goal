@@ -1,0 +1,20 @@
+{
+ "tag": "avant",
+ "seuil": 40,
+ "methode": "Une image sur trois pendant le jeu. Part des pixels du disque du ballon, puis de la boîte tête-pieds du porteur, dont une composante RVB change de plus du seuil entre la capture normale et la capture sans #effects, #goalFlash, #teamAction, #rush ni lignes 3D.",
+ "clips": [
+  {
+   "clip": "A/speciales/thunder",
+   "stade": "douala",
+   "heure": "jour",
+   "vue": "dessus",
+   "format": "960x540",
+   "ballonMax": 0.9533,
+   "ballonMoyenne": 0.1342,
+   "mesures": 42,
+   "porteurMax": 0.3787,
+   "porteurMoyenne": 0.0509,
+   "imagePire": 36
+  }
+ ]
+}
