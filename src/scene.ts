@@ -529,5 +529,31 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     wasMenu=true
   }
-  return {app,frame,showcase,timeOfDay}
+  // Un seul rendu de la vraie scène. La copie est faite avant effacement de la
+  // surface WebGL, sans deuxième contexte ni simulation supplémentaire.
+  function scout(match:Match,destination:HTMLCanvasElement){
+    const small=!match.hasKeepers
+    updateGrass(clock,small,match.stadium.id)
+    animate(clock,false,match)
+    players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
+    for(const shadow of shadows)shadow.enabled=false
+    frames.enabled=true
+    const width=Math.min(1,2*canvas.height/canvas.width),height=canvas.width*width/(2*canvas.height)
+    cam.camera!.rect=new pc.Vec4((1-width)/2,(1-height)/2,width,height)
+    cam.camera!.fov=44
+    const x=match.pitch.halfLength
+    cam.setPosition(x*.32,small?5.3:6.4,small?10:13.6)
+    cam.lookAt(-x*.35,1.4,-3.4)
+    app.autoRender=false;app.renderNextFrame=true
+    app.once('postrender',()=>{
+      if(!destination.isConnected)return
+      const ctx=destination.getContext('2d')
+      if(!ctx)return
+      ctx.drawImage(canvas,(1-width)*canvas.width/2,(1-height)*canvas.height/2,
+        width*canvas.width,height*canvas.height,0,0,destination.width,destination.height)
+      destination.classList.add('exposed')
+    })
+    wasMenu=true
+  }
+  return {app,frame,showcase,timeOfDay,scout}
 }

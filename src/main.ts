@@ -4,7 +4,7 @@ import './horizon.css'
 import './squadPicker.css'
 import {squadPicker,selectedStadium} from './squadPicker'
 import {club} from './squads'
-import {chooseStadium} from './stadiums'
+import {chooseStadium,STADIUMS} from './stadiums'
 import './arcade.css'
 import './street.css'
 import './matchday.css'
@@ -114,7 +114,13 @@ function change(row:number,delta:number){
   save('level',difficulty)
 }
 change(0,0)
-const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear()})
+const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()})
+function locationLabel(){
+ const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
+ const label=el('home').querySelector('.place')
+ if(label)label.innerHTML='<svg><use href="#pin"/></svg>'+(venue?((here==='biyem'?'Biyem-Assi':venue.name)+' <em>·</em> '+venue.city).toUpperCase():'TERRAIN SURPRISE')
+}
+locationLabel()
 el('clubs').onclick=()=>clubs.open()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
@@ -388,6 +394,7 @@ const duo=new Duo(controls,{
 })
 createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   let dusk=pref('light')==='dusk'
+  let previousView:HTMLCanvasElement|null=null,previewTime=0
   function light(){
     el('dusk').setAttribute('aria-pressed',String(dusk))
     el('dusk').setAttribute('aria-label',dusk?'Jouer de jour':'Jouer le soir')
@@ -470,7 +477,16 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     const dt=Math.min(.08,delta)
     const input=controls.read()
     if(duo.read(input))return
-    if(clubs.active){clubs.input(input);return}
+    if(clubs.active){
+      clubs.input(input)
+      const destination=clubs.preview,stadium=clubs.ground
+      if(destination!==previousView){previousView=destination;previewTime=.065}
+      if(clubs.active&&destination&&stadium!=='random'&&previewTime>0&&(previewTime-=dt)<=0){
+        scene.scout(new Match({stadium,rule:rules[index][0],difficulty:1,control:'team'}),destination)
+        menuDirty=true
+      }
+      return
+    }
     if(controls.pad!==lastPad){
       // L’appui qui fait apparaître une manette ne doit pas démarrer une partie.
       if(!lastPad&&controls.pad&&state==='home')input.confirm=false

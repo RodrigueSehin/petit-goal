@@ -84,3 +84,11 @@
 
 #overlay .tally span:first-child::before{background-color:var(--pg-side-0,#008b7a);background-image:linear-gradient(110deg,#fff2,transparent)}
 #overlay .tally span:last-child::before{background-color:var(--pg-side-1,#e54732);background-image:linear-gradient(110deg,#fff2,transparent)}
+
+.lookIn{flex:0 0 14em;aspect-ratio:2;position:relative;overflow:hidden;margin:0;border-radius:.56em;background:linear-gradient(15deg,#102f39,#115450);outline:1px solid #e7e1b580;display:grid;place-items:center}
+.lookIn canvas{position:absolute;width:100%;height:100%;opacity:0;transition:opacity .16s}
+.lookIn .exposed{opacity:1}
+#pgFixture .lookIn svg{display:block}
+@media(max-aspect-ratio:1/1){.pgGround{flex-wrap:wrap}.lookIn{flex:0 0 38%;order:0}.pgGround div{flex-basis:36%}.pgGround em{font-size:.78em}.pgGround p{font-size:.85em}.pgGround strong{font-size:1.11em}.pgGround .pgArrow{width:2.3em}.pgGround{gap:.4em}}
+@media(orientation:landscape) and (max-height:480px){.lookIn{flex-basis:11.8em}}
+@media(prefers-reduced-motion:reduce){.lookIn canvas{transition:none}}

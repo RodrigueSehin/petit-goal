@@ -32,37 +32,37 @@ function add(name:string,short:string,city:string,home:string,palette:[string,st
   const id=squads.length
   squads.push({id,name,short,city,home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
 }
-add('Les Verts','Verts','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
+add('Les Mboms du Bloc','Mboms','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
   ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],
   ['Yvan','M',6,'vanilles','solide','302039'],['Nono','M',8,'crête','compact','21182e']])
-add('Les Rouges','Rouges','Yaoundé','biyem',['e54732','2c365d','ffd695'],'revers',[
+add('Les Têtus du Carrefour','Têtus','Yaoundé','biyem',['e54732','2c365d','ffd695'],'revers',[
   ['Loïc','M',7,'afro','solide','271e34'],['Mélissa','F',8,'tresses','vif','241932'],
   ['Brice','M',6,'boucles','élancé','2d1d31'],['Grâce','F',6,'couettes','compact','23172d']])
-add('Camarons de New Bell','Bell','Douala','douala',['ac3631','ffefd4','49dbbc'],'vague',[
+add('Les Sans-Frein de New Bell','N. Bell','Douala','douala',['ac3631','ffefd4','49dbbc'],'vague',[
   ['Eboa','M',8,'cornrows','compact','1e1528'],['Naomi','F',7,'tresses','élancé','692343'],
   ['Thierry','M',9,'court','solide','281e29'],['Willy','M',6,'taper','vif','432634']])
-add('Les Pins de Foréké','Pins','Dschang','dschang',['114a31','f2c72f','dcf3af'],'sapin',[
+add('Les Coupe-Brume','Brume','Dschang','dschang',['114a31','f2c72f','dcf3af'],'sapin',[
   ['Joël','M',9,'crête','élancé','282033'],['Prisca','F',6,'chignon','vif','342136'],
   ['Armel','M',8,'cornrows','solide','231c27'],['Teddy','M',7,'boucles','compact','46232d']])
-add('Piroguiers de la Lobé','Lobé','Kribi','kribi',['0b629b','efc77d','66eaf2'],'horizon',[
+add('Les Talons de Sel','Sel','Kribi','kribi',['0b629b','efc77d','66eaf2'],'horizon',[
   ['Manou','M',7,'locks','vif','241833'],['Nadia','F',8,'couettes','compact','332132'],
   ['Cédric','M',6,'taper','élancé','412735'],['Boris','M',9,'afro','solide','181526']])
-add('Les Rames de Dupleix','Rames','Paris','paris',['a4b2ad','084839','fb753f'],'rails',[
+add('Les Filous du Métro','Filous','Paris','paris',['a4b2ad','084839','fb753f'],'rails',[
   ['Issa','M',9,'taper','solide','241b29'],['Cléo','F',3,'queue','vif','86462e'],
   ['Ziad','M',5,'boucles','élancé','38242a'],['Sacha','M',4,'court','compact','683321']])
-add('Pé no Chão do Cantagalo','Pé','Rio','rio',['ef7424','172654','ffef7b'],'biais',[
+add('Os Lisos do Morro','Lisos','Rio','rio',['ef7424','172654','ffef7b'],'biais',[
   ['Zeca','M',8,'locks','élancé','302536'],['Bia','F',5,'chignon','vif','47202b'],
   ['Cauê','M',6,'boucles','compact','432e26'],['Nilton','M',4,'vanilles','solide','332833']])
-add('Los Pibes de Larrazábal','Pibes','Buenos Aires','buenos',['7c2141','f8e6b4','f7a233'],'galon',[
+add('Los Pillos de Fiorito','Pillos','Buenos Aires','buenos',['7c2141','f8e6b4','f7a233'],'galon',[
   ['Tano','M',4,'court','compact','30232c'],['Luz','F',5,'queue','élancé','562b26'],
   ['Mati','M',3,'boucles','solide','6a382f'],['Dante','M',6,'afro','vif','232131']])
-add('Vicolo Azzurro','Vicolo','Naples','naples',['319ed7','ffe542','123766'],'fanions',[
+add('I Lampi del Vicolo','Lampi','Naples','naples',['319ed7','ffe542','123766'],'fanions',[
   ['Ciro','M',4,'boucles','vif','34232a'],['Rosa','F',3,'couettes','compact','542d24'],
   ['Nino','M',5,'court','solide','30282a'],['Elio','M',7,'cornrows','élancé','322735']])
-add('Peckham Park Rovers','Park','Londres','london',['242339','fe782a','ede6d5'],'filet',[
+add('The Alley Foxes','Foxes','Londres','london',['242339','fe782a','ede6d5'],'filet',[
   ['Darcy','M',8,'afro','solide','201827'],['Reni','F',9,'tresses','élancé','302531'],
   ['Finn','M',2,'boucles','compact','834928'],['Jem','M',7,'locks','vif','342133']])
-add('Okujō FC','Okujō','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[
+add('Yoru no Neko','Neko','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[
   ['Sōta','M',4,'court','vif','231b31'],['Mio','F',3,'queue','élancé','251d37'],
   ['Haru','M',5,'taper','solide','261e2e'],['Rui','M',4,'crête','compact','453053']])
 export {squads}
@@ -87,6 +87,6 @@ export function shirts(home:Club,away:Club){
   // Garder les couleurs historiques. Si les deux maillots sont proches,
   // seule l’équipe qui se déplace passe à son coton de rechange.
   const options=[away.primary,away.secondary,away.accent]
-  return [home.primary,d(away.primary)<114?options.sort((a,b)=>d(b)-d(a))[0]:away.primary]
+  return [home.primary,d(away.primary)<145?options.sort((a,b)=>d(b)-d(a))[0]:away.primary]
 }
 export const matchShirts=()=>shirts(club(0),club(1))

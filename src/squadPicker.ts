@@ -79,7 +79,7 @@ export function squadPicker(onDone:()=>void){
         </button>
       </section>
       <section class="pgGround" style="--venue:${g.color}" aria-live="polite">${arrow(2,-1,'Terrain')}
-        ${postcard(g.id)}<div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
+        <figure class="lookIn">${postcard(g.id)}${g.id==='random'?'':'<canvas width="612" height="306" aria-label="Aperçu 3D de '+g.name+'"></canvas>'}</figure><div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
         <p>${g.surface} · ${g.description}</p></div>${arrow(2,1,'Terrain')}</section>
       <div class="pgBottom">
         <button data-reset>Par défaut</button>
@@ -140,7 +140,8 @@ export function squadPicker(onDone:()=>void){
       panel.querySelector<HTMLButtonElement>(row===3?'[data-save]':`button[data-row="${row}"][data-delta="1"]`)?.focus({preventScroll:true})
     }else if(row!==3)move(row,e.key==='ArrowRight'?1:-1)
   },true)
-  return {get active(){return panel.open},input,open(){
+  return {get active(){return panel.open},get ground(){return draft.ground.id},
+    get preview(){return panel.querySelector<HTMLCanvasElement>('.lookIn canvas')},input,open(){
     draft=fixtureDraft();row=0;render();panel.showModal()
     panel.querySelector<HTMLButtonElement>('[data-row="0"][data-delta="1"]')?.focus({preventScroll:true})
   }}

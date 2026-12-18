@@ -97,7 +97,7 @@ test('Téléphone • le plein écran reste facultatif et suit les sorties du na
   }
 })
 
-test('Galerie • cartes du menu, chargeur et effectifs restent synchronisés à chaque changement de mode',()=>{
+test('Galerie • cartes du menu, sanctions et effectifs restent synchronisés à chaque changement de mode',()=>{
   const nodes={}
   const mock=()=>({
     dataset:{},attributes:{},children:[],style:{setProperty(){}},classList:{toggle(){}},
@@ -131,7 +131,7 @@ test('Galerie • cartes du menu, chargeur et effectifs restent synchronisés à
         gallery.display(id)
         assert.equal(nodes.name.textContent,names[id])
         assert.equal(nodes.technique.textContent,SIGNATURES[id].name)
-        assert.match(nodes.club.textContent,expectedTeam?/ROUGES/:/VERTS/)
+        assert.match(nodes.club.textContent,expectedTeam?/TÊTUS DU CARREFOUR/:/MBOMS DU BLOC/)
         assert.equal(gallery.cycle(id,1),order[(slot+1)%n])
         assert.equal(gallery.cycle(id,-1),order[(slot+n-1)%n])
       }
