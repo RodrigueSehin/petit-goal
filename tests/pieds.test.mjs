@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vec3} from 'playcanvas'
 import {sample,gltf} from '../scripts/skin-sample.mjs'
-import {Contact,solePoint,footprint} from '../src/sole.ts'
+import {Contact,solePoint,footprint,APPUI,PAS} from '../src/sole.ts'
 import {stridePose,placeShoe} from '../src/stride.ts'
 import {Match} from '../src/match.ts'
 import {celebrate} from '../src/celebration.ts'
@@ -24,7 +24,7 @@ function instrument(id){
 }
 const delta=1/60
 function assess(times,pose){
- const out={frames:0,standing:0,good:0,max:0,min:Infinity,angle:0,slip:0,peak:0,steps:0}
+ const out={frames:0,standing:0,good:0,max:0,min:Infinity,angle:0,slip:0,peak:0,steps:0,leves:0}
  const axis=new Vec3(),point=new Vec3()
  for(const sample of times){
   const {p,rig,legs,mesh,seconds,ground}=sample
@@ -47,8 +47,12 @@ function assess(times,pose){
     assert.ok(shadow.opacity>=.35&&shadow.opacity<=.5)
     const angle=Math.acos(Math.min(1,l.foot.getRotation().transformVector(Vec3.UP,axis).y))*180/Math.PI
     out.angle=Math.max(out.angle,angle)
-    if(!l.anchor||lock.justLanded){l.anchor=l.foot.getPosition().clone();out.steps++}
-    const drift=Math.hypot(l.anchor.x-lock.previous.x,l.anchor.z-lock.previous.z)
+    // Pied à plat sauf quand la jambe est au bout de sa longueur : le talon ou la pointe se lève alors.
+    const hip=l.limb.leg.getPosition(),tendue=hip.distance(l.foot.getPosition())/(l.limb.shin.getPosition().distance(hip)+.391)
+    if(angle>5){out.leves++;assert.ok(tendue>APPUI.portee-.015,'pied levé jambe pliée '+tendue)}
+    // Dérive depuis la pose : le talon ou l'avant-pied, celui des deux qui sert de pivot, ne bouge pas.
+    if(!l.anchor||lock.justLanded){l.anchor=[lock.arriere.clone(),lock.avant.clone()];out.steps++}
+    const drift=Math.min(Math.hypot(l.anchor[0].x-lock.arriere.x,l.anchor[0].z-lock.arriere.z),Math.hypot(l.anchor[1].x-lock.avant.x,l.anchor[1].z-lock.avant.z))
     out.slip+=drift
     out.peak=Math.max(drift,out.peak)
    }
@@ -57,7 +61,7 @@ function assess(times,pose){
  console.log('Mesures semelles',out)
  assert.ok(out.min>=-.008&&out.max<=.015)
  assert.ok(out.standing>200&&out.good/out.standing>=.99)
- assert.ok(out.angle<=5)
+ assert.ok(out.angle<=APPUI.angle+3.2)
  assert.ok(out.slip/out.standing<=.01&&out.peak<=.02)
  return out
 }
@@ -94,18 +98,20 @@ test('Semelles de la distribution • cinq allures à 60 Hz et 24 extraits de ma
 // Par geste : hauteur de la semelle des pieds posés, enfoncement de tous les
 // pieds, déplacement de la semelle d'un pied tenu, écart entre le pied et le
 // bout du tibia (un bassin qui bouge sans que la jambe suive étirerait la cheville).
-function bilanGeste(){return {images:0,poses:0,bons:0,min:Infinity,max:0,tenus:0,derive:0,pire:0,cheville:0,detaches:0}}
+function bilanGeste(){return {images:0,poses:0,bons:0,min:Infinity,max:0,tenus:0,derive:0,pire:0,cheville:0,detaches:0,leves:0}}
 function noter(o,l){
  const lock=l.lock
  o.images++;o.min=Math.min(o.min,lock.height)
- const centre=lock.center.clone()
+ const centre=[lock.arriere.clone(),lock.avant.clone()]
  if(lock.locked){
+  if(Math.abs(lock.angle)>5)o.leves++
   o.poses++;o.max=Math.max(o.max,lock.height)
   if(lock.height>=-.003&&lock.height<=.005)o.bons++
   const lp=l.foot.getLocalPosition(),gap=Math.hypot(lp.x,lp.y+.391,lp.z)
   o.cheville+=gap;if(gap>.02)o.detaches++
   if(l.tenu&&!lock.justLanded){
-   const g=Math.hypot(centre.x-l.tenu.x,centre.z-l.tenu.z)
+   // Glissement : déplacement du point d'appui qui bouge le moins, talon ou avant-pied.
+   const g=Math.min(...centre.map((c,i)=>Math.hypot(c.x-l.tenu[i].x,c.z-l.tenu[i].z)))
    // Un saut de plus de 10 cm est un nouvel appui (replacement, coup d'envoi), pas un glissement.
    if(g<.1){o.tenus++;o.derive+=g;o.pire=Math.max(o.pire,g)}
   }
@@ -130,7 +136,7 @@ function matchs(etages){
 }
 const ligne=(k,o)=>'  '+k.padEnd(13)+String(o.images).padStart(6)+' images, '+String(o.poses).padStart(5)+' posés dont '+(100*o.bons/Math.max(1,o.poses)).toFixed(1)+
  ' % entre −3 et 5 mm, semelle de '+(o.min*1000).toFixed(1)+' à '+(o.max*1000).toFixed(1)+' mm, glissement '+(1000*o.derive/Math.max(1,o.tenus)).toFixed(2)+
- ' mm par image (pire '+(o.pire*1000).toFixed(0)+' mm), cheville '+(1000*o.cheville/Math.max(1,o.poses)).toFixed(2)+' mm en moyenne, '+o.detaches+' à plus de 2 cm'
+ ' mm par image (pire '+(o.pire*1000).toFixed(0)+' mm), cheville '+(1000*o.cheville/Math.max(1,o.poses)).toFixed(2)+' mm en moyenne, '+o.detaches+' à plus de 2 cm, talon ou pointe levés '+(100*o.leves/Math.max(1,o.poses)).toFixed(0)+' %'
 test('Semelles par geste • couche corps active : repos, marche, course, sprint, frappe, fente, tacle, duel, touche, gardien',()=>{
  const avec=matchs(true),sans=matchs(false)
  console.log('Semelles par geste, couche corps active •\n'+Object.entries(avec).map(([k,o])=>ligne(k,o)).join('\n'))
@@ -141,7 +147,8 @@ test('Semelles par geste • couche corps active : repos, marche, course, sprint
   assert.ok(o.bons/Math.max(1,o.poses)>=.99,k)
   // Le bassin et le buste bougent : la semelle d'un pied tenu ne se déplace pas plus qu'avant, la cheville ne s'étire pas plus.
   const s=sans[k]
-  assert.ok(o.derive/Math.max(1,o.tenus)<=s.derive/Math.max(1,s.tenus)+.0003,k+' glissement '+o.derive/o.tenus+' '+s.derive/s.tenus)
+  // Les gestes courts ont peu d'images : un seul appui repris pèse 0,5 mm sur leur moyenne.
+  assert.ok(o.derive/Math.max(1,o.tenus)<=s.derive/Math.max(1,s.tenus)+(o.tenus<2000?.001:.0003),k+' glissement '+o.derive/o.tenus+' '+s.derive/s.tenus)
   assert.ok(o.cheville/Math.max(1,o.poses)<=s.cheville/Math.max(1,s.poses)+.0005,k+' cheville')
  }
  // Allures : la semelle d'un pied tenu roule, elle ne glisse pas (moins de 2 mm par image, 1 cm au pire).
@@ -170,4 +177,47 @@ test('Semelles en célébration • les cinq célébrations, couche corps active
  assert.ok(o.images>=5*221*3*2)
  assert.ok(o.min>=-.008&&o.max<=.015,o.min+' '+o.max)
  assert.ok(o.poses>300&&o.bons/o.poses>=.99)
+})
+test('Arrêt • après un sprint les pieds se rassemblent en un ou deux pas, un pied à la fois',()=>{
+ const lignes=[]
+ for(const id of [0,1,4,6])for(const instant of [1,1.07,1.13,1.2]){
+  const r=joueur(id),p={id,x:0,z:0,vx:0,vz:5.6},dt=1/60
+  let pas=0,enAir=[false,false],deux=0,dernier=0,cheville=0,haut=0,ecart=0
+  for(let f=0;f<60*2.6;f++){
+   const t=f*dt,arrete=t>=instant
+   p.vz=arrete?0:5.6
+   p.z+=p.vz*dt
+   r.debut()
+   r.entity.setLocalPosition(0,0,p.z)
+   stridePose(r,p,0,t,dt,false)
+   r.graph(p.vz,r.stride/(2*Math.PI),dt,0)
+   r.contexte.vitesse={x:0,z:p.vz};r.contexte.horloge=t;r.contexte.coupure=f===0
+   r.finir(dt,true)
+   const naturels=r.feet.map(l=>{l.foot.setLocalPosition(0,-.391,0);return l.foot.getPosition().clone()})
+   for(const l of r.feet)l.lock.place(l.shin,l.foot,l.toe,p,dt,true,false,()=>0)
+   if(!arrete||t<instant+.12)continue
+   // La simulation est arrêtée : tout ce qui bouge encore est le corps qui se pose.
+   const air=r.feet.map(l=>!l.lock.locked)
+   if(air[0]&&air[1])deux++
+   for(const [k,l] of r.feet.entries()){
+    if(air[k]&&!enAir[k])pas++
+    if(air[k]){dernier=t-instant;haut=Math.max(haut,l.lock.height)}
+    const lp=l.foot.getLocalPosition()
+    cheville=Math.max(cheville,Math.hypot(lp.x,lp.y+.391,lp.z))
+    if(t>instant+1.2)ecart=Math.max(ecart,Math.hypot(naturels[k].x-l.lock.point.x,naturels[k].z-l.lock.point.z))
+   }
+   enAir=air
+  }
+  lignes.push({id,instant,pas,dernier:+dernier.toFixed(2),haut:+(haut*1000).toFixed(0),cheville:+(cheville*1000).toFixed(1),ecart:+(ecart*100).toFixed(1)})
+  assert.ok(pas<=2,'pas '+pas)
+  assert.equal(deux,0)
+  // Le dernier pied est reposé moins de 0,7 s après l'arrêt, à moins de PAS.seuil de sa place.
+  assert.ok(dernier<.7&&ecart<=PAS.seuil+.005,'fin '+dernier+' '+ecart)
+  assert.ok(haut<=PAS.hauteur+.004&&cheville<.012,'pied '+haut+' '+cheville)
+ }
+ const total=lignes.reduce((n,l)=>n+l.pas,0)
+ console.log('Arrêt après sprint •',lignes.length,'arrêts,',total,'pas de rassemblement, dernier pied reposé après',Math.max(...lignes.map(l=>l.dernier)),'s au plus, pied levé de',
+  Math.max(...lignes.map(l=>l.haut)),'mm au plus, cheville étirée de',Math.max(...lignes.map(l=>l.cheville)),'mm au plus, écart final',Math.max(...lignes.map(l=>l.ecart)),'cm au plus')
+ // Un arrêt en pleine foulée laisse au moins un pied loin de sa place dans la plupart des cas.
+ assert.ok(total>=lignes.length/2)
 })

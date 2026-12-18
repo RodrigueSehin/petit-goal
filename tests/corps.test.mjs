@@ -7,9 +7,10 @@ import {Match} from '../src/match.ts'
 import {image} from './fixtures/parite.mjs'
 import {joueur,courir,jouer} from './fixtures/vivant.mjs'
 import {stridePose} from '../src/stride.ts'
-import {ALLURES,AMPLITUDES,COU,parAllure} from '../src/corps/tronc.ts'
+import {ALLURES,AMPLITUDES,COU,REGARD} from '../src/corps/tronc.ts'
 import {CLAVICULE} from '../src/corps/epaules.ts'
-import {PLI_MIN} from '../src/corps/secondaire.ts'
+import {PLI_MIN,COUDE,poidsCoude} from '../src/corps/secondaire.ts'
+import {sample} from '../scripts/skin-sample.mjs'
 
 const deg=180/Math.PI,v=new Vec3(),w=new Vec3()
 const cap=n=>{n.getWorldTransform().transformVector(v.set(0,0,1),v);return Math.atan2(v.x,v.z)*deg}
@@ -225,7 +226,7 @@ test('Tête et cou • le cou prend sa part entre le buste et la tête, la tête
  // Ballon à 1 m, puis à 12 m : la tête plonge pour le premier, à peine pour le second.
  const pres=poser([0,0,0],{x:0,y:.2,z:1}),loin=poser([0,0,0],{x:0,y:.2,z:12})
  console.log('Regard • ballon à 1 m, tête baissée de',(pres.tete.x-face.tete.x).toFixed(1),'° ; à 12 m',(loin.tete.x-face.tete.x).toFixed(1),'°')
- assert.ok(pres.tete.x-face.tete.x>10&&pres.tete.x-face.tete.x<=15.01&&loin.tete.x-face.tete.x<2)
+ assert.ok(pres.tete.x-face.tete.x>10&&pres.tete.x-face.tete.x<=REGARD.plonge+.01&&loin.tete.x-face.tete.x<2)
 })
 
 test('Repos • les épaules respirent, le poids passe d\'une jambe à l\'autre, les pieds ne bougent pas',()=>{
@@ -271,4 +272,56 @@ test('Cadence d\'affichage • mêmes amplitudes à 30, 60 et 120 images par sec
  const [a,b,c]=[30,60,120].map(mesurer)
  console.log('Cadence • thorax, clavicule, pli minimal et maximal à 30 Hz',a.map(x=>+x.toFixed(1)),'60 Hz',b.map(x=>+x.toFixed(1)),'120 Hz',c.map(x=>+x.toFixed(1)))
  for(const [i,tol] of [1.2,1.2,5,5].entries())assert.ok(Math.abs(a[i]-b[i])<tol&&Math.abs(c[i]-b[i])<tol,i+' '+a[i]+' '+b[i]+' '+c[i])
+})
+
+// Volume et sections du bras autour du coude : anneaux 3 à 9 de la peau.
+function coude(m,s){
+ const rings=[3,4,5,6,7,8,9].map(j=>m.loops['bras'+s+j].map(i=>m.point(i).clone()))
+ let vol=0
+ const tet=(a,b,c)=>{vol+=a.dot(new Vec3().cross(b,c))/6}
+ const centre=row=>row.reduce((sum,p)=>sum.add(p),new Vec3()).mulScalar(1/row.length)
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<16;i++){
+  const a=rings[k][i],b=rings[k][(i+1)%16],c=rings[k+1][i],d=rings[k+1][(i+1)%16]
+  tet(a,b,d);tet(a,d,c)
+ }
+ const first=centre(rings[0]),last=centre(rings.at(-1))
+ for(let i=0;i<16;i++){tet(first,rings[0][(i+1)%16],rings[0][i]);tet(last,rings.at(-1)[i],rings.at(-1)[(i+1)%16])}
+ const aires=rings.map(row=>{
+  const c=centre(row)
+  let a=0
+  for(let i=0;i<16;i++)a+=new Vec3().cross(row[i].clone().sub(c),row[(i+1)%16].clone().sub(c)).length()/2
+  return a
+ })
+ return {volume:Math.abs(vol),aires}
+}
+test('Forme du coude • la section du coude est gardée de 45 à 120° de flexion',()=>{
+ const lignes=[]
+ for(const id of [0,3,5])for(const [k,s] of ['L','R'].entries()){
+  const r=sample(id),m=r.mesh('Skin'),noms=m.morph.morph.targets.map(t=>t.name),forme=noms.indexOf('Coude'+s)
+  assert.ok(forme>=12,'forme Coude'+s)
+  // Les formes du visage gardent leurs numéros.
+  assert.deepEqual(noms.slice(0,3),['Smile','Blink','Focus'])
+  r.update()
+  const repos=coude(m,s)
+  for(const flexion of [45,75,90,105,120]){
+   const mesurer=poids=>{
+    r.limbs[k].lower.setLocalEulerAngles(-flexion,0,0)
+    m.morph.setWeight(forme,poids)
+    r.update()
+    const c=coude(m,s)
+    return {volume:c.volume/repos.volume,section:Math.min(...c.aires.map((a,i)=>a/repos.aires[i]))}
+   }
+   const sans=mesurer(0),avec=mesurer(poidsCoude(flexion))
+   if(!id&&!k)lignes.push(flexion+'° : section minimale '+(100*sans.section).toFixed(0)+' → '+(100*avec.section).toFixed(0)+' %, volume '+(100*sans.volume).toFixed(0)+' → '+(100*avec.volume).toFixed(0)+' %')
+   // Sans la forme, le coude s'écrase comme le calcul le prévoit ; avec, il garde sa section.
+   assert.ok(avec.section>sans.section+.04&&avec.volume>sans.volume)
+   assert.ok(avec.section>=(flexion<=105?.93:.84)&&avec.section<1.06,flexion+' '+avec.section)
+   assert.ok(avec.volume>=(flexion<=105?.94:.92),flexion+' '+avec.volume)
+  }
+  m.morph.setWeight(forme,0);r.limbs[k].lower.setLocalEulerAngles(0,0,0)
+ }
+ console.log('Forme du coude •\n  '+lignes.join('\n  '))
+ // Loi du poids : nul bras tendu, 1 à la flexion de calage, plafonné.
+ assert.equal(poidsCoude(0),0);assert.equal(poidsCoude(-20),0)
+ assert.ok(Math.abs(poidsCoude(COUDE.calage)-1)<1e-9&&poidsCoude(170)===COUDE.plafond&&poidsCoude(60)<poidsCoude(75))
 })

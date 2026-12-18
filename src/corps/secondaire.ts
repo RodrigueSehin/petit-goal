@@ -1,6 +1,6 @@
-import {Quat,Vec3} from 'playcanvas'
+import {Quat,Vec3,type GraphNode} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
-import {Spring,fraction} from './rotations.ts'
+import {Spring,fraction,separer} from './rotations.ts'
 
 // Mouvement secondaire : l'avant-bras arrive un peu après le bras, la main
 // un peu après l'avant-bras (chevauchement). Les deux retards sont des
@@ -21,11 +21,30 @@ export const RETARD={cycle:.035,min:.012,max:.03,ecartMax:20}
 /** Main : degrés de flexion du poignet par degré par seconde de l'avant-bras, plafond, demi-vie. */
 export const MAIN={gain:.012,plafond:11,demiVie:.035}
 
+/** Forme corrective du coude (`CoudeL`, `CoudeR` de la peau, scripts/motion-glb.mjs) : flexion de calage en degrés,
+ * poids maximal, pas de quantification du poids. */
+export const COUDE={calage:90,plafond:1.6,pas:.02}
+/** Poids de la forme pour une flexion en degrés depuis la pose de repos. L'anneau du coude perd 1 − cos(θ/2) de son
+ * rayon : le poids suit la même loi, 1 à la flexion de calage. */
+export function poidsCoude(flexion:number){
+ const perte=(t:number)=>1-Math.cos(t*Math.PI/360)
+ return clamp(perte(clamp(flexion,0,170))/perte(COUDE.calage),0,COUDE.plafond)
+}
+type Formes={regler:((i:number,v:number)=>void)|null,index:number[],poids:number[],leger:GraphNode[]}
 type Cote={absolu:number,cible:number,connu:boolean,main:Spring}
 /** État propre à ce fichier, un par personnage. */
-export const memoire=()=>({cotes:[0,1].map(():Cote=>({absolu:0,cible:0,connu:false,main:new Spring(MAIN.demiVie)}))})
+export const memoire=()=>({cotes:[0,1].map(():Cote=>({absolu:0,cible:0,connu:false,main:new Spring(MAIN.demiVie)})),formes:null as Formes|null})
 
-const dir=new Vec3(),bas=new Vec3(),q=new Quat()
+const dir=new Vec3(),bas=new Vec3(),q=new Quat(),qB=new Quat(),charniere=new Vec3(-1,0,0)
+// Formes de la peau du personnage, et vêtements du niveau de détail léger (affichés au loin et sur petit téléphone).
+function formes(c:Corps):Formes{
+ const nom=c.racine.name,peau=c.racine.findByName(nom+'_Skin') as any
+ const instance=peau?.render?.meshInstances?.[0]?.morphInstance
+ const noms:string[]=instance?.morph?.targets?.map((t:{name:string})=>t.name)??[]
+ const index=['CoudeL','CoudeR'].map(n=>noms.indexOf(n))
+ const leger=['JerseyLow','KeeperLow'].map(n=>c.racine.findByName(nom+'_'+n)).filter(Boolean) as GraphNode[]
+ return {regler:instance&&index.every(i=>i>=0)?(i,v)=>instance.setWeight(i,v):null,index,poids:[0,0],leger}
+}
 
 /** Avant l'écriture des os : `pose.bras` est déjà dans le repère de Body (epaules.ts). */
 export function poser(c:Corps,ctx:Contexte){
@@ -50,7 +69,8 @@ export function poser(c:Corps,ctx:Contexte){
   const ecart=-course+(tour(s.absolu-s.cible)+course)*(1-fraction(dt,tau))
   s.absolu=absolu+clamp(ecart,-RETARD.ecartMax,RETARD.ecartMax);s.cible=absolu
   // L'écart est rendu au coude : négatif, il l'ouvre, jamais au-delà de PLI_MIN.
-  const ouvre=Math.max(tour(s.absolu-absolu)*plan,Math.min(0,PLI_MIN-pli))
+  // Le retard n'ouvre que : refermé plus que la pose écrite, l'avant-bras entrerait dans la manche.
+  const ouvre=Math.max(Math.min(0,tour(s.absolu-absolu)*plan),Math.min(0,PLI_MIN-pli))
   // Flexion = rotation négative autour de X.
   if(Math.abs(ouvre)>1e-3)b.avant.q.mul(q.setFromEulerAngles(-ouvre,0,0))
   // La main traîne derrière l'avant-bras.
@@ -59,5 +79,16 @@ export function poser(c:Corps,ctx:Contexte){
  }
 }
 
-/** Après l'écriture des os, transformations monde à jour. */
-export function finir(_c:Corps,_ctx:Contexte){}
+/** Après l'écriture des os : la forme du coude suit la flexion écrite dans `Forearm`. Au niveau de détail léger
+ * elle reste à zéro. */
+export function finir(c:Corps,_ctx:Contexte){
+ const f=c.memoire.secondaire.formes??=formes(c)
+ if(!f.regler)return
+ const leger=f.leger.some(n=>n.enabled)
+ for(let k=0;k<2;k++){
+  // Angle de la charnière : la part de la rotation de Forearm autour de −X.
+  const flexion=leger?0:separer(c.os['Forearm'+'LR'[k]].getLocalRotation(),charniere,q,qB)*deg
+  const poids=Math.round(poidsCoude(flexion)/COUDE.pas)*COUDE.pas
+  if(poids!==f.poids[k]){f.poids[k]=poids;f.regler(f.index[k],poids)}
+ }
+}

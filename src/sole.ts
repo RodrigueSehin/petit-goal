@@ -63,6 +63,16 @@ export function shoeVertices(entity:Entity){
  it.end()
  return rows
 }
+/** Pas de rassemblement à l'arrêt : distance qui le déclenche (m), durée (s), hauteur du pied (m), et longueur
+ * qui manque à la jambe avant qu'il parte (en deçà, le talon ou la pointe se lève de quelques degrés). */
+export const PAS={seuil:.15,duree:.2,hauteur:.038,marge:.012}
+/** Jambe tendue au plus à cette part de sa longueur ; au-delà le talon ou la pointe se lève, jusqu'à `angle` degrés. */
+export const APPUI={portee:.992,angle:40}
+// Un seul pied à la fois fait son pas de rassemblement. Clé : le bassin du personnage.
+const enPas=new WeakMap<object,object>()
+const lisse=(x:number)=>x*x*(3-2*x)
+const tourne=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
+const appui=new Vec3(),bout=new Vec3(),essai=new Vec3(),hanche=new Vec3()
 function yOf(matrix:Float32Array,x:number,y:number,z:number){
  return matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13]
 }
@@ -82,6 +92,9 @@ export class Contact extends FootLock {
  heel=new Vec3()
  tip=new Vec3()
  center=new Vec3()
+ /** Points d'appui du pied en repère monde : sous le talon et sous l'avant-pied. Un pied posé en garde au moins un immobile. */
+ arriere=new Vec3()
+ avant=new Vec3()
  angle=0
  height=0
  floor=0
@@ -91,6 +104,9 @@ export class Contact extends FootLock {
  private vertices:Point[]
  private pivot=new Vec3()
  private supportAngle=0
+ // Avant-pied : le point de la semelle sous l'articulation des orteils.
+ private plante=new Vec3()
+ private pas:null|{x:number,z:number,yaw:number,t:number}=null
  constructor(points:Point[]){
   super()
   if(points.length<5)throw Error('Semelle absente')
@@ -100,6 +116,16 @@ export class Contact extends FootLock {
   const lowest=(a:Point,b:Point)=>a[1]<b[1]?a:b
   this.heel.set(...rear.reduce(lowest).slice(0,3) as [number,number,number])
   this.tip.set(...front.reduce(lowest).slice(0,3) as [number,number,number])
+  this.plante.set(this.tip.x,Math.min(this.tip.y,this.heel.y),.115)
+ }
+ reset(){super.reset();this.pas=null}
+ // Cheville que la jambe peut atteindre, pied tourné de `angle` degrés autour de l'avant-pied (talon levé,
+ // angle positif) ou du talon (pointe levée, angle négatif), le point d'appui restant où il est.
+ private pivoter(angle:number,depuis:number,yaw:number,base:Vec3,out:Vec3){
+  const point=angle>0?this.plante:this.heel
+  align.setFromEulerAngles(depuis,yaw/rad,0).transformVector(point,appui).add(base)
+  align.setFromEulerAngles(depuis+angle,yaw/rad,0).transformVector(point,bout)
+  return out.sub2(appui,bout)
  }
  place(shin:GraphNode,foot:GraphNode,toe:GraphNode,p:Motion,dt:number,free:boolean,fixed:boolean,ground:Height){
   const pose=free?planted.get(shin):undefined
@@ -116,6 +142,9 @@ export class Contact extends FootLock {
   const brake=pose?.braking||this.speed-pace>.12
   this.speed=pace
   this.angle=0
+  let leve=0
+  const corps=shin.parent!.parent!
+  if(!standing&&this.pas){this.pas=null;if(enPas.get(corps)===this)enPas.delete(corps)}
   if(contact){
     const q=shin.getRotation()
     q.transformVector(Vec3.BACK,forward)
@@ -125,7 +154,32 @@ export class Contact extends FootLock {
       this.ankle.z=pose.z
       this.angle=(brake?-1:1)*3.15*clamp((pose.phase-.5)*3,-1,1)
     }
-    const same=kept&&Math.hypot(this.ankle.x-this.point.x,this.ankle.z-this.point.z)<(standing?.24:pose?.planted?.124:.072)
+    const hip=hanche.copy(shin.parent!.getPosition())
+    const jambe=(shin.getPosition().distance(hip)+.391)*APPUI.portee
+    const ecart=Math.hypot(this.ankle.x-this.point.x,this.ankle.z-this.point.z)
+    let same=kept&&ecart<(standing?.24:pose?.planted?.124:.072)
+    if(standing&&(kept||this.pas)&&dt>0){
+      // À l'arrêt, un pied resté loin de sa place, ou que la jambe n'atteint plus, la rejoint en un pas :
+      // il se lève, passe au-dessus du sol et se repose. Un pied à la fois.
+      const autre=enPas.get(corps) as Contact|undefined
+      const seul=!autre||autre===this||!autre.pas
+      // Hauteur de la cheville pied à plat : 8,4 cm au-dessus de la semelle.
+      const loin=ecart>PAS.seuil||hip.distance(essai.set(this.point.x,ground(this.point.x,this.point.z)-this.heel.y,this.point.z))>jambe+PAS.marge
+      if(!this.pas&&seul&&loin&&ecart>.02){
+        this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0}
+        enPas.set(corps,this)
+      }
+      if(this.pas){
+        const s=this.pas
+        s.t=Math.min(1,s.t+dt/PAS.duree)
+        const u=lisse(s.t)
+        this.point.x=s.x+(this.ankle.x-s.x)*u;this.point.z=s.z+(this.ankle.z-s.z)*u
+        this.supportAngle=s.yaw+tourne(this.yaw-s.yaw)*u
+        leve=PAS.hauteur*Math.sin(Math.PI*s.t)
+        same=true
+        if(s.t>=1){this.pas=null;enPas.delete(corps)}
+      }
+    }
     if(same){
       this.ankle.x=this.point.x;this.ankle.z=this.point.z
       this.yaw=this.supportAngle
@@ -138,9 +192,28 @@ export class Contact extends FootLock {
     align.setFromEulerAngles(this.angle,this.yaw/rad,0)
     const heel=align.transformVector(this.heel,this.pivot).y
     const toeY=align.transformVector(this.tip,this.pivot).y
-    this.ankle.y=this.floor-Math.min(heel,toeY)+.001
+    this.ankle.y=this.floor-Math.min(heel,toeY)+.001+leve
+    // Jambe trop courte pour atteindre l'appui : le pied roule sur l'avant-pied si la hanche est devant
+    // (poussée, talon levé), sur le talon si elle est derrière (pose du pied, pointe levée).
+    let leveTalon=0
+    if(hip.distance(this.ankle)>jambe){
+      const devant=(hip.x-this.ankle.x)*Math.sin(this.yaw)+(hip.z-this.ankle.z)*Math.cos(this.yaw)>0
+      const sens=devant?1:-1
+      let bas=0,haut=APPUI.angle
+      for(let k=0;k<7;k++){
+        const milieu=(bas+haut)/2
+        if(hip.distance(this.pivoter(sens*milieu,this.angle,this.yaw,this.ankle,essai))>jambe)bas=milieu
+        else haut=milieu
+      }
+      leveTalon=sens*haut
+      this.pivoter(leveTalon,this.angle,this.yaw,this.ankle,essai)
+      this.ankle.copy(essai)
+      this.angle+=leveTalon
+    }
     reach(shin,foot,this.ankle)
     foot.setEulerAngles(this.angle,this.yaw/rad,0)
+    // L'avant-pied reste à plat quand le talon se lève.
+    if(leveTalon>0)toe.setLocalEulerAngles(-leveTalon,0,0)
     this.slip=same&&dt>0?Math.hypot(this.ankle.x-this.previous.x,this.ankle.z-this.previous.z)/dt:0
   }else{
     this.slip=0;this.justLanded=false
@@ -151,9 +224,11 @@ export class Contact extends FootLock {
     foot.getRotation().transformVector(Vec3.BACK,forward)
     this.yaw=Math.atan2(forward.x,forward.z)
   }
-  this.locked=contact;this.state=contact?'appui':'air'
+  // Pendant le pas de rassemblement le pied est en l'air : il n'est pas compté comme un appui.
+  const pose_=contact&&leve<.002
+  this.locked=pose_;this.state=pose_?'appui':'air'
   const level=bottom(this.vertices,foot,toe)-this.floor
-  if(contact||level<.0008){
+  if(pose_||level<.0008){
     this.ankle.copy(foot.getPosition())
     this.ankle.y+=.001-level
     foot.setPosition(this.ankle)
@@ -161,6 +236,8 @@ export class Contact extends FootLock {
   this.height=bottom(this.vertices,foot,toe)-this.floor
   this.previous.copy(foot.getPosition())
   foot.getWorldTransform().transformPoint(this.pivot.set(0,-.082,.039),this.center)
+  foot.getWorldTransform().transformPoint(this.heel,this.arriere)
+  foot.getWorldTransform().transformPoint(this.plante,this.avant)
   if(this.justLanded){
     steps.add(p)
     prints.set(p,{x:this.center.x,z:this.center.z,yaw:this.yaw})

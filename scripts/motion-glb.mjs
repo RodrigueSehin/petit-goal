@@ -111,6 +111,28 @@ function normalsAt(points,faces){
  }
  return n.map(a=>a.map(x=>Math.round(x/(Math.hypot(...a)||1)*511)/511))
 }
+// Forme corrective du coude (peau visible sous la manche). En skinning linéaire, l'anneau du coude perd
+// cos(θ/2) de son rayon dans le plan du pli : 29 % de sa section à 90°, 39 % à 105°. Le delta ramène chaque
+// sommet, à `COUDE.calage` degrés de flexion, là où le mettrait une rotation de θ × (part de l'avant-bras)
+// autour du coude, donc sans perte de rayon. src/corps/secondaire.ts règle le poids selon la flexion.
+const COUDE={calage:90,noms:['CoudeL','CoudeR']}
+function correctifCoude(p,w,pivots){
+ for(const [k,s] of ['L','R'].entries()){
+  const a=(w['Arm'+s]??0)+(w['ArmTwist'+s]??0)
+  const f=(w['Forearm'+s]??0)+(w['ForearmTwist1'+s]??0)+(w['ForearmTwist2'+s]??0)+(w['Hand'+s]??0)
+  const total=Object.values(w).reduce((x,y)=>x+y,0)
+  if(a<.02*total||f<.02*total||a+f<.95*total)continue
+  const u=f/(a+f),e=pivots['Forearm'+s],y=p[1]-e[1],z=p[2]-e[2]
+  // Flexion = rotation de −θ autour de X : y' = c·y − s·z, z' = s·y + c·z.
+  const tourner=t=>{const c=Math.cos(t),n=Math.sin(t);return [c*y-n*z,n*y+c*z]}
+  const t=-COUDE.calage*Math.PI/180,[ly,lz]=tourner(t),[iy,iz]=tourner(t*u)
+  // Écart entre la pose voulue et la pose mélangée, ramené dans la pose de repos : (1−u)·I + u·R(θ).
+  const dy=iy-((1-u)*y+u*ly),dz=iz-((1-u)*z+u*lz)
+  const c=Math.cos(t),n=Math.sin(t),m11=1-u+u*c,m12=-u*n,det=m11*m11+m12*m12
+  return [COUDE.noms[k],[0,(m11*dy-m12*dz)/det,(m12*dy+m11*dz)/det]]
+ }
+ return null
+}
 function pack(w,bone,joints,weights){
  const keys=Object.keys(w).filter(k=>w[k]>0).sort((a,b)=>w[b]-w[a]).slice(0,4)
  const sum=keys.reduce((x,k)=>x+w[k],0)
@@ -167,7 +189,7 @@ for(let id=0;id<8;id++){
  }
  function build(target,parts,weighted,pattern){
   const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],morphs={}
-  const seam=new Map(),loops={}
+  const seam=new Map(),loops={},coudes={}
   if(pattern){
    const {vertices,triangles,hide}=pattern,masked=new Set(Object.values(hide).flat())
    const seen=new Map(),norm=normalsAt(vertices.map(v=>v.p),triangles)
@@ -177,6 +199,8 @@ for(let id=0;id<8;id++){
     seen.set(i,j);positions.push(...p.map(round));normals.push(...norm[i])
     colors.push(Math.round(255*clamp(c)),0,0,255)
     pack(w,bone,joints,weights)
+    const coude=correctifCoude(p,w,world)
+    if(coude)(coudes[coude[0]]??=[]).push([j,coude[1]])
     return j
    }
    triangles.forEach((face,i)=>{if(!masked.has(i))indices.push(...face.map(index))})
@@ -267,6 +291,8 @@ for(let id=0;id<8;id++){
    attributes.WEIGHTS_0=attr(new Uint8Array(weights),'VEC4',true)
   }
   const p={attributes,material:0,indices:attr(new Uint16Array(indices),'SCALAR',false,'TRIANGLES')},m={primitives:[p],name:target.name}
+  // Les formes du coude viennent après celles du visage : leurs numéros ne bougent pas.
+  if(Object.keys(morphs).length)Object.assign(morphs,coudes)
   if(Object.keys(morphs).length){
    m.extras={targetNames:Object.keys(morphs)}
    p.targets=Object.values(morphs).map(list=>{

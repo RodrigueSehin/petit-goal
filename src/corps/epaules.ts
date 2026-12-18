@@ -33,7 +33,7 @@ export const CLAVICULE={
 }
 
 /** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : vers l'avant, écartés, coude ouvert. */
-export const SUITE={avant:14,ecart:12,coude:5}
+export const SUITE={avant:6,ecart:14,coude:0}
 type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
@@ -69,12 +69,14 @@ export function poser(c:Corps,ctx:Contexte){
   // rapport à Body ; tenu, il garde sa pose monde.
   w.q.transformVector(dir.copy(r.coude).normalize(),dir)
   if(s.prise>.5)qI.transformVector(dir,dir)
+  // Avance mesurée depuis la pose de repos : la clavicule y est exactement à zéro.
+  const sagittal=dir.z-r.coude.z/r.coude.length()
   const elevation=Math.acos(clamp(-dir.y,-1,1))*deg
   // Le jeu lève déjà l'épaule de quelques centimètres en touche : cette part est retranchée.
   const deja=Math.atan2(Math.max(0,w.p.y-r.epaule.y),CLAVICULE.levier)*deg
   const plafond=e.celebration?CLAVICULE.fete:CLAVICULE.plafond
   const monte=Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+t.soulevement
-  const avance=Math.max(-CLAVICULE.plafondRecul,(dir.z>0?CLAVICULE.avance*dir.z:CLAVICULE.recul*dir.z)*gain
+  const avance=Math.max(-CLAVICULE.plafondRecul,(sagittal>0?CLAVICULE.avance*sagittal:CLAVICULE.recul*sagittal)*gain
    -CLAVICULE.ecart*clamp(side*dir.x,0,1)*clamp((elevation-CLAVICULE.seuil)/60,0,1))
   if(neuf){s.monte.x=monte;s.monte.v=0;s.avance.x=avance;s.avance.v=0}
   else{s.monte.follow(monte,dt);s.avance.follow(avance,dt)}

@@ -25,7 +25,7 @@ const lisse=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 /** Vitesses des cinq allures du graphe de locomotion, en m/s. */
 export const ALLURES=[0,1.35,3.1,4.35,5.8]
 /** Demi-amplitudes en degrés, par allure. Départ : Pontzer 2009, Preece 2016, Nagahara 2017, grossies pour la distance de jeu. */
-export const AMPLITUDES={thorax:[0,7,15,18,20],bassin:[0,6,6,8,10]}
+export const AMPLITUDES={thorax:[0,9,15,18,20],bassin:[0,7,6,8,10]}
 /** Instant du cycle (0 = pose du pied gauche) où le thorax est le plus tourné vers la gauche : épaule droite en avant, bras gauche au plus loin derrière. */
 export const INSTANT_THORAX=.74
 export function parAllure(table:number[],v:number){
@@ -43,12 +43,16 @@ export function lacetBassin(v:number,phase:number){
 /** Lacet du thorax en degrés (positif : épaule droite en avant), à l'opposé du bassin. */
 export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)*Math.cos(phase-2*Math.PI*INSTANT_THORAX)
 
+/** Gestes : part de l'inclinaison de Body que le dos ajoute en touche, part du lacet de Body que les épaules retiennent pendant la frappe. */
+export const GESTES={touche:.55,frappe:.5}
+/** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
+export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
 export const SUITE={frein:12,elan:9}
 /** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */
 export const COU={tangage:.61,lacet:.35,roulis:.67}
 /** Parts du lacet du regard données à la colonne et au buste. */
-export const REGARD={colonne:.05,buste:.10}
+export const REGARD={colonne:.05,buste:.10,plonge:13}
 
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({
@@ -69,7 +73,7 @@ export const memoire=()=>({
  jambes:null as null|GraphNode[]
 })
 
-const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3()
+const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3(),corps=new Vec3()
 
 /** Avant l'écriture des os. */
 export function poser(c:Corps,ctx:Contexte){
@@ -87,13 +91,12 @@ export function poser(c:Corps,ctx:Contexte){
  m.phaseSouffle=neuf?2.65*ctx.horloge+ctx.id:m.phaseSouffle+dt*(2.65+2.2*m.effort)
  m.souffle=Math.sin(m.phaseSouffle)
  const ampleur=(1-.75*actif)*(1+2.2*m.effort)*(e.celebration||e.duel?.4:1)
- // Au repos les épaules sont un peu relâchées : la respiration les soulève autour d'un point plus bas que la pose de repos.
- m.soulevement=ampleur*(1.6*m.souffle-.8)
+ m.soulevement=clamp(2.2*ampleur*m.souffle,-4,8)
  // Inclinaison : le buste se redresse sur le bassin en course, plonge à l'accélération, se cabre au freinage.
  const sx=Math.sin(ctx.cap),cz=Math.cos(ctx.cap)
  const along=clamp(ctx.acceleration.x*sx+ctx.acceleration.z*cz,-12,12)
- c.os.Body.getLocalRotation().getEulerAngles(angles)
- const redresse=-.3*Math.max(0,angles.x-6)*w
+ c.os.Body.getLocalRotation().getEulerAngles(corps)
+ const redresse=-.3*Math.max(0,corps.x-6)*w
  // La trace de l'arrêt et du départ (stride.ts) dure quelques dixièmes de seconde : le dos se cabre, puis revient.
  const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*f.frein
  const penche=neuf?(m.penche.x=pente,m.penche.v=0,pente):m.penche.follow(pente,dt)
@@ -108,18 +111,25 @@ export function poser(c:Corps,ctx:Contexte){
  // Report de poids au repos : le bassin se décale et s'incline, les épaules penchent à l'opposé.
  // Seulement quand stride.ts vient de reposer les cuisses : elles sont contre-tournées plus bas.
  const calme=(1-lisse(brut/.5))*(libre&&!e.porteur?1:0)
- const cote=clamp(1.7*Math.sin(.52*ctx.horloge+2.1*ctx.id),-1,1)*calme
+ const cote=clamp(1.7*Math.sin(REPOS.pulsation*ctx.horloge+2.1*ctx.id),-1,1)*calme
  const appui=neuf||!f.connue?(m.appui.x=f.connue?cote:0,m.appui.v=0,m.appui.x):m.appui.follow(cote,dt)
- const tangage=redresse+penche-ampleur*(.5+.9*m.souffle)+1.2*Math.cos(2*ctx.phase)*actif*w
- pose.colonne.setFromEulerAngles(.5*tangage,.25*lacet+REGARD.colonne*m.tour,.4*roulis-2.4*appui)
- pose.buste.setFromEulerAngles(.5*tangage,.75*lacet+REGARD.buste*m.tour,.6*roulis-1.8*appui)
+ // Touche : le dos prolonge l'inclinaison de Body, il s'arque à l'armé et se referme au lâcher (les mains restent
+ // sur le ballon, epaules.ts). Frappe : les épaules restent en arrière des hanches que Body ouvre.
+ const jet=e.touche>0||e.tientBallon&&!e.gardien&&!e.ramassage?clamp(GESTES.touche*(corps.x-4),-14,10):0
+ const contre=-GESTES.frappe*clamp(corps.y-f.lacet,-30,30)*e.frappe
+ const tangage=redresse+penche+jet-1.3*ampleur*m.souffle+1.2*Math.cos(2*ctx.phase)*actif*w
+ pose.colonne.setFromEulerAngles(.5*tangage,.25*(lacet+contre)+REGARD.colonne*m.tour,.4*roulis-.55*REPOS.epaules*appui)
+ pose.buste.setFromEulerAngles(.5*tangage,.75*(lacet+contre)+REGARD.buste*m.tour,.6*roulis-.45*REPOS.epaules*appui)
  // Bassin : report de poids et bascule à deux fois la cadence (maximum avant à 28 % du cycle après la pose du pied).
  const bascule=f.connue?(1+.26*v)*Math.cos(2*ctx.phase-2*Math.PI*.56)*actif*w:0
- pose.bassin.q.setFromEulerAngles(bascule,2*appui,3.4*appui)
- pose.bassin.p.set(.016*appui,-.004*Math.abs(appui),0)
  // Les cuisses gardent l'orientation que le jeu leur a donnée.
  m.jambes??=[c.os.Pelvis.findByName('ThighL') as GraphNode,c.os.Pelvis.findByName('ThighR') as GraphNode]
- if(Math.abs(bascule)>1e-4||Math.abs(appui)>1e-4){
+ // La hanche d'appui reste à sa hauteur (sa jambe est déjà tendue), l'autre descend : le bassin s'abaisse d'autant.
+ const demi=Math.abs(m.jambes[0]?.getLocalPosition().x??.1)
+ pose.bassin.q.setFromEulerAngles(bascule,2*appui,REPOS.roulis*appui)
+ // Au repos le bassin s'assoit de quelques millimètres : les jambes ne sont plus au bout de leur longueur.
+ pose.bassin.p.set(REPOS.decalage*appui,-demi*Math.sin(REPOS.roulis*Math.abs(appui)*rad)-REPOS.assise*calme,0)
+ if(Math.abs(bascule)>1e-4||Math.abs(appui)>1e-4||calme>1e-4){
   qI.copy(pose.bassin.q).conjugate()
   for(const jambe of m.jambes)if(jambe)jambe.setLocalRotation(qP.mul2(qI,jambe.getLocalRotation()))
  }
@@ -131,7 +141,7 @@ export function poser(c:Corps,ctx:Contexte){
  if(ctx.regard&&!e.celebration&&!e.touche&&!e.tientBallon){
   const p=c.racine.getPosition()
   const d=Math.hypot(ctx.regard.x-p.x,ctx.regard.z-p.z)
-  vise=clamp(.5*Math.atan2(1.5-ctx.regard.y,Math.max(.6,d))*deg-3,0,15)*lisse((d-.2)/.5)
+  vise=clamp(.5*Math.atan2(1.5-ctx.regard.y,Math.max(.6,d))*deg-3,0,REGARD.plonge)*lisse((d-.2)/.5)
  }
  const plonge=neuf?(m.plonge.x=vise,m.plonge.v=0,vise):m.plonge.follow(vise,dt)
  const tx=hx+plonge

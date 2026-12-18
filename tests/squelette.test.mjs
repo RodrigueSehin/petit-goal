@@ -490,9 +490,10 @@ test('Jonction cou-tête • 200 rotations par squelette, mâchoire jointe et au
  for(const b of bilans){assert.equal(b.poses,1600);assert.ok(b.ouverture<.085)}
  assert.equal(bilans[0].retournes,0)
  assert.ok(bilans[0].pire>.5)
- // Défaut d'avant la 0.10, à traiter par la répartition colonne-cou-tête
- // (src/corps/tronc.ts) : le seuil empêche seulement de l'aggraver.
- assert.ok(bilans[1].retournes<=100)
+ // Défaut d'avant la 0.10 (80 triangles retournés à l'enveloppe extrême), réglé par la répartition
+ // colonne-cou-tête de src/corps/tronc.ts : le cou prend 61 % du tangage et 67 % du roulis.
+ assert.equal(bilans[1].retournes,0)
+ assert.ok(bilans[1].pire>.4)
 })
 
 // ——— Cinématique inverse ———
