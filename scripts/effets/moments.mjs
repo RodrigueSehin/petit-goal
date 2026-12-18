@@ -361,3 +361,37 @@ export function plan(palier){
     prise(moment(nom),{stade:'naples',nuit,vue:'dessus',format:'1920x1080',dossier:nuit?'nuit':'jour'})
   return prises
 }
+
+// Caméra et temps (src/vfx/feel.ts). Le banc rend chaque image filmée,
+// même quand le jeu en sauterait une : ces prises refont ce que fait la
+// boucle du jeu (pas de rendu pendant un arrêt sur image) et demandent
+// secousse, arrêt et resserrement à l'événement choisi, comme le ferait
+// une famille, après les effets de l'image. La limite par seconde de
+// feel.ts refuse la demande si une famille l'a déjà faite.
+function tenue(b,p){
+  const v=window.__vfxModule?.instance
+  if(!v||!('held' in v.feel))return
+  const app=b.banc.scene.app,rendre=app.render.bind(app)
+  app.render=()=>{if(!v.feel.held)rendre()}
+  const pas=v.engine.step
+  let fait=false
+  v.engine.step=(m,dt,o)=>{
+    pas(m,dt,o)
+    if(v.feel.held)b.note('tenues',(b.notes.tenues??0)+1)
+    if(fait||dt<=0||!m.events.includes(p.sur))return
+    fait=true
+    if(p.arret)v.feel.stop(p.arret)
+    if(p.secousse)v.feel.shake(p.secousse,p.axe?.[0]??0,p.axe?.[1]??0)
+    if(p.champ)v.feel.punch(p.champ)
+    b.note('demande',b.i-b.depart)
+  }
+}
+const avecTenue=scene=>new Function('b','p','('+scene+')(b,p);('+tenue+')(b,p)')
+moments.push(
+  {nom:'camera-poteau',famille:'camera',duree:2.6,params:{haut:false,sur:'post',arret:'light',secousse:'medium',axe:[0,-1]},
+    scene:avecTenue(cadre),attendu:['kick','post'],note:'Poteau en jeu : arrêt sur image léger et secousse dirigée, image réellement tenue'},
+  {nom:'camera-but',famille:'camera',duree:3,params:{x:11,vz:.9,t:.5,gardienFige:true,celebration:1,sur:'goal',arret:'strong',secousse:'strong',champ:'medium'},
+    scene:avecTenue(frappe),attendu:['kick','goal'],note:'But : arrêt sur image fort, secousse forte et resserrement'},
+  {nom:'camera-frappe',famille:'camera',duree:2.2,params:{x:3,sprint:true,t:.7,sur:'kick',secousse:'light',champ:'light'},
+    scene:avecTenue(frappe),attendu:['kick'],note:'Frappe : secousse légère et resserrement léger, sans arrêt'})
+CLES.push('camera-poteau','camera-but')

@@ -8,7 +8,7 @@ import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
 import {fade,type Take} from './shootout/cinema'
-import {emotion,plant,shake,flecks} from './shootout/direction'
+import {emotion,plant} from './shootout/direction'
 import {signaturePose} from './specials/gesture'
 import { modelStreams } from './streams'
 import { measurements } from './metrics'
@@ -367,7 +367,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         cam.camera!.fov=portrait?45:33
         cam.setPosition(end*(X-3.45),1.6,6.15*end)
         cam.lookAt(end*(X-1.04),1.13,0)
-      }else if(take)shake(cam,take,cam.camera!.fov)
+      }
     }
     if(goal&&!close){
       // Entrer au ras de la ligne en restant du côté ouvert de la cage.
@@ -710,7 +710,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(vfx.frame(m,dt,vfxOptions,staging))app.autoRender=false
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
-    if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)
     for(const seat of [0,1] as const){
       const current=seat?m.secondActive:m.active,marker=nextTips[seat]
       marker.hidden=true

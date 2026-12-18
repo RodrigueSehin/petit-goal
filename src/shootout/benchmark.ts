@@ -1,5 +1,6 @@
 import type { Match } from '../match.ts'
 import { measuring,particleCount,trailFrames } from '../specials/rays.ts'
+import { instance } from '../vfx/index.ts'
 
 // Intervalles réels entre deux trames de jeu. Le delta du moteur peut
 // être plafonné et le ralenti modifie le temps simulé.
@@ -35,7 +36,7 @@ function createMeter(){
   document.body.append(meter)
   let match:Match|undefined,pens=false
   let series=new Samples(),trail=new Samples()
-  let last=0,drawn=0,lastPaint=0,tally=-1
+  let last=0,drawn=0,lastPaint=0,tally=-1,glare=0
   let fifth=''
   document.addEventListener('visibilitychange',()=>{last=0})
 
@@ -52,7 +53,8 @@ function createMeter(){
       series=new Samples()
       trail=new Samples()
       last=lastPaint=0
-      tally=-1
+      tally=-1;glare=0
+      instance?.pool.resetStats()
       fifth=''
     }
     if(last){
@@ -60,6 +62,9 @@ function createMeter(){
       if(trailFrames>drawn)trail.add(now-last)
     }
     drawn=trailFrames
+    // Compteurs du système d'effets, pour relever les budgets sur chaque appareil.
+    const fx=instance?.stats
+    if(fx&&fx.additive>glare)glare=fx.additive
     const end=m.phase==='end'
     const shots=m.penaltyShots[0]+m.penaltyShots[1]
     const snapshot=pens&&!fifth&&m.series.history.length>=5
@@ -69,7 +74,9 @@ function createMeter(){
       lastPaint=now
       const header=(pens?'Pénos · '+shots+' tir'+(shots===1?'':'s'):'Jeu')+' · '+series.summary()
       const details=pens?fifth:particleCount+' particules · '+trail.count+' img · '+trail.summary()
-      meter.textContent=details?header+'\n'+details:header
+      const effects=fx&&instance?'\nEffets · '+fx.particles+' part. · pointe '+fx.peak+' · '+fx.refused+' refus · additif '+
+        Math.round(glare*100)+' % · '+(instance.quality.tier==='high'?'Élevée':'Économie'):''
+      meter.textContent=(details?header+'\n'+details:header)+effects
     }
     last=end?0:now
   }

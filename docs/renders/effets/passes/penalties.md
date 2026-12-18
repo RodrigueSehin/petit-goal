@@ -1,0 +1,39 @@
+# Passes · penalties, caméra et temps
+
+Famille `src/vfx/familles/penalties.ts` et module commun `src/vfx/feel.ts`. Images prises avec le [banc](../README.md), en 960 × 540 sauf mention. Les cinq agents écrivent en même temps dans le dépôt : pour ne pas filmer le travail à moitié fait des autres, les passes 1 et 2 sont tournées depuis une copie de `HEAD` où seuls mes fichiers sont à jour (`--root`), les clips « après » depuis le dépôt.
+
+## Choix pris sans poser de question
+
+| Choix | Raison |
+| --- | --- |
+| Les effets lisent `m.spot` (pas de frappe, contact, poteau, résultat), pas les moments du match | La réalisation (`cinema.ts`) montre une **copie** du match pendant son ralenti et sa reprise : cette copie n'a aucun événement. `m.spot` existe sur la copie comme chez l'invité (`shootout/link.ts` l'envoie tel quel). |
+| Tension = couronne de **lignes de concentration** posée au sol, pas un voile sombre | Un assombrissement ne se voit pas sur un sol déjà sombre (Tokyo et Londres de nuit). Des coins sombres à liseré clair se lisent partout, et rappellent les cases de manga sans emprunter un dessin précis. Le centre reste vide : ballon et tireur ne sont jamais couverts. |
+| Élan en trois battements : deux couronnes qui se referment (0 et 0,3 s), la frappe est le troisième | `SON.tension` joue deux coups à 0,3 s d'écart, l'élan dure 0,6 s : image et son tombent ensemble, et la frappe arrive sur le temps suivant. |
+| Éclat **creux** au gant (dix rayons autour d'un vide de 0,45 m) | Le gardien est vu de dos ou de face selon l'écran (vue du tireur, vue du gardien) : rien ne peut être « derrière le ballon » dans les deux vues. Un éclat creux entoure gant et ballon sans les couvrir, d'où qu'on regarde. |
+| Formes d'impact comptées en temps réel (`tune`) | Le cinéma gèle la scène 60 à 75 ms puis la ralentit à 0,3 : une forme de 0,1 s y resterait 0,4 s à l'écran. L'éclat et l'éclair vivent donc 0,03 s de scène pendant le ralenti (0,1 s réel avec le gel), 0,1 s sinon. Les éclats et les ondes, eux, suivent le ralenti comme le ballon. |
+| Le gel de la séance reste celui de `cinema.ts` ; `feel.stop` n'est demandé qu'au poteau et au but vus en direct | Pendant le ralenti le pas de la scène est étiré : un arrêt sur image de 83 ms y durerait 280 ms. Le gel du cinéma tient déjà l'image de l'impact, effets dessinés. |
+| Secousse de l'arrêt : enveloppe et horloge du cinéma, passées à `feel.drive` | La mise en scène garde sa durée (0,27 s) et son enchaînement ; le module commun applique ses limites (deux départs par seconde, plafond de 0,16 m, option « Réduire les effets »). L'ancienne secousse valait 1,3 px au plus : invisible. Elle vaut maintenant celle d'un but. |
+| Débris selon le sol : brins sur l'herbe, grains et bouffée sur la terre et le sable, bouffée claire sur le dur | Les anciens éclats 2D dessinaient des traits verts sur le béton de Rio et de Londres. |
+| Arrêt sur image : l'image de l'impact est rendue, puis tenue ; les effets attendent pendant l'arrêt | Tel que livré, `index.ts` sautait le rendu dès l'image de la demande : l'écran gardait l'image d'**avant** l'impact et la forme d'impact n'était jamais vue à sa naissance. Contourné dans `feel.ts` (voir passe 1). |
+
+## Passe 1 · poser les effets
+
+Regardé : images fixes de `penalty-arrete` (Tokyo, jour), `penalty-marque` (Kribi, nuit), `penalty-poteau` (Londres, nuit) à huit instants chacune, puis les trois clips du palier A et leurs images extraites ; `camera-poteau` et `camera-but` image par image.
+
+Défauts vus, et ce qui a été corrigé dans la passe :
+
+- **Couronne de tension invisible** au repos (opacité 0,3, presque éteinte entre deux battements) et perdue sur le bleu nuit de la surface. Opacité 0,62, liseré clair sur les deux bords des coins, rayon ramené de 3,7 à 2,9 m.
+- **Éclat d'arrêt trop gros** : une étoile pleine de 2 m cachait le buste du gardien pendant le gel. Remplacée par dix rayons séparés ; l'anneau d'or épais (aspect de cible) par deux cercles fins.
+- **Éclats illisibles** à 24 m : des traits de 0,3 m ne montrent que leur contour d'encre, des aiguilles noires. Sept lentilles de 1 m, grosses et peu nombreuses.
+- **Bouffée verte** sur le ballon à la frappe (teinte de l'herbe). Sur l'herbe, seuls des brins volent.
+- **But** : trois anneaux épais faisaient une cible de 6 m et le dernier, crème, fondait en brouillard. Un anneau épais aux couleurs du tireur puis deux cercles fins, plus courts.
+- **Poteau** : l'étoile couvrait le ballon à 78 %. Elle se pose sur le montant du côté opposé au ballon (33 % sur l'image du choc, 0 % ensuite).
+- **Arrêt sur image du système** (`camera-poteau`, `camera-but`) : image de l'impact rendue, puis image tenue 2 et 5 pas, reprise nette. Le banc rend chaque image filmée même quand le jeu en sauterait une ; ces deux moments refont ce que fait la boucle du jeu.
+
+Restent pour la passe 2 :
+
+- l'étoile de la frappe couvre le ballon : **69 %** au pire sur `penalty-poteau` (image 57), au-dessus du plafond de 35 % ;
+- le but de penalty est joué deux fois si la famille « buts » éclate aussi en séance ;
+- rien n'a été regardé en vue du gardien, en 390 × 844 ni avec « Réduire les effets ».
+
+Mesures du palier A (copie isolée) : particules en pointe 27 (`penalty-marque`), 22 (`penalty-arrete`), 18 (`penalty-poteau`) ; ballon couvert au plus 0,4 %, 11 % et 69 % ; boîte du tireur 6 %, 9 %, 7 %.
