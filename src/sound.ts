@@ -47,6 +47,26 @@ function supporters(ctx: AudioContext) {
   return clip
 }
 
+// Une moto dans la rue derrière le terrain. Le régime monte légèrement puis
+// la hauteur descend au passage. Le roulement est filtré pour rester lointain.
+function motorcycle(ctx: AudioContext) {
+  const rate = 12000
+  const clip = ctx.createBuffer(1, 4 * rate, rate)
+  const data = clip.getChannelData(0)
+  let phase = 0, road = 0
+  for (let i = 0; i < data.length; i++) {
+    const t = i / rate
+    const distance = (t - 2) * 1.65
+    const hz = 90 + 13 * Math.sin(t * 0.87) + 1.4 * Math.sin(t * 12)
+    phase += 2 * Math.PI / rate * (hz - 5 * Math.tanh(3 * distance))
+    road += 0.24 * (rand(-1, 1) - road)
+    const motor = 0.37 * Math.sin(phase) + 0.28 * Math.sin(2 * phase) + 0.13 * Math.sin(3 * phase)
+    const envelope = Math.sin(Math.PI * t / 4) / Math.sqrt(1 + distance * distance)
+    data[i] = envelope * (motor + 0.32 * road)
+  }
+  return clip
+}
+
 /** Effets, ambiance et répliques locales. Le jeu reste utilisable sans Web Audio. */
 export class Sound {
   caption:Caption|null=null
@@ -59,6 +79,7 @@ export class Sound {
   private output?: GainNode
   private noise?: AudioBuffer
   private cheer?: AudioBuffer
+  private engine?: AudioBuffer
   private buffers = new Map<Line, AudioBuffer>()
   private sources = new Set<AudioScheduledSourceNode>()
   private bed?: GainNode
@@ -69,6 +90,7 @@ export class Sound {
   private clock = 0
   private nextVoice = 0
   private nextChirp = 0
+  private nextTraffic = 0
   private nextStep = 0
   private lastVoice?: Line
   private intro?: Line
@@ -200,11 +222,18 @@ export class Sound {
     this.sources.clear()
   }
 
-  private route(source: AudioScheduledSourceNode, x: number, effect?: AudioNode, destination = this.output!) {
+  private route(source: AudioScheduledSourceNode, x: number, effect?: AudioNode, destination = this.output!, crossing = 0) {
     const ctx = this.context!
     const gain = ctx.createGain()
     const panner = ctx.createStereoPanner()
     panner.pan.value = x
+    if (crossing) {
+      const now = ctx.currentTime
+      panner.pan.setValueAtTime(x, now)
+      panner.pan.linearRampToValueAtTime(0.58 * x, now + crossing * 0.36)
+      panner.pan.linearRampToValueAtTime(-0.58 * x, now + crossing * 0.64)
+      panner.pan.linearRampToValueAtTime(-x, now + crossing)
+    }
     if (effect) source.connect(effect).connect(gain)
     else source.connect(gain)
     gain.connect(panner).connect(destination)
@@ -225,6 +254,7 @@ export class Sound {
     bed.gain.setTargetAtTime(1, ctx.currentTime, 0.24)
     bed.connect(this.output!)
     this.bed = bed
+    this.nextTraffic = this.clock + rand(15, 27)
     // Deux bandes de vent et de voix lointaines très sous le premier plan.
     for (const [frequency, width, offset, volume] of [[340, 1.06, -0.6, 0.078], [745, 1.3, 0.67, 0.039]]) {
       const wind = ctx.createBufferSource()
@@ -238,6 +268,18 @@ export class Sound {
       gain.gain.value = volume*.34
       wind.start(0, rand(0, 3))
     }
+  }
+
+  private traffic() {
+    const ctx = this.context!
+    const clip = this.engine ??= motorcycle(ctx)
+    const bike = ctx.createBufferSource()
+    bike.buffer = clip
+    bike.playbackRate.value = rand(0.93, 1.08)
+    const side = Math.random() < 0.5 ? -0.64 : 0.64
+    this.route(bike, side, undefined, this.bed, clip.duration / bike.playbackRate.value).gain.value = 0.014
+    bike.start()
+    this.nextTraffic = this.clock + rand(36, 61)
   }
 
   private effect(source: AudioScheduledSourceNode, x: number, at: number, level: number,
@@ -468,6 +510,9 @@ export class Sound {
         this.tone(y, 0, 2590, 3560, 0.006, 0.18, 0.035)
         this.tone(y, 0.15, 3250, 2330, 0.005, 0.21, 0.028)
       }
+      if (this.clock >= this.nextTraffic && this.inGame && this.bed && !m.shootout && !m.restartKind &&
+        !m.events.length && this.clock >= (this.caption?.until ?? 0) &&
+        this.context.currentTime >= (this.speaking?.until ?? 0)) this.traffic()
     }
     this.previousPhase = m.phase
     this.previousReceiver = m.receiver

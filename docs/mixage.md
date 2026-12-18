@@ -2,6 +2,12 @@
 
 État du 18 décembre 2026. Le fichier [src/sound.ts](../src/sound.ts) produit les bruitages avec Web Audio et déclenche des répliques locales. L’[inventaire des voix](voix.md) documente leurs origines et leur préparation. La couche sonore ne contacte aucun service de synthèse. Elle ne contient aucune clé.
 
+## État initial et paroles visibles
+
+Le jeu s’ouvre en silence, même si le son avait été activé lors d’une précédente ouverture. Le bouton du haut-parleur autorise ensuite Web Audio. Le volume général est réglé à 0,65, le gain du groupe de voix de fond à 0,185 et les bruits continus à 34 % de leur premier niveau de travail. L’objectif est de garder au premier plan la frappe et les appels. Ces valeurs n’agissent pas sur le volume du téléphone ou du Mac.
+
+La sélection d’une réplique reste active en silence. Le texte est raccourci quand il faut le lire en un coup d’œil. Une bulle suit le personnage ou le spectateur choisi. Un libellé de groupe prend le relais hors champ. Certaines interventions sonores de fin de match sont jouées après le passage à l’écran de résultat, qui affiche déjà l’issue du match.
+
 ## Ce qu’on entend
 
 Le premier plan suit le ballon. Chaque passe et chaque tir associent deux résonances graves à un impact sec. Un contre ajoute un frottement. Les renvois contre les montants superposent trois résonances métalliques. Le son se déplace légèrement à gauche ou à droite selon la position du ballon. Les pas suivent la vitesse du joueur actif.
@@ -10,13 +16,21 @@ L’arrière-plan combine deux bandes de bruit filtré et de rares chants d’oi
 
 Un compresseur réduit les crêtes, avec un seuil de -9 dB et un rapport de 5 pour 1. L’ambiance continue baisse de moitié quand quelqu’un parle, puis remonte progressivement. Le réglage cherche d’abord à rendre les indications compréhensibles sur les petits haut-parleurs.
 
+## Une moto dans la rue voisine
+
+Le premier passage peut survenir 15 à 27 secondes après le démarrage de l’ambiance. Les suivants sont espacés de 36 à 61 secondes au minimum selon le délai tiré au sort. Le moteur attend une accalmie dans le jeu, sans réplique, bulle, événement, remise en jeu ou séance de tirs au but. Une partie courte peut ainsi se terminer sans passage.
+
+La fonction `motorcycle` synthétise un tampon mono de quatre secondes à 12 kHz, conservé en mémoire après la première utilisation. Trois harmoniques et un bruit de roulement filtré suggèrent un moteur au loin. La hauteur descend à l’approche du milieu du passage. La vitesse de lecture varie de 0,93 à 1,08 et le panoramique passe de −0,64 à +0,64 ou en sens inverse. Le gain de 0,014 rejoint le groupe d’ambiance pour que chaque nouvelle réplique atténue aussi le moteur.
+
+Le passage utilise l’horloge du jeu et celle de Web Audio. La pause suspend les deux. Couper le son ou quitter le match arrête la source. La réactivation programme un nouveau délai. Aucune requête réseau, minuterie indépendante ou voix supplémentaire n’est nécessaire.
+
 ## Déclenchement des voix
 
-Dix-neuf fichiers de [public/voices](../public/voices) sont branchés. Les noms ci-dessous correspondent aux fichiers MP3. Les indications ordinaires attendent entre 3,6 et 6,1 secondes après la fin de la voix précédente. Une situation qui se produit trop tôt peut passer sans commentaire. Seul un but peut interrompre une réplique en cours pendant le jeu. Le retour au menu et la coupure du son arrêtent volontairement la lecture.
+Dix-neuf fichiers de [public/voices](../public/voices) sont branchés. Les noms ci-dessous correspondent aux fichiers MP3. Les indications ordinaires attendent entre 3,6 et 6,1 secondes après la fin de la voix précédente, ou de 3,2 à 5,5 secondes après le début d’une bulle muette. Une situation qui se produit trop tôt peut passer sans commentaire. Seul un but peut interrompre une réplique en cours pendant le jeu. Le retour au menu et la coupure du son arrêtent volontairement la lecture.
 
 | Réplique | Situation |
 | --- | --- |
-| `depart`, `sante` | Premier engagement, avec un appel spécifique pour La Santé. Si le décodage prend plus de 1,15 s après l’engagement, l’annonce est abandonnée. |
+| `depart`, `sante` | Premier engagement, avec un appel spécifique pour La Santé. Si l’audio est indisponible au départ, la bulle est affichée seule. |
 | `bien` | Le joueur ou un coéquipier contrôle la passe qui lui était destinée. |
 | `presse`, `attention` | L’adversaire conserve le ballon. L’avertissement prend priorité à moins de 8 m de la ligne de but des Verts. |
 | `tire` | Un Vert tient le ballon dans le dernier tiers, dans un angle favorable. |
@@ -43,6 +57,7 @@ Le vingtième fichier, `pont.mp3`, reste disponible mais silencieux. Le moteur n
 
 ## Contrôles réalisés
 
+- Pour la moto, un essai avec un contexte audio simulé a vérifié le silence initial, la suspension, la priorité des voix, le trajet stéréo, la répétition, la déconnexion et la coupure du son. Une génération du signal a donné une crête de 0,011 et une valeur efficace de 0,0026 après le gain de la moto, avant le panoramique et le volume général. La présence du moteur reste à apprécier à l’écoute en situation.
 - Compilation stricte sous TypeScript et vérification des règles de déclenchement par scénarios locaux pour les deux départs, l’alerte, la frappe lointaine, le 2-0 et les deux annonces finales.
 - Décodage des dix-neuf MP3 embarqués dans Chromium sans interface. Rendu hors ligne et écoute d’une séquence stéréo de dix secondes à 44,1 kHz avec départ, passe, tacle, frappe, poteau, but, public, fin et victoire. Cette séquence artificielle rapproche les actions pour juger le mixage. Le rendu a donné une crête d’environ 0,73 sur l’échelle numérique normalisée. Les variations aléatoires changent ce chiffre.
 - Reste à écouter sur une sélection de téléphones avec et sans écouteurs et à faire valider les intonations par des joueurs locaux. Le public et le quartier sont pour le moment synthétiques. Des prises d’ambiance autorisées sur le terrain pourraient les remplacer.

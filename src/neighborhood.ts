@@ -1,3 +1,4 @@
+import type { Match } from './match'
 import type { Entity } from 'playcanvas'
 
 // Les indices suivent les appels fan() de scripts/neighborhood.py, de gauche à droite.
@@ -12,7 +13,7 @@ export const crowd: [number,number,number][] = [
 const gestures = ['clap','wave','arms','phone','hips','cup','clap','goal','arms','cup','wave','arms']
 const { sin, cos, max, min } = Math
 
-export function animateNeighborhood(root: Entity): (time:number,cheer:boolean)=>void {
+export function animateNeighborhood(root: Entity) {
   const find = (name: string) => root.findByName(name) as Entity | null
   const fans = gestures.map((pose,i) => {
     const name='Fan'+i, feet=find(name)
@@ -27,7 +28,16 @@ export function animateNeighborhood(root: Entity): (time:number,cheer:boolean)=>
     return {node, wings:node?.render?.meshInstances[0]?.morphInstance}
   })
   let wasGoal = false, goalStart = -10
-  return (time,cheer) => {
+  let reactionStart=-8,hitSide=1
+  const gaze=Array(12).fill(0)
+  let lastTime=0
+  return (time:number,cheer:boolean,m?:Match) => {
+    const mix=1-Math.exp(-5*min(.08,time-lastTime))
+    lastTime=time
+    if(m && (m.events.includes('post')||m.events.includes('boost'))){
+      reactionStart=time
+      hitSide=Math.sign(m.ball.x)
+    }
     if(cheer && !wasGoal) goalStart = time
     wasGoal=cheer
     // Le mouvement suit une rafale qui traverse le terrain de gauche à droite.
@@ -63,6 +73,11 @@ export function animateNeighborhood(root: Entity): (time:number,cheer:boolean)=>
       if(!feet || !origin || !body || !head || !armA || !armB || !bubble) continue
       const p=time*(2.3+.17*(i%4))+i*1.76
       const turn=sin(time*1.07+i*.57), breathe=sin(p)
+      // La tête suit la balle, puis le buste réagit au choc du cadre ou au tir fort.
+      const heading=m?Math.atan2(m.ball.x-crowd[i][0],max(3,m.ball.z-crowd[i][2]))*180/Math.PI:0
+      gaze[i]+=(max(-41,min(41,heading))-gaze[i])*mix*(pose==='phone'?.4:1)
+      const startle=(time-reactionStart-.095-.021*(i%4))*2.15
+      const gasp=sin(Math.PI*max(0,min(1,startle)))*(hitSide*crowd[i][0]>0?1:.55)
       const reaction=time-goalStart-((7*i+2)%13)*.019
       const energy=max(0,min(1,reaction*5,(1.92-reaction)*2))
       // Un petit temps d'appui entre deux sauts, plutôt qu'un mouvement continu.
@@ -76,7 +91,7 @@ export function animateNeighborhood(root: Entity): (time:number,cheer:boolean)=>
       const flex=1-energy*.05*max(0,sin(((cycle%1)-.72)*11.22))*(u>=1?1:0)
       feet.setLocalScale(1,flex,1)
       body.setLocalScale(1,1/flex,1)
-      body.setLocalEulerAngles(-1.4+breathe*2.3-6*energy,turn*5,3.0*cos(p*.73)+energy*4*sin(p*3))
+      body.setLocalEulerAngles(-1.4+breathe*2.3-6*energy-7*gasp,turn*5+.24*gaze[i],3.0*cos(p*.73)+energy*4*sin(p*3))
       head.setLocalEulerAngles(4.8+sin(p*1.17)*4.2-energy*10,12*turn+sin(p*1.05)*4,3*cos(p*.82))
       const cheerWave=sin(p*2.57)
       if(pose==='clap'){
