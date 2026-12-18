@@ -35,6 +35,7 @@ if(flag('aide')||flag('help')){
   --gauche/--droite     tags comparés par cote-a-cote (défaut avant et apres)
   --cam <az,d,h,y>      autre caméra pour les films : azimut en degrés, distance, hauteur, hauteur visée
   --debit <n>           plafond de débit des films (défaut 950k)
+  --qualite <n>         qualité WebP des planches côte à côte (défaut 82)
   --images              garde les images des films dans apercus/<tag>/<film>-images/
   --journal             écrit l'état de Match image par image dans apercus/<tag>/<film>.json
   --sans-police         étiquettes dessinées sans police système`)
@@ -678,7 +679,7 @@ async function sideBySide(){
         await sharp({create:{width:2*w+6,height:h+bar,channels:3,background:'#062731'}}).composite([
           {input:await label(names[a]??a,w,bar),left:0,top:0},{input:await label(names[b]??b,w,bar),left:w+6,top:0},
           {input:await half(join(left,file)),left:0,top:bar},{input:await half(join(right,file)),left:w+6,top:bar},
-        ]).webp({quality:82,effort:5}).toFile(join(dest,file))
+        ]).webp({quality:+arg('qualite',82),effort:5}).toFile(join(dest,file))
       }else{
         const A=probe(join(left,file)),B=probe(join(right,file)),h=Math.min(A.height,B.height),w=Math.round(h*A.width/A.height/2)*2
         const band=join(cache,'bande-'+w+'.png')

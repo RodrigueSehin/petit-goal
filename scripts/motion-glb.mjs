@@ -308,6 +308,7 @@ for(let id=0;id<8;id++){
  function outfit(part){
   const {all,loops,panels}=solidify(patterns[id][part],part,normalsAt)
   const position=new Float32Array(all.flatMap(v=>v.p.map(round)))
+  const teinte=new Float32Array(all.flatMap(v=>dye(v).slice(0,3).map(c=>c/255)))
   for(const low of [false,true]){
    const target=skinNode(part+(low?'Low':''))
    const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],uv=[],seen=new Map()
@@ -324,7 +325,9 @@ for(let id=0;id<8;id++){
    for(const [k,faces] of panels.entries()){
     if(!faces.length){counts.push(0);continue}
     const raw=new Uint32Array(faces.flat())
-    const selected=!low||k===2?raw:simplify.simplify(raw,position,3,Math.floor(raw.length*.4/3)*3,.045,['LockBorder'])[0]
+    // Le niveau léger garde les frontières de couleur (bord-côte du col, revers, bandes) : simplifié sur la seule
+    // position, le blanc du col bavait sur les épaules du maillot léger, visible en gros plan sur téléphone.
+    const selected=!low||k===2?raw:simplify.simplifyWithAttributes(raw,position,3,teinte,3,[3,3,3],null,Math.floor(raw.length*.4/3)*3,.045,['LockBorder'])[0]
     counts.push(selected.length/3)
     for(const i of selected)indices.push(index(i))
    }

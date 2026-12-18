@@ -85,7 +85,12 @@ function run(lod){
   for(const actor of players)prepare(actor,f)
   const start=performance.now(),startCpu=cpuMs()
   // Comme dans le jeu : la couche corps, puis les ressorts du tissu.
-  for(const a of players){a.r.apply(dt);a.move(a.p,dt,a.r.stride,true)}
+  // Contexte du jeu (vitesse, phase, horloge, geste libre) : les étages du corps font leur vrai travail
+  // (contre-rotation, clavicules, retards), sans repartir d'une coupure à chaque image.
+  for(const a of players){
+   a.r.apply(dt,{libre:true,coupure:f===0,vitesse:{x:a.p.vx,z:a.p.vz},phase:a.r.stride,allure:Math.min(1,Math.hypot(a.p.vx,a.p.vz)/4.65),horloge:f*dt})
+   a.move(a.p,dt,a.r.stride,true)
+  }
   const springs=performance.now(),springsCpu=cpuMs()
   for(const a of players)a.r.update()
   const matrices=performance.now(),matricesCpu=cpuMs()
