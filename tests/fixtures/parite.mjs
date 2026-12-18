@@ -5,7 +5,7 @@
 import {GraphNode,Quat,Vec3} from 'playcanvas'
 import {readFileSync} from 'node:fs'
 import {sample,gltf} from '../../scripts/skin-sample.mjs'
-import {authoredClip,armEase} from '../../src/locomotion.ts'
+import {authoredClip,armEase,poserBras} from '../../src/locomotion.ts'
 import {attention} from '../../src/expression.ts'
 import {stridePose,placeShoe} from '../../src/stride.ts'
 import {strikePose,displayContact} from '../../src/strike.ts'
@@ -76,6 +76,8 @@ export function ancien(id){
 /** Squelette distribué, avec la couche corps. */
 export function nouveau(id){
  const s=sample(id)
+ // La parité se mesure étages coupés : la couche rend alors la pose d'avant la 0.10.
+ s.corps.reglages.etages=false
  const r=habiller(id,s.entity,s.get,s.corps)
  // La parité se mesure étages au repos : le corps du gardien a son propre banc (tests/gardien.test.mjs).
  s.corps.memoire.gardien.actif=false
@@ -88,8 +90,12 @@ export function nouveau(id){
 function graphe(r){
  const pistes=clips[0].curves.map(c=>c.paths[0].entityPath.at(-1))
  const os=pistes.map(n=>r.get(n)),avant=os.map(()=>new Quat()),a=new Quat(),b=new Quat()
- let pace=0
+ const sorties=os.map(()=>new Quat())
+ let pace=0,derniere=-2
  return (v,phase,dt,turn)=>{
+  // Étages actifs : le mélange des bras du jeu courant (poserBras). Étages coupés ou ancien squelette : celui d'avant.
+  const vivant=!!r.corps?.reglages.etages,image=r.corps?.image??0,suite=image===derniere+1||image===derniere
+  derniere=image
   pace+=(v-pace)*(1-Math.exp(-18*dt))
   const s=clamp(pace,0,5.8)
   let k=0
@@ -109,7 +115,10 @@ function graphe(r){
     if(r.corps)r.corps.demande.buste.copy(q);else os[j].setLocalRotation(q)
     continue
    }
-   if(/^(Arm|Forearm)/.test(nom))q.slerp(avant[j].copy(os[j].getLocalRotation()),q,ease)
+   if(/^(Arm|Forearm)/.test(nom)){
+    if(vivant)q.copy(poserBras(sorties[j],avant[j].copy(os[j].getLocalRotation()),q,dt,turn,suite))
+    else q.slerp(avant[j].copy(os[j].getLocalRotation()),q,ease)
+   }
    os[j].setLocalRotation(q)
   }
  }

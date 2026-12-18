@@ -103,6 +103,9 @@ export type Pose={
  clavicules:[Quat,Quat]
  /** 0 : tête et bras gardent la pose monde écrite par le jeu. 1 : ils sont portés par le buste et la clavicule. */
  suivi:{bras:number,tete:number}
+ /** 0 : Neck et Head restent à la place que le jeu leur donne dans le repère de Body. 1 : ils sont au bout de la
+  * chaîne (Chest → Neck → Head), l'orientation restant celle de `cou` et de `tete.q`. */
+ attache:{tete:number}
  /** 0 : torsion entière dans Arm et Forearm. 1 : répartie sur les os de torsion. */
  torsion:number
  /** Sortie : rotation à appliquer avant la rotation locale de Sleeve pour qu'elle ne suive pas la torsion du bras. */
@@ -114,15 +117,24 @@ export type Corps={
  racine:GraphNode
  os:Record<string,GraphNode>
  pose:Pose
- /** Demandes du jeu pour le tronc, remises à zéro par `reprendre`. */
- demande:{buste:Quat}
- /** Réglages durables du personnage, recopiés dans `pose` avant les points d'extension. */
- reglages:{torsion:number}
+ /** Demandes du jeu pour le tronc, remises à zéro par `reprendre`. `foulee` : ce que stride.ts a déjà donné
+  * à Body pour la foulée (lacet et roulis du bassin en degrés, vitesse lissée en m/s), `connue` s'il a posé l'image ;
+  * `frein` et `elan` : trace de la vitesse perdue et gagnée, 1 pour un arrêt ou un départ à pleine vitesse. */
+ demande:{buste:Quat,foulee:{connue:boolean,lacet:number,roulis:number,vitesse:number,frein:number,elan:number}}
+ /** Réglages durables du personnage, recopiés dans `pose` avant les points d'extension. `torsion` : 1 répartit la
+  * torsion sur les os de torsion, 0 la laisse dans Arm et Forearm. `etages` à faux : tronc, épaules, secondaire et
+  * gardien ne sont pas appelés et la torsion n'est pas répartie, la couche rend la pose d'avant la 0.10. */
+ reglages:{torsion:number,etages:boolean}
+ /** Positions de repos lues sur le modèle, repère du parent sauf mention. Lecture seule. */
+ repos:{colonne:Vec3,buste:Vec3,cou:Vec3,tete:Vec3,
+  bras:Array<{clavicule:Vec3,/** Clavicle dans le repère de Body. */ancrage:Vec3,/** Arm dans le repère de Body. */epaule:Vec3,coude:Vec3,poignet:Vec3}>}
  /** États propres aux points d'extension. */
  memoire:{tronc:ReturnType<typeof tronc.memoire>,epaules:ReturnType<typeof epaules.memoire>,
   secondaire:ReturnType<typeof secondaire.memoire>,gardien:ReturnType<typeof gardien.memoire>}
  /** Vrai entre `reprendre` et `appliquer`. */
  jeu:boolean
+ /** Nombre d'applications : deux poses de suite ont des numéros qui se suivent. */
+ image:number
  reprendre():void
  appliquer(dt:number,ctx:Entree):void
 }
@@ -151,11 +163,13 @@ export function creerCorps(racine:GraphNode):Corps{
   ecrit:{bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()}},
   bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()},
   bassin:{p:new Vec3(),q:new Quat()},colonne:new Quat(),buste:new Quat(),cou:new Quat(),
-  clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},torsion:0,detorsion:[new Quat(),new Quat()]
+  clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},attache:{tete:0},torsion:0,detorsion:[new Quat(),new Quat()]
  }
- const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,demande:{buste:new Quat()},reglages:{torsion:0},
+ const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,
+  demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0}},reglages:{torsion:1,etages:true},
+  repos:{colonne:new Vec3(),buste:new Vec3(),cou:new Vec3(),tete:new Vec3(),bras:[]},
   memoire:{tronc:tronc.memoire(),epaules:epaules.memoire(),secondaire:secondaire.memoire(),gardien:gardien.memoire()},
-  jeu:false,reprendre(){},appliquer(){}}
+  jeu:false,image:0,reprendre(){},appliquer(){}}
  registre.set(racine,c)
  if(!c.actif)return c
  const cotes=['L','R'] as const
@@ -171,6 +185,8 @@ export function creerCorps(racine:GraphNode):Corps{
    retenue:os['ArmTwist'+s],tiers:[os['ForearmTwist1'+s],os['ForearmTwist2'+s]],
    coude:bas.getLocalPosition().clone(),poignet:main.getLocalPosition().clone(),tManche:manche.getLocalPosition().clone()}
  })
+ c.repos.colonne.copy(tSpine);c.repos.buste.copy(tChest);c.repos.cou.copy(tNeck);c.repos.tete.copy(tHead)
+ c.repos.bras=bras.map(b=>({clavicule:b.tClav,ancrage:b.clavBody,epaule:b.clavBody.clone().add(b.haut.getLocalPosition()),coude:b.coude,poignet:b.poignet}))
  // Pose de repos, telle que le jeu l'aurait écrite.
  for(const [k,b] of bras.entries()){
   const e=pose.ecrit.bras[k]
@@ -186,6 +202,8 @@ export function creerCorps(racine:GraphNode):Corps{
   if(c.jeu)return
   c.jeu=true
   c.demande.buste.set(0,0,0,1)
+  const f=c.demande.foulee
+  f.connue=false;f.lacet=f.roulis=f.vitesse=f.frein=f.elan=0
   os.Pelvis.setLocalPosition(0,0,0);os.Pelvis.setLocalRotation(Quat.IDENTITY)
   os.Spine.setLocalRotation(Quat.IDENTITY);os.Chest.setLocalRotation(Quat.IDENTITY)
   os.Neck.setLocalPosition(tNeck);os.Neck.setLocalRotation(Quat.IDENTITY)
@@ -201,6 +219,7 @@ export function creerCorps(racine:GraphNode):Corps{
 
  c.appliquer=(dt,entree)=>{
   if(!c.jeu)return
+  c.image++
   const ctx=entree as unknown as Contexte
   ctx.dt=dt
   ctx.etat={...repos,...entree.etat}
@@ -227,15 +246,17 @@ export function creerCorps(racine:GraphNode):Corps{
   if(ctx.libre)pose.buste.copy(c.demande.buste);else pose.buste.set(0,0,0,1)
   pose.bassin.p.set(0,0,0);pose.bassin.q.set(0,0,0,1)
   pose.clavicules[0].set(0,0,0,1);pose.clavicules[1].set(0,0,0,1)
-  pose.suivi.bras=pose.suivi.tete=0;pose.torsion=c.reglages.torsion
-  // 3. Points d'extension, avant l'écriture.
-  tronc.poser(c,ctx);epaules.poser(c,ctx);secondaire.poser(c,ctx);gardien.poser(c,ctx)
+  // 3. Points d'extension, avant l'écriture. Étages coupés, la torsion reste entière dans Arm et Forearm.
+  const etages=c.reglages.etages
+  pose.suivi.bras=pose.suivi.tete=pose.attache.tete=0;pose.torsion=etages?c.reglages.torsion:0
+  if(etages){tronc.poser(c,ctx);epaules.poser(c,ctx);secondaire.poser(c,ctx);gardien.poser(c,ctx)}
   // 4. Écriture : tronc, puis cou et tête, puis clavicules et bras.
   os.Pelvis.setLocalPosition(pose.bassin.p);os.Pelvis.setLocalRotation(pose.bassin.q)
   os.Spine.setLocalRotation(pose.colonne);os.Chest.setLocalRotation(pose.buste)
   composer(pose.colonne,tSpine,pose.buste,tChest,qC,tC)
   exprimer(qC,tC,pose.cou,neckBody,qL,tL)
   if(pose.suivi.tete>0){qL.slerp(qL,pose.cou,pose.suivi.tete);tL.lerp(tL,tNeck,pose.suivi.tete)}
+  if(pose.attache.tete>0)tL.lerp(tL,tNeck,pose.attache.tete)
   os.Neck.setLocalRotation(qL);os.Neck.setLocalPosition(tL)
   composer(qC,tC,qL,tL,qN,tN)
   exprimer(qN,tN,pose.tete.q,pose.tete.p,qL,tL)
@@ -244,6 +265,7 @@ export function creerCorps(racine:GraphNode):Corps{
    qA.copy(pose.cou).conjugate().mul(pose.tete.q)
    qL.slerp(qL,qA,pose.suivi.tete);tL.lerp(tL,tHead,pose.suivi.tete)
   }
+  if(pose.attache.tete>0)tL.lerp(tL,vA.sub2(pose.tete.p,neckBody),pose.attache.tete)
   os.Head.setLocalRotation(qL);os.Head.setLocalPosition(tL)
   const g=Math.max(0,Math.min(1,pose.torsion))
   for(const [k,b] of bras.entries()){
@@ -275,7 +297,7 @@ export function creerCorps(racine:GraphNode):Corps{
   }
   c.jeu=false
   // 5. Points d'extension, après l'écriture.
-  tronc.finir(c,ctx);epaules.finir(c,ctx);secondaire.finir(c,ctx);gardien.finir(c,ctx)
+  if(etages){tronc.finir(c,ctx);epaules.finir(c,ctx);secondaire.finir(c,ctx);gardien.finir(c,ctx)}
  }
  c.jeu=false
  c.reprendre()

@@ -12,12 +12,14 @@ const trajectories=[
  [4,-34,-48,-36,-4,39,58,46,4],
  [5,-43,-57,-46,-3,48,71,52,5]
 ]
+// Flexion du coude, 0 = bras tendu. Le coude se ferme avec la vitesse : 15 à 20° au repos, 18 à 32° en marche,
+// 60 à 85° au trot, 72 à 95° en course, 75 à 105° au sprint (ouvert derrière, fermé devant).
 const elbows=[
- [-20,-19,-18,-18,-20,-21,-22,-22,-20],
- [-21,-26,-32,-34,-29,-21,-16,-16,-21],
- [-42,-56,-68,-66,-55,-32,-26,-32,-42],
- [-57,-74,-85,-87,-72,-48,-33,-38,-57],
- [-62,-83,-96,-99,-82,-48,-29,-38,-62],
+ [-18,-16,-15,-15,-18,-19,-20,-20,-18],
+ [-22,-26,-30,-32,-28,-22,-18,-18,-22],
+ [-70,-78,-85,-84,-77,-64,-60,-64,-70],
+ [-82,-89,-94,-95,-89,-78,-72,-74,-82],
+ [-89,-98,-104,-105,-98,-83,-75,-79,-89],
 ]
 export function authoredClip(level:number){
  const times=Array.from({length:61},(_,i)=>i/60)
@@ -49,6 +51,16 @@ export function armEase(dt:number,turn:number){
  if(dt<=0)return 1
  const perFrame=.66-.22*Math.min(1,Math.abs(turn))
  return 1-Math.exp(60*dt*Math.log(1-perFrame))
+}
+/** Part des pistes d'allure dans la pose des bras. Le reste vient de la foulée (stride.ts), qui porte le style
+ * du joueur, le virage et la conduite. C'est le mélange que le jeu faisait à 60 images par seconde. */
+export const PART_PISTES=.66
+const cible=new Quat()
+/** Bras d'une image : mélange fixe entre la foulée et la piste, puis retard de `armEase` sur la sortie précédente.
+ * `suite` : la sortie précédente date de l'image d'avant. Le résultat ne dépend pas de la cadence d'affichage. */
+export function poserBras(sortie:Quat,foulee:Quat,piste:Quat,dt:number,turn:number,suite:boolean){
+ cible.slerp(foulee,piste,PART_PISTES)
+ return suite?sortie.slerp(sortie,cible,armEase(dt,turn)):sortie.copy(cible)
 }
 let clips:AnimTrack[]=[]
 // Les pistes de rotation sont lues une fois. Le GLB ne contient aucune translation racine.
@@ -95,9 +107,9 @@ export function movementGraph(entity:Entity){
  for(const clip of clips)layer.assignAnimation('Locomotion.'+clip.name,clip,1,true)
  layer.play('Locomotion')
  const arms=['ArmL','ForearmL','ArmR','ForearmR'].map(name=>entity.findByName(name)!)
- const previous=arms.map(()=>new Quat()),current=new Quat()
+ const previous=arms.map(()=>new Quat()),sorties=arms.map(()=>new Quat())
  const chest=entity.findByName('Chest'),corps=corpsDe(entity)
- let pace=0
+ let pace=0,derniere=-2,appels=0
  return (v:number,phase:number,dt:number,turn:number)=>{
    pace+=(v-pace)*(1-Math.exp(-18*dt))
    anim.setFloat('speed',Math.max(0,Math.min(5.8,pace)))
@@ -110,9 +122,10 @@ export function movementGraph(entity:Entity){
      corps.demande.buste.copy(chest.getLocalRotation())
      chest.setLocalRotation(Quat.IDENTITY)
    }
-   const ease=armEase(dt,turn)
-   for(let i=0;i<4;i++){
-     arms[i].setLocalRotation(current.slerp(previous[i],arms[i].getLocalRotation(),ease))
-   }
+   // stride.ts vient d'écrire les bras de la foulée (`previous`), le graphe ceux de la piste.
+   const image=corps?.actif?corps.image:appels++
+   const suite=image===derniere+1||image===derniere
+   derniere=image
+   for(let i=0;i<4;i++)arms[i].setLocalRotation(poserBras(sorties[i],previous[i],arms[i].getLocalRotation(),dt,turn,suite))
  }
 }

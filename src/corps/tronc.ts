@@ -1,21 +1,144 @@
+import {Quat,Vec3,type GraphNode} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
+import {Spring,fraction} from './rotations.ts'
 
 // Tronc : bassin, contre-rotation du buste et du bassin, répartition de la
-// rotation le long de la colonne, du cou et de la tête, stabilisation du regard.
-// Point d'extension du chantier « corps ». À l'étape du squelette, le bassin
-// est au repos et la couche a déjà rempli `c.pose` avec le comportement
-// d'avant la 0.10 : `colonne` et `cou` suivent la tête (src/neck.ts), `buste`
-// est la piste de locomotion quand `ctx.libre`, l'identité sinon.
+// rotation le long de la colonne, du cou et de la tête, regard, respiration.
+//
+// Qui tourne quoi pendant la foulée :
+// - `Body` porte le bassin, les jambes et le bas du maillot. stride.ts lui
+//   donne le lacet du bassin (`lacetBassin`) et son roulis, et les publie dans
+//   `demande.foulee`. Le solveur de jambes connaît donc la vraie place des
+//   hanches : aucun appui ne bouge.
+// - `Spine` et `Chest` reçoivent ici la différence entre le lacet voulu du
+//   thorax (`lacetThorax`) et celui du bassin : les épaules tournent à
+//   l'opposé des hanches, et les bras, portés par le buste, suivent.
+// - `Pelvis` porte ce que le bassin fait sans le buste : le report de poids
+//   au repos et la bascule à deux fois la cadence. Les cuisses sont
+//   contre-tournées pour garder leur orientation ; l'ancrage des semelles
+//   (sole.ts) rattrape le centimètre de déplacement des hanches.
+
+const rad=Math.PI/180,deg=180/Math.PI
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
+const lisse=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x)}
+
+/** Vitesses des cinq allures du graphe de locomotion, en m/s. */
+export const ALLURES=[0,1.35,3.1,4.35,5.8]
+/** Demi-amplitudes en degrés, par allure. Départ : Pontzer 2009, Preece 2016, Nagahara 2017, grossies pour la distance de jeu. */
+export const AMPLITUDES={thorax:[0,7,15,18,20],bassin:[0,6,6,8,10]}
+/** Instant du cycle (0 = pose du pied gauche) où le thorax est le plus tourné vers la gauche : épaule droite en avant, bras gauche au plus loin derrière. */
+export const INSTANT_THORAX=.74
+export function parAllure(table:number[],v:number){
+ let k=0
+ while(k<3&&v>ALLURES[k+1])k++
+ const u=clamp((v-ALLURES[k])/(ALLURES[k+1]-ALLURES[k]),0,1)
+ return table[k]+(table[k+1]-table[k])*u
+}
+/** Lacet du bassin en degrés (positif : hanche gauche en arrière) pour une vitesse en m/s et une phase de foulée en radians.
+ * La hanche avance avec sa jambe : le maximum suit de peu le genou levé, un peu plus tard en course qu'en marche. */
+export function lacetBassin(v:number,phase:number){
+ const instant=.84+.04*lisse((v-1.35)/3)
+ return -parAllure(AMPLITUDES.bassin,v)*Math.cos(phase-2*Math.PI*instant)
+}
+/** Lacet du thorax en degrés (positif : épaule droite en avant), à l'opposé du bassin. */
+export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)*Math.cos(phase-2*Math.PI*INSTANT_THORAX)
+
+/** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
+export const SUITE={frein:12,elan:9}
+/** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */
+export const COU={tangage:.61,lacet:.35,roulis:.67}
+/** Parts du lacet du regard données à la colonne et au buste. */
+export const REGARD={colonne:.05,buste:.10}
 
 /** État propre à ce fichier, un par personnage. */
-export const memoire=()=>({})
+export const memoire=()=>({
+ /** 1 pendant la foulée libre, 0 pendant un geste : fondu de 80 ms. */
+ foulee:0,
+ vitesse:0,
+ /** Essoufflement de 0 à 1 : monte en sprint, retombe en une dizaine de secondes. */
+ effort:0,
+ /** Phase de la respiration en radians, et sa valeur de −1 à 1. */
+ phaseSouffle:0,souffle:0,
+ /** Montée des clavicules due à la respiration, en degrés (lue par epaules.ts). */
+ soulevement:0,
+ penche:new Spring(.06),plonge:new Spring(.08),
+ /** Lacet de la tête lissé (62 ms), puis celui que suit le buste (91 ms). */
+ suivi:0,tour:0,
+ /** Côté d'appui au repos, de −1 (droite) à 1 (gauche). */
+ appui:new Spring(.3),
+ jambes:null as null|GraphNode[]
+})
 
-/** Avant l'écriture des os. Régler ici `c.pose.bassin` (position et rotation
- * locales de `Pelvis`), `c.pose.colonne` et `c.pose.buste` (rotations locales
- * de `Spine` et `Chest`), `c.pose.cou` (rotation de `Neck` dans le repère de
- * `Body`), et `c.pose.suivi` : à 0, la tête et les bras gardent la pose monde
- * écrite par le jeu quoi que fasse le buste ; à 1, ils sont portés par lui. */
-export function poser(_c:Corps,_ctx:Contexte){}
+const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3()
+
+/** Avant l'écriture des os. */
+export function poser(c:Corps,ctx:Contexte){
+ const {pose}=c,m=c.memoire.tronc,f=c.demande.foulee,dt=ctx.dt,e=ctx.etat
+ const neuf=ctx.coupure||dt<=0||dt>.15
+ const brut=Math.hypot(ctx.vitesse.x,ctx.vitesse.z)
+ const libre=ctx.libre&&f.connue
+ m.foulee+=((libre?1:0)-m.foulee)*(neuf?1:fraction(dt,.08))
+ m.vitesse+=(brut-m.vitesse)*(neuf?1:fraction(dt,.06))
+ const v=f.connue?f.vitesse:m.vitesse,w=m.foulee
+ const actif=lisse(v/1.05)
+ // Respiration : 25 cycles par minute au repos, jusqu'à 46 après un sprint.
+ const pousse=lisse((brut-3.4)/2.2)
+ m.effort=neuf?0:clamp(m.effort+dt*(pousse/5-(1-pousse)*m.effort/7),0,1)
+ m.phaseSouffle=neuf?2.65*ctx.horloge+ctx.id:m.phaseSouffle+dt*(2.65+2.2*m.effort)
+ m.souffle=Math.sin(m.phaseSouffle)
+ const ampleur=(1-.75*actif)*(1+2.2*m.effort)*(e.celebration||e.duel?.4:1)
+ // Au repos les épaules sont un peu relâchées : la respiration les soulève autour d'un point plus bas que la pose de repos.
+ m.soulevement=ampleur*(1.6*m.souffle-.8)
+ // Inclinaison : le buste se redresse sur le bassin en course, plonge à l'accélération, se cabre au freinage.
+ const sx=Math.sin(ctx.cap),cz=Math.cos(ctx.cap)
+ const along=clamp(ctx.acceleration.x*sx+ctx.acceleration.z*cz,-12,12)
+ c.os.Body.getLocalRotation().getEulerAngles(angles)
+ const redresse=-.3*Math.max(0,angles.x-6)*w
+ // La trace de l'arrêt et du départ (stride.ts) dure quelques dixièmes de seconde : le dos se cabre, puis revient.
+ const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*f.frein
+ const penche=neuf?(m.penche.x=pente,m.penche.v=0,pente):m.penche.follow(pente,dt)
+ // Lacet de la tête, dans le repère de Body : le buste et la colonne en prennent une part, avec retard.
+ pose.ecrit.tete.q.getEulerAngles(angles)
+ const hx=angles.x,hy=clamp(angles.y,-70,70),hz=angles.z
+ m.suivi+=(hy-m.suivi)*(neuf?1:fraction(dt,.062))
+ m.tour+=(m.suivi-m.tour)*(neuf?1:fraction(dt,.091))
+ // Contre-rotation : le thorax vise son propre lacet, Body a déjà celui du bassin.
+ const lacet=w*(lacetThorax(v,ctx.phase)-f.lacet)
+ const roulis=-1.5*f.roulis*w
+ // Report de poids au repos : le bassin se décale et s'incline, les épaules penchent à l'opposé.
+ // Seulement quand stride.ts vient de reposer les cuisses : elles sont contre-tournées plus bas.
+ const calme=(1-lisse(brut/.5))*(libre&&!e.porteur?1:0)
+ const cote=clamp(1.7*Math.sin(.52*ctx.horloge+2.1*ctx.id),-1,1)*calme
+ const appui=neuf||!f.connue?(m.appui.x=f.connue?cote:0,m.appui.v=0,m.appui.x):m.appui.follow(cote,dt)
+ const tangage=redresse+penche-ampleur*(.5+.9*m.souffle)+1.2*Math.cos(2*ctx.phase)*actif*w
+ pose.colonne.setFromEulerAngles(.5*tangage,.25*lacet+REGARD.colonne*m.tour,.4*roulis-2.4*appui)
+ pose.buste.setFromEulerAngles(.5*tangage,.75*lacet+REGARD.buste*m.tour,.6*roulis-1.8*appui)
+ // Bassin : report de poids et bascule à deux fois la cadence (maximum avant à 28 % du cycle après la pose du pied).
+ const bascule=f.connue?(1+.26*v)*Math.cos(2*ctx.phase-2*Math.PI*.56)*actif*w:0
+ pose.bassin.q.setFromEulerAngles(bascule,2*appui,3.4*appui)
+ pose.bassin.p.set(.016*appui,-.004*Math.abs(appui),0)
+ // Les cuisses gardent l'orientation que le jeu leur a donnée.
+ m.jambes??=[c.os.Pelvis.findByName('ThighL') as GraphNode,c.os.Pelvis.findByName('ThighR') as GraphNode]
+ if(Math.abs(bascule)>1e-4||Math.abs(appui)>1e-4){
+  qI.copy(pose.bassin.q).conjugate()
+  for(const jambe of m.jambes)if(jambe)jambe.setLocalRotation(qP.mul2(qI,jambe.getLocalRotation()))
+ }
+ // Cou et tête : la tête garde l'orientation du jeu dans le repère de Body, donc ni le lacet du thorax ni son
+ // roulis ne la secouent. Le cou prend sa part entre le buste et la tête, tangage et roulis surtout.
+ qC.mul2(pose.colonne,pose.buste).getEulerAngles(chest)
+ // Regard : la tête plonge vers le ballon quand il est près.
+ let vise=0
+ if(ctx.regard&&!e.celebration&&!e.touche&&!e.tientBallon){
+  const p=c.racine.getPosition()
+  const d=Math.hypot(ctx.regard.x-p.x,ctx.regard.z-p.z)
+  vise=clamp(.5*Math.atan2(1.5-ctx.regard.y,Math.max(.6,d))*deg-3,0,15)*lisse((d-.2)/.5)
+ }
+ const plonge=neuf?(m.plonge.x=vise,m.plonge.v=0,vise):m.plonge.follow(vise,dt)
+ const tx=hx+plonge
+ pose.cou.setFromEulerAngles(chest.x+COU.tangage*(tx-chest.x),chest.y+COU.lacet*(m.suivi-chest.y),chest.z+COU.roulis*(hz-chest.z))
+ if(plonge>1e-3)pose.tete.q.mul(qT.setFromEulerAngles(plonge,0,0))
+ pose.attache.tete=1
+}
 
 /** Après l'écriture des os, transformations monde à jour. */
 export function finir(_c:Corps,_ctx:Contexte){}

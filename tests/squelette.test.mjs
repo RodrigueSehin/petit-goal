@@ -44,6 +44,7 @@ test('Squelette • 66 os par personnage, hiérarchie cible et positions de repo
   }
   // Positions monde au repos : celles du squelette d'avant, au micromètre.
   const vieux=ancien(id),neuf=sample(id)
+  neuf.corps.reglages.etages=false
   neuf.update()
   neuf.corps.appliquer(0,{id,horloge:0,vitesse:{x:0,z:0},allure:0,phase:0,virage:0,cap:0,regard:null,libre:false})
   for(const n of anciens)assert.ok(vieux.get(n).getPosition().distance(neuf.get(n).getPosition())<1e-6,n)
@@ -73,6 +74,8 @@ test('Poids • aucun sur les os de tissu neufs, ni clavicule ni torsion dans le
 
 test('Couche corps • phase de jeu, application, retour, et modèle sans clavicules',()=>{
  const r=sample(0),c=r.corps,body=r.get('Body')
+ // Contrat de base, étages coupés : tests/corps.test.mjs mesure les étages.
+ c.reglages.etages=false
  assert.equal(corpsDe(r.entity),c)
  assert.ok(c.actif&&c.jeu)
  // En phase de jeu, le bras se lit et s'écrit dans le repère de Body.
@@ -287,6 +290,8 @@ test('Pente des épaules au repos • 20° sur la ligne du maillot, carrure et h
  const mesures=gltf.extras.mesures
  for(let id=0;id<8;id++){
   const r=sample(id)
+  // Forme de repos du modèle : étages coupés, sans respiration.
+  r.corps.reglages.etages=false;r.update()
   for(const part of ['Jersey','Keeper']){
    const m=r.mesh(part)
    for(const [s,side] of [['L',1],['R',-1]]){

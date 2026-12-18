@@ -1,20 +1,117 @@
+import {GraphNode,Quat,Vec3} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
+import {Spring,fraction,separer} from './rotations.ts'
+import {bras as chaineBras,atteindre,type Chaine} from './ik.ts'
 
-// Épaules : clavicules automatiques, répartition de la torsion du bras et de
-// l'avant-bras, formes correctives du deltoïde et de l'aisselle.
-// Point d'extension du chantier « corps ». À l'étape du squelette, tout est
-// au repos : le rendu est celui d'avant, à la ligne d'épaules près.
+// Épaules : clavicules automatiques, bras portés par le buste, mains tenues
+// sur leur cible, répartition de la torsion.
+//
+// Le jeu écrit les bras dans le repère de Body, épaule fixe. Ici :
+// - la clavicule suit le bras (elle monte quand il se lève, avance quand il
+//   part devant, recule quand il part derrière) et respire au repos ;
+// - le pivot du bras est au bout de la clavicule : l'épaule monte et avance
+//   pour de bon, et la rotation du buste passe dans les bras ;
+// - quand les mains tiennent quelque chose (ballon de touche, prise du
+//   gardien, ramassage), le poignet reste où le jeu l'a mis : le bras est
+//   résolu de nouveau par IK à deux os depuis l'épaule déplacée, le coude du
+//   côté où le jeu l'avait placé.
+// Tout est rendu à la couche dans le repère de Body (`pose.bras`), `suivi` à 0.
 
+const deg=180/Math.PI
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
+
+/** Rapports clavicule / bras (Ludewig 2009, convertis pour un seul os) et plafonds en degrés. */
+export const CLAVICULE={
+ /** Montée par degré d'élévation du bras au-delà du seuil. */
+ montee:.15,seuil:30,plafond:18,fete:22,
+ /** Avance bras devant, recul bras derrière, recul bras écarté. */
+ avance:18,recul:11,plafondRecul:10,ecart:6,
+ /** Part gardée pendant la foulée, où le buste tourne déjà. */
+ foulee:.5,
+ /** Longueur du levier sternum → épaule en mètres. */
+ levier:.187
+}
+
+/** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : vers l'avant, écartés, coude ouvert. */
+export const SUITE={avant:14,ecart:12,coude:5}
+type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
-export const memoire=()=>({})
+export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
 
-/** Avant l'écriture des os. Régler ici `c.pose.clavicules[k]` (rotation
- * locale de `Clavicle`, identité au repos) et `c.pose.torsion` (0 : toute la
- * torsion reste dans `Arm` et `Forearm` comme avant la 0.10 ; 1 : elle est
- * répartie sur `ArmTwist`, `ForearmTwist1/2` et `Hand`, et retirée de
- * `Sleeve` et `Cuff`). La pose écrite par le jeu se lit dans `c.pose.ecrit`. */
-export function poser(_c:Corps,_ctx:Contexte){}
+const qC=new Quat(),qK=new Quat(),qI=new Quat(),qH=new Quat(),qA=new Quat(),qB=new Quat()
+const tC=new Vec3(),tK=new Vec3(),dir=new Vec3(),epaule=new Vec3(),coude=new Vec3(),poignet=new Vec3(),pole=new Vec3(),axe=new Vec3(),v=new Vec3()
 
-/** Après l'écriture des os, transformations monde à jour : formes
- * correctives, retouches qui dépendent de la pose finale. */
+/** Avant l'écriture des os. */
+export function poser(c:Corps,ctx:Contexte){
+ const {pose}=c,m=c.memoire.epaules,t=c.memoire.tronc,e=ctx.etat,dt=ctx.dt
+ const neuf=ctx.coupure||dt<=0||dt>.15
+ if(!m.ancre){
+  // Chaînes d'essai dans le repère de Body : l'IK se résout avant l'écriture des os.
+  m.ancre=new GraphNode('Epaules')
+  m.cotes=[0,1].map(k=>{
+   const haut=new GraphNode('Arm'),bas=new GraphNode('Forearm')
+   m.ancre!.addChild(haut);haut.addChild(bas)
+   bas.setLocalPosition(c.repos.bras[k].coude)
+   return {monte:new Spring(.04),avance:new Spring(.04),prise:0,haut,bas,chaine:chaineBras(haut,bas,k?-1:1)}
+  })
+ }
+ // Buste dans le repère de Body.
+ qC.mul2(pose.colonne,pose.buste)
+ qI.copy(qC).conjugate()
+ pose.colonne.transformVector(c.repos.buste,tC).add(c.repos.colonne)
+ const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage
+ const gain=1-(1-CLAVICULE.foulee)*t.foulee
+ const frein=tenue?0:Math.min(1,c.demande.foulee.frein)
+ for(let k=0;k<2;k++){
+  const side=k?-1:1,r=c.repos.bras[k],w=pose.ecrit.bras[k],b=pose.bras[k],s=m.cotes[k]
+  s.prise+=((tenue?1:0)-s.prise)*(neuf?1:fraction(dt,.05))
+  // Direction de l'humérus par rapport au buste. Porté, le bras garde par rapport au buste l'angle écrit par
+  // rapport à Body ; tenu, il garde sa pose monde.
+  w.q.transformVector(dir.copy(r.coude).normalize(),dir)
+  if(s.prise>.5)qI.transformVector(dir,dir)
+  const elevation=Math.acos(clamp(-dir.y,-1,1))*deg
+  // Le jeu lève déjà l'épaule de quelques centimètres en touche : cette part est retranchée.
+  const deja=Math.atan2(Math.max(0,w.p.y-r.epaule.y),CLAVICULE.levier)*deg
+  const plafond=e.celebration?CLAVICULE.fete:CLAVICULE.plafond
+  const monte=Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+t.soulevement
+  const avance=Math.max(-CLAVICULE.plafondRecul,(dir.z>0?CLAVICULE.avance*dir.z:CLAVICULE.recul*dir.z)*gain
+   -CLAVICULE.ecart*clamp(side*dir.x,0,1)*clamp((elevation-CLAVICULE.seuil)/60,0,1))
+  if(neuf){s.monte.x=monte;s.monte.v=0;s.avance.x=avance;s.avance.v=0}
+  else{s.monte.follow(monte,dt);s.avance.follow(avance,dt)}
+  pose.clavicules[k].setFromEulerAngles(0,-side*s.avance.x,side*s.monte.x)
+  // Épaule au bout de la clavicule, repère de Body.
+  qK.mul2(qC,pose.clavicules[k])
+  qC.transformVector(r.clavicule,tK).add(tC)
+  qK.transformVector(v.sub2(w.p,r.ancrage),epaule).add(tK)
+  // Bras porté par le buste. À l'arrêt, les bras continuent vers l'avant et s'écartent, le coude s'ouvre.
+  b.p.copy(epaule)
+  b.q.mul2(qC,w.q)
+  if(frein>1e-3){
+   b.q.mul(qA.setFromEulerAngles(-SUITE.avant*frein,0,side*SUITE.ecart*frein))
+   b.avant.q.mul(qA.setFromEulerAngles(SUITE.coude*frein,0,0))
+  }
+  if(s.prise<1e-3)continue
+  // Poignet et coude écrits par le jeu, allongement compris.
+  w.q.transformVector(v.copy(r.coude).mul(w.s),coude)
+  w.avant.q.transformVector(v.copy(r.poignet).mul(w.avant.s),poignet)
+  w.q.transformVector(poignet.mul(w.s),poignet).add(coude).add(w.p)
+  pole.copy(coude)
+  qH.mul2(w.q,w.avant.q).mul(w.main)
+  s.haut.setLocalPosition(epaule);s.haut.setLocalRotation(b.q);s.haut.setLocalScale(w.s)
+  s.bas.setLocalRotation(w.avant.q);s.bas.setLocalScale(w.avant.s)
+  atteindre(s.chaine,poignet,pole,{poids:s.prise,etirement:Math.max(1,w.s.y,w.avant.s.y)+.04})
+  b.q.copy(s.haut.getLocalRotation());b.s.copy(s.haut.getLocalScale())
+  b.avant.q.copy(s.bas.getLocalRotation());b.avant.s.copy(s.bas.getLocalScale())
+  // La main garde son orientation monde. Sa torsion autour de l'axe de l'avant-bras passe dans `avant.q`,
+  // d'où la passe de torsion la répartit sur ForearmTwist1/2.
+  qA.mul2(b.q,b.avant.q).conjugate().mul(qH)
+  qA.slerp(w.main,qA,s.prise)
+  axe.copy(r.poignet).mul(b.avant.s).normalize()
+  separer(qA.conjugate(),axe,qH,qB)
+  b.avant.q.mul(qB.conjugate())
+  b.main.copy(qH.conjugate())
+ }
+}
+
+/** Après l'écriture des os, transformations monde à jour. */
 export function finir(_c:Corps,_ctx:Contexte){}

@@ -41,7 +41,8 @@ export function sample(id){
  // Body), la couche corps les applique, puis les matrices sont lues.
  // `etat` complète le contexte : `libre` pour jouer la piste du buste.
  const corps=creerCorps(entity)
- const contexte={id,horloge:0,vitesse:{x:0,z:0},allure:0,phase:0,virage:0,cap:0,regard:null,libre:false}
+ // Chaque pose échantillonnée est une coupure : les ressorts de la couche partent de leur cible.
+ const contexte={id,horloge:0,vitesse:{x:0,z:0},allure:0,phase:0,virage:0,cap:0,regard:null,libre:false,coupure:true}
  const apply=(dt=1/60,etat)=>corps.appliquer(dt,{...contexte,...etat})
  // `apply` peut être appelé avant le tissu, comme dans le jeu. `update`
  // l'appelle si ce n'est pas fait, lit les matrices et rend la main au jeu.

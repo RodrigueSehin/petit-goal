@@ -1,5 +1,7 @@
 import { Quat, Vec3, type GraphNode } from 'playcanvas'
 import {planted} from './sole.ts'
+import {corpsDe} from './corps/index.ts'
+import {lacetBassin} from './corps/tronc.ts'
 import type { Player } from './match'
 
 type Limb = {leg: GraphNode, shin: GraphNode, upper: GraphNode, lower: GraphNode}
@@ -69,7 +71,9 @@ function state(r:Rig,p:Motion,clock:number) {
   return {
     player:p, phase:(r.stride/tau%1+1)%1, speed:Math.hypot(p.vx,p.vz),
     clock, x:p.x, z:p.z, feet:[foot(),foot()], lean:0, drive:0, possession:0,
-    headTurn:0, chest:0, touch:0,ballAcross:0,ballAlong:0
+    headTurn:0, chest:0, touch:0,ballAcross:0,ballAlong:0,
+    // Vitesse de l'image d'avant, puis mémoire de la vitesse perdue (frein) et gagnée (élan).
+    raw:Math.hypot(p.vx,p.vz), frein:0, elan:0
   }
 }
 // Trajectoires de la jambe libre dans le plan de course. Les angles absolus
@@ -90,6 +94,9 @@ function keyframe(values:number[],t:number){
   const a=values[Math.max(0,i-1)],b=values[i],c=values[i+1],d=values[Math.min(8,i+2)]
   return b+.5*s*((c-a)+s*((2*a-5*b+4*c-d)+s*(3*(b-c)+d-a)))
 }
+/** Suite du mouvement après un arrêt et un départ : durée de la trace en secondes, vitesse qui vaut 1, effets en mètres et en degrés. */
+export const FREIN={duree:.3,vitesse:5.5,bassin:.04,dos:7}
+export const ELAN={duree:.26,vitesse:5.5,bassin:.02,dos:4}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
 const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3()
@@ -137,6 +144,12 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   s.headTurn+=(clamp(wrap(turn)*2.3,-1,1)-s.headTurn)*(1-Math.exp(-30*h))
   s.possession+=(Number(owns)-s.possession)*(1-Math.exp(-18*h))
   s.speed+=(speed-s.speed)*(1-Math.exp(-23*h))
+  // La simulation arrête ou lance un joueur en un dixième de seconde. Le corps, lui, garde la trace de la
+  // vitesse perdue ou gagnée pendant quelques dixièmes : 1 pour un arrêt ou un départ à pleine vitesse.
+  const dv=speed-s.raw
+  s.raw=speed
+  s.frein=clamp(s.frein*Math.exp(-h/FREIN.duree)+Math.max(0,-dv)/FREIN.vitesse,0,1.15)
+  s.elan=clamp(s.elan*Math.exp(-h/ELAN.duree)+Math.max(0,dv)/ELAN.vitesse,0,1.15)
   const pace=s.speed, active=smooth(clamp(pace/1.05,0,1))
   const run=smooth(clamp((pace-.55)/4.9,0,1))
   const control=s.possession
@@ -171,13 +184,25 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   const steering=s.lean*active
   const drive=s.drive*active
   const sway=Math.sin(r.stride-.54)
-  const bend=4.8+3*active+13*run+2.7*control+12*drive+1.2*breath-2.25*pulse*active
-  const bank=-(.7*steering+.3*s.chest*active)*(9+10*run)+sway*active*(3.3+1.1*run)
-  const yaw=(5.8+6*run)*Math.cos(r.stride+1.21)*active+8*s.chest*active+1.4*breath*(1-active)
+  // Avec la couche corps, Body porte le bassin : la hanche avance avec sa jambe, et le thorax tourne à
+  // l'opposé dans src/corps/tronc.ts. Sans elle (ancien modèle, étages coupés), rien ne change.
+  const corps=corpsDe(r.entity),vivant=!!corps?.actif&&corps.reglages.etages
+  const frein=vivant?s.frein:0,elan=vivant?s.elan:0
+  // À l'arrêt le bassin s'assoit et le dos se cabre, au départ le corps plonge.
+  const bend=4.8+3*active+13*run+2.7*control+12*drive+1.2*breath-2.25*pulse*active-FREIN.dos*frein+ELAN.dos*elan
+  // Lacet de Body : celui du bassin avec la couche corps, celui de tout le tronc sans elle.
+  const roulis=sway*active*(3.3+1.1*run)
+  const lacet=vivant?lacetBassin(pace,r.stride):(5.8+6*run)*Math.cos(r.stride+1.21)*active
+  if(vivant){
+    const f=corps!.demande.foulee
+    f.connue=true;f.lacet=lacet;f.roulis=roulis;f.vitesse=pace;f.frein=frein;f.elan=elan
+  }
+  const bank=-(.7*steering+.3*s.chest*active)*(9+10*run)+roulis
+  const yaw=lacet+8*s.chest*active+1.4*breath*(1-active)
   // Le bassin reste bas pendant l'amorti, remonte entre deux appuis.
   const pelvis=.899-.042*active-.025*run-.015*control*(1-active)-(.015+.018*run)*pulse*active
               +.003*breath*(1-active)-.027*Math.abs(steering)-.027*Math.abs(drive)
-              +.023*walk*(1-control)
+              +.023*walk*(1-control)-FREIN.bassin*Math.min(1,frein)-ELAN.bassin*Math.min(1,elan)
   const origin=r.entity.getLocalPosition()
   r.entity.setLocalPosition(origin.x,pelvis-.91,origin.z)
   r.body.setLocalEulerAngles(bend,yaw,bank)
@@ -317,7 +342,8 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
       -(.015-.004*walk)*beat+.008*steering*side)
     upper.setLocalEulerAngles(-4+11*walk+beat*pump+16*Math.max(0,beat)*run+2*breath*(1-active),
       -side*(4+7*inward+6*run)-6*steering,side*flare-9*steering)
-    lower.setLocalEulerAngles(-19-7*active-51*run+3*walk+(8+10*run)*delayed+26*Math.max(0,beat)*run-4*breath*(1-active),
+    // Le coude se ferme avec la vitesse et ne se rouvre que peu derrière : 64 à 96° en course.
+    lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+8*Math.max(0,beat)*run-4*breath*(1-active),
       -side*(6+8*inward+5*delayed),-side*(1+4*run+4*shrug))
   }
 }
