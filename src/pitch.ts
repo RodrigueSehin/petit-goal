@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas'
+import { makeGrass, paintField } from './grass'
+import { GoalNet } from './net'
 
 // Toutes les textures sont dessinées localement. Même graine à chaque match.
 function painter(w: number, h = w) {
@@ -11,78 +13,6 @@ function texture(app: pc.Application, ctx:CanvasRenderingContext2D) {
   const t=new pc.Texture(app.graphicsDevice,{width,height,format:pc.PIXELFORMAT_SRGBA8,mipmaps:true,anisotropy:4})
   t.setSource(ctx.canvas)
   return t
-}
-function paintField(){
-  const c=painter(2048,1536)
-  let seed=98
-  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  c.fillStyle='#cc8048';c.fillRect(0,0,2048,1536)
-  // Différentes échelles de grain pour la latérite et les marques d'usure.
-  for(const n of [12,32,96,256,700,2048]){
-    const q=painter(n,Math.floor(n*.75))
-    const data=q.createImageData(q.canvas.width,q.canvas.height)
-    for(let i=0;i<data.data.length;i+=4){
-      const light=rand()
-      data.data[i]=light>.5?255:86;data.data[i+1]=light>.5?214:48;data.data[i+2]=light>.5?135:24
-      data.data[i+3]=Math.abs(light-.5)*(n===2048?140:56)
-    }
-    q.putImageData(data,0,0)
-    c.drawImage(q.canvas,0,0,2048,1536)
-  }
-  c.translate(1024,768);c.scale(48,48)
-  // Bordures irrégulières, herbes éparses sur le sol tassé.
-  for(let i=0;i<50000;i++){
-    const x=rand()*41-20.5,z=rand()*30-15
-    const edge=Math.max(Math.abs(x)-14,Math.abs(z)-8)
-    const d=rand()
-    if(edge>0.98+Math.sin(x*1.5+z*2)*.31 && d<.76){
-      c.fillStyle=['#768e3870','#788d3b7a','#a8a44260','#38663864','#b0ae4844'][i%5]
-      c.beginPath();c.ellipse(x,z,.08+.36*rand(),.05+.18*rand(),rand()*3,0,Math.PI*2);c.fill()
-    } else if (i%3===0) {
-      c.fillStyle=d<.55?'#7d3b232f':'#ffeabb4d'
-      c.beginPath();c.ellipse(x,z,.02+.075*rand(),.009+rand()*.02,rand()*3,0,Math.PI*2);c.fill()
-    }
-  }
-  for(let j=0;j<4000;j++){
-    const x=rand()*35-17.5,z=rand()*21.8-10.9
-    if(Math.max(Math.abs(x)-14,Math.abs(z)-8)<.66+rand()*.56)continue
-    c.lineWidth=.018
-    c.strokeStyle=['#cacf64','#557734','#91b03c','#81a842'][j%4]
-    c.beginPath()
-    for(let k=0;k<6;k++){
-      c.moveTo(x,z)
-      c.lineTo(x+rand()*.23-.08,z+rand()*.21-.10)
-    }
-    c.stroke()
-  }
-  c.lineWidth=.082;c.strokeStyle='#fff0ccde'
-  c.strokeRect(-14,-8,28,16); c.beginPath();c.moveTo(0,-8);c.lineTo(0,8);c.stroke()
-  for (const [x,r] of [[0,2.5],[0,.1],[10.7,.07],[-10.7,.07]]){
-    c.beginPath();c.arc(x,0,r,0,Math.PI*2);c.stroke()
-  }
-  for(const sign of [-1,1]){
-    c.strokeRect(sign*14,-3.7,-sign*3.3,7.4)
-    c.beginPath();c.arc(sign*10.7,0,1.42,sign<0?-Math.PI/2:Math.PI/2,sign<0?Math.PI/2:Math.PI*1.5);c.stroke()
-    for (const z of [-8,8]) {
-      const a=Math.atan2(-z/8,-sign)
-      c.beginPath();c.arc(sign*14,z,.55,a-Math.PI/4,a+Math.PI/4);c.stroke()
-    }
-  }
-  for(let i=0;i<12000;i++){
-    c.fillStyle='#ba663f63';c.fillRect(rand()*29-14.5,rand()*17-8.5,rand()*.04,.02)
-  }
-  // Lumière filtrée par la canopée sur la touche.
-  for(let j=0;j<190;j++){
-    const x=rand()*34-17,z=(j%2?-1:1)*(6.9+rand()*4.5)
-    const gradient=c.createRadialGradient(x,z,0,x,z,1.3)
-    gradient.addColorStop(0,'#38234718');gradient.addColorStop(1,'#38234700')
-    c.fillStyle=gradient;c.fillRect(x-1.3,z-1.3,2.6,2.6)
-    for(let i=0;i<16;i++){
-      c.fillStyle=rand()>.63?'#ffea951d':'#331e3e11';c.beginPath()
-      c.ellipse(x+rand()*2-1,z+rand()*2-1,rand()*.29+.04,.08+rand()*.06,rand()*.9,0,Math.PI*2);c.fill()
-    }
-  }
-  return c
 }
 // Les sommets d'un icosaèdre définissent les douze panneaux noirs du ballon.
 function ballPaint(){
@@ -113,85 +43,97 @@ export function makePitch(app:pc.Application) {
     return e
   }
   obj('plane',mat('#b57748'),0,-.024,-15,125,1,100)
-  obj('plane',mat('#ffffff',paintField()),0,0,0,2048/48,1,1536/48)
-  // Fond peint fixé au-delà des immeubles, sans brume additionnelle.
-  const air=painter(2048,640)
-  const grad=air.createLinearGradient(0,0,0,640)
-  grad.addColorStop(0,'#489edd');grad.addColorStop(.44,'#86cde0');grad.addColorStop(.72,'#ffe5b4');grad.addColorStop(1,'#ffaf7a')
-  air.fillStyle=grad;air.fillRect(0,0,2048,640)
-  for(let i=0;i<28;i++){
-    const x=(i*819.3)%2048,y=136+(i*61)%251
-    for(let j=0;j<36;j++){
-      air.beginPath()
-      air.fillStyle=j<15?'#ffe0bc40':'#fffbdd4a'
-      air.ellipse(x+Math.sin(j*92+i)*97,y-(j<15?0:18)-Math.cos(j*1.62+i)*12,35+26*Math.sin(j*7.1+i),8+(j*6.3)%21,0,0,Math.PI*2)
-      air.fill()
+  obj('plane',mat('#ffffff',paintField(painter)),0,0,0,2048/48,1,1536/48)
+  const updateGrass=makeGrass(app)
+  // Le fond, le toit et les deux côtés emploient une seule texture répétée
+  // et un seul maillage dynamique par cage. Les nœuds sont plus clairs.
+  const net=painter(256)
+  const weave=(stroke:string,width:number,bias:number)=>{
+    net.strokeStyle=stroke;net.lineWidth=width;net.beginPath()
+    for(let i=0;i<8;i++){
+      const q=16+32*i+bias
+      net.moveTo(q,0);net.lineTo(q,256)
+      net.moveTo(0,q);net.lineTo(256,q)
     }
+    net.stroke()
   }
-  const sky=mat('#000000',undefined,true)
-  sky.emissiveMap=texture(app,air);sky.emissive.set(1,1,1);sky.useFog=false;sky.cull=pc.CULLFACE_NONE;sky.update()
-  obj('plane',sky,0,12,-51,166,1,52).setLocalEulerAngles(90,0,0)
-  for(const side of [-1,1])obj('plane',sky,side*49,12,0,140,1,52).setLocalEulerAngles(90,90,0)
-  const net=painter(512,256)
-  net.strokeStyle='#fff2d2da';net.lineWidth=2.25
-  for(let i=0;i<=24;i++){
-    net.beginPath();net.moveTo(i*512/24,0);net.lineTo(i*512/24,256);net.stroke()
-    net.beginPath();net.moveTo(0,i*256/10);net.lineTo(512,i*256/10);net.stroke()
+  weave('#553f2c56',3.3,1)
+  weave('#fff8dcef',2.4,0)
+  net.fillStyle='#fffef4'
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+    net.beginPath()
+    net.ellipse(16+32*i,16+32*j,2.35,1.79,(i+j)%2?-.77:.77,0,Math.PI*2)
+    net.fill()
   }
   const mesh=mat('#fffde9',net)
+  mesh.diffuseMap!.addressU=mesh.diffuseMap!.addressV=pc.ADDRESS_REPEAT
   mesh.opacityMap=mesh.diffuseMap;mesh.opacityMapChannel='a';mesh.depthWrite=false
-  mesh.blendType=pc.BLEND_NORMAL;mesh.cull=pc.CULLFACE_NONE;mesh.update()
+  mesh.blendType=pc.BLEND_NORMAL;mesh.cull=pc.CULLFACE_NONE
+  mesh.emissive.set(.25,.237,.207);mesh.update()
   const bar=mat('#fff7df'), bands=mat('#18664e')
   const frames=new pc.Entity('Cages')
   app.root.addChild(frames)
-  const assemble=(...args:Parameters<typeof obj>)=>{
-    const e=obj(...args);e.reparent(frames);return e
-  }
-  const backs=new Map<number,(y:number,z:number,amp:number)=>void>()
-  for(const s of [-1,1]){
-    for (const z of [-1.8,1.8]){
-      assemble('cylinder',bar,s*14,.735,z,.104,1.47,.104,true)
-      assemble('cylinder',bar,s*15,.72,z,.047,1.43,.047)
-      for(const h of [.16,1.22])assemble('cylinder',bands,s*14,h,z,.107,.16,.107)
-      assemble('plane',mesh,s*14.5,.72,z,1,1,1.44).setLocalEulerAngles(90,0,0)
+  function buildGoal(s:-1|1) {
+    const support=new pc.Entity(s<0?'Cage gauche':'Cage droite')
+    frames.addChild(support)
+    support.setLocalPosition(s*14,0,0)
+    const hinge=new pc.Entity('Montants et barre')
+    support.addChild(hinge)
+    function tube(parent:pc.Entity,material=bar,cast=false){
+      const part=new pc.Entity('Tube')
+      part.addComponent('render',{type:'cylinder',castShadows:cast,material})
+      parent.addChild(part)
+      return part
     }
-    assemble('cylinder',bar,s*14,1.46,0,.105,3.7,.105,true).setLocalEulerAngles(90,0,0)
+    const posts=[-1,1].map(edge=>({
+      edge,front:tube(hinge,bar,true),back:tube(support),
+      tape:[tube(hinge,bands),tube(hinge,bands)]
+    }))
+    const frontBar=tube(hinge,bar,true),backBar=tube(support)
+    frontBar.setLocalEulerAngles(90,0,0)
+    backBar.setLocalEulerAngles(90,0,0)
+    const model=new GoalNet(s)
     const cloth=new pc.Mesh(app.graphicsDevice)
-    const points:number[]=[],uv:number[]=[],indices:number[]=[],normals:number[]=[]
-    for(let j=0;j<=16;j++)for(let i=0;i<=36;i++){
-      points.push(s*15,1.45*j/16,3.6*(i/36-.5))
-      uv.push(i/36,j/16);normals.push(-s,0,0)
-      const p=j*37+i
-      if(i*j)indices.push(p-38,p-37,p,p-38,p,p-1)
-    }
-    cloth.setPositions(points);cloth.setUvs(0,uv);cloth.setNormals(normals);cloth.setIndices(indices);cloth.update()
-    const back=new pc.Entity('Filet')
-    back.addComponent('render',{meshInstances:[new pc.MeshInstance(cloth,mesh)],castShadows:false})
-    frames.addChild(back)
-    backs.set(s,(y,z,amp)=>{
-      for(let i=0;i<points.length;i+=3){
-        const yy=points[i+1],zz=points[i+2]
-        const pin=Math.min(1,yy*7,(1.45-yy)*7,(1.8-Math.abs(zz))*5)
-        const distance=(yy-y)**2+(zz-z)**2
-        points[i]=s*(15+pin*amp*Math.exp(-distance*1.8))
+    cloth.clear(true,false)
+    cloth.setIndices(model.indices)
+    function resize(w:number,h:number){
+      const diameter=w>1?.106:.087
+      for(const {edge,front,back,tape} of posts){
+        front.setLocalPosition(0,h*.5,edge*w)
+        front.setLocalScale(diameter,h+diameter*.36,diameter)
+        back.setLocalPosition(s,h*.5,edge*w)
+        back.setLocalScale(.043,h,.043)
+        tape.forEach((mark,i)=>{
+          mark.setLocalPosition(0,h*(i?.84:.12),edge*w)
+          mark.setLocalScale(diameter+.004,h*.105,diameter+.004)
+        })
       }
-      cloth.setPositions(points);cloth.update()
-    })
-    assemble('plane',mesh,s*14.5,1.45,0,3.6,1,1).setLocalEulerAngles(0,90,0)
-  }
-  let last=0,impactY=0,impactZ=0
-  function netMotion(w:number,h:number,t:number,side:number,y:number,z:number){
-    const sy=h/1.45,sz=w/1.8
-    frames.setLocalScale(1,sy,sz)
-    if(last && (t<=0||t>1.4||side!==last)){
-      backs.get(last)!(0,0,0);last=0
+      frontBar.setLocalPosition(0,h,0)
+      frontBar.setLocalScale(diameter,2*w+diameter,diameter)
+      backBar.setLocalPosition(s,h,0)
+      backBar.setLocalScale(.023,2*w+.04,.023)
+      cloth.setUvs(0,model.uv)
     }
-    if(t<=0||t>1.4)return 0
-    if(!last){last=side;impactY=Math.max(.2,y)/sy;impactZ=z/sz}
-    const x=Math.max(0,t-.065)
-    const wave=Math.sin(x*18)*Math.exp(-x*4.95)*.89*(1-Math.max(0,x-1)*3)
-    backs.get(side)!(impactY,impactZ,wave)
-    return wave
+    function move(w:number,h:number,t:number,side:number,y:number,z:number,dt:number,post:number){
+      const wave=model.step(w,h,s===side?t:0,y,z,dt,s===post)
+      if(model.dirty){
+        if(model.resized)resize(w,h)
+        hinge.setLocalEulerAngles(0,0,model.angle*180/Math.PI)
+        cloth.setPositions(model.positions)
+        cloth.setNormals(pc.calculateNormals(model.positions,model.indices))
+        cloth.update()
+      }
+      return wave
+    }
+    move(1.8,1.45,0,0,0,0,0,0)
+    const netEntity=new pc.Entity('Filet')
+    netEntity.addComponent('render',{meshInstances:[new pc.MeshInstance(cloth,mesh)],castShadows:false})
+    support.addChild(netEntity)
+    return move
+  }
+  const left=buildGoal(-1),right=buildGoal(1)
+  function netMotion(w:number,h:number,t:number,side:number,y:number,z:number,dt=1/60,post=0){
+    return left(w,h,t,side,y,z,dt,post)+right(w,h,t,side,y,z,dt,post)
   }
   const ball=obj('sphere',mat('#ffffff',ballPaint()),0,.2,0,.423,.423,.423,true)
   const disk=painter(128)
@@ -209,5 +151,5 @@ export function makePitch(app:pc.Application) {
   const marker=mat('#fffcdf',circle,true)
   marker.emissiveMap=marker.diffuseMap;marker.emissive.set(.59,.59,.55);marker.opacityMap=marker.diffuseMap;marker.opacityMapChannel='a';marker.alphaTest=.3;marker.update()
   const ring=obj('plane',marker,0,.028,0,1.58,1,1.58)
-  return {ball,shadows,ring,netMotion,frames}
+  return {ball,shadows,ring,netMotion,frames,updateGrass}
 }
