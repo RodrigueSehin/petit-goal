@@ -32,7 +32,7 @@ export function fixtureDraft(){
 type Input={navX:number;navY:number;confirm:boolean;pause:boolean;back:boolean}
 const arrow=(row:number,dir:number,what:string)=>`<button class="pgArrow" data-row="${row}" data-delta="${dir}" aria-label="${what} ${dir<0?'avant':'après'}">
   <svg viewBox="0 0 24 24"><path d="${dir<0?'M15 4l-8 8 8 8':'M9 4l8 8-8 8'}"/></svg></button>`
-function card(team:Club,idx:number,shirt:string){
+function clubPanel(team:Club,idx:number,shirt:string){
   const which=idx?'Adversaire':'Ton équipe'
   const strip=team.primary===shirt?team.secondary:team.primary
   return `<article class="pgSide" style="--kit:${shirt};--trim:${strip}">
@@ -73,7 +73,7 @@ export function squadPicker(onDone:()=>void){
     const g=draft.ground
     panel.innerHTML=`<div class="pgBanner"><h2 id="pgFixtureTitle">À l’affiche</h2>
       <button aria-label="Annuler" data-close><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
-      <section aria-live="polite" class="pgDuel">${card(a,0,home)}${card(b,1,away)}
+      <section aria-live="polite" class="pgDuel">${clubPanel(a,0,home)}${clubPanel(b,1,away)}
         <button aria-label="Échanger les équipes" title="Échanger les équipes" data-swap>
           <svg viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>
         </button>

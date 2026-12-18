@@ -604,6 +604,9 @@ export class Sound {
           this.hiss(x,.04,1680,.15,.25,.035)
           this.ownCrowd=true;this.hiss(0,.16,690,.095,.88,.12);this.ownCrowd=false
         }
+      } else if (event === 'dodge') {
+        this.hiss(x,0,1750,.13,.18)
+        this.tone(x,.04,275,530,.038,.12)
       } else if (event === 'tackle') {
         this.shotRange = 0
         if (this.clock <= this.nextHit) continue

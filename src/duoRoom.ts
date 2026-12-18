@@ -13,8 +13,7 @@ interface Hooks {
   end:(message:string)=>void
 }
 export interface Pipe { send(data:ArrayBuffer|string,fast?:boolean):void, close():void }
-const caption=(text:string)=>text.replace(/[<>&]/g,'').slice(0,120)
-const validEvents=new Set(['pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','foul','card'])
+const validEvents=new Set(['pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
 export class Room {
   readonly role:Route
   private hooks:Hooks
@@ -126,7 +125,7 @@ export class Room {
         this.keys=new PeerKeys()
         this.events=new Events()
         this.sentShot=undefined
-        this.send('sync',{round:this.round,whistle:this.game?.whistle??''})
+        this.send('sync',{round:this.round})
         this.announce(true)
         this.hooks.status('Connexion rétablie. Reprends le match.')
       }
@@ -137,11 +136,9 @@ export class Room {
       this.events=new Events();this.waiting.length=0
       this.viewer=new Playback(this.game,this.round)
       this.synchronising=true
-      if(typeof m.whistle==='string')this.game.whistle=caption(m.whistle)
     }
     if(m.kind==='events'&&m.round===this.round&&this.guest&&Array.isArray(m.events)&&m.events.every((v:unknown)=>typeof v==='string'&&validEvents.has(v))){
       const ack=this.events.receive(m.seq,m.events,events=>this.waiting.push(...events))
-      if(this.game&&typeof m.whistle==='string')this.game.whistle=caption(m.whistle)
       this.send('ack',{ack,round:this.round})
     }
     if(m.kind==='ack'&&m.round===this.round&&!this.guest&&Number.isInteger(m.ack))this.events.ack(m.ack)
@@ -277,7 +274,7 @@ export class Room {
     if(!this.game||this.guest)return
     this.time+=dt
     this.effort=approach
-    this.events.add(this.game.events,this.id,this.round,this.game.whistle)
+    this.events.add(this.game.events,this.id,this.round)
     if(this.time>=.05-1e-7||this.game.events.length){
       if(this.time>=.05-1e-7)this.time-=.05
       this.announce(this.game.phase==='end')

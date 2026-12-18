@@ -22,9 +22,9 @@ test('Ambiance • huit réactions dans chaque tribune et aucun fichier demandé
   }
 })
 
-test('Ambiance • priorité au but et à la faute, puis au tacle et au cadre',()=>{
+test('Ambiance • priorité au but et à l’esquive, puis au tacle et au cadre',()=>{
   const h=new Highlights(),m=game('london')
-  for(const [event,result] of [['post','near'],['miss','near'],['save','save'],['tackle','tackle'],['penalty','foul'],['goal','goal']]){
+  for(const [event,result] of [['post','near'],['miss','near'],['save','save'],['tackle','tackle'],['dodge','dodge'],['goal','goal']]){
     m.events.push(event)
     assert.equal(h.reaction(m),result)
     m.events.length=0

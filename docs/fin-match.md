@@ -21,7 +21,7 @@ Le tableau final reste ouvert. **Revanche** relance le match avec la même affic
 
 Les statistiques cumulent le temps de jeu et la séance éventuelle. Chaque tentative ajoute un tir, chaque but ou arrêt un tir cadré et chaque parade réussie un arrêt. Le score du match reste séparé du résultat de la séance. Les cinq lignes indiquent les tirs, les tirs cadrés, la possession, les tacles réussis et les arrêts. La simulation crédite comme cadrés les buts et les tentatives arrêtées. Une entrée dans le but balle au pied ajoute une tentative cadrée. La possession mesure les pas de simulation où un joueur a effectivement la balle. Les ballons en vol et les temps d’attente n’entrent pas dans ce calcul. Si personne n’a eu le ballon, chaque équipe reçoit 50 %.
 
-Les six moments clés donnent priorité aux buts, puis aux cartons rouges, aux spéciales réussies et aux cartons jaunes. Les égalités de priorité suivent l’ordre du match. La dernière passe réussie au buteur donne une passe décisive si l’équipe a conservé le ballon. Une frappe spéciale est mentionnée sur la ligne du but. Une passe spéciale exige une réception, un dribble exige 0,64 seconde de possession et un geste défensif exige une intervention réussie. Le détail des tirs au but suit les moments du match dans la liste déroulante. Le nom du gardien apparaît en cas d’arrêt.
+Les six moments clés donnent priorité aux buts, puis aux spéciales réussies. Les égalités de priorité suivent l’ordre du match. La dernière passe réussie au buteur donne une passe décisive si l’équipe a conservé le ballon. Une frappe spéciale est mentionnée sur la ligne du but. Une passe spéciale exige une réception, un dribble exige 0,64 seconde de possession et un geste défensif exige une intervention réussie. Le détail des tirs au but suit les moments du match dans la liste déroulante. Le nom du gardien apparaît en cas d’arrêt.
 
 ### Joueur ou joueuse du match
 
@@ -31,7 +31,6 @@ Les six moments clés donnent priorité aux buts, puis aux cartons rouges, aux s
 | Passe décisive | +2 |
 | Récupération ou contre réussi | +1 |
 | Arrêt, séance comprise | +1 |
-| Carton rouge | −2 |
 
 Un gardien qui réalise deux arrêts ou plus pendant la séance passe en tête. Si les deux le font, priorité au plus grand nombre d’arrêts dans la séance. Le total de points, puis le camp vainqueur et enfin l’ordre des identifiants départagent les égalités. Un but contre son camp reste visible sans donner de points à son auteur.
 

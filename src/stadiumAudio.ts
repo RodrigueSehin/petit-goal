@@ -3,20 +3,20 @@ import type { StadiumId } from './stadiums.ts'
 
 // Une ligne par terrain, avec un repli muet pour les navigateurs sans voix locale.
 // Ordre stable, vérifié dans le test des dix langues et séries de déclencheurs.
-const triggers=['goal','near','bridge','over','dribble','tackle','foul','save'] as const
+const triggers=['goal','near','bridge','over','dribble','tackle','dodge','save'] as const
 export type Reaction=typeof triggers[number]
 type Chant={locale:string;lines:[string,string,string,string,string,string,string,string];wind:number;traffic:number;chime:number}
 export const CHANTS:Record<StadiumId,Chant>={
-  biyem:{locale:'fr-CM',wind:340,traffic:1,chime:330,lines:['Quel but !','Ékié !','Petit pont !','Au-dessus !','Iyo !','Bien joué !','Faute !','Quel arrêt !']},
-  douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:['Boundja !','Ékié !','Zolo !','Ma mammy ye !','Iyo !','Bien pris !','Hé, faute !','Bien gardé !']},
-  dschang:{locale:'fr-CM',wind:285,traffic:.91,chime:392,lines:['Quel but !','Tout près !','Petit pont !','Au-dessus !','Beau geste !','Propre !','Doucement !','Bel arrêt !']},
-  kribi:{locale:'fr-CM',wind:564,traffic:0,chime:294,lines:['C’est dedans !','Ékié !','Petit pont !','Quel lob !','Bien joué !','Bien pris !','Faute !','Bravo, gardien !']},
-  paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:['Masterclass !','À un rien !','Le petit pont !','Sombrero !','C’est carré !','Propre !','Y a faute !','Quel arrêt !']},
-  rio:{locale:'pt-BR',wind:372,traffic:1.16,chime:415,lines:['Uma pintura !','Quase !','Que caneta !','Chapéu !','Foi comprar pão !','Boa !','Falta !','Defesaça !']},
-  naples:{locale:'it-IT',wind:407,traffic:1.23,chime:440,lines:['Che gol !','Guagliò !','Tunnel !','Pallonetto !','Jamme bell’, jà !','Grande !','Fallo !','Che parata !']},
-  buenos:{locale:'es-AR',wind:281,traffic:.73,chime:311,lines:['¡Golazo!','¡Qué cerca!','¡Caño!','¡Sombrero!','¡Qué gambeta!','¡Bien ahí!','¡Falta!','¡Qué atajada!']},
-  london:{locale:'en-GB',wind:657,traffic:.58,chime:247,lines:['Worldie !','So close !','Nutmeg !','Over the top !','Lovely feet !','Well in !','Foul !','What a save !']},
-  tokyo:{locale:'ja-JP',wind:318,traffic:.53,chime:494,lines:['ナイスシュート！','惜しい！','股抜き！','うまい！','行け！','ナイス！','ファウル！','ナイスセーブ！']}
+  biyem:{locale:'fr-CM',wind:340,traffic:1,chime:330,lines:['Quel but !','Ékié !','Petit pont !','Au-dessus !','Iyo !','Bien joué !','Olé !','Quel arrêt !']},
+  douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:['Boundja !','Ékié !','Zolo !','Ma mammy ye !','Iyo !','Bien pris !','Tu as vu ça !','Bien gardé !']},
+  dschang:{locale:'fr-CM',wind:285,traffic:.91,chime:392,lines:['Quel but !','Tout près !','Petit pont !','Au-dessus !','Beau geste !','Propre !','Il est passé !','Bel arrêt !']},
+  kribi:{locale:'fr-CM',wind:564,traffic:0,chime:294,lines:['C’est dedans !','Ékié !','Petit pont !','Quel lob !','Bien joué !','Bien pris !','Olé !','Bravo, gardien !']},
+  paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:['Masterclass !','À un rien !','Le petit pont !','Sombrero !','C’est carré !','Propre !','Quelle feinte !','Quel arrêt !']},
+  rio:{locale:'pt-BR',wind:372,traffic:1.16,chime:415,lines:['Uma pintura !','Quase !','Que caneta !','Chapéu !','Foi comprar pão !','Boa !','Driblou !','Defesaça !']},
+  naples:{locale:'it-IT',wind:407,traffic:1.23,chime:440,lines:['Che gol !','Guagliò !','Tunnel !','Pallonetto !','Jamme bell’, jà !','Grande !','Che finta !','Che parata !']},
+  buenos:{locale:'es-AR',wind:281,traffic:.73,chime:311,lines:['¡Golazo!','¡Qué cerca!','¡Caño!','¡Sombrero!','¡Qué gambeta!','¡Bien ahí!','¡Olé!','¡Qué atajada!']},
+  london:{locale:'en-GB',wind:657,traffic:.58,chime:247,lines:['Worldie !','So close !','Nutmeg !','Over the top !','Lovely feet !','Well in !','Silky !','What a save !']},
+  tokyo:{locale:'ja-JP',wind:318,traffic:.53,chime:494,lines:['ナイスシュート！','惜しい！','股抜き！','うまい！','行け！','ナイス！','かわした！','ナイスセーブ！']}
 }
 export function phrase(stadium:StadiumId,key:Reaction){
   return CHANTS[stadium].lines[triggers.indexOf(key)]
@@ -33,7 +33,7 @@ export class Highlights{
     const events:readonly string[]=m.events
     if(events.includes('goal'))return 'goal'
     if(events.includes('save'))return 'save'
-    if(events.includes('foul')||(!m.shootout&&events.includes('penalty')))return 'foul'
+    if(events.includes('dodge'))return 'dodge'
     if(events.includes('post')||events.includes('miss'))return 'near'
     if(events.includes('tackle'))return 'tackle'
     if(!prev||m.phase!=='play'||m.restartKind||m.penaltyActive||m.shootout){this.duel=-1;return}

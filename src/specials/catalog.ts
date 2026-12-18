@@ -105,7 +105,7 @@ export const catalog=[
   art('rail','Reni','Off the wall','pass','Passe déviée par une bordure vers le partenaire.','ricochet latéral',26,'Le long de la touche','Fermer le point de renvoi',
     'Intérieur vers la ligne','grille','FF9634','grillage','Off the wall !',[8,22,12,-23,16],[916,207,3710,3]),
   art('bowl','Finn','Bowling','pass','Lancer par-dessus l’épaule jusqu’au milieu du terrain.','grand lancer aérien',0,'Relance en profondeur','Contester au milieu',
-    'Lancer de l’épaule','arc rouge','F53638','souffle de lancer','Go long !',[-19,33,-6,-94,19],[263,706,1990,2]),
+    'Lancer de l’épaule','arc écarlate','F53638','souffle de lancer','Go long !',[-19,33,-6,-94,19],[263,706,1990,2]),
   art('nutmeg','Jem','Panna','dribble','Petit pont suivi d’une reprise de l’autre côté.','poussée puis reprise',6.5,'Défenseur de face','Resserrer les appuis',
     'Pied piqué entre les jambes','graffiti','E7A35A','clameur','Panna !',[18,8,-19,-37,10],[278,572,1120,4]),
 

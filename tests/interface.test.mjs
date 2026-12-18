@@ -25,7 +25,7 @@ test('Touches • un gabarit commun dans les commandes et les indications de mat
     const attack=hints(device,false,false,true)
     for(const action of ['move','pass','shoot','sprint','swap','through','lob'])assert.ok(attack.html.includes(glyph(device,action)))
     assert.equal(attack.names.length,7)
-    assert.equal(attack.names[3],'Changer')
+    assert.equal(attack.names[3],'Esquive')
     assert.equal(hints(device,false,true,false).names[3],'Poser')
     assert.ok(hints(device,true,false,false).html.includes('Tacle'))
     assert.ok(hints(device,false,true,false).html.includes('Dégager'))
@@ -97,7 +97,7 @@ test('Téléphone • le plein écran reste facultatif et suit les sorties du na
   }
 })
 
-test('Galerie • cartes du menu, sanctions et effectifs restent synchronisés à chaque changement de mode',()=>{
+test('Galerie • cartes du menu et effectifs restent synchronisés à chaque changement de mode',()=>{
   const nodes={}
   const mock=()=>({
     dataset:{},attributes:{},children:[],style:{setProperty(){}},classList:{toggle(){}},
@@ -116,8 +116,6 @@ test('Galerie • cartes du menu, sanctions et effectifs restent synchronisés �
       const n=m.players.length
       assert.equal(order.length,n)
       assert.equal(nodes.team.children.length,n)
-      assert.equal(nodes.greens.innerHTML.split('<svg').length-1,n/2)
-      assert.equal(nodes.reds.innerHTML.split('<svg').length-1,n/2)
       for(const [slot,id] of order.entries()){
         const expectedTeam=Number(slot>=n/2)
         assert.equal(m.players[id].team,expectedTeam)

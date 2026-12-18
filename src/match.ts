@@ -8,7 +8,6 @@ import { BALL_RADIUS, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fly, keep
   type Dive, type PenaltyShot, type Spot } from './shootout/physics.ts'
 import { composure } from './shootout/series.ts'
 import { Series, timedModes, verdict } from './shootout/series.ts'
-import { seriousFoul, measureTackle, type Challenge } from './foul.ts'
 
 import { bounce, stadiumById, wet, type StadiumId } from './stadiums.ts'
 
@@ -29,13 +28,14 @@ export type Input = {
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
-export type MatchEvent = 'pass' | 'kick' | 'tackle' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
-export type RestartKind = 'freeKick' | 'throw' | 'goalKick' | 'corner' | 'penalty'
+export type MatchEvent = 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
+export type RestartKind = 'throw' | 'goalKick' | 'corner' | 'penalty'
 type XZ = { x: number; z: number }
 type Body = XZ & { vx: number; vz: number }
 export type Player = Body & {
   id: number; team: Side; fx: number; fz: number; kick: number
   // Minuteurs individuels. Le tacle engage le joueur même s’il rate.
+  evade?: number; jump?: boolean; dodge?: number; sprinting?: boolean
   slide?: number; stumble?: number; tackleFoot?: number
   press: number; lunge: number; cooldown: number; recovery: number
   // Vitesse souhaitée par l’IA entre deux décisions.
@@ -146,6 +146,8 @@ export class Match {
   restartPlayer = -1
   restartTime = 0
   throwWindup = 0
+  throwAim = -1
+  private calls: {runner:Player, x:number,z:number,speed:number}[] = []
   thrower = -1
   throwTime = 0
   keeper = -1
@@ -175,7 +177,6 @@ export class Match {
   private caught = false
   private penaltyTeam: Side = 0
   private lockedThrow: { receiver: number; fast: boolean } | null = null
-  private foulTargets: number[]
   private curve = 0
   private seed: number
   // Temps en pas entiers pour que le coup de sifflet tombe exactement à 180 s.
@@ -289,7 +290,6 @@ export class Match {
     const count = this.hasKeepers ? 8 : 6
     this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
     this.trainingSpeed = Array<number>(count).fill(1)
-    this.foulTargets = Array<number>(count).fill(-1)
     this.pitch = this.hasKeepers ? PITCH : options.rule === 'mini' ? MINI_PITCH : SMALL_PITCH
     this.goalHalfWidth = this.pitch.goalHalfWidth
     this.crossbar = this.pitch.crossbar
@@ -303,9 +303,6 @@ export class Match {
     this.series.intro=false
     this.spot=null
     this.training = true
-    this.ban.fill(0); this.yellow.fill(0)
-    this.pendingCards.length = this.stopAfter = this.whistleTime = 0
-    this.lastChallenge = undefined
     this.shootout = this.penaltyFlight = this.boosted = false
     this.score.fill(0)
     this.penaltyScore.fill(0)
@@ -453,14 +450,11 @@ export class Match {
       if(this.series.tick())this.penalty(this.series.first)
       return
     }
-    this.whistleTime = Math.max(0, this.whistleTime - STEP)
     for (const p of this.players) {
+      if (p.evade) p.evade = Math.max(0,p.evade - STEP)
+      if (p.dodge) p.dodge = Math.max(0,p.dodge - STEP)
       if (p.slide) p.slide = Math.max(0, p.slide - STEP)
       if (p.stumble) p.stumble = Math.max(0, p.stumble - STEP)
-    }
-    if (this.stopAfter > 0 && this.lastChallenge) {
-      if ((this.stopAfter -= STEP) <= 0) this.award(this.lastChallenge)
-      return
     }
     if (this.phase === 'goal') {
       this.celebration -= STEP
@@ -508,10 +502,6 @@ export class Match {
     if (!this.throwTime) this.thrower = -1
     this.cornerTime = Math.max(0, this.cornerTime - STEP)
     if (!this.cornerTime) this.cornerTaker = -1
-    for (const p of this.players) if (this.ban[p.id] > 0) {
-      this.ban[p.id] = Math.max(0,this.ban[p.id] - STEP)
-      if (!this.ban[p.id]) Object.assign(p, { x:-direction(p.team), z:this.Z - .4, think:0 })
-    }
     this.elapsed++
     if (!this.training) this.time = this.elapsed * STEP
     this.age += STEP
@@ -527,6 +517,7 @@ export class Match {
       p.kick = Math.max(0, p.kick - STEP)
       if (!p.kick && !p.slide) p.tackleFoot = 0
       p.cooldown = Math.max(0, p.cooldown - STEP)
+      if (p.lunge > 0 && p.lunge <= STEP + 1e-9) this.missed(p)
       p.lunge = Math.max(0, p.lunge - STEP)
       p.recovery = Math.max(0, p.recovery - STEP)
       p.press = Math.max(0, p.press - STEP)
@@ -539,7 +530,7 @@ export class Match {
     if(this.preparation)this.finishCharge()
     this.tickMoves()
     for (const p of this.players) this.move(p)
-    if (this.checkTackles()) return
+    this.checkTackles()
     this.separate()
     if (this.owner >= 0) this.dribble()
     else this.freeBall()
@@ -602,8 +593,6 @@ export class Match {
   }
 
   private goal(team: Side) {
-    this.settleCards()
-    if (!this.shootout) for (const p of this.players) if (p.team !== team) this.ban[p.id] = 0
     this.resetGuards()
     this.goalPlayer = this.owner >= 0 ? this.owner : this.lastKick
     this.boosted = false
@@ -624,24 +613,20 @@ export class Match {
     this.resetGuards()
     this.phase = 'play'
     this.kickoffPending = (team === 0 || this.versus) && !this.training
-    this.foulTargets.fill(-1)
     this.kickoffTime = this.elapsed * STEP
     this.closingDefender = -1
     this.passTarget = null
     this.stridePhase = 0
     // Les références restent valables pour les objets de rendu.
     for (const p of this.players) {
-      Object.assign(p, spawn(p.id, team), {slide:0,stumble:0,tackleFoot:0})
+      Object.assign(p, spawn(p.id, team), {slide:0,stumble:0,tackleFoot:0,evade:0,dodge:0,sprinting:false,jump:false})
       if (this.isKeeper(p.id)) Object.assign(p, { x: -direction(p.team) * this.keeperHome, z: 0 })
     }
     Object.assign(this.ball, { x: 0, z: 0, y: R, vx: 0, vz: 0, vy: 0 })
     this.active = 0
     this.secondActive = this.versus ? 3 : this.options.duo ? 1 : -1
     this.secondBuffer = this.secondLock = 0
-    if (this.options.control==='team' && this.excluded(this.active)) this.active = this.nearest(0, this.ball, -1, true, this.secondActive)
-    if (this.excluded(this.secondActive)) this.secondActive = this.nearest(side(this.secondActive), this.ball, -1, true, this.active)
-    this.owner = this.excluded(team * 3) ? this.nearest(team, this.ball, -1, true) : team * 3
-    if (this.excluded(team * 3)) Object.assign(this.players[this.owner], {x:-.55*direction(team),z:0})
+    this.owner = team * 3
     this.receiver = this.lastKick = -1
     this.thrower = -1
     this.throwTime = 0
@@ -654,15 +639,15 @@ export class Match {
   private prepare(kind: RestartKind, team: Side, taker: number, delay: number) {
     this.resetGuards()
     this.kickoffPending = false
-    this.foulTargets.fill(-1)
     this.passTarget = null
     this.phase = 'play'
-    this.settleCards()
     this.restartKind = kind
     this.restartTeam = team
     this.restartPlayer = this.owner = taker
     this.restartTime = delay
     this.lockedThrow = null
+    this.throwAim = -1
+    this.calls.length = 0
     this.throwWindup = 0
     this.boosted = false
     this.throwTime = this.age = this.call = this.buffer = this.switchLock = 0
@@ -670,7 +655,8 @@ export class Match {
     this.cornerTaker = -1
     this.keeper = this.thrower = this.receiver = this.lastKick = -1
     for (const p of this.players) {
-      p.tackleFoot = p.stumble = p.slide = 0
+      p.evade = p.dodge = p.tackleFoot = p.stumble = p.slide = 0
+      p.sprinting = p.jump = false
       p.kick = p.press = p.cooldown = p.recovery = p.lunge = 0
       p.think = p.dx = p.dz = p.vx = p.vz = 0
     }
@@ -679,6 +665,8 @@ export class Match {
 
   private resumePlay() {
     this.lockedThrow = null
+    this.throwAim = -1
+    this.calls.length = 0
     this.throwWindup = 0
     this.restartKind = null
     this.restartTime = 0
@@ -688,7 +676,7 @@ export class Match {
   private out(kind: Exclude<RestartKind, 'penalty'>, team: Side) {
     this.spot=null
     const b = this.ball
-    const solo = this.options.control === 'solo' && !this.excluded(0)
+    const solo = this.options.control === 'solo'
     const id = kind === 'goalKick' && this.hasKeepers ? keeperId(team) :
       team === 0 && solo ? 0 : this.nearest(team, b, -1, true)
     const human = (team === 0 || this.versus) && (!solo || id === 0)
@@ -702,7 +690,7 @@ export class Match {
     // Les adversaires sont à distance du tireur. Sur grand but, le gardien
     // reste dans sa surface et seuls les partenaires de champ proposent un appel.
     if (kind === 'throw') {
-      p.x = b.x = clamp(b.x, -this.X + 0.4, this.X - 0.4)
+      p.x = b.x = clamp(b.x, -this.X + 0.2, this.X - 0.2)
       p.z = edge * (this.Z + 0.27)
       b.z = edge * (this.Z + 0.1)
       b.y = 1.85
@@ -712,6 +700,15 @@ export class Match {
       Object.assign(defenders[0], { x: centre + dir * 4, z: edge * (this.Z - 5.7) })
       Object.assign(defenders[1], { x: centre - dir * 2, z: edge * (this.Z - 7.5) })
       Object.assign(defenders[2], { x: clamp(centre + dir * 7, 3 - this.X, this.X - 3), z: -edge * 2.8 })
+      // Un partenaire vient en appui, un autre part dans le dos du marquage.
+      const deep = clamp(centre + dir*5,1.2-this.X,this.X-1.2)
+      const near = clamp(b.x - dir*2,1.2-this.X,this.X-1.2)
+      this.calls.push(
+        {runner:attackers[0],x:deep,z:edge*(this.Z-7),speed:2.55},
+        {runner:attackers[1],x:near,z:edge*(this.Z-3),speed:3.05},
+        {runner:defenders[0],x:clamp(deep+dir*2.5,1-this.X,this.X-1),z:edge*(this.Z-10.2),speed:2.15},
+        {runner:defenders[1],x:near+dir*1.55,z:edge*(this.Z-6.05),speed:2.5}
+      )
     } else if (kind === 'corner') {
       b.x = dir * (this.X - 0.27)
       b.z = edge * (this.Z - 0.27)
@@ -744,15 +741,49 @@ export class Match {
       q.fx = (b.x - q.x) / length
       q.fz = (b.z - q.z) / length
     }
+    if(kind==='throw' && human) this.throwAim = this.throwTarget(p,0,0,false,true)
     this.active = this.options.control==='solo' ? 0 : team === 0 ? id : this.nearest(0, b, -1, true)
     if (this.versus) this.secondActive = team === 1 ? id : this.nearest(1, b, -1, true)
     else if (this.options.duo) this.secondActive = this.nearest(0, b, this.active, true)
+  }
+
+  private throwTarget(p:Player,x:number,z:number,long:boolean,human:boolean) {
+    const len=norm(x,z)
+    let best=-Infinity, id=-1
+    for(const {runner:q} of this.calls){
+      if(p.team!==q.team)continue
+      const d=distance(p,q)
+      const alignment=len>.2?((q.x-p.x)*x+(q.z-p.z)*z)/(len*d):0
+      const mark=this.players[this.nearest(p.team?0:1,q)]
+      const value=human?alignment*16+(long?d:-d)*.55:distance(mark,q)
+      if(value>best){id=q.id;best=value}
+    }
+    return id
+  }
+
+  private runCalls(p:Player){
+    for(const {runner:q,x,z,speed} of this.calls){
+      const gap=norm(x-q.x,z-q.z)
+      const pace=Math.min(speed,gap*5)/Math.max(.001,gap)
+      q.vx=(x-q.x)*pace
+      q.vz=(z-q.z)*pace
+      q.x+=q.vx*STEP
+      q.z+=q.vz*STEP
+      const dx=gap>.1?x-q.x:p.x-q.x, dz=gap>.1?z-q.z:p.z-q.z
+      const length=Math.max(.001,norm(dx,dz))
+      q.fx=dx/length
+      q.fz=dz/length
+    }
   }
 
   private playRestart(keys: Input) {
     const p = this.players[this.restartPlayer]
     const human = p.id === this.active || p.id === this.secondActive
     if (p.id === this.secondActive) keys = this.secondKeys
+    if(this.restartKind==='throw'){
+      this.runCalls(p)
+      if(human && !this.lockedThrow)this.throwAim=this.throwTarget(p,keys.x,keys.z,keys.shoot,true)
+    }
     if (this.lockedThrow) {
       this.windUp(p, STEP)
       return
@@ -766,18 +797,15 @@ export class Match {
     }
     if (this.restartTime > 1e-8 && !manual) return
     const aim = p.id === this.secondActive ? keys : keys.shoot ? this.shotAim : keys.pass ? this.passAim : keys
-    const id = this.choosePass(p, human ? aim.x : 0, human ? aim.z : 0)
-    if (this.restartKind === 'freeKick' && human && keys.shoot) {
-      this.resumePlay()
-      this.shoot(p, aim.z, 0)
-      return
-    }
     if (this.restartKind === 'throw') {
+      const id=this.throwTarget(p,aim.x,aim.z,keys.shoot,human && (manual || norm(aim.x,aim.z)>.2))
+      if(human)this.throwAim=id
       this.lockedThrow = { receiver: id, fast: human && keys.shoot }
       this.restartTime = 0
       this.windUp(p, manual ? STEP : Math.max(0, STEP - remaining))
       return
     }
+    const id = this.choosePass(p, human ? aim.x : 0, human ? aim.z : 0)
     const signature = this.isKeeper(p.id) && (human ? keys.boost && (p.id === this.secondActive ? this.secondBoost : this.canBoost) : this.aiSpecial(p))
     if (this.restartKind === 'corner') {
       this.cornerTaker = p.id
@@ -810,6 +838,7 @@ export class Match {
     const travel = (0.64 + d * 0.036) * (fast ? 0.9 : 1)
     const lift = (0.64 - b.y + 4.905 * travel * travel) / travel
     this.launch(p, q.x, q.z, d * 1.05 / travel, lift, receiver)
+    this.passTarget = {x:q.x,z:q.z}
     p.kick = 0
   }
 
@@ -818,15 +847,14 @@ export class Match {
   strikeSeed=0
   spot:Spot|null=null
   private penaltyBook:[PenaltyShot[],PenaltyShot[]]=[[],[]]
-  private penalty(team:Side,fouled?:number){
-    if(this.options.classicPenalties)return this.classicPenalty(team,fouled)
+  private penalty(team:Side){
+    if(this.options.classicPenalties)return this.classicPenalty(team)
     if(!this.shootout||!this.penaltyShots.some(Boolean))this.penaltyBook=[[],[]]
     const dir=direction(team),manual=team===0||this.versus
-    const solo=!this.shootout&&this.options.control==='solo'&&!this.excluded(0)
+    const solo=!this.shootout&&this.options.control==='solo'
     const order=this.series.order[team]
-    const id=team===0&&solo?0:fouled??order[this.penaltyShots[team]%order.length]
+    const id=team===0&&solo?0:order[this.penaltyShots[team]%order.length]
     const spot=this.spot=newSpot(team,id,team===0?5:solo?0:2)
-    if(this.excluded(spot.keeper))spot.keeper=this.nearest(team?0:1,this.ball,-1,true)
     this.prepare('penalty',team,id,6)
     this.penaltyTeam=team
     this.keeper=spot.keeper
@@ -962,15 +990,14 @@ export class Match {
     }
   }
 
-  private classicPenalty(team: Side, fouled?: number) {
+  private classicPenalty(team: Side) {
     const dir = direction(team)
-    const solo = this.options.control === 'solo' && !this.excluded(0)
+    const solo = this.options.control === 'solo'
     const order = SHOOTERS[team]
-    const id = team === 0 && solo ? 0 : fouled ?? order[this.penaltyShots[team] % order.length]
+    const id = team === 0 && solo ? 0 : order[this.penaltyShots[team] % order.length]
     this.prepare('penalty', team, id, team === 0 || this.versus ? 6 : 1.65 + this.rand() * 0.75)
     this.penaltyTeam = team
     this.keeper = team === 0 ? 5 : solo ? 0 : 2
-    if (this.excluded(this.keeper)) this.keeper = this.nearest(team ? 0 : 1, this.ball, -1, true)
     this.active = this.options.control==='solo' ? 0 : team === 0 ? id : this.keeper
     if (this.versus) this.secondActive = team === 1 ? id : this.keeper
     else if (this.options.duo) this.secondActive = -1
@@ -1100,7 +1127,7 @@ export class Match {
     let best = -1
     let d = Infinity
     for (const p of this.players) {
-      if (this.excluded(p.id) || p.team !== team || p.id === exclude || p.id === unavailable || (fieldOnly && this.isKeeper(p.id))) continue
+      if (p.team !== team || p.id === exclude || p.id === unavailable || (fieldOnly && this.isKeeper(p.id))) continue
       const cost = distance(p, target) + Math.max(0, p.recovery) * 4
       if (cost < d) { best = p.id; d = cost }
     }
@@ -1108,7 +1135,6 @@ export class Match {
   }
 
   private controls(keys: Input) {
-    if (this.excluded(this.active)) return
     const b = this.ball
     if (this.options.control === 'team') {
       if (green(this.owner)) {
@@ -1132,6 +1158,7 @@ export class Match {
     const hasBall = this.owner === p.id
     const ally = green(this.owner)
     const incoming = this.owner === -1 && (this.receiver === p.id || distance(b, p) < 1.6)
+    if (hasBall && !this.caught) this.evadeInput(p,keys)
     if (hasBall && this.buffer <= 0 && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
       if (hasBall || incoming) {
@@ -1197,6 +1224,7 @@ export class Match {
     const p = this.players[this.secondActive]
     const hasBall = p.id === this.owner
     const incoming = this.owner < 0 && (this.receiver === p.id || distance(b, p) < 1.6)
+    if (hasBall && !this.caught) this.evadeInput(p,keys)
     if (hasBall && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
       if (hasBall || incoming) {
@@ -1336,7 +1364,14 @@ export class Match {
       const called = team === 0 && !human && this.call > 0
       p.dx = p.dz = 0
       if (!human && this.age + 1e-8 >= (called ? 0.32 : 0.85)) {
-        const id = called ? this.active : this.choosePass(p, 0, 0)
+        let id = called ? this.active : this.choosePass(p, 0, 0)
+        // Une relance aérienne vers le joueur humain immobile, sans appel,
+        // laisse le temps au pressing de revenir. Chercher l’appui court.
+        if(!called && id===this.active && distance(p,this.players[id])>14.5 &&
+           norm(this.players[id].vx,this.players[id].vz)<.2){
+          const near=this.nearest(team,p,id,true)
+          if(near>=0 && distance(p,this.players[near])<14.5)id=near
+        }
         if (this.aiSpecial(p)){
           if(special.legacy===undefined&&(!special.condition||special.kind==='pass'))this.notice(p,id)
           else this.specialPass(p,id)
@@ -1429,69 +1464,13 @@ export class Match {
     this.runTo(p, b.x + b.vx * run, b.z + b.vz * run, speed)
   }
 
-  readonly yellow = Array(8).fill(0) as number[]
-  readonly ban = Array(8).fill(0) as number[]
-  lastChallenge?: Challenge
-  whistle = ''
-  whistleTime = 0
-  private stopAfter = 0
-  private pendingCards: Challenge[] = []
-  excluded(id: number) { return this.ban[id] > 0 && !this.shootout }
-
-  private sanction(c: Challenge) {
-    const id = c.defender
-    if (!c.card) return
-    if (c.card === 1 && this.yellow[id]) c.card = 2
-    this.report.card(id,c.card,this.time)
-    this.yellow[id] = c.card === 1 ? 1 : 0
-    this.whistle = c.reason + (c.card === 2 ? ' · Rouge' : ' · Jaune')
-    this.whistleTime = 2
-    if (c.card !== 2) return
-    // Toujours deux solutions de champ en coop et une cible sur les remises.
-    for (const p of this.players) if (p.team === side(id)) this.ban[p.id] = 0
-    this.ban[id] = 120
-    if (this.options.control==='team' && this.active === id) this.active = this.nearest(0, this.ball, id, true, this.secondActive)
-    if (this.secondActive === id) this.secondActive = this.nearest(side(id), this.ball, id, true, this.active)
-  }
-
-  private settleCards() {
-    for (const c of this.pendingCards) this.sanction(c)
-    this.pendingCards.length = 0
-  }
-
-  private award(c: Challenge) {
-    const p = this.players[c.attacker]
-    this.stopAfter = 0
-    this.settleCards()
-    this.sanction(c)
-    this.whistleTime = 1.8
-    if (c.penalty) {
-      this.penalty(p.team, p.id)
-      return
-    }
-    this.prepare('freeKick', p.team, p.id, p.team === 0 || this.versus ? 4 : 1.35)
-    const dir = direction(p.team)
-    Object.assign(this.ball, { x: c.x, z: c.z })
-    Object.assign(p, { x: c.x - dir * .58, z: c.z, fx: dir, fz: 0 })
-    for (const q of this.players) if (q.team !== p.team && distance(q, this.ball) < 2.2) {
-      q.x = clamp(c.x + dir * 2.3, .3 - this.X, this.X - .3)
-      if (distance(q, this.ball) < 2.2) q.z = c.z - Math.sign(c.z || 1) * 2.3
-    }
-    if (!p.team && this.options.control==='team' && p.id !== this.secondActive) this.active = p.id
-    if (p.team && this.versus) this.secondActive = p.id
-    this.events.push('out')
-  }
-
   private tackleReach(p:Player){
     const m=this.moves[p.team]
     return m?.actor===p.id&&m.kind==='slide'?1.13*1.4:1.13
   }
 
   private tackle(p: Player) {
-    if (p.cooldown > 0 || p.recovery > 0 || this.excluded(p.id)) return
-    const victim = this.players[this.owner]
-    this.foulTargets[p.id] = victim && p.team !== victim.team && distance(p, victim) > CONTACT + 1e-8
-      ? victim.id : -1
+    if (p.cooldown > 0 || p.recovery > 0) return
     p.slide = norm(p.vx, p.vz) >= 4.8 ? 1 : 0
     p.tackleFoot = (this.ball.x - p.x) * p.fz - (this.ball.z - p.z) * p.fx > 0 ? 1 : -1
     p.lunge = p.slide ? .32 : .22
@@ -1500,70 +1479,57 @@ export class Match {
     p.press = .23
   }
 
+  private evadeInput(p:Player,keys:Input) {
+    const accelerating = !!keys.sprint && norm(keys.x,keys.z) > .2
+    const change = !!p.sprinting !== accelerating && norm(p.vx,p.vz) > 2 ||
+      norm(p.vx,p.vz)>3 && norm(keys.x,keys.z)<.2 && norm(p.dx,p.dz)>2
+    p.sprinting = accelerating
+    if ((!keys.swap && !change) || p.dodge || p.evade) return
+    p.evade = [.25,.20,.15][this.options.difficulty]
+    p.jump = !!keys.swap
+  }
+
+  private missed(q:Player) {
+    q.recovery = 1.06
+    q.lunge = q.press = 0
+  }
+
+  // Décider avant de repousser les corps. La jambe peut toucher le ballon
+  // par le côté, jamais passer à travers le porteur pour l’atteindre.
   private checkTackles() {
-    for (const q of this.players) {
-      const id = this.foulTargets[q.id]
-      if (id < 0) continue
-      const late = id === this.lastKick && this.owner < 0 ? this.age : 0
-      if (q.lunge <= 0 || (id !== this.owner && !late) || this.caught || this.excluded(q.id)) {
-        this.foulTargets[q.id] = -1
+    const p=this.players[this.owner]
+    if(!p || this.caught) return
+    for(const q of this.players){
+      if(q.team===p.team || q.lunge<=0 || q.recovery>0 || this.frozen(q))continue
+      const b=this.ball, dx=b.x-q.x, dz=b.z-q.z
+      const x=p.x-q.x,z=p.z-q.z,body=norm(x,z)<=CONTACT
+      const reach=this.tackleReach(q)
+      if(!body && norm(dx,dz)>reach)continue
+      const t=clamp((x*dx+z*dz)/Math.max(.001,dx*dx+dz*dz),0,1)
+      const blocked=norm(x-dx*t,z-dz*t)<.36
+      if(blocked || norm(dx,dz)>reach || this.age<.35 || b.y>.65){
+        if(body || blocked)this.missed(q)
         continue
       }
-      const p = this.players[id]
-      const body = distance(p, q) <= CONTACT
-      const playable = !late && this.age >= .35 && distance(this.ball, q) <= this.tackleReach(q)
-      if (!body && !playable) continue
-      if(!late&&this.escape(p,q))continue
-      const dir = direction(p.team)
-      const inside = p.x * dir >= this.boxX && Math.abs(p.z) <= this.pitch.boxHalfWidth &&
-        (p.x + q.x) * dir / 2 >= this.boxX && Math.abs(p.z + q.z) / 2 <= this.pitch.boxHalfWidth
-      const clear = p.fx * dir > .55 && Math.abs(p.z) < this.goalHalfWidth &&
-        !this.players.some(other => other !== q && other.team !== p.team && !this.excluded(other.id) &&
-          !this.isKeeper(other.id) && (other.x - p.x) * dir > 0 && Math.abs(other.z - p.z) < 1.55)
-      const t = measureTackle(q, p, this.ball, inside, late, clear, !body)
-      if (!body && t.blocked) continue
-      this.foulTargets[q.id] = -1
-      if (body && norm(q.vx,q.vz) < 2 && !late) continue
-      const serious = body && seriousFoul(q,p,this.ball)
-      if (serious) { t.foul = true; t.penalty = inside }
-      if (!body) { t.foul = t.penalty = false; t.card = 0; t.reason = 'Ballon joué' }
-      const c: Challenge = { ...t, attacker:id, defender:q.id, x:p.x, z:p.z, advantage:false }
-      this.lastChallenge = c
-      if (!c.foul) {
-        p.stumble = q.slide ? .36 : .22
-        if (q.slide) {
-          this.owner = this.receiver = -1
-          this.lastKick = q.id
-          this.age = 0
-          const power = 3 + 12 * q.lunge
-          Object.assign(this.ball, { vx:q.fx * power, vz:q.fz * power, vy:1 })
-          this.events.push('tackle')
-        } else this.take(q)
-        return true
-      }
-      if (!serious && clear && p.x * dir > this.boxX - 1 && p.vx * dir > 2.5 && this.owner === id) {
-        c.advantage = true
-        this.pendingCards.push(c)
-        this.whistle = 'Avantage'
-        this.whistleTime = 1
-        p.stumble = .24
-        q.recovery = .65
-        continue
-      }
-      this.whistle = c.reason
-      this.whistleTime = 2
-      if (serious && inside) this.award(c)
-      else {
-        p.stumble = .64
-        this.stopAfter = .42
-      }
-      return true
+      if(this.escape(p,q))continue
+      p.stumble=q.slide?.36:.22
+      p.recovery=.52
+      if(q.slide){
+        const power=3+12*q.lunge
+        this.owner=this.receiver=-1
+        this.lastKick=q.id
+        this.age=0
+        const along=power/Math.max(.01,norm(dx,dz))
+        Object.assign(b,{vx:dx*along,vz:dz*along,vy:1})
+        q.lunge=q.press=0
+        this.events.push('tackle')
+      }else this.take(q)
+      break
     }
-    return false
   }
 
   private frozen(p: Player) {
-    return this.excluded(p.id) || this.training && this.trainingSpeed[p.id] <= 0
+    return this.training && this.trainingSpeed[p.id] <= 0
   }
 
   private move(p: Player) {
@@ -1638,7 +1604,6 @@ export class Match {
     for (const p of this.players) {
       for (let i = p.id + 1; i < this.players.length; i++) {
         const q = this.players[i]
-        if (this.excluded(p.id) || this.excluded(q.id)) continue
         const d = distance(p, q)
         if (d >= CONTACT) continue
         const nx = d ? (q.x - p.x) / d : 1
@@ -1668,7 +1633,6 @@ export class Match {
   private take(p: Player, saved = false) {
     this.reprise=-1
     this.caught = saved
-    this.foulTargets.fill(-1)
     const old = this.owner
     this.boosted = false
     if (old !== -1 && old !== p.id) {
@@ -1736,6 +1700,11 @@ export class Match {
     const target={x:p.x + p.fx * stride - p.fz * lateral,z:p.z + p.fz * stride + p.fx * lateral}
     const move=this.moves[p.team]
     if(move?.actor===p.id)carryOffset(move,target,p)
+    else if(p.dodge && !p.jump){
+      const shift=.38*Math.sin(Math.PI*p.dodge/.36)
+      target.x-=p.fz*shift
+      target.z+=p.fx*shift
+    }
     const {x:tx,z:tz}=target
     // Amorti sur la première touche, puis suivi du pied dans le repère du joueur.
     b.x += p.vx * STEP
@@ -1747,7 +1716,7 @@ export class Match {
       : STEP * (33 + 16 * bend)
     b.x += (tx - b.x) * factor
     b.z += (tz - b.z) * factor
-    b.y += clamp(R + this.catchPose * 0.86 - b.y, -STEP * 8, STEP * 8)
+    b.y += clamp(R + this.catchPose * 0.86 + (p.jump&&p.dodge?.26*Math.sin(Math.PI*p.dodge/.36):0) - b.y, -STEP * 8, STEP * 8)
     b.vx = p.vx
     b.vz = p.vz
     if (this.onFrame()) b.x = clamp(b.x, -this.X + R, this.X - R)
@@ -1757,8 +1726,8 @@ export class Match {
     // retrait contrôlée au pied reste disputable comme une balle de champ.
     if (this.age < 0.35 || this.caught) return
     const q = this.players[this.nearest(p.team === 0 ? 1 : 0, b)]
-    const range = q.lunge > 0 ? this.tackleReach(q) : q.press > 0 ? 0.89 : q.id === this.active || q.id === this.secondActive ? 0.74 : 0.59
-    if (this.foulTargets[q.id] < 0 && !this.frozen(q) && q.recovery <= 0 && distance(b, q) < range && !this.escape(p,q)) this.take(q)
+    const range = q.press > 0 ? 0.89 : q.id === this.active || q.id === this.secondActive ? 0.74 : 0.59
+    if (q.lunge<=0 && !this.frozen(q) && q.recovery <= 0 && distance(b, q) < range && !this.escape(p,q)) this.take(q)
   }
 
   private inGoalMouth() {
@@ -1854,7 +1823,7 @@ export class Match {
     let best: Player | undefined
     let closest = Infinity
     for (const p of this.players) {
-      if (this.excluded(p.id) || p.id === defending || (p.id === this.lastKick && this.age < 0.22) || p.recovery > 0) continue
+      if (p.id === defending || (p.id === this.lastKick && this.age < 0.22) || p.recovery > 0) continue
       if(this.boosted&&this.flight?.through===p.id&&p.lunge<=0){
         const from=this.players[this.boostPlayer]
         if(p.fx*from.fx+p.fz*from.fz<-.45){
@@ -1901,7 +1870,6 @@ export class Match {
     this.sinceBounce=1
     this.boosted=false
     this.caught = false
-    // Conserver la cible pendant le bref délai de sanction après une passe.
     this.passTarget = null
     const b = this.ball
     const dx = tx - b.x
@@ -1983,7 +1951,7 @@ export class Match {
     if(this.owner>=0&&side(this.owner)===team||this.owner<0&&this.lastKick>=0&&side(this.lastKick)===team)return -1
     if(s.kind==='defence')return i
     const k=keeperId(team)
-    if(this.isKeeper(k)&&!this.excluded(k)&&this.techniques[k].condition&&
+    if(this.isKeeper(k)&&this.techniques[k].condition&&
        this.ball.x*direction(team)<-this.X*.33)return k
     return -1
   }
@@ -2022,7 +1990,7 @@ export class Match {
     for(const [i,m] of this.moves.entries())if(m){
       const p=this.players[m.actor],s=this.techniques[m.actor]
       m.t+=STEP
-      if(m.t>=m.length||this.excluded(m.actor)||((s.kind==='dribble'||m.kind==='fly'||m.kind==='fake')&&this.owner!==m.actor)){
+      if(m.t>=m.length||((s.kind==='dribble'||m.kind==='fly'||m.kind==='fake')&&this.owner!==m.actor)){
         this.moves[i]=null
         if(this.boostPlayer===m.actor&&(this.owner>=0||this.lastKick!==m.actor))this.boosted=false
       }else if(this.owner===p.id)carry(p,s,m)
@@ -2039,6 +2007,14 @@ export class Match {
 
   private escape(p:Player,q:Player){
     const m=this.moves[p.team]
+    if(q.lunge>0 && p.evade && p.evade>0) {
+      p.dodge=.36
+      p.jump=!!p.jump && !!q.slide
+      p.evade=0
+      this.events.push('dodge')
+      this.missed(q)
+      return true
+    }
     if(!m||m.actor!==p.id||m.evaded)return false
     const block=m.kind==='zig'&&q.lunge>0 || m.kind==='fake' ||
       m.kind==='cut'&&q.lunge>0&&m.t<.38 ||
@@ -2046,8 +2022,10 @@ export class Match {
     if(!block)return false
     m.evaded=true
     if(m.kind==='cut'){q.stumble=.29;q.vz=-m.hand*8.2}
-    q.recovery=.28;q.lunge=q.press=0
-    this.foulTargets[q.id]=-1
+    if(q.lunge>0){
+      this.missed(q)
+      this.events.push('dodge')
+    }else {q.recovery=.28;q.press=0}
     return true
   }
 
@@ -2111,7 +2089,7 @@ export class Match {
     // ils combinent avec l'appui dans leur surface, sur la même recharge.
     const helper=6+p.team
     const relay=sprint&&this.isKeeper(p.id)&&p.x*direction(p.team)<-this.boxX&&
-      !this.excluded(helper)&&this.techniques[p.id].legacy!==undefined
+      this.techniques[p.id].legacy!==undefined
     const s=this.techniques[relay?helper:p.id]
     if(relay)this.ball.y=s.id==='skid'?.38:R
     if(s.id!=='bell'&&s.id!=='lead'){
@@ -2236,7 +2214,7 @@ export class Match {
     let best = -Infinity
     const strength = norm(dx, dz)
     for (const q of this.players) {
-      if (this.excluded(q.id) || q.team !== p.team || q.id === p.id) continue
+      if (q.team !== p.team || q.id === p.id) continue
       const aligned = strength > 0.1
         ? ((q.x - p.x) * dx + (q.z - p.z) * dz) / Math.max(0.01, strength * distance(q, p))
         : 0
@@ -2373,7 +2351,7 @@ export class Match {
   private finishCharge(){
     const a=this.preparation!
     const p=this.players[a.id],s=this.techniques[a.id]
-    if(this.owner!==a.id||this.excluded(a.id)||this.excluded(a.target)||this.awayCooldown>0){
+    if(this.owner!==a.id||this.awayCooldown>0){
       this.preparation=undefined
       return
     }

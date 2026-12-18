@@ -66,12 +66,12 @@ export function guideGlyph(device:Device,action:Action){
 }
 export const commands:readonly [Action,string][]=[
   ['move','Se déplacer'],['pass','Passe / pressing'],['shoot','Tir / tacle'],['sprint','Accélérer'],
-  ['through','Profondeur'],['lob','Passe lobée'],['swap','Changer / poser'],['camera','Changer de vue'],
+  ['through','Profondeur'],['lob','Passe lobée'],['swap','Changer / esquiver / poser'],['camera','Changer de vue'],
   ['pause','Pause'],['light','Jour / nuit']
 ]
 export function hints(device:Device,defence:boolean,release:boolean,offer:boolean){
   const actions:Action[]=['move','pass','shoot','swap','sprint']
-  const names=['Bouger',defence?'Presser':'Passe',release?'Dégager':defence?'Tacle':'Tir',release?'Poser':'Changer','Sprint']
+  const names=['Bouger',defence?'Presser':'Passe',release?'Dégager':defence?'Tacle':'Tir',release?'Poser':offer?'Esquive':'Changer','Sprint']
   if(offer){actions.push('through','lob');names.push('Percée','Lob')}
   return {names,html:actions.map((a,i)=>'<span>'+glyph(device,a)+names[i]+'</span>').join('')}
 }

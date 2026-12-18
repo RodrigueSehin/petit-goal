@@ -64,8 +64,8 @@ export function shotFlight(m:Match,p:Player,s:Signature,aim:number) {
 
 export function passFlight(m:Match,p:Player,s:Signature,mate:number){
   const dir=p.team?-1:1,b=m.ball,{halfLength:X,halfWidth:Z,radius}=m.pitch
-  const friends=m.players.filter(q=>q.team===p.team&&q!==p&&!m.excluded(q.id))
-  const rivals=m.players.filter(q=>q.team!==p.team&&!m.excluded(q.id))
+  const friends=m.players.filter(q=>q.team===p.team&&q!==p)
+  const rivals=m.players.filter(q=>q.team!==p.team)
   const front=(a:Player,b:Player)=>(a.x-b.x)*dir
   const free=(a:Player)=>Math.min(...rivals.map(r=>dist(a,r)))
   let q=m.players[mate]??friends[0]

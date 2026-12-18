@@ -111,7 +111,7 @@ function timeline(m:Match,r:ReturnType<typeof result>){
     const note=goal?[
       sideOf(e.player)!==e.team?copy.own:e.special?m.techniques[e.player].name:'',
       e.assist!==undefined?copy.assist+' '+player(e.assist):''
-    ].filter(Boolean).join(copy.split):e.kind==='yellow'?copy.foul:e.kind==='red'?copy.red:m.techniques[e.player].name
+    ].filter(Boolean).join(copy.split):m.techniques[e.player].name
     return `<li class="pgMoment" data-kind="${e.kind}"><time>${copy.minute(e.minute)}</time>${badge(club(e.team))}<b>${who}</b>
       ${e.kind==='special'||e.special?icon('bolt'):''}<span>${note}</span></li>`
   }).join('')

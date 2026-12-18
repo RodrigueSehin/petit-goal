@@ -179,8 +179,6 @@ body:has(#pgEnds[data-step=board]) #hud :is(.score,#timer){visibility:hidden}
 .pgMoment .pgBadge{width:1.35em;height:1.35em}
 .pgMoment>span{text-align:right;color:#c2e7da;margin-left:auto;font-size:.91em}
 .pgMoment .pgIcon{color:var(--gold)}
-.pgMoment:is([data-kind=red],[data-kind=yellow])>b:after{content:"";display:inline-block;width:.52em;height:.77em;transform:rotate(9deg);background:#ff886f;margin-left:.54em}
-.pgMoment[data-kind=yellow]>b:after{background:var(--gold)}
 .pgButtons{display:grid;grid-template-columns:1.08fr 1.2fr .72fr;gap:.71em;border-top:1px solid var(--rail);padding-top:.82em}
 .pgButtons button{
   min-height:max(48px,2.56em);border-radius:.45em;border:.09em solid #389983;background:linear-gradient(#155853,#0a4146);

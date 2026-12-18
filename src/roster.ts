@@ -47,11 +47,6 @@ export function roster(select:(index:number)=>void) {
     order=next
     team.replaceChildren(...order.map(i=>buttons[i]))
     team.classList.toggle('fullSquads',keepers)
-    for(const [i,id] of ['greens','reds'].entries()){
-      const row=el(id)
-      row.classList.toggle('fullSquads',keepers)
-      row.innerHTML=order.filter(n=>side(n)===i).map(n=>'<i>'+portraits[n]+'</i>').join('')
-    }
   }
   function display(id:number){
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))

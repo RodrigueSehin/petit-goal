@@ -44,7 +44,7 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   return max(color,vec3(.0065,.003,.011));
 }`
 
-// Le gardien en jaune appartient aux Rouges, celui en indigo aux Verts.
+// Le maillot du gardien contraste avec celui de son équipe.
 // Seuls les pigments du coton sont concernés, jamais les teintes des avant-bras.
 function keeperCloth(away:boolean){
   return `

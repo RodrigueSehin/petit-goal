@@ -1,7 +1,7 @@
 import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 
-export const PROTOCOL = 2
+export const PROTOCOL = 3
 export const GAME_VERSION = '0.7.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
@@ -57,7 +57,7 @@ export class PeerKeys {
 }
 
 const phases=['play','goal','end'] as const
-const restarts:(RestartKind|null)[]=[null,'throw','goalKick','corner','penalty','freeKick']
+const restarts:(RestartKind|null)[]=[null,'throw','goalKick','corner','penalty']
 const roles=['active','secondActive','owner','receiver','scorer','goalPlayer','restartTeam','restartPlayer','thrower','keeper','boostPlayer'] as const
 const pairs=['score','penaltyScore','penaltyShots'] as const
 const header=55,playerBytes=13
@@ -84,15 +84,15 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
   axis(d.green*127);axis(d.red*127);axis(hidden?0:m.penaltyAim*32);byte(approach*255)
   const b=m.ball
   pos(b.x);pos(b.y);pos(b.z);axis(b.vx*3);axis(b.vy*3);axis(b.vz*3)
-  byte((m.whistleTime||0)*40);byte(round%256)
+  byte(m.throwAim+1);byte(round%256)
   byte(chargeByte(m,flipped)) // dernier octet réservé de l’en-tête
   i=header
   for(const p of m.players){
     pos(p.x);pos(p.z);axis(p.vx*14);axis(p.vz*14)
     axis(Math.atan2(p.fz,p.fx)*40)
     byte(p.kick*255/.32);byte((p.tackleFoot?128:0)|Math.round(p.lunge*200));byte(p.recovery*100)
-    byte(Math.ceil((m.ban?.[p.id]??0)*2));byte((p.slide??0)*240)
-    byte((m.yellow?.[p.id]?128:0)|((p.tackleFoot??1)<0?64:0)|clamp(Math.round((p.stumble??0)*60),0,63))
+    byte((p.dodge??0)*600);byte((p.slide??0)*240)
+    byte((p.jump?128:0)|((p.tackleFoot??1)<0?64:0)|clamp(Math.round((p.stumble??0)*60),0,63))
   }
   return view.buffer
 }
@@ -125,7 +125,8 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
   const approach=byte()/255
   const b=m.ball
   b.x=pos();b.y=pos();b.z=pos();b.vx=axis()/3;b.vy=axis()/3;b.vz=axis()/3
-  m.whistleTime=byte()/40
+  m.throwAim=byte()-1
+  if(m.throwAim>=m.players.length)return null
   const round=byte()
   receiveCharge(m,byte())
   i=header
@@ -134,9 +135,9 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
     const face=axis()/40
     p.fx=Math.cos(face);p.fz=Math.sin(face)
     p.kick=byte()*.32/255;const tackle=byte();p.lunge=(tackle&127)/200;p.recovery=byte()/100
-    m.ban[p.id]=byte()/2;p.slide=byte()/240
+    p.dodge=byte()/600;p.slide=byte()/240
     const pose=byte()
-    m.yellow[p.id]=pose>>7;p.tackleFoot=tackle&128?(pose&64?-1:1):0;p.stumble=(pose&63)/60
+    p.jump=!!(pose&128);p.tackleFoot=tackle&128?(pose&64?-1:1):0;p.stumble=(pose&63)/60
   }
   return {seq,ack,approach,round}
 }
@@ -212,8 +213,8 @@ export class Events {
   private read=0
   private sent=new Map<number,string>()
   private pending=new Map<number,MatchEvent[]>()
-  add(events:MatchEvent[],session='',round=0,whistle=''){
-    if(events.length)this.sent.set(++this.serial,JSON.stringify({kind:'events',seq:this.serial,events,session,round,whistle}))
+  add(events:MatchEvent[],session='',round=0){
+    if(events.length)this.sent.set(++this.serial,JSON.stringify({kind:'events',seq:this.serial,events,session,round}))
   }
   packets(){return this.sent.values()}
   ack(last:number){for(const seq of this.sent.keys())if(seq<=last)this.sent.delete(seq)}

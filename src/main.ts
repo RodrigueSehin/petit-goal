@@ -278,16 +278,6 @@ function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'
   if(s==='pause'&&state!=='guide'){audio.pause(true);duo.paused(true)}
   set('where',s==='guide'&&guideFrom==='home'?'Biyem-Assi':game.stadium.name)
-  el('sanctions').hidden=true
-  if(s==='pause'||s==='end'){
-    const lineup=game.hasKeepers?[0,1,6,2,3,4,7,5]:[0,1,2,3,4,5]
-    for(const [i,portrait] of el('sanctions').querySelectorAll('i').entries()){
-      const id=lineup[i],out=game.ban[id]
-      portrait.className=out?'banned':game.yellow[id]?'booked':''
-      portrait.title=players[id]+(out?' · '+Math.ceil(out)+' s':game.yellow[id]?' · Jaune':'')
-      if(portrait.className)el('sanctions').hidden=false
-    }
-  }
   modal.classList.toggle('manual',s==='guide')
   modal.classList.toggle('lessons',!!practice&&s!=='guide')
   modal.classList.toggle('result',s==='end')
@@ -356,7 +346,7 @@ function hud(target=-1){
   const mySide=game.players[watching].team
   const title=rule==='sunday'?rules[1][1]:rules[2][1]
   set('timer',shootout?'Pénos  '+game.penaltyScore.join(' – ')+'   ·   Tir '+Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):rule==='mini'?'Mini Goal  ·  3 buts':rule==='three'?'Premier à 3':title+'  ·  '+remaining(game.time))
-  const action=restart?{throw:'Touche',corner:'Corner',freeKick:'Coup franc',goalKick:'Six mètres',penalty:shootout?'Péno':'Faute · Péno'}[restart]:''
+  const action=restart?{throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:'Péno'}[restart]:''
   const device=inputType(),phone=device==='touch'
   const key=glyph(device,'shoot'),move=glyph(device,'move')
   const goalie=game.isKeeper(watching)&&!game.keeperRoaming(watching)
@@ -373,9 +363,9 @@ function hud(target=-1){
     promptHtml('skip',(device==='keyboard'?glyph(device,'skip'):'')+(practice.step===freePlay?'Les défis':'Suivant'))
     el('practice').classList.toggle('won',practice.won)
   }
-  const cmd=relaunch?keeperChoices:restart==='penalty'?(team===mySide?move+' Vise  ·  '+key+' pour tirer':game.keeper>=0?move+' Garde le but':'Tir adverse'):(team===mySide?move+' Oriente et passe '+pass:'À '+club(team===1?1:0).short)
+  const cmd=relaunch?keeperChoices:restart==='penalty'?(team===mySide?move+' Vise  ·  '+key+' pour tirer':game.keeper>=0?move+' Garde le but':'Tir adverse'):(team===mySide?restart==='throw'?move+' Vise · '+pass+' Court · '+key+' Long':move+' Oriente et passe '+pass:'À '+club(team===1?1:0).short)
   const engagement=game.awaitingKickoff&&!el('tools').hidden
-  promptHtml('restart',count>0||game.phase!=='play'||(practice&&practice.step!==freePlay&&release>0)||game.throwWindup>0||duo.progress(game,approach)>0?'':game.missTime>0?'Tir manqué !':game.whistleTime>0&&game.whistle?game.whistle.replace(/[<>&]/g,''):engagement?(duo.mode?(game.owner===game.active?'Or':'Cyan')+' engage  ·  ':'À toi d’engager  ·  ')+move+' ou '+pass:release>0?keeperChoices+'  ·  '+Math.ceil(release)+' s':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
+  promptHtml('restart',count>0||game.phase!=='play'||(practice&&practice.step!==freePlay&&release>0)||game.throwWindup>0||duo.progress(game,approach)>0?'':game.missTime>0?'Tir manqué !':engagement?(duo.mode?(game.owner===game.active?'Or':'Cyan')+' engage  ·  ':'À toi d’engager  ·  ')+move+' ou '+pass:release>0?keeperChoices+'  ·  '+Math.ceil(release)+' s':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
   playerCard(game,spot,watching);duo.hud(game,players)
   const cd=mySide===1?game.duoPose.away:game.boostCooldown
   el('power').hidden=!!(spot||(restart&&!relaunch)||count>0||game.phase!=='play'||game.missTime)

@@ -21,12 +21,6 @@ body #loader .spinner{height:min(26vh,47vw)}
 #loader #progress{width:0;background:linear-gradient(90deg,#08d09e,#fcdb57 78%);transition:none}
 #loader #hint{margin:1em auto;font-weight:600}
 #loader small{opacity:.86}
-#sanctions:not([hidden]){display:flex;justify-content:space-between;gap:1em;margin:.25em 0}
-#sanctions div{display:flex}
-#sanctions i{width:2.2em;display:inline-block;position:relative}
-#sanctions i:not([class=""]):after{content:'';position:absolute;top:0;right:0;width:.56em;height:.8em;background:#ffdf30;transform:rotate(12deg);outline:1px solid #092230}
-#sanctions i.banned:after{background:#fc3a33}
-#sanctions i.banned svg{filter:grayscale(1);opacity:.58}
 @media (max-aspect-ratio:1/1){
  #loader #venueArt{height:20vh;width:46vw;right:-11%}
  #loader .wires{top:4%}

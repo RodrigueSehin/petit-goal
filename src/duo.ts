@@ -418,7 +418,7 @@ export class Duo {
     this.badge.hidden=game.phase!=='play'||second<0
     if(document.body.classList.contains('twoSticks')){
       for(const [id,title] of [['pass',defending?'Presser':'Passe'],['shoot',defending?'Tacle':'Tir'],
-        ['swap',game.owner===second&&game.catchPose?'Poser':'Changer']]){
+        ['swap',game.owner===second?(game.catchPose?'Poser':'Esquive'):'Changer']]){
         const node=document.querySelector('[data-second='+id+']')!
         if(node.textContent!==title)node.textContent=title
       }

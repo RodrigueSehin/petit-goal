@@ -3,7 +3,7 @@ import { sideOf } from '../squads.ts'
 
 type Pair = [number,number]
 type Moment = {
-  kind:'goal'|'yellow'|'red'|'special'
+  kind:'goal'|'special'
   player:number
   team:Side
   minute:number
@@ -24,7 +24,7 @@ const blank=():ReportData=>({
   shots:[0,0],target:[0,0],possession:[0,0],tackles:[0,0],saves:[0,0],
   points:[0,0,0,0,0,0,0,0],moments:[]
 })
-const priority={goal:4,red:3,special:2,yellow:1}
+const priority={goal:2,special:1}
 const minute=(time:number)=>Math.max(1,Math.ceil(time/60))
 const legal=(id:number)=>Number.isInteger(id)&&id>=0&&id<8
 const numeric=(k:unknown):k is number=>typeof k==='number'&&Number.isSafeInteger(k)&&Math.abs(k)<1e7
@@ -59,12 +59,6 @@ export class MatchReport{
     list.push(entry)
     list.sort((a,b)=>priority[b.kind]-priority[a.kind]||a.minute-b.minute)
     if(list.length>6)list.pop()
-  }
-
-  card(player:number,color:number,time:number){
-    if(!color||!legal(player))return
-    if(color===2)this.data.points[player]-=2
-    this.add({kind:color===2?'red':'yellow',player,team:sideOf(player),minute:minute(time)})
   }
 
   private deadBall(){

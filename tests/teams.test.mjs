@@ -66,7 +66,7 @@ test('après la passe en retrait, les huit directions répondent sans sprint ni 
   }
 })
 
-test('Nono et Grâce peuvent obtenir un penalty, même si le tacleur porte lui aussi un nouvel indice', () => {
+test('Nono et Grâce gardent le ballon face à une glissade de dos, même si le tacleur porte lui aussi un nouvel indice', () => {
   for (const team of [0, 1]) {
     const m = game('timed', 2, 0)
     const dir = team === 0 ? 1 : -1
@@ -77,11 +77,8 @@ test('Nono et Grâce peuvent obtenir un penalty, même si le tacleur porte lui a
     Object.assign(m.ball, { x: dir * 17.51, z: 0 })
     Object.assign(defender, { x: dir * 15.46, z: 0, fx: dir, fz: 0, vx: dir * 5.8 })
     for (let i = 0; i < 35 && !m.restartKind; i++) tick(m, { shoot: team === 1 && i === 0 })
-    assert.equal(m.restartKind, 'penalty')
-    assert.equal(m.restartTeam, team)
-    assert.equal(m.restartPlayer, attacker.id)
-    assert.equal(m.keeper, team === 0 ? 5 : 2)
-    assert.equal(m.active, team === 0 ? attacker.id : m.keeper)
+    assert.equal(m.restartKind,null)
+    assert.equal(m.owner,attacker.id)
     assert.ok(m.players.every(p => Number.isFinite(p.x + p.z)))
   }
 })

@@ -14,7 +14,7 @@ pc.meshoptInitialize({decoder:MeshoptDecoder})
 const legacy=typeof location!=='undefined'&&new URLSearchParams(location.search).get('anim')==='legacy'&&!('__pg' in window)
 import { attention, expression } from './expression'
 import { animateNeighborhood } from './neighborhood'
-import { grip,throwPose } from './throw'
+import { grip,throwPose,throwFeet } from './throw'
 import { courtyard } from './courtyard'
 import { nextCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
@@ -172,7 +172,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
       variant=preview===undefined?nextCelebration(variant,celebrationVariants.length):previewVariant
-      const team=m.players.filter(p=>p.team===m.scorer&&!m.excluded(p.id))
+      const team=m.players.filter(p=>p.team===m.scorer)
       hero=m.goalPlayer>=0&&m.players[m.goalPlayer]?.team===m.scorer?m.goalPlayer:
         team.sort((u,v)=>Math.hypot(u.x-b.x,u.z-b.z)-Math.hypot(v.x-b.x,v.z-b.z))[0].id
       hitY=Math.max(.22,b.y)
@@ -338,14 +338,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(!close)for(const [i,p] of m.players.entries()){
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
       const rally=s?.result==='save'&&!!take?.decision&&!take.replay&&p.team!==s.team&&i!==guard
-      const visible=!goal&&!m.excluded(i)&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
+      const visible=!goal&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
       const hold=m.restartPlayer===i&&m.restartKind==='throw', toss=m.thrower===i?m.throwTime/.34:0
       const caught=m.owner===i?m.catchPose:0
       const keep=i!==demo&&atGoal(i)&&!m.keeperRoaming(i)&&!hold&&m.owner!==i&&m.restartPlayer!==i&&p.kick<=0
-      const run=keep?0:r.run
+      const run=keep||hold?0:r.run
       r.stride+=dt*(5+v*1.77)
       const stride=Math.sin(r.stride)*run
       const turn=Math.atan2(p.fx,p.fz)-r.angle
@@ -358,7 +358,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const pose=hold||toss>0?throwPose(m.throwWindup,toss,breath):null
       const dive=keep?m.keeperDive(i):0
       const reach=keep&&inSpot&&spotClock>0?Math.sin(Math.min(1,spotClock/.45)*Math.PI)*clamp(p.vz*.19,-1,1)*end:dive*(p.team===0?-1:1)
-      const lift=hold?0:-.105*stance-.07*bend-.063*stride*stride+.028*run
+      const lift=hold&&pose?-pose.crouch:-.105*stance-.07*bend-.063*stride*stride+.028*run
       const shooting=inSpot&&i===taker
       const waiting=shooting&&m.restartKind==='penalty'
       const entry=waiting?penaltyRun(approach,ratio):null
@@ -368,6 +368,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const pz=entry?end*entry.z:p.z+.14*end*followShot
       const bounce=entry?.step??0
       r.entity.setLocalPosition(px,lift-.065*Math.abs(reach)-.025*wind+.045*bounce*bounce,pz)
+      if(hold)r.angle=Math.atan2(p.fx,p.fz)
       const heading=entry?end*Math.PI/2+entry.yaw:r.angle
       if(entry)r.angle=heading
       r.entity.setLocalEulerAngles(0,heading*180/Math.PI,0)
@@ -427,7 +428,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         leg.setLocalEulerAngles(Math.max(-96,thigh),-side*4,side*(keep?16:6)-bank*.63)
         shin.setLocalEulerAngles(calf,0,0)
         upper.setLocalPosition(side*.205,.404+(hold?.045:.045*toss),0)
-        if(hold)grip(upper,lower,side,heldBall,r.entity.getRotation())
+        if(hold&&pose){
+          throwFeet(r.body,r.limbs[k],side,pose.crouch)
+          grip(upper,lower,side,heldBall,r.entity.getRotation())
+        }
         else{
           upper.setLocalScale(1,1,1);lower.setLocalScale(1,1,1)
           upper.setLocalEulerAngles(arm,-side*7,side*spread)
@@ -453,6 +457,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         }
       })
       const dueling=!penalty&&!hold&&!caught&&!goal&&duelPose(r,p,b)
+      if(dueling&&p.slide){
+        const contact=Math.min(1,(1-p.slide)*8,p.slide*3.6)
+        r.head.rotateLocal(26*contact,0,-(p.tackleFoot??0)*10*contact)
+      }
       const guarding=!legacy&&!dueling&&atGoal(i)&&!hold&&toss<=0&&!goal&&(keep||caught>0||p.kick>0)
         &&poseKeeper(r,m,p,clock+(take?.freeze??0)*.1,heldBall,take?.freeze)
       if(!guarding&&!dueling&&!penalty&&!keep&&!caught&&!hold&&toss<=0&&p.lunge<=0&&!goal){
@@ -510,7 +518,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     ballShadow.setPosition(ball.getPosition().x,.016,ball.getPosition().z)
     ring.setPosition(a.x,.034,a.z)
     const j2=m.players[m.secondActive]
-    partnerRing.enabled=ring.enabled&&!!j2&&!m.excluded(m.secondActive)
+    partnerRing.enabled=ring.enabled&&!!j2
     cyan.hidden=!partnerRing.enabled
     if(j2&&partnerRing.enabled){
       partnerRing.setPosition(j2.x,.059,j2.z)

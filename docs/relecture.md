@@ -5,3 +5,7 @@ La grille est appliquée sur images par un agent sans contexte de développement
 ## 1. Référence
 
 Angles, gestes, cadrage et lisibilité. Tour 1 **à reprendre**, 5 / 3 / 2 / 3. Le gardien restait debout, deux portraits et le ballon étaient coupés. Tour 2 **validé**, 5 / 5 / 4 / 4. Plongeon, yeux et contacts retrouvent le cadre. Le bras arrière du tacle reste en partie hors du gros plan.
+
+## 2. Tacle et touche
+
+Critères dans l’ordre geste, contact et posture. Tour 1 **à reprendre**, tacle 3 / 2 / 2, touche 4 / 3 / 3. La vue masquait le ballon et la seconde main. Tour 2 **à reprendre**, tacle 4 / 5 / 3 et touche 5 / 4 / 4. Les chaussures coupaient le terrain. Tour 3 **validé**, tacle 4 / 5 / 4 et touche 5 / 4 / 4. Le pied atteint le ballon sans disparaître, les deux mains l’encadrent. Bassin encore légèrement levé pendant la glissade.

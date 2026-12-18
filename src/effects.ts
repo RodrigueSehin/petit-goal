@@ -28,6 +28,20 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
     if(reset||m.restartKind){dust=[];trail=[];left=0;stroke=-1}
     const b=m.ball, p=m.players[m.active]
+    if(!goal && m.restartKind==='throw' && m.throwAim>=0 && !m.throwWindup){
+      const from=m.players[m.restartPlayer],to=m.players[m.throwAim]
+      const a=project([from.x,.045,from.z]),b=project([to.x,.045,to.z])
+      const length=Math.hypot(b.x-a.x,b.y-a.y)
+      c.save()
+      c.translate(a.x,a.y)
+      c.rotate(Math.atan2(b.y-a.y,b.x-a.x))
+      c.shadowBlur=4;c.shadowColor='#00231d';c.lineCap='round';c.lineJoin='round'
+      c.strokeStyle='#ffea72';c.lineWidth=4*k;c.setLineDash([9*k,8*k]);c.lineDashOffset=-time*34
+      c.beginPath();c.moveTo(13*k,0);c.lineTo(length-10*k,0);c.stroke()
+      c.setLineDash([]);c.beginPath()
+      c.moveTo(length-20*k,-8*k);c.lineTo(length-8*k,0);c.lineTo(length-20*k,8*k);c.stroke()
+      c.restore()
+    }
     if(!goal&&lesson!==undefined&&lesson<6&&!m.restartKind){
       // Craie projetée dans le plan du terrain. Le repère s'efface
       // dès que la consigne est remplie ou que le ballon est en vol.
@@ -118,7 +132,12 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       }
       for(const q of m.players)if(rigs[q.id].entity.enabled&&Math.hypot(q.vx,q.vz)>3.8&&Math.random()<dt*9)
         dust.push({at:[q.x,.07,q.z],dx:Math.random()*22-11,dy:Math.random()*23+10,t:0,bright:false})
-      if(m.events.includes('kick')||m.events.includes('post')){
+      if(['biyem','douala','kribi','buenos'].includes(m.stadium.id)){
+        for(const q of m.players)if((q.slide??0)>.54&&rigs[q.id].entity.enabled){
+          for(let i=0;i<dt*64;i++)dust.push({at:[q.x,.06,q.z],dx:Math.random()*54-27,dy:Math.random()*39+23,t:0,bright:false})
+        }
+      }
+      if(m.events.includes('tackle')||m.events.includes('kick')||m.events.includes('post')){
         for(let i=0;i<(m.boosted?27:8);i++)dust.push({at:[b.x,b.y,b.z],dx:Math.random()*180-90,dy:Math.random()*110-18,t:0,bright:true})
       }
       if(dust.length>160)dust.splice(0,dust.length-160)

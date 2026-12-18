@@ -99,7 +99,7 @@ test('7.2.2 • 200 victoires, score, gagnant, 1 à 6 buteurs et perspective du 
   }finally{setSquads(0,1)}
 })
 
-test('Feuille de match • une passe décisive, un tir cadré, les cartons et la possession survivent au transfert',()=>{
+test('Feuille de match • une passe décisive, un tir cadré et la possession survivent au transfert',()=>{
   const m=match(69)
   m.kickoffPending=false
   const record=(events,fields={})=>{
@@ -112,10 +112,8 @@ test('Feuille de match • une passe décisive, un tir cadré, les cartons et la
   record(['kick','boost'],{owner:-1,lastKick:0,boostPlayer:0})
   record(['goal'],{goalPlayer:0,scorer:0,time:61})
   record(['tackle'],{owner:3,lastKick:-1})
-  m.report.card(4,1,62)
-  m.report.card(4,2,89)
   const d=m.report.data
-  assert.deepEqual(d.points.slice(0,5),[3,2,0,1,-2])
+  assert.deepEqual(d.points.slice(0,5),[3,2,0,1,0])
   assert.equal(d.moments[0].assist,1)
   assert.equal(d.moments[0].special,true)
   assert.equal(d.moments[0].minute,2)
@@ -199,9 +197,8 @@ test('Cartons et spéciales • un dribble conservé et une parade signée arriv
     m.owner=2
     m.events.splice(0,m.events.length,'save')
     m.report.record(m,0,1/120)
-    m.report.card(6,2,65)
     const html=finalMarkup(m,view)
-    assert.deepEqual(result(m).moments.map(e=>e.kind),['red','special','special'])
+    assert.deepEqual(result(m).moments.map(e=>e.kind),['special','special'])
     assert.ok(html.includes(m.techniques[2].name))
     assert.ok(html.includes(m.techniques[6].name))
     assert.equal(result(m).stats[4][0],1)

@@ -1,15 +1,23 @@
-import {Entity,Quat,Vec3} from 'playcanvas'
+import {Entity,Quat,Vec3,type GraphNode} from 'playcanvas'
+import {placeShoe} from './stride.ts'
 type Segment=Pick<Entity,'getLocalPosition'|'setLocalPosition'|'setLocalScale'|'getPosition'|'setRotation'|'getWorldTransform'|'setLocalRotation'>
 
 const smooth=(x:number)=>x*x*(3-2*x)
 export function throwPose(windup:number,follow:number,breath:number){
   const load=smooth(Math.min(1,windup/.54)),release=smooth(Math.max(0,(windup-.54)/.46))
   const u=follow>0?1-follow:0
-  const angle=follow>0?1.02+u*2:.43-.8*load+1.39*release
+  const angle=follow>0?1.02+u*2:.69-1.22*load+1.55*release
   const depth=.46*Math.sin(angle)
   const height=1.72+.435*Math.cos(angle)+.008*breath*(1-load)
   const tilt=follow>0?13+16*Math.sin(u*Math.PI)-6*u:-6-10*load+29*release
-  return {height,depth,tilt}
+  const crouch=follow>0?.024*Math.sin(Math.PI*u):.01+.067*load-.077*release
+  return {height,depth,tilt,crouch}
+}
+
+// La semelle roule sur un ancrage fixe. Le bassin descend durant l’armé,
+// puis la poussée des deux genoux précède l’extension des bras.
+export function throwFeet(body:GraphNode, limb:Parameters<typeof placeShoe>[1], side:number, crouch:number) {
+  placeShoe(body,limb,.91-crouch,side*.146,side*.04,0)
 }
 export function handOffset(side:number){
   return new Vec3(side*.045,-.271,.097)

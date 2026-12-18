@@ -182,7 +182,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   body.penos:not(.touch) #activeCard{display:none}
 }
 
-/* Trois bandes de même largeur, étoile centrée sur la bande rouge. */
+/* Trois bandes de même largeur, étoile sur la bande centrale. */
 .strap .flag{width:1.9em;height:auto;aspect-ratio:3/2;display:block;stroke:none;box-shadow:0 0 0 1px #fff6,0 2px 0 1px var(--edge)}
 #rules.compactGoal .fixtureTitle svg{height:1.5em}
 #offer.outlet:after{border-color:#99ffca;background:#005b3aa6;width:13px;height:13px;border-width:0 4px 4px 0;top:-21px}

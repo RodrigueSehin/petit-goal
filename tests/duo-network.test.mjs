@@ -148,7 +148,7 @@ for(const delay of [50,150,300])for(const percent of [0,5,20]){
         moved||=m.players[3].vz>.5
       }else{
         m.events.length=0
-        if(steps===95){m.events.push('tackle','card');m.yellow[1]=1}
+        if(steps===95){m.events.push('tackle','dodge');m.players[1].dodge=.22}
         if(steps===124){m.score[0]=1;m.phase='goal';m.events.push('goal')}
         if(steps===160){m.phase='end';m.events.push('end')}
       }
@@ -162,7 +162,7 @@ for(const delay of [50,150,300])for(const percent of [0,5,20]){
     assert.deepEqual(host.game.score,guest.game.score)
     assert.deepEqual(guest.game.score,[1,0])
     assert.equal(guest.game.phase,'end')
-    assert.equal(guest.game.yellow[1],1)
+    assert.equal(guest.game.players[1].dodge,.22)
     assert.deepEqual(guest.events,host.events)
   })
 }

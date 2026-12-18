@@ -55,7 +55,7 @@ export function animateNeighborhood(root: Entity,app?: Application) {
       goalStart=reactionStart=-10
       wasGoal=false
     }
-    if(m && m.events.some(e=>['post','boost','tackle','penalty','miss','out','save','foul'].includes(e))){
+    if(m && m.events.some(e=>['post','boost','tackle','penalty','miss','out','save','dodge'].includes(e))){
       reactionStart=time
       hitSide=Math.sign(m.ball.x)
     }

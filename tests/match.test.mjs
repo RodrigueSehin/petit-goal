@@ -429,13 +429,23 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
         const signatures = Array(8).fill(0)
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
-          let awaiting = -1
+          let awaiting = -1, touchStart = -1
+          const lineup = m.players.slice()
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
             const previous = m.owner
+            assert.equal(m.players.length,8)
+            assert.ok(m.players.every((p,k)=>p===lineup[k] && p.team===Number(k===3||k===4||k===5||k===7)))
+            assert.ok(!('yellow' in m) && !('ban' in m))
             // Le gardien humain pose désormais le ballon au bout de trois
             // secondes. Commander explicitement une relance après chaque arrêt.
             const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
             m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
+            assert.ok(!m.events.includes('card') && !m.events.includes('foul'))
+            if(m.events.includes('penalty'))assert.ok(m.shootout)
+            if(m.restartKind==='throw'){
+              if(touchStart<0)touchStart=frame
+              assert.ok(frame-touchStart<360,'touche bloquée au-delà de 6 s')
+            }else touchStart=-1
             if (m.events.includes('boost')) signatures[m.boostPlayer]++
             if (m.events.includes('pass')) {
               awaiting = previous === 2 && m.hasKeepers ? m.receiver : -1
@@ -676,18 +686,12 @@ function challenge(m, attacking, x, z, { gap = 1.44, clean = false, speed = 5.8 
   return events
 }
 
-test('un tacle grave de dos dans la bonne surface donne un penalty aux Verts comme aux Rouges', () => {
+test('un tacle de dos dans la surface laisse jouer les deux équipes', () => {
   for (const team of [0, 1]) {
     for (const rule of ['three', 'mini', 'timed', 'sunday']) {
       const m = create({ rule, difficulty: 2, seed: 0 })
-      assert.deepEqual(challenge(m, team, m.pitch.halfLength - 4.1, 0), ['penalty'])
-      assert.equal(m.restartKind, 'penalty')
-      assert.equal(m.restartTeam, team)
-      assert.equal(m.players[m.keeper].team, 1 - team)
-      assert.equal(Math.abs(m.ball.x), m.pitch.spot)
-      assert.equal(m.ball.z, 0)
-      assert.equal(m.active, team === 0 ? m.restartPlayer : m.keeper)
-      assert.ok(m.penaltyActive && !m.shootout)
+      assert.ok(!challenge(m, team, m.pitch.halfLength - 4.1, 0).includes('penalty'))
+      assert.equal(m.restartKind,null)
     }
   }
 })
@@ -702,61 +706,6 @@ test('exclure tacles propres, contacts déjà établis, chocs lents et incidents
     assert.ok(!challenge(m, 1, x, z, options).includes('penalty'))
     assert.equal(m.restartKind, null)
     assert.ok(!m.shootout && !m.penaltyActive)
-  }
-})
-
-test('un penalty en match crédite le score courant ou donne une sortie de but, sans toucher aux compteurs de séance', () => {
-  for (const seed of [0, 1]) {
-    const m = create({ rule: 'timed', seed, difficulty: 2, classicPenalties:true })
-    challenge(m, 0, m.pitch.halfLength - 4.1, 0)
-    const before = m.time
-    assert.equal(m.startShootoutForTesting(), false)
-    m.update(1 / 60, input({ x: 1, shoot: true }))
-    assert.equal(m.startShootoutForTesting(), false)
-    assert.ok(m.penaltyActive)
-    assert.equal(m.restartKind, null)
-    const events = advance(m, 0.5)
-    assert.equal(m.time, before)
-    if (seed === 0) {
-      assert.ok(events.includes('goal'))
-      assert.ok(!m.penaltyActive)
-      assert.deepEqual(m.score, [1, 0])
-      advance(m, CELEBRATION)
-      assert.equal(m.owner, 3)
-    } else {
-      assert.ok(events.includes('miss') && m.penaltyActive)
-      assert.deepEqual(m.score, [0, 0])
-      advance(m, 1.25)
-      assert.equal(m.restartKind, 'goalKick')
-      assert.equal(m.restartTeam, 1)
-    }
-    assert.ok(!m.penaltyActive && !m.shootout)
-    assert.equal(m.phase, 'play')
-    assert.equal(m.keeper, -1)
-    assert.deepEqual(m.penaltyShots, [0, 0])
-    assert.deepEqual(m.penaltyScore, [0, 0])
-  }
-})
-
-test('un penalty peut conclure le 2-0 du dimanche ou égaliser avant une séance indépendante', () => {
-  for (const rule of ['sunday', 'timed']) {
-    const m = create({ rule, difficulty: 2, seed: 0, classicPenalties:true })
-    m.score[rule === 'sunday' ? 0 : 1] = 1
-    challenge(m, 0, m.pitch.halfLength - 4.1, 0)
-    m.update(1 / 60, input({ x: 1, shoot: true }))
-    advance(m, CELEBRATION + 0.5)
-    if (rule === 'sunday') {
-      assert.equal(m.phase, 'end')
-      assert.deepEqual(m.score, [2, 0])
-      assert.ok(!m.shootout)
-    } else {
-      assert.equal(m.phase, 'play')
-      assert.deepEqual(m.score, [1, 1])
-      assert.ok(m.startShootoutForTesting())
-      assert.equal(m.restartPlayer, 0)
-      assert.deepEqual(m.penaltyShots, [0, 0])
-      assert.deepEqual(m.penaltyScore, [0, 0])
-    }
   }
 })
 

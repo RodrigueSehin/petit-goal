@@ -142,13 +142,13 @@ test('paquets compacts, impulsions sans doublons et garde-fous',()=>{
   assert.equal(peer.accept(new ArrayBuffer(6),500),false)
   const m=game(),n=game()
   m.update(.08,keys({x:.4}),keys({z:1}))
-  m.ban[6]=80;m.yellow[3]=1;m.players[4].slide=.3;m.whistleTime=1.8
+  m.players[6].dodge=.23;m.players[6].jump=true;m.players[4].slide=.3;m.throwAim=1
   const bytes=framePacket(m,13,2)
   assert.ok(bytes.byteLength<=160)
   assert.deepEqual(decodePacket(n,bytes),{seq:13,ack:2,approach:0,round:0})
-  assert.equal(n.ban[6],80);assert.equal(n.yellow[3],1)
+  assert.equal(n.players[6].dodge,.23);assert.equal(n.players[6].jump,true)
   assert.ok(Math.abs(n.players[4].slide-.3)<.01)
-  assert.equal(n.whistleTime,1.8)
+  assert.equal(n.throwAim,1)
   assert.equal(n.secondActive,m.secondActive)
   assert.ok(Math.abs(n.ball.x-m.ball.x)<.001)
   assert.equal(decodePacket(n,one),null)
