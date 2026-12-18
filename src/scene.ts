@@ -27,6 +27,7 @@ import { nextCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
 import { createVfx } from './vfx/index.ts'
+import { annonceBut } from './vfx/ecran.ts'
 import type { Stage } from './vfx/catalogue.ts'
 import type { Caption } from './sound'
 import { protectPlay } from './visibility'
@@ -180,8 +181,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   app.start()
   const heldBall=new pc.Vec3()
   const goalLabel=document.getElementById('cue')!
-  const flash=document.getElementById('goalFlash')!
-  const shout=document.getElementById('shout')!,scoreFlash=document.getElementById('scoreFlash')!
   const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
     guardView?:boolean;age?:number;take?:Take;quiet?:boolean
@@ -242,19 +241,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     start=m;lastRestart=m.restartKind
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
-    const announce=goal&&lensTime>=.43&&lensTime<1.06&&!reduced.matches&&!quiet
-    flash.hidden=!announce
-    if(announce){
-      const u=(lensTime-.43)/.63
-      const alpha=Math.min(1,u*6,(1-u)*7)
-      const phrase=m.scorer===1?'Ils marquent !':['Ça rentre !','Dedans !','Quel but !','Ça y est !','On est là !'][variant]
-      const label=names[hero]+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
-      if(shout.textContent!==phrase)shout.textContent=phrase
-      if(scoreFlash.textContent!==label)scoreFlash.textContent=label
-      flash.classList.toggle('red',m.scorer===1)
-      flash.style.opacity=String(alpha)
-      flash.style.transform='translateX('+((Math.max(0,u-.8)**2-Math.max(0,.2-u)**2)*2100)+'%) skew(-6deg) rotate(-3deg) scale('+(1+.075*Math.sin(4*u))+')'
-    }
+    // Bandeau de but : minutage et écriture dans src/vfx/ecran.ts.
+    annonceBut(m,goal?lensTime:0,names[hero],variant,quiet||reduced.matches)
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime

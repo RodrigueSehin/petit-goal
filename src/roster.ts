@@ -2,6 +2,7 @@ import { club, member, matchShirts, onSquads, tone } from './squads.ts'
 import { SIGNATURES } from './signatures.ts'
 import { portraits } from './portraits.ts'
 import { side, type Match } from './match.ts'
+import { carte } from './vfx/ecran.ts'
 
 export const names=Array.from({length:8},(_,i)=>member(i).name)
 onSquads(()=>{
@@ -67,7 +68,6 @@ export function roster(select:(index:number)=>void) {
 }
 
 let active=-1,keeper=false
-let hide=0
 export function playerCard(game:Match,spot:boolean,id=game.active){
   const guarding=spot?id===game.keeper:game.isKeeper(id)
   el('activeCard').hidden=game.phase!=='play'||!names[id]
@@ -81,6 +81,8 @@ export function playerCard(game:Match,spot:boolean,id=game.active){
 
 // Le portrait du frappeur reste à la périphérie de l’écran et ne bloque pas le jeu.
 export function impact(game:Match) {
+  // La carte se ferme en temps de jeu (ralenti et pause compris), plus par minuterie.
+  carte.suit(game)
   if(!game.events.includes('boost')||game.phase!=='play')return
   const rush=el('rush')
   const id=game.boostPlayer
@@ -89,8 +91,5 @@ export function impact(game:Match) {
   rush.firstElementChild!.innerHTML=portraits[id]
   rush.querySelector('b')!.textContent=SIGNATURES[id].name
   rush.querySelector('small')!.textContent=names[id]+' · '+SIGNATURES[id].sound
-  rush.classList.toggle('away',side(id)===1)
-  rush.hidden=false
-  clearTimeout(hide)
-  hide=window.setTimeout(()=>{rush.hidden=true},820)
+  carte.ouvre(game)
 }

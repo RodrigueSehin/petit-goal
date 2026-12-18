@@ -34,6 +34,7 @@ import { Showcase } from './showcase'
 import { workshop } from './workshop'
 import { Approach } from './approach'
 import { mountEffects } from './vfx/reglages.ts'
+import { annonceEquipe, jauge } from './vfx/ecran.ts'
 import { Charge } from './charge'
 import { Controls } from './controls'
 import { selectedFixture,applyFixture } from './fixture'
@@ -440,9 +441,7 @@ function hud(target=-1){
   const who=game.chargeTarget(duo.secondSeat),skill=SIGNATURES[who>=0?who:watching]
   const hint=cd<=0&&(skill.kind==='defence'||skill.condition==='rush'||skill.condition==='line')?'Maintiens Tacle sans ballon':cd>0?Math.ceil(cd)+' s':power.value?'Charge…':game.owner!==watching?'Prête':relaunch&&phone?'Maintiens Dégager':'Maintiens '+key
   promptHtml('charge',skill.name+' · '+hint)
-  el('power').style.setProperty('--accent',skill.color)
-  el('power').style.setProperty('--load',(cd>0?1-cd/12:power.value||1)*100+'%')
-  el('power').classList.toggle('loading',!!power.value)
+  jauge(skill.color,cd>0?1-cd/12:power.value||1,!!power.value)
   set('cue',count>0?count>1.52?'3':count>.82?'2':count>.18?'1':'Go !':game.phase==='goal'?(duo.mode==='versus'?'BUT !':game.scorer===0?'BUT !':'But adverse'):'')
   el('hud').classList.toggle('celebrate',game.phase==='goal')
   el('camera').hidden=spot
@@ -468,13 +467,7 @@ function hud(target=-1){
     set('combo'+t,game.teamUsed[t]?'✓':points+'/30')
   }
   document.querySelector<HTMLElement>('[data-action=team]')!.hidden=!!spot||game.meter[mySide]<30
-  const r=game.rush,actionBox=el('teamAction')
-  actionBox.hidden=!r
-  if(r){
-    actionBox.style.setProperty('--edgeColor',club(r.team).primary)
-    actionBox.style.setProperty('--flash',club(r.team).accent)
-    actionBox.querySelector('b')!.textContent=plays[r.club].name
-  }
+  annonceEquipe(game)
   if(!practice&&!count&&!spot&&game.phase==='play'&&!game.awaitingKickoff){
     const ready=game.teamReady(mySide),link=game.link
     const lesson=ready?'teamHint':link&&game.players[link.target].team===mySide?'comboHint':''

@@ -68,17 +68,11 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 #activeCard{position:absolute;left:max(2.15vw,env(safe-area-inset-left));bottom:max(2.55vh,env(safe-area-inset-bottom));text-align:left;display:flex;align-items:center;padding:.29em 1.45em .4em 3.8em;background:linear-gradient(110deg,#016856,var(--edge));border:2px solid var(--edge);border-radius:.46em;transform:skew(-7deg);font:700 clamp(12px,1.02vw,17px)/1 var(--bold);text-transform:uppercase;letter-spacing:.045em;box-shadow:0 .13em 0 #041423}
 #activeName{font-size:1.22em}
 #power{margin-top:.24em;color:#ffe977;font-size:.9em;min-width:7.4em}
-#power:after{height:4px;border-radius:2px}
 #face{position:absolute;width:4.55em;height:4.55em;bottom:-.32em;left:-1.18em;border-radius:48%;transform:skew(7deg);border:2px solid #fff6cd;box-shadow:0 0 0 2px var(--edge)}
 #hud.celebrate #activeCard{display:none}
 #tips{border-bottom:2px solid #ffdc5466;gap:1em;font-size:clamp(11px,.95vw,16px);padding:.54em 1em}
 #restart{border:2px solid var(--edge);background:#052833eb;border-radius:.55em}
-#rush{position:absolute;top:20%;right:-1%;width:clamp(142px,21vmin,250px);height:clamp(98px,16vmin,180px);animation:boost-in .82s ease both;transform:rotate(-5deg)}
-#rush:before{content:'';position:absolute;inset:6% -20% 0 -28%;clip-path:polygon(8% 5%,100% 0,100% 100%,0 92%,21% 80%,2% 60%,32% 61%,0 41%,28% 37%);background:repeating-linear-gradient(3deg,#ff7d13 0 6px,#ffd315 6px 10px,#f24c29 10px 16px);border:6px solid #151d34}
-#rush .portrait{background:none;position:absolute;inset:-18% 0 4%;filter:drop-shadow(3px 0 #fffdd2)}
-#rush b{position:absolute;left:-12%;bottom:-6%;text-transform:uppercase;font:400 4.1vmin var(--display);color:#ffdd38;-webkit-text-stroke:.14em var(--edge);paint-order:stroke;transform:skew(-12deg)}
-@keyframes boost-in{0%,100%{translate:150% 0}21%,79%{translate:0 0}}
-@media(prefers-reduced-motion:reduce){#rush{display:none}}
+/* Carte de spéciale (#rush) et jauge de charge (#power:after) : src/vfx/effets.css. */
 #touch .actions button{font-style:italic;text-shadow:0 1px 1px var(--edge);box-shadow:inset 0 -.31em 0 #061c2b66,0 .13em 0 var(--edge);letter-spacing:.02em}
 #touch .actions [data-action=shoot]{text-shadow:none;background:linear-gradient(#ffe95aee,#ffb426ec);border-color:#fffbac}
 #touch .actions [data-action=pass]{background:linear-gradient(#059880c4,#045953bf)}
@@ -186,17 +180,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 .strap .flag{width:1.9em;height:auto;aspect-ratio:3/2;display:block;stroke:none;box-shadow:0 0 0 1px #fff6,0 2px 0 1px var(--edge)}
 #rules.compactGoal .fixtureTitle svg{height:1.5em}
 #offer.outlet:after{border-color:#99ffca;background:#005b3aa6;width:13px;height:13px;border-width:0 4px 4px 0;top:-21px}
-#power:after{background:var(--accent)}
-#rush{right:1%;top:23%;font-size:clamp(13px,1.9vmin,22px)}
-#rush:before{background:repeating-linear-gradient(3deg,#09253b 0 7px,var(--accent) 7px 10px,#063f48 10px 18px)}
-#rush.away{right:auto;left:2%;animation-name:boost-away}
-#rush.away:before{transform:scaleX(-1);inset:6% -28% 0 -20%}
-#rush small,#rush b{position:absolute;white-space:nowrap;line-height:1.12;text-transform:uppercase;transform:skew(-8deg);z-index:1;left:-.43em}
-#rush small{background:var(--edge);color:white;font:700 .96em var(--bold);padding:.05em .55em;bottom:14%}
-#rush b{font-size:1.68em;color:var(--accent);bottom:-.24em}
-#rush.away :is(small,b){left:auto;right:-.4em}
-@keyframes boost-away{0%,100%{translate:-150% 0}21%,79%{translate:0 0}}
-
 /* Fiche illustrée. Le modèle en pied reste éclairé par la scène du terrain. */
 #lineup{background:linear-gradient(0deg,#041525ac,transparent 25%),linear-gradient(90deg,#051b318a,transparent 22%,transparent 59%,#09242490)}
 #special{position:absolute;top:45%;right:5.3vw;transform:translateY(-50%) rotate(-3deg);width:min(26vw,36vh);text-align:left;font-size:min(1.37vw,2.05vh);filter:drop-shadow(0 .4em 0 #061622)}
@@ -238,7 +221,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 #lineup.replay .nameplate button{visibility:hidden}
 [data-view=lineup]:has(.replay) #hud{display:block;box-shadow:none}
 [data-view=lineup]:has(.replay) #hud>:not(#effects){display:none!important}
-#hud:has(.glory) #rush{display:none}
 @media(orientation:portrait){
   #demo{width:auto;min-height:3em;bottom:auto;left:4vw;right:auto;top:calc(max(4vh,env(safe-area-inset-top)) + 3.8em);font-size:min(3.3vw,1.7vh)}
   #lineup.replay #demo{left:auto;right:5vw;top:max(4vh,env(safe-area-inset-top))}

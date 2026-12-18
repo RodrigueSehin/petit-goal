@@ -1,16 +1,162 @@
-// Effets qui appartiennent à l'écran et non au terrain : bandeaux,
-// éclairs d'interface, jauge. Seul module de la famille « interface »
-// qui touche au DOM ; le reste du système reste pur.
+// Effets qui appartiennent à l'écran et non au terrain : bandeau de but,
+// bandeau d'équipe, carte de spéciale, jauge de charge. Seul module de
+// la famille « interface » qui touche au DOM ; le style est dans
+// effets.css, le minutage dans familles/interface.ts.
+// Règle : on n'écrit dans le DOM que lorsqu'une valeur change. En régime
+// permanent, chaque fonction se réduit à quelques comparaisons.
 import type { CameraComponent } from 'playcanvas'
 import type { Ctx } from './catalogue.ts'
+import type { Match } from '../match.ts'
+import { club } from '../squads.ts'
+import { plays } from '../combos.ts'
+import { CRIS,SORTIE,phaseDuBut,phaseDeCarte } from './familles/interface.ts'
+
+const el=(id:string)=>document.getElementById(id)!
+// Pourcentages écrits d'avance : la jauge ne construit aucune chaîne en jeu.
+const PCT=Array.from({length:101},(_,i)=>i+'%')
+
+// Entiers et drapeaux seulement : rien ici n'est un flottant de fermeture.
+let reduced=false,shown=true,away=false
+let goalPhase=0
+let teamPhase=0,teamClub=-1,teamSide=-1,teamEnd=0,teamMatch:Match|null=null
+let cardPhase=0,cardStart=0,cardY=-1,cardRight=false,cardMatch:Match|null=null
+let gaugeColor='',gaugeLoad=-1,gaugeLoading=false
+/** Caméra de la dernière image de match, pour les projections du calque 2D. */
+export const vue:{camera:CameraComponent|null}={camera:null}
+
+/** « Réduire les effets » ou préférence du système : les annonces fondent au lieu de bouger. */
+export function effetsReduits(on:boolean){
+  if(on===reduced)return
+  reduced=on
+  document.body.classList.toggle('effets-reduits',on)
+}
+// Masqué par le banc de tournage, ou hors match : une seule classe, rien n'est remis à zéro.
+const mask=()=>document.body.classList.toggle('effets-masques',!shown||away)
+function state(node:HTMLElement,fx:string){
+  if(node.dataset.fx!==fx)node.dataset.fx=fx
+  if(node.hidden)node.hidden=false
+}
+
+/**
+ * Bandeau de but, appelé à chaque image de match par scene.ts. `age` est
+ * l'âge du but (0 hors but) : le bandeau suit le temps du jeu, pas l'horloge.
+ */
+export function annonceBut(m:Match,age:number,nom:string,variant:number,reduit:boolean){
+  effetsReduits(reduit)
+  // Première image de match après un menu, une pause ou une mesure du banc.
+  if(away){away=false;mask()}
+  const phase=phaseDuBut(age)
+  if(phase===goalPhase)return
+  const flash=el('goalFlash')
+  if(!phase){goalPhase=0;flash.hidden=true;return}
+  if(!goalPhase){
+    const away=m.scorer===1
+    el('shout').textContent=away?'Ils marquent !':CRIS[variant]??CRIS[0]
+    el('scoreFlash').textContent=nom+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
+    flash.classList.toggle('red',away)
+    flash.style.setProperty('--fx-teinte',club(m.scorer).accent)
+  }
+  goalPhase=phase
+  state(flash,phase===1?'entre':'sort')
+}
+
+/** Bandeau du combo d'équipe, appelé à chaque image par l'interface du match. */
+export function annonceEquipe(m:Match){
+  const r=m.rush
+  if(m!==teamMatch){
+    // Nouveau match : rien ne reste du précédent.
+    teamMatch=m
+    if(teamPhase){teamPhase=0;el('teamAction').hidden=true}
+  }
+  if(r){
+    if(teamPhase===1&&teamClub===r.club&&teamSide===r.team)return
+    const box=el('teamAction'),c=club(r.team)
+    box.style.setProperty('--edgeColor',c.primary)
+    box.style.setProperty('--flash',c.accent)
+    box.firstElementChild!.textContent=plays[r.club].name
+    teamPhase=1;teamClub=r.club;teamSide=r.team
+    state(box,'entre')
+  }else if(teamPhase===1){
+    // La sortie se joue après le ralenti du combo : en temps réel.
+    teamPhase=2;teamEnd=performance.now()+SORTIE*1000
+    state(el('teamAction'),'sort')
+  }else if(teamPhase===2&&performance.now()>=teamEnd){
+    teamPhase=0
+    el('teamAction').hidden=true
+  }
+}
+
+const bottom=(node:HTMLElement)=>node.offsetHeight?node.offsetTop+node.offsetHeight:0
+/** Carte de spéciale. Sa durée se compte en pas de jeu : elle suit le ralenti et la pause. */
+export const carte={
+  /** Au départ d'une spéciale, une fois le contenu de la carte rempli. */
+  ouvre(m:Match){
+    const rush=el('rush'),b=m.ball
+    // Du côté d'où vient le ballon : jamais sur la cage qu'il vise.
+    const right=Math.abs(b.vx)>1?b.vx<0:b.x<0
+    // Sous la colonne du tableau à gauche, sous les outils à droite. Lu une fois par carte.
+    let y=0
+    if(right){
+      const timer=el('timer')
+      y=Math.max(bottom(el('tools')),timer.offsetLeft>innerWidth/2?bottom(timer):0)
+    }else{
+      // Le portrait déborde de la fiche du porteur : on passe sous lui.
+      const card=el('activeCard'),face=el('face')
+      y=Math.max(bottom(el('meters')),card.offsetHeight&&card.offsetTop<innerHeight/2?Math.max(bottom(card),card.offsetTop+bottom(face)):0)
+    }
+    y=Math.round(y)
+    if(y!==cardY){
+      cardY=y
+      if(y>0)rush.style.setProperty('--fx-y',y+7+'px')
+      else rush.style.removeProperty('--fx-y')
+    }
+    if(right!==cardRight){cardRight=right;rush.classList.toggle('droite',right)}
+    cardPhase=1;cardStart=m.playTick;cardMatch=m
+    // Une seconde spéciale pendant la première : l'entrée rejoue.
+    if(rush.dataset.fx==='entre'&&!rush.hidden){rush.hidden=true;void rush.offsetWidth}
+    state(rush,'entre')
+  },
+  /** À chaque image de jeu : tient, sort puis cache la carte. */
+  suit(m:Match){
+    if(!cardPhase)return
+    const phase=m===cardMatch&&m.phase==='play'?phaseDeCarte(m.playTick-cardStart):0
+    if(phase===cardPhase)return
+    cardPhase=phase
+    const rush=el('rush')
+    if(phase)state(rush,'sort')
+    else rush.hidden=true
+  }
+}
+
+/** Jauge de charge : couleur de la spéciale, remplissage 0–1, charge en cours. */
+export function jauge(color:string,load:number,loading:boolean){
+  const p=Math.max(0,Math.min(100,Math.round(load*100)))
+  if(p===gaugeLoad&&color===gaugeColor&&loading===gaugeLoading)return
+  const power=el('power')
+  if(color!==gaugeColor){gaugeColor=color;power.style.setProperty('--accent',color)}
+  if(p!==gaugeLoad){gaugeLoad=p;power.style.setProperty('--load',PCT[p])}
+  if(loading!==gaugeLoading){gaugeLoading=loading;power.classList.toggle('loading',loading)}
+}
 
 export function createEcran(){
   return {
     /** Appelé à chaque image de match, après le moteur. */
-    frame(_ctx:Ctx,_camera:CameraComponent,_shown:boolean){},
-    /** Image sans match (menu, galerie) : rien de l'écran d'effets ne doit rester. */
-    hide(){},
-    /** Banc de tournage : masque tout pour la mesure de couverture. */
-    visible(_on:boolean){}
+    frame(_ctx:Ctx,camera:CameraComponent,_shown:boolean){
+      vue.camera=camera
+    },
+    /**
+     * Image rendue sans match (menu, pause, résultats, galerie) : rien de
+     * l'écran d'effets ne reste visible. Les annonces en cours ne sont pas
+     * remises à zéro : elles reprennent là où le jeu en est.
+     */
+    hide(){
+      if(away)return
+      away=true;mask()
+    },
+    /** Banc de tournage : masque tout l'habillage pour la mesure de couverture. */
+    visible(on:boolean){
+      if(on===shown)return
+      shown=on;mask()
+    }
   }
 }

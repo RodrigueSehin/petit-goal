@@ -279,8 +279,7 @@ body[data-view=play] #tools button:active { transform: translateY(2px) }
  background:linear-gradient(to right,var(--ink) var(--meter),#032b32d9 var(--meter));color:#fff;
  text-shadow:1px 1px 1px #031e23,-1px -1px 1px #031e23
 }
-#teamAction{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;pointer-events:none;box-shadow:inset 0 0 0 5px var(--edgeColor),inset 0 0 2em var(--flash)}
-#teamAction b{margin-top:12vh;transform:skew(-8deg);background:#042a32;color:#fff4c8;font:400 clamp(17px,3.5vh,42px)/1.1 var(--display);padding:.25em .9em;border-bottom:.14em solid var(--flash);border-radius:4px;text-transform:uppercase;letter-spacing:.05em}
+/* Bandeau du combo d'équipe (#teamAction) : src/vfx/effets.css. */
 #meters[hidden],#teamAction[hidden],[data-action=team][hidden],[data-second=team][hidden]{display:none!important}
 .actions [data-action=team],#duoTouch [data-second=team]{right:5.15em;bottom:13.94em;width:4.6em;height:4.6em;min-width:44px;min-height:44px;background:#ffdf38;color:#042930;border:2px solid #fff8be}
 #matchPlayers footer{color:#ffd556;border-top:1px solid #86deb647;padding:.5em .3em}
