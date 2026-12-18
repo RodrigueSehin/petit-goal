@@ -233,7 +233,7 @@ export function atelier(cfg){
       return {evts:b.evenements.slice(de),erreurs:b.erreurs.splice(0),etat:banc.etat}
     },
     image(sousPas){
-      const de=b.evenements.length
+      const de=b.evenements.length,suite=b.dernierRendu===b.i
       for(let k=0;k<sousPas;k++){
         // Les lignes 3D d'un pas non rendu ne doivent pas s'ajouter au suivant.
         if(k===sousPas-1)app.scene.immediate.onPostRender()
@@ -244,10 +244,14 @@ export function atelier(cfg){
       // Arrêt sur image : le jeu ne rend pas, le film garde donc l'image tenue.
       let tenue=false
       try{tenue=!!window.__vfxModule?.instance?.feel.held}catch{}
-      if(!tenue)app.render()
+      // Hors d'une suite d'images (prise d'images fixes), on rend toujours.
+      const fige=tenue&&suite
+      if(!fige)app.render()
+      b.dernierRendu=b.i
       const m=banc.jeu,r={i:b.i,phase:m.phase,etat:banc.etat,decompte:banc.decompte,evts:b.evenements.slice(de),
         erreurs:b.erreurs.splice(0),jeu:false}
-      if(m.phase==='play'&&banc.etat==='play'&&!banc.decompte&&!m.series.intro&&scene.ball?.enabled){
+      // Image tenue : l'écran montre l'instant d'avant, la couverture ne se mesure pas.
+      if(!fige&&m.phase==='play'&&banc.etat==='play'&&!banc.decompte&&!m.series.intro&&scene.ball?.enabled){
         const p=scene.ball.getPosition(),rayon=scene.ball.getLocalScale().x/2
         const c=projette(p.x,p.y,p.z),right=camera.right
         const bord=projette(p.x+right.x*rayon,p.y+right.y*rayon,p.z+right.z*rayon)
