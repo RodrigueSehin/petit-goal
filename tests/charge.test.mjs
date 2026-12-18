@@ -32,15 +32,16 @@ test('à 30, 60 et 144 Hz, le maintien produit une seule spéciale à 580 ms', (
 
 test('sur sortie de but, un appui court dégage et un maintien déclenche Flèche dans le couloir annoncé', () => {
   for (const hold of [false, true]) {
-    for (const z of [-1, 1]) {
+    for (const z of [-1, 0, 1]) {
       const m = keeperBall(), power = new Charge()
       assert.ok(m.canBoost)
-      const target = m.passPreview(0, z)
-      assert.equal(target, z > 0 ? 0 : 1)
+      const x = z === 0 ? 1 : 0
+      const target = m.passPreview(x, z)
+      assert.equal(target, z === 0 ? 6 : z > 0 ? 0 : 1)
       const events = []
       for (let i = 0; i < 110 && m.restartKind; i++) {
         const held = hold || i === 0
-        const action = power.apply(m, keys({ z: held ? z : 0, shoot: i === 0, shootHeld: held }), 1 / 144)
+        const action = power.apply(m, keys({ x: held ? x : 0, z: held ? z : 0, shoot: i === 0, shootHeld: held }), 1 / 144)
         m.update(1 / 144, action)
         events.push(...m.events)
       }

@@ -29,7 +29,7 @@ function ballPaint(){
   c.putImageData(im,0,0)
   return c
 }
-export function makePitch(app:pc.Application) {
+export function makePitch(app:pc.Application,capacity:number) {
   const mat=(hex:string,map?:CanvasRenderingContext2D,flat=false)=>{
     const m=new pc.StandardMaterial()
     m.diffuse.fromString(hex)
@@ -172,7 +172,9 @@ export function makePitch(app:pc.Application) {
   disk.fillStyle=g;disk.fillRect(0,0,128,128)
   const blur=mat('#301932',disk,true)
   blur.opacityMap=blur.diffuseMap;blur.opacityMapChannel='a';blur.blendType=pc.BLEND_NORMAL;blur.depthWrite=false;blur.update()
-  const shadows=Array.from({length:7},(_,i)=>obj('plane',blur,0,.014,0,i===6?.62:1.32,1,i===6?.55:.83))
+  // L'ombre du ballon reste indépendante du nombre de joueurs sur le terrain.
+  const shadows=Array.from({length:capacity},()=>obj('plane',blur,0,.014,0,1.32,1,.83))
+  const ballShadow=obj('plane',blur,0,.016,0,.62,1,.55)
   const circle=painter(256)
   for (const [size,col] of [[20,'#413021'],[11,'#ffed45']] as const){
     circle.lineWidth=size;circle.strokeStyle=col
@@ -181,5 +183,5 @@ export function makePitch(app:pc.Application) {
   const marker=mat('#fffcdf',circle,true)
   marker.emissiveMap=marker.diffuseMap;marker.emissive.set(.59,.59,.55);marker.opacityMap=marker.diffuseMap;marker.opacityMapChannel='a';marker.alphaTest=.3;marker.update()
   const ring=obj('plane',marker,0,.028,0,1.58,1,1.58)
-  return {ball,shadows,ring,netMotion,frames,updateGrass}
+  return {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}
 }

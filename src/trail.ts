@@ -3,7 +3,7 @@ import { SIGNATURES } from './signatures.ts'
 type Pixel={x:number,y:number}
 const {sin,cos,PI}=Math
 
-// Un même trajet projeté reçoit six motifs. Les coordonnées restent dans
+// Un même trajet projeté reçoit huit motifs. Les coordonnées restent dans
 // le repère de l'écran, même si la caméra pivote pendant une passe lobée.
 export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,time:number,k:number,fade:number){
   const n=points.length
@@ -17,7 +17,7 @@ export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,ti
   for(let j=1;j<n;j++){
     const f=j/(n-1), a=points[j-1], b=points[j]
     c.globalAlpha=fade*(.2+f*.76)
-    const bold=id===3?19:id===2?7:13
+    const bold=id===3?19:id===2||id===6?7:id===7?10:13
     c.strokeStyle=color;c.lineWidth=(1+bold*f)*k
     c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()
   }
@@ -30,6 +30,17 @@ export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,ti
   c.globalAlpha=.86*fade
   c.strokeStyle='#fffddd';c.lineWidth=2.1*k
   if(id===2)for(let j=0;j<3;j++)line((-20-15*j)*k,0,(11-2*j)*k)
+  // La Rasante dessine des stries courtes, parallèles au dernier déplacement.
+  if(id===6)for(let j=0;j<6;j++){
+    const f=(time*3.8+j*.37)%1
+    const y=(j%2?1:-1)*(4+j+4*f)*k
+    c.globalAlpha=(1-f)*fade
+    c.strokeStyle=j%3?color:'#fffde4'
+    c.beginPath()
+    c.moveTo(-(8+62*f)*k,y)
+    c.lineTo(-(19+85*f)*k,y)
+    c.stroke()
+  }
   if(id===3||id===5)for(let j=0;j<3;j++){
     const a=(time*4+j/3)%1
     c.beginPath();c.strokeStyle=j===0?'#fff':color
@@ -38,6 +49,25 @@ export function drawTrail(c:CanvasRenderingContext2D,points:Pixel[],id:number,ti
   c.rotate(-theta);c.translate(-last.x,-last.y)
   for(let j=1;j<n;j++){
     const f=j/(n-1), a=points[j-1], b=points[j]
+    // La Vrille tourne en sens inverse de la Banane. Les deux brins
+    // passent alternativement devant la balle, même vue de trois quarts.
+    if(id===7){
+      const angle=Math.atan2(b.y-a.y,b.x-a.x)
+      const x=-sin(angle)*k,y=cos(angle)*k
+      const phase=j*.77-time*17
+      for(const side of [-1,1]){
+        const depth=.5+.5*side*cos(phase)
+        const u=side*13*sin(phase-.77),v=side*13*sin(phase)
+        c.globalAlpha=f*fade*(.42+.58*depth)
+        c.lineWidth=k*(1+3*depth)
+        c.strokeStyle=side>0?color:'#ffedd5'
+        c.beginPath()
+        c.moveTo(a.x+x*u,a.y+y*u)
+        c.lineTo(b.x+x*v,b.y+y*v)
+        c.stroke()
+      }
+      continue
+    }
     const warp=(i:number)=>{
       if(id===0)return Math.sign(sin(i*13.1+tick))*(3+8*Math.abs(cos(i*21.3+tick)))
       if(id===1)return 13*sin(i*.48+time*17)

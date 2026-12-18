@@ -80,7 +80,8 @@ const calfArc=[49,52,85,104,80,41,9,-13,-5]
 // entre deux matchs pour rendre les silhouettes reconnaissables en mouvement.
 const style=[
   [1.02,.08,0],[.95,-.06,-1],[1.03,.14,2],
-  [1.05,-.04,1],[.98,.05,-2],[.96,.16,3]
+  [1.05,-.04,1],[.98,.05,-2],[.96,.16,3],
+  [1.04,.02,1],[.95,-.08,-1]
 ]
 const ramp=(v:number)=>smooth(clamp(v,0,1))
 function keyframe(values:number[],t:number){

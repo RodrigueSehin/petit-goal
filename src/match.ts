@@ -52,7 +52,7 @@ const CORNER_FOLLOW = 0.28
 const R = PITCH.radius
 const STEP = 1 / 120
 // Chaque niveau ajuste la perception, les appels, la finition et le risque pris
-// au duel. Les mêmes lois de mouvement et de contact s’appliquent aux six joueurs.
+// au duel. Les mêmes lois de mouvement et de contact s’appliquent à tous les joueurs.
 const SKILLS = [
   { think: 0.255, run: 3.6, wait: 0.73, range: 5.2, error: 3.40, challenge: 0.34, support: 3.3 },
   { think: 0.155, run: 4.50, wait: 0.43, range: 7.3, error: 2.13, challenge: 0.67, support: 4.3 },
@@ -61,7 +61,13 @@ const SKILLS = [
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const norm = Math.hypot
 const distance = (a: XZ, b: XZ) => norm(a.x - b.x, a.z - b.z)
-const side = (id: number): Side => id < 3 ? 0 : 1
+// Les six premiers identifiants restent les mêmes sur les deux terrains.
+// En grand but, Nono et Grâce prennent la troisième place de champ.
+export const side = (id: number): Side => id < 3 || id === 6 ? 0 : 1
+const green = (id: number) => id >= 0 && side(id) === 0
+const fieldSlot = (id: number) => id >= 6 ? 2 : id % 3
+const SHOOTERS = [[0, 1, 6, 2], [3, 4, 7, 5]] as const
+const SHOT_SPEED: Record<number, number> = { 0: 24.8, 1: 20.1, 3: 29.5, 4: 18.7, 6: 27.8, 7: 23.6 }
 const direction = (team: Side) => team === 0 ? 1 : -1
 const keeperId = (team: Side) => team * 3 + 2
 const defaultInput: Input = { x: 0, z: 0, pass: false, shoot: false, swap: false, sprint: false }
@@ -69,7 +75,7 @@ const defaultInput: Input = { x: 0, z: 0, pass: false, shoot: false, swap: false
 function spawn(id: number, attack: Side): Player {
   const team = side(id)
   const dir = direction(team)
-  const wing = id % 3
+  const wing = fieldSlot(id)
   const onBall = team === attack && wing === 0
   const x = onBall ? -0.61 : wing === 0 ? -6.3 : wing === 1 ? -4.5 : -7.5
   return {
@@ -81,7 +87,7 @@ function spawn(id: number, attack: Side): Player {
 
 export class Match {
   readonly options: MatchOptions
-  readonly players: Player[] = Array.from({ length: 6 }, (_, id) => spawn(id, 0))
+  readonly players: Player[]
   readonly ball: Body & { y: number; vy: number } = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0 }
   readonly score: [number, number] = [0, 0]
   readonly penaltyScore: [number, number] = [0, 0]
@@ -92,10 +98,11 @@ export class Match {
   readonly hasKeepers: boolean
   readonly pitch: Pitch
   training = false
-  trainingSpeed = Array<number>(6).fill(1)
+  trainingSpeed: number[]
   private roaming = false
   private exitReady = true
   private backPassHeld = false
+  private backPassAngle = 0
   private get X() { return this.pitch.halfLength }
   private get Z() { return this.pitch.halfWidth }
   private get boxX() { return this.X - this.pitch.boxDepth }
@@ -135,7 +142,7 @@ export class Match {
   private caught = false
   private penaltyTeam: Side = 0
   private lockedThrow: { receiver: number; fast: boolean } | null = null
-  private foulTargets = Array<number>(6).fill(-1)
+  private foulTargets: number[]
   private curve = 0
   private seed: number
   // Temps en pas entiers pour que le coup de sifflet tombe exactement à 180 s.
@@ -197,7 +204,7 @@ export class Match {
   }
 
   get canBoost(): boolean {
-    return this.phase === 'play' && this.owner === this.active && this.owner >= 0 && this.owner < 3 &&
+    return this.phase === 'play' && this.owner === this.active && green(this.owner) &&
       !this.penaltyActive && this.boostCooldown <= 0 &&
       (!this.restartKind || (this.restartKind === 'goalKick' && this.isKeeper(this.active)))
   }
@@ -211,6 +218,10 @@ export class Match {
     this.options = { ...options }
     this.seed = options.seed ?? (Math.random() * 4294967296) >>> 0
     this.hasKeepers = this.timed
+    const count = this.hasKeepers ? 8 : 6
+    this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
+    this.trainingSpeed = Array<number>(count).fill(1)
+    this.foulTargets = Array<number>(count).fill(-1)
     this.pitch = this.hasKeepers ? PITCH : options.rule === 'mini' ? MINI_PITCH : SMALL_PITCH
     this.goalHalfWidth = this.pitch.goalHalfWidth
     this.crossbar = this.pitch.crossbar
@@ -220,7 +231,7 @@ export class Match {
   /** Exercice libre. Réutiliser la même instance conserve les objets suivis
    * par le rendu et les vitesses de travail choisies par l'atelier. */
   placeForTraining(id: number, x: number, z: number, held = false): boolean {
-    if (!Number.isInteger(id) || id < 0 || id > 2 || !Number.isFinite(x) || !Number.isFinite(z)) return false
+    if (!Number.isInteger(id) || this.players[id]?.team !== 0 || !Number.isFinite(x) || !Number.isFinite(z)) return false
     this.training = true
     this.shootout = this.penaltyFlight = this.boosted = false
     this.score.fill(0)
@@ -254,7 +265,7 @@ export class Match {
     const dir = direction(p.team)
     const pass = match.isKeeper(id)
     for (const q of match.players) if (!match.isKeeper(q.id)) {
-      Object.assign(q, { x: direction(q.team) * (-6 + q.id % 3), z: -7 + q.id % 3, think: 3 })
+      Object.assign(q, { x: direction(q.team) * (-6 + fieldSlot(q.id)), z: -7 + fieldSlot(q.id), think: 3 })
     }
     const mate = p.team === 0 ? 1 : 4
     if (pass) Object.assign(match.players[mate], { x: -5 * dir, z: 1 })
@@ -289,6 +300,11 @@ export class Match {
     keys.sprint = input.sprint
     keys.x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
     keys.z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
+    // Après une passe en retrait vers Yvan, le recentrage ou le changement
+    // d’angle rend le recul volontaire. À 144 Hz, le stick peut repasser
+    // au neutre entre deux pas physiques, d’où la lecture à chaque image.
+    if (this.backPassHeld && (keys.x >= -0.2 ||
+        Math.abs(Math.atan2(keys.z, -keys.x) - this.backPassAngle) > 0.44)) this.backPassHeld = false
     // Conserver la direction validée même si le stick revient au centre
     // avant le prochain pas physique ou avant un contrôle en première intention.
     if (input.pass || input.through || input.lob) {
@@ -359,9 +375,7 @@ export class Match {
     this.switchLock -= STEP
     this.buffer -= STEP
     this.call -= STEP
-    // La direction qui désigne Yvan ne doit pas l'envoyer dans ses filets.
-    // Une fois le stick recentré ou réorienté, même le recul est volontaire.
-    if (keys.x >= -0.2 || Math.abs(keys.z) > -keys.x || (this.owner !== 2 && this.receiver !== 2)) this.backPassHeld = false
+    if (this.owner !== 2 && this.receiver !== 2) this.backPassHeld = false
     this.controls(keys)
     for (const p of this.players) {
       p.kick = Math.max(0, p.kick - STEP)
@@ -516,8 +530,8 @@ export class Match {
     const p = this.players[id]
     const dir = direction(team)
     const edge = b.z < 0 ? -1 : 1
-    const attackers = this.players.filter(q => q.team === team && q !== p)
-    const defenders = this.players.filter(q => q.team !== team)
+    const attackers = this.players.filter(q => q.team === team && q !== p && !this.isKeeper(q.id))
+    const defenders = this.players.filter(q => q.team !== team && !this.isKeeper(q.id))
     // Les adversaires sont à distance du tireur. Sur grand but, le gardien
     // reste dans sa surface et seuls les partenaires de champ proposent un appel.
     if (kind === 'throw') {
@@ -547,7 +561,10 @@ export class Match {
       p.x = b.x - dir * 0.57
       Object.assign(attackers[0], { x: -dir * (this.X - 7.8), z: edge * 5.2 })
       Object.assign(attackers[1], { x: -dir * (this.X - 10.8), z: -edge * 5.5 })
-      Object.assign(defenders[0], { x: -dir * (this.X - 10.2), z: edge * 2.3 })
+      if (this.hasKeepers) Object.assign(attackers[2], { x: -dir * (this.X - 16.4), z: 0 })
+      // L’attaquant ferme le côté court. Le placer dans l’axe du gardien
+      // couperait chaque Flèche centrale avant que le jeu puisse se déployer.
+      Object.assign(defenders[0], { x: -dir * (this.X - (this.hasKeepers ? 11.9 : 10.2)), z: edge * (this.hasKeepers ? 3.35 : 2.3) })
       Object.assign(defenders[1], { x: -dir * (this.X - 13), z: -edge * 2.9 })
       Object.assign(defenders[2], { x: dir * 5.4, z: 0 })
     }
@@ -624,7 +641,8 @@ export class Match {
   private penalty(team: Side, fouled?: number) {
     const dir = direction(team)
     const solo = this.options.control === 'solo'
-    const id = team === 0 && solo ? 0 : fouled ?? team * 3 + this.penaltyShots[team] % 3
+    const order = SHOOTERS[team]
+    const id = team === 0 && solo ? 0 : fouled ?? order[this.penaltyShots[team] % order.length]
     this.prepare('penalty', team, id, team === 0 ? 6 : 1.65 + this.rand() * 0.75)
     this.penaltyTeam = team
     this.keeper = team === 0 ? 5 : solo ? 0 : 2
@@ -645,7 +663,7 @@ export class Match {
         p.z = 0
       } else {
         p.x = dir * (this.pitch.spot - 3.35 - 0.48 * (rank % 2))
-        p.z = [-4.5, 4.5, -2.4, 2.4, 0][rank++]
+        p.z = [-4.5, 4.5, -2.4, 2.4, -6.6, 6.6][rank++]
       }
     }
     this.events.push('penalty')
@@ -736,7 +754,7 @@ export class Match {
   /** Même sélection que la passe réelle, sans engager le geste. */
   passPreview(dx: number, dz: number): number {
     if (this.phase !== 'play' || (this.restartKind && this.restartKind !== 'goalKick') || this.penaltyActive ||
-        this.active !== this.owner || this.owner < 0 || this.owner >= 3) return -1
+        this.active !== this.owner || !green(this.owner)) return -1
     return this.choosePass(this.players[this.owner],
       Number.isFinite(dx) ? clamp(dx, -1, 1) : 0, Number.isFinite(dz) ? clamp(dz, -1, 1) : 0)
   }
@@ -755,7 +773,7 @@ export class Match {
   private controls(keys: Input) {
     const b = this.ball
     if (this.options.control === 'team') {
-      if (this.owner >= 0 && this.owner < 3) {
+      if (green(this.owner)) {
         if (this.active !== this.owner) this.select(this.owner, 0)
       } else if (keys.swap) {
         const p = this.players[this.active]
@@ -765,7 +783,7 @@ export class Match {
         this.select(this.nearest(0, target, this.active, true), 1.75)
       } else if (this.isKeeper(this.active) && this.receiver !== this.active) {
         this.select(this.nearest(0, b, -1, true), 0.35)
-      } else if (this.switchLock <= 0 && !(this.receiver >= 0 && this.receiver < 3)) {
+      } else if (this.switchLock <= 0 && !green(this.receiver)) {
         const best = this.nearest(0, b, -1, true)
         if (distance(this.players[best], b) + 1.45 < distance(this.players[this.active], b)) this.select(best, 0.65)
       }
@@ -774,7 +792,7 @@ export class Match {
     const p = this.players[this.active]
     const strength = norm(keys.x, keys.z)
     const hasBall = this.owner === p.id
-    const ally = this.owner >= 0 && this.owner < 3
+    const ally = green(this.owner)
     const incoming = this.owner === -1 && (this.receiver === p.id || distance(b, p) < 1.6)
     if (hasBall && this.buffer <= 0 && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
@@ -1311,6 +1329,7 @@ export class Match {
     this.age = 0
     this.receiver = receiver
     this.backPassHeld = receiver === 2 && this.isKeeper(receiver) && this.options.control === 'team' && this.pending.x < -0.2
+    if (this.backPassHeld) this.backPassAngle = Math.atan2(this.pending.z, -this.pending.x)
     this.receiverTime = 1.55
     this.lastKick = p.id
     this.closingDefender = -1
@@ -1400,12 +1419,13 @@ export class Match {
       * (mini ? 0.56 : this.hasKeepers ? 1 : 0.74) * (boost ? 0.54 : 1)
     const z = aim + (2 * this.rand() - 1) * spread
     if (boost) {
-      const speed = p.id === 3 ? 29.5 : p.id === 1 ? 20.1 : p.id === 4 ? 18.7 : 24.8
+      const speed = SHOT_SPEED[p.id]
       const tx = (this.X + 0.24) * dir
       const length = norm(tx - this.ball.x, z - this.ball.z)
       const flight = clamp(-Math.log(1 - 0.11 * length / speed) / 0.11, 0.08, 1.7)
       let lift = mini ? 2.83 : this.hasKeepers ? clamp(0.54 * d, 4.95, 6.55) : 3.6
       if (p.id === 3) lift *= 0.51
+      if (p.id === 6) lift = 1.05
       if (p.id === 4) {
         // La balle plonge à mi-course. Compenser la chute supplémentaire
         // pour qu’une frappe bien placée retombe avant la ligne de but.
@@ -1414,8 +1434,11 @@ export class Match {
       }
       this.launch(p, tx, z, speed, lift, -1)
       this.activate(p)
-      if (p.id === 0 || p.id === 1) {
-        const bend = p.id === 1 ? Math.min(38, 15 / flight) : Math.min(12, 6 / flight)
+      if (p.id === 0 || p.id === 1 || p.id === 7) {
+        // À cible identique, la Vrille et la Banane contournent l’obstacle
+        // de côtés opposés. Compenser l’effet dans la direction de départ.
+        const bend = p.id === 7 ? -Math.min(42, 15 / flight)
+          : p.id === 1 ? Math.min(38, 15 / flight) : Math.min(12, 6 / flight)
         this.curve = (this.ball.z > z ? -1 : 1) * bend
         this.ball.vz -= this.curve * flight * 0.5
       } else if (p.id === 4) {
@@ -1473,7 +1496,7 @@ export class Match {
       const freedom = distance(q, this.players[this.nearest(q.team === 0 ? 1 : 0, q)])
       const keeperAim = this.isKeeper(p.id) && !this.keeperRoaming(p.id) && Math.abs(dz) > 0.18
         ? 6 * Math.sign(dz) * clamp((q.z - p.z) / 3, -1, 1) : 0
-      const retreat = this.isKeeper(q.id) ? 3 * clamp((aligned - 0.8) / 0.2, 0, 1) : 0
+      const retreat = this.isKeeper(q.id) ? 5.6 * clamp((aligned - 0.84) / 0.16, 0, 1) : 0
       const value = aligned * 12 + keeperAim + retreat + forward * 0.29 + Math.min(freedom, 4) * 0.4
         + Math.min(this.space(p, q.x, q.z), 2.2) * 1.35 - distance(q, p) * 0.17
       if (value > best) { target = q.id; best = value }
@@ -1484,17 +1507,25 @@ export class Match {
   private support(p: Player, mate: Player, skill: typeof SKILLS[number]) {
     const dir = direction(p.team)
     if (this.isKeeper(mate.id) && !this.keeperRoaming(mate.id)) {
-      const close = p.id % 3 === 0
-      this.runTo(p, -dir * (close ? this.X - 7.4 : this.X - 11.6), close ? 6.25 : -6.25, skill.run)
+      // Deux couloirs courts et un appui plus haut dans l’axe.
+      const slot = fieldSlot(p.id)
+      const depth = slot === 0 ? 7.4 : slot === 1 ? 11.6 : 16.4
+      this.runTo(p, -dir * (this.X - depth), slot === 0 ? 6.25 : slot === 1 ? -6.25 : 0, skill.run)
       return
     }
-    const other = this.players.find(q => q.team === p.team && q !== p && q !== mate)!
+    if (this.keeperRoaming(mate.id) && fieldSlot(p.id) === 2) {
+      // Lorsque le gardien monte, conserver un relais près de notre but
+      // qui peut aussi tenter de couper un contre dans l’axe.
+      const x = clamp(mate.x - 6.5, -this.X + 6, -4)
+      this.runTo(p, x, mate.z < 0 ? 2.4 : -2.4, skill.run)
+      return
+    }
+    const other = this.players.find(q => q.team === p.team && q !== p && q !== mate && !this.isKeeper(q.id))!
     // Les deux joueurs se répartissent profondeur et couverture suivant leur
     // position. Une égalité se résout par l’indice pour éviter deux appels identiques.
-    const runner = this.isKeeper(other.id) || (p.x === other.x ? p.id < other.id : (p.x - other.x) * dir > 0)
+    const runner = p.x === other.x ? p.id < other.id : (p.x - other.x) * dir > 0
     const nearLine = Math.abs(mate.z) > 3.1
-    const flank = this.isKeeper(other.id) && nearLine ? -Math.sign(mate.z) :
-      p.z === other.z ? (p.id < other.id ? -1 : 1) : (p.z < other.z ? -1 : 1)
+    const flank = p.z === other.z ? (p.id < other.id ? -1 : 1) : (p.z < other.z ? -1 : 1)
     const wide = nearLine && mate.z * flank > 0 ? 0.45 : runner && mate.x * dir > 7 ? 2.7 : 4.5
     const x = mate.x + dir * (runner ? skill.support : -3.4)
     const z = flank * wide
@@ -1528,10 +1559,11 @@ export class Match {
     } else if (holder >= 0 && side(holder) === p.team) {
       this.support(p, this.players[holder], skill)
     } else if (this.caught) {
-      // À la prise du gardien, fermer les deux sorties de passe. Coller le
+      // À la prise du gardien, fermer les trois sorties de passe. Coller le
       // gardien provoquerait une série de contres au départ de chaque relance.
-      const near = p.id === chase
-      this.runTo(p, dir * (near ? this.X - 5.9 : this.X - 8.3), near ? 1.9 : -2.9, skill.run)
+      const slot = (fieldSlot(p.id) - fieldSlot(chase) + 3) % 3
+      const depth = slot === 0 ? 5.9 : slot === 1 ? 8.3 : 12.7
+      this.runTo(p, dir * (this.X - depth), slot === 0 ? 1.9 : slot === 1 ? -2.9 : 3.8, skill.run)
     } else if (chase === p.id) {
       const beginner = p.team === 1 && this.options.difficulty === 0
       const opening = beginner && this.elapsed * STEP - this.kickoffTime < 1.6 && this.owner >= 0
@@ -1561,7 +1593,7 @@ export class Match {
     } else {
       // Les deux joueurs restants ferment respectivement l’axe et la ligne de passe.
       const ownGoal = -dir * this.X
-      const cover = this.nearest(p.team, { x: ownGoal, z: 0 }, chase) === p.id
+      const cover = this.nearest(p.team, { x: ownGoal, z: 0 }, chase, true) === p.id
       const x = cover ? 0.67 * ownGoal + 0.33 * b.x : 0.19 * ownGoal + 0.81 * b.x
       let z = 0.38 * b.z
       if (!cover) {

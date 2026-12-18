@@ -103,8 +103,8 @@ test('02 • une pression sur J atteint Aïcha, même au-dessus de la fréquence
   finish()
 }))
 
-test('03 • la Flèche d’Yvan atteint chacun des deux partenaires après une longue lecture',()=>allSettings((level,hz)=>{
-  for(const [aim,receiver] of [['ArrowUp',0],['ArrowDown',1]]){
+test('03 • la Flèche d’Yvan atteint chacun des trois partenaires après une longue lecture',()=>allSettings((level,hz)=>{
+  for(const [aim,receiver] of [['ArrowUp',0],['ArrowDown',1],['ArrowRight',6]]){
     const {practice,m,run,events,finish,power}=session(2,level,hz)
     run(4)
     assert.equal(m.owner,2)
@@ -227,16 +227,16 @@ test('une erreur relance le même atelier, y compris une charge trop courte',()=
   }
 })
 
-test('jeu libre • six joueurs actifs, passe, buts et reprises au-delà de la durée d’un match',()=>{
+test('jeu libre • six joueurs de champ et deux gardiens actifs, passe, buts et reprises au-delà de la durée d’un match',()=>{
   const s=session(freePlay,1,30)
-  assert.equal(s.m.players.length,6)
+  assert.equal(s.m.players.length,8)
   assert.equal(s.m.training,true)
   assert.ok(s.m.trainingSpeed.every(speed=>speed===1))
   const positions=s.m.players.map(p=>[p.x,p.z])
   s.tick('KeyJ')
   s.run(2)
   assert.ok(s.events.includes('pass'))
-  for(const id of [3,4])assert.notDeepEqual([s.m.players[id].x,s.m.players[id].z],positions[id])
+  for(const id of [3,4,6,7])assert.notDeepEqual([s.m.players[id].x,s.m.players[id].z],positions[id])
   s.run(DURATION+60)
   assert.equal(s.m.time,0)
   assert.notEqual(s.m.phase,'end')

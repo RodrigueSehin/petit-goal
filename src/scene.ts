@@ -13,7 +13,7 @@ import { makeSky } from './sky'
 import { strikePose } from './strike'
 import { stridePose } from './stride'
 import { makePitch } from './pitch'
-import { type Match } from './match'
+import { side, type Match } from './match'
 import { ballDepth } from './net'
 import { names } from './roster'
 
@@ -45,7 +45,7 @@ function rig(root:pc.Entity,id:number) {
     const blink=(clock+id*.619)%(3.3+id*.14)
     face.setWeight(0,smile);face.setWeight(1,Math.max(0,1-13*Math.abs(blink-.08)));face.setWeight(2,focus)
   }
-  return {mood,grip,entity:get(''),body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:id<3?Math.PI/2:-Math.PI/2,run:0}
+  return {mood,grip,entity:get(''),body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(8,"On trace les lignes…")
@@ -71,7 +71,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rim=new pc.Entity('Ciel')
   rim.addComponent('light',{type:'directional',color:new pc.Color(.87,.93,1),intensity:.41})
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
-  const {ball,shadows,ring,netMotion,frames,updateGrass}=makePitch(app)
+  const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=makePitch(app,names.length)
   stage(19,'Les collines se dessinent…')
   const timeOfDay=makeSky(app,sun,rim,cam)
   stage(26,'Les équipes arrivent…')
@@ -82,10 +82,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const animate=animateNeighborhood(neighborhood)
   const dress=makeInk(players)
   dress()
-  const effects=createEffects(cam.camera!)
+  const rigs=names.map((_,i)=>rig(players,i))
+  const effects=createEffects(cam.camera!,rigs)
   const protect=protectPlay(cam.camera!)
-  const rigs=Array.from({length:6},(_,i)=>rig(players,i))
-  const playRally=courtyard(rigs,shadows,ball,cam)
+  const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
   const tip=document.querySelector<HTMLElement>('#pointer')!
@@ -128,6 +128,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.camera!.rect=full
     app.autoRender=true
     players.enabled=ball.enabled=ring.enabled=true
+    // Les deux renforts du grand terrain ne doivent pas rester dans le
+    // prochain match à six, même après une démonstration ou un but.
+    for(let i=m.players.length;i<rigs.length;i++)rigs[i].entity.enabled=shadows[i].enabled=false
     const goal=demo<0&&m.phase==='goal', sign=m.scorer===0?1:-1
     const a=m.players[m.active]
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(m.restartKind&&lastRestart!==m.restartKind)
@@ -171,7 +174,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     else {taker=-1;spotClock=0}
     const inSpot=penalty&&!goal
     const atGoal=(id:number)=>inSpot?m.keeper===id:m.isKeeper(id)
-    dress(atGoal(2)?2:atGoal(0)?0:-1,atGoal(5)?5:-1)
+    const keeper=inSpot?m.players[m.keeper]:undefined
+    if(inSpot)dress(keeper?.team===0?keeper.id:-1,keeper?.team===1?keeper.id:-1)
+    else if(m.hasKeepers)dress(2,5)
+    else dress()
     ring.enabled=!goal&&!penalty
     tip.hidden=goal||penalty
     const focus=first?1:1-Math.exp(-7.3*dt)
@@ -256,8 +262,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       ring.enabled=false
       tip.hidden=true
     }
+    let demoMate=-1
     if(demo>=0){
       const actor=m.players[demo],dir=actor.team===0?1:-1
+      // Les relances de la galerie visent Aïcha ou Mélissa. Pour une
+      // frappe, seul le gardien adverse partage le plan avec le tireur.
+      demoMate=m.isKeeper(demo)?(actor.team===0?1:4):(actor.team===0?5:2)
       const delta=Math.max(0,dir*(b.x-actor.x)-.6)
       const weight=1-Math.exp(-.28*delta)
       const where=actor.x+dir*(.68+.8*delta)
@@ -272,10 +282,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       slide=celebrate(m,rigs,shadows,cam,hero,lensTime,clock,variant)
     }
     if(close)for(const [i,rig] of rigs.entries()){
+      if(!rig.entity.enabled)continue
       for(let j=0;j<2;j++)rig.grip(j,celebrationGrip(variant,lensTime,j,i===hero))
     }
     if(!close)for(const [i,p] of m.players.entries()){
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
+      const visible=!goal&&(!inSpot||i===taker||i===m.keeper)&&(demo<0||i===demo||i===demoMate)
+      r.entity.enabled=shadows[i].enabled=visible
+      if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
       const hold=m.restartPlayer===i&&m.restartKind==='throw', toss=m.thrower===i?m.throwTime/.34:0
       const caught=m.owner===i?m.catchPose:0
@@ -292,7 +306,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const stance=keep?1:hold?0:.32+.14*breath
       const pose=hold||toss>0?throwPose(m.throwWindup,toss,breath):null
       const dive=keep?m.keeperDive(i):0
-      const reach=keep&&inSpot&&spotClock>0?Math.sin(Math.min(1,spotClock/.45)*Math.PI)*clamp(p.vz*.19,-1,1)*end:dive*(i<3?-1:1)
+      const reach=keep&&inSpot&&spotClock>0?Math.sin(Math.min(1,spotClock/.45)*Math.PI)*clamp(p.vz*.19,-1,1)*end:dive*(p.team===0?-1:1)
       const lift=hold?0:-.105*stance-.07*bend-.063*stride*stride+.028*run
       const shooting=inSpot&&i===taker
       const waiting=shooting&&m.restartKind==='penalty'
@@ -307,7 +321,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(entry)r.angle=heading
       r.entity.setLocalEulerAngles(0,heading*180/Math.PI,0)
       const tilt=pose?pose.tilt:5+10*wind+run*14+13*bend+9*stance+8*strain
-      const bank=keep?-37*reach-p.vz*(i<3?-1:1)*1.15:4*stride-8*strike+Math.sin(turn)*run*8
+      const bank=keep?-37*reach-p.vz*(p.team===0?-1:1)*1.15:4*stride-8*strike+Math.sin(turn)*run*8
       r.body.setLocalEulerAngles(tilt,9*stride-11*strain-17*wind+16*strike,bank)
       if(caught)r.entity.getWorldTransform().transformPoint(pos.set(0,1.18+.02*breath,.407),heldBall)
       if(hold&&pose)r.entity.getWorldTransform().transformPoint(pos.set(0,pose.height,pose.depth),heldBall)
@@ -390,9 +404,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         stridePose(r,p,turn,clock,dt,m.owner===i,undefined,m.owner===i?b:undefined,m.dribblePhase)
         strikePose(r,i,p.kick,strain,m.boosted&&m.boostPlayer===i,run,b,dt)
       }
-      const crossesCamera=(inSpot&&!shooting&&i!==m.keeper)||goal
-      r.entity.enabled=!crossesCamera
-      shadows[i].enabled=!crossesCamera;shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
+      shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
     ball.enabled=!close
     const size=inSpot?.26:.423
@@ -404,8 +416,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
     else ball.setPosition(bx,by,bz)
     ball.rotate(b.vz*dt*245,0,-b.vx*dt*245)
-    shadows[6].setLocalScale(size*1.48,1,size*1.3)
-    shadows[6].enabled=!close;shadows[6].setPosition(bx,.016,bz)
+    ballShadow.setLocalScale(size*1.48,1,size*1.3)
+    ballShadow.enabled=!close
+    ballShadow.setPosition(ball.getPosition().x,.016,ball.getPosition().z)
     ring.setPosition(a.x,.034,a.z)
     pos.set(a.x,holdId===a.id?2.65:2.29,a.z)
     cam.camera!.worldToScreen(pos,projected)
@@ -413,7 +426,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     tip.style.transform='translate('+Math.round(projected.x)+'px,'+Math.round(projected.y)+'px)'
     const target=m.players[partner]
-    offer.hidden=!target||goal||penalty||(!release&&(!!m.restartKind||charge>0))||m.throwTime>0
+    offer.hidden=!target||demo>=0||goal||penalty||(!release&&(!!m.restartKind||charge>0))||m.throwTime>0
     if(!offer.hidden){
       cam.camera!.worldToScreen(pos.set(target.x,2.15,target.z),projected)
       const x=clamp(projected.x,16,innerWidth-16)
@@ -429,7 +442,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt;animate(clock,false);updateGrass(clock)
     dress()
     ball.setLocalScale(.423,.423,.423)
-    shadows[6].setLocalScale(.62,1,.55)
+    ballShadow.setLocalScale(.62,1,.55)
     frames.enabled=players.enabled=ball.enabled=true
     ring.enabled=false
     rigs.forEach((r,k)=>{r.entity.enabled=shadows[k].enabled=k===id})
@@ -440,8 +453,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.setPosition(x+.36*Math.sin(clock*.74),1.25,z+4.48)
     cam.lookAt(x+(tall?0:.32),tall?.87:.78,z)
     shadows[id].setPosition(x,.012,z)
-    shadows[6].enabled=true
-    shadows[6].setPosition(x-.53,.015,z+.19);ball.setPosition(x-.53,.209,z+.19)
+    ballShadow.enabled=true
+    ballShadow.setPosition(x-.53,.015,z+.19);ball.setPosition(x-.53,.209,z+.19)
     r.mood(clock,.46+.2*idle,0)
     r.entity.setPosition(x,-.018,z)
     r.entity.setLocalEulerAngles(0,(id%2?1:-1)*14+9*idle,0)

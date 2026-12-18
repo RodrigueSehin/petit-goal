@@ -39,13 +39,14 @@ export class Practice {
     const [id,x,z]=[[0,-7,0],[0,-6,2],[2,-18,0],[2,-17,0],[1,11,2.4],[0,12,-1],[0,-1,0]][step]
     m.placeForTraining(id,x,z,step===2)
     if(step===freePlay)return
-    // Les deux joueurs rouges de champ attendent près des lignes, hors du couloir.
-    for(const i of [3,4]){
-      Object.assign(m.players[i],{x:14,z:i===3?-9:9})
+    // Les trois adversaires de champ laissent le couloir de travail libre.
+    for(const i of [3,4,7]){
+      Object.assign(m.players[i],{x:i===7?5:14,z:i===3?-9:9})
       m.trainingSpeed[i]=0
     }
     const set=(i:number,x:number,z:number)=>Object.assign(m.players[i],{x,z,think:4})
-    if(id===2){set(0,-8,-4);set(1,-6,5)}
+    set(6,-10,8)
+    if(id===2){set(0,-8,-4);set(1,-6,5);set(6,-5,0)}
     else if(id===0)set(1,step===1?2:5,-5)
     else set(0,6,-5)
   }
@@ -63,7 +64,7 @@ export class Practice {
       case 3:return 'Franchis la ligne médiane avec Yvan'
       case 4:return 'Maintiens '+k.shoot+' pour enrouler la frappe'
       case 5:return 'Avance, puis '+k.shoot+'  ·  Marque face à Brice'
-      default:return 'Terrain libre  ·  3 contre 3 sans chrono'
+      default:return 'Jeu libre  ·  3 contre 3 + gardiens'
     }
   }
   // Toujours appeler après match.update, y compris pendant les célébrations.
@@ -82,13 +83,13 @@ export class Practice {
     const success=[
       owner===0&&m.players[0].x>=-2&&!this.passed,
       this.passed&&owner===1,
-      this.boost&&(owner===0||owner===1),
+      this.boost&&m.players[owner]?.team===0&&owner!==2,
       owner===2&&m.keeperRoaming(2)&&m.players[2].x>0,
       this.boost&&m.boostPlayer===1,
       m.score[0]>0
     ][this.step]
     const wrongPass=this.passed&&(this.step===0||this.step===3||this.step===2&&!this.boost||this.step===4)
-    const lost=owner>2||this.loose>3||m.restartKind||m.events.includes('out')||m.phase==='goal'||
+    const lost=m.players[owner]?.team===1||this.loose>3||m.restartKind||m.events.includes('out')||m.phase==='goal'||
       (this.step===1&&this.passed&&owner!==-1&&owner!==1)||
       (this.step!==5&&m.events.includes('kick')&&!this.boost)
     if(success||wrongPass||lost){

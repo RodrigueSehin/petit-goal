@@ -33,7 +33,7 @@ export function rally(time:number){
 
 // Le contact de chaque geste est échantillonné sur le vrai tibia du modèle.
 // Les prises sont absolues dans le temps pour préserver l'arc à faible cadence.
-export function courtyard(rigs:Rig[],shadows:Entity[],ball:Entity,cam:Entity){
+export function courtyard(rigs:Rig[],shadows:Entity[],ball:Entity,cam:Entity,ballShadow:Entity){
   const socket=new Vec3(0,-.365,.156)
   const contact=trio.map(()=>[new Vec3(),new Vec3()])
   function pose(n:number,dt:number,leg:number,time:number,ballPos?:Vec3){
@@ -93,7 +93,7 @@ export function courtyard(rigs:Rig[],shadows:Entity[],ball:Entity,cam:Entity){
     const u=t/duration
     location.lerp(contact[who][foot],contact[next][side],u)
     location.y+=4.905*t*(duration-t)
-    for(let i=0;i<6;i++){
+    for(let i=0;i<rigs.length;i++){
       const n=trio.findIndex(p=>p.id===i)
       rigs[i].entity.enabled=shadows[i].enabled=n>=0
       if(n<0)continue
@@ -103,10 +103,10 @@ export function courtyard(rigs:Rig[],shadows:Entity[],ball:Entity,cam:Entity){
     ball.setLocalScale(.405,.405,.405)
     ball.setPosition(location)
     ball.setLocalEulerAngles(time*134,-time*87,time*114)
-    shadows[6].enabled=true
-    shadows[6].setPosition(location.x,.016,location.z)
+    ballShadow.enabled=true
+    ballShadow.setPosition(location.x,.016,location.z)
     const blur=.5+.065*location.y
-    shadows[6].setLocalScale(blur,1,blur)
+    ballShadow.setLocalScale(blur,1,blur)
     const view=tall?aspect/.55:aspect*.65
     const distance=5.7+.19*sin(time*.51)
     const height=Math.max(3.35,(tall?4.22:5.15)/view)

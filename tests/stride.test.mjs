@@ -93,8 +93,8 @@ function sample(id,pace,owns=false,heading=0,hz=120) {
   }
   return {opposition,reach,low,high,peakKnee,contact:plant/(4*hz),slide,slipTotal,flight,jump}
 }
-test('les six modèles gardent les deux pieds au sol pendant la respiration',()=>{
-  for(let i=0;i<6;i++){
+test('les huit modèles gardent les deux pieds au sol pendant la respiration',()=>{
+  for(let i=0;i<8;i++){
     const d=sample(i,0,i%2===1,i,60)
     assert.equal(d.contact,1)
     assert.ok(d.high<.0002 && d.low>-.0002)
@@ -122,7 +122,7 @@ test('la conduite raccourcit le geste au voisinage de la balle',()=>{
   }
 })
 test('conduite à 5,2 m/s • les deux chaussures effleurent la balle de la simulation à tour de rôle',()=>{
-  for(const [id,hz] of [30,60,120,120,60,30].entries()){
+  for(const [id,hz] of [30,60,120,120,60,30,120,60].entries()){
     const r=rig(id)
     const m=new Match({difficulty:1,rule:'timed',control:'team',seed:5}),p=m.players[id],b=m.ball
     const a=id*1.8,sn=Math.sin(a),cs=Math.cos(a),v=5.2
@@ -132,7 +132,7 @@ test('conduite à 5,2 m/s • les deux chaussures effleurent la balle de la simu
     const dt=1/hz,center=new Vec3(),world=new Vec3(),steps=[0,0]
     let prev=0,nearest=2
     for(let i=0;i<3*hz;i++){
-      // Isoler la loi de conduite à 120 Hz des décisions des cinq autres joueurs.
+      // Isoler la loi de conduite à 120 Hz des décisions des autres joueurs.
       for(let j=0;j<120/hz;j++){
         p.x+=p.vx/120;p.z+=p.vz/120
         m.dribble()
@@ -165,7 +165,7 @@ test('conduite à 5,2 m/s • les deux chaussures effleurent la balle de la simu
 
 test('frappes des deux pieds • armé, appui, passage par la cible et reprise de la course',()=>{
   const dt=1/120
-  for(let id=0;id<6;id++)for(const pace of [0,4.7]){
+  for(let id=0;id<8;id++)for(const pace of [0,4.7])for(const special of [false,true]){
     const r=rig(id),p={id,x:0,z:0,vx:0,vz:pace}
     const foot=id===1||id===4?0:1
     let height=0,reach=0,closest=2
@@ -177,12 +177,17 @@ test('frappes des deux pieds • armé, appui, passage par la cible et reprise d
       const load=i<0?1+i/60:0
       stridePose(r,p,0,i*dt,dt,i<0,undefined,i<0?b:undefined,p.z*2.3)
       const before=r.limbs[foot].leg.getLocalRotation().clone(),ball={...b}
-      strikePose(r,id,kick,load,id%2===0,pace/5,b,dt)
+      strikePose(r,id,kick,load,special,pace/5,b,dt)
+      if(id>=6)for(const n of r.objects)assert.ok(n.getWorldTransform().data.every(Number.isFinite),n.name)
       assert.deepEqual(b,ball)
       const heights=r.limbs.map(l=>surface(l).lowest)
       assert.ok(Math.min(...heights)>-.001,'semelles '+[id,pace,i,heights])
       if(i>=5&&i<=13)assert.ok(heights[1-foot]<.015,'appui du tir')
       const toe=r.limbs[foot].shin.getWorldTransform().transformPoint(new Vec3(0,-.407,.19))
+      if(i===14&&special&&(id===1||id===7)){
+        const axis=r.limbs[foot].shin.getWorldTransform().transformVector(Vec3.BACK)
+        assert.ok((id===1?axis.x:-axis.x)>.22,'Banane et Vrille en miroir')
+      }
       if(!pace&&i===-1)assert.ok(toe.z<p.z-.39)
       if(i>=2&&i<=7)closest=Math.min(closest,toe.distance(new Vec3(0,.14,p.z+.418)))
       if(i>6){
@@ -193,6 +198,7 @@ test('frappes des deux pieds • armé, appui, passage par la cible et reprise d
     }
     assert.ok(closest<.07,'point d’impact '+[id,pace,closest])
     assert.ok(height>.36&&reach>.7,'prolongement du tir '+[id,pace,height,reach])
+    if(special&&id===6)assert.ok(height<.43,'pied bas après la Rasante '+height)
   }
 })
 test('changements de direction, arrêts, téléportation et nouveau match',()=>{
@@ -219,8 +225,8 @@ test('changements de direction, arrêts, téléportation et nouveau match',()=>{
   }
 })
 
-test('sprint • retour du talon, projection du genou et coude opposé sur les six modèles',()=>{
-  for(let id=0;id<6;id++){
+test('sprint • retour du talon, projection du genou et coude opposé sur les huit modèles',()=>{
+  for(let id=0;id<8;id++){
     const r=rig(id),p={id,x:0,z:0,vx:0,vz:5.8},dt=1/120
     const peak=[0,0],lead=[0,0],back=[0,0],hand=[0,0],extension=[0,0]
     let previous=0,cycles=0
@@ -250,7 +256,7 @@ test('sprint • retour du talon, projection du genou et coude opposé sur les s
 })
 
 test('marche • épaules mobiles et coude détendu, main de part et d’autre du bassin',()=>{
-  for(let id=0;id<6;id++){
+  for(let id=0;id<8;id++){
     const r=rig(id),p={id,x:0,z:0,vx:0,vz:1.2}
     let back=0,front=0,shoulder=0
     for(let i=0;i<120;i++){
@@ -285,7 +291,7 @@ test('virages alternés • la pointe passe au-dessus du sol pendant la poussée
 })
 
 function studio() {
-  const rigs=Array.from({length:6},(_,i)=>rig(i,true))
+  const rigs=Array.from({length:8},(_,i)=>rig(i,true))
   const camera=new GraphNode(),shadows=rigs.map(()=>new GraphNode())
   // Hors navigateur, une racine active remplace celle de l'application.
   const stage=new class extends GraphNode {get enabled(){return true}}()
@@ -308,12 +314,12 @@ function screen(width,height,check){
   }
 }
 
-test('célébrations • buts des deux côtés, cadrage et sol sur les six personnages',()=>{
+test('célébrations • buts des deux côtés, cadrage et sol sur les huit personnages',()=>{
   const {camera,shadows,rigs,m}=studio()
   const point=new Vec3(),view=new Vec3()
   for(const [w,h] of [[1600,900],[390,844]])screen(w,h,()=>{
-    for(let id=0;id<6;id++){
-      m.scorer=id<3?0:1
+    for(let id=0;id<8;id++){
+      m.scorer=m.players[id].team
       m.players[id].x=m.scorer?-17:17
       const hero=rigs[id],before=JSON.stringify(m)
       for(const [kind,{time}] of celebrationVariants.entries()){
@@ -321,7 +327,7 @@ test('célébrations • buts des deux côtés, cadrage et sol sur les six perso
         for(const t of [time,...Array.from({length:19},(_,k)=>.69+k*(CELEBRATION-.69)/18)]){
           const cue=celebrate(m,rigs,shadows,camera,id,t,t,kind)
           if(kind!==0)assert.equal(cue.drop,0)
-          for(let j=0;j<6;j++){
+          for(let j=0;j<8;j++){
             assert.equal(rigs[j].entity.enabled,m.players[j].team===m.scorer)
             assert.equal(shadows[j].enabled,rigs[j].entity.enabled)
           }
@@ -349,6 +355,44 @@ test('célébrations • buts des deux côtés, cadrage et sol sur les six perso
   })
 })
 
+test('changement de format • chaque partenaire a son couloir et son ombre, aucun joueur fantôme',()=>{
+  const {camera,shadows,rigs}=studio()
+  for(const rule of ['timed','mini','sunday','three']){
+    const m=new Match({rule,difficulty:1,control:'team',seed:91})
+    m.phase='goal'
+    const large=rule==='timed'||rule==='sunday'
+    for(const scorer of [0,1]){
+      m.scorer=scorer
+      const hero=large?6+scorer:scorer===0?2:5
+      const mates=m.players.filter(p=>p.team===scorer).map(p=>p.id)
+      assert.equal(mates.length,large?4:3)
+      for(const [w,h] of [[1600,900],[390,844]])screen(w,h,()=>{
+        for(const [kind] of celebrationVariants.entries())for(let i=0;i<30;i++){
+          const t=.69+i*(CELEBRATION-.69)/29
+          celebrate(m,rigs,shadows,camera,hero,t,t,kind)
+          const inv=new Mat4().invert(camera.getWorldTransform())
+          const f=.5/Math.tan(camera.camera.fov*Math.PI/360)
+          for(const [k,r] of rigs.entries()){
+            assert.equal(r.entity.enabled,mates.includes(k))
+            assert.equal(shadows[k].enabled,r.entity.enabled)
+            if(!r.entity.enabled)continue
+            const a=r.entity.getPosition(),shadow=shadows[k].getPosition()
+            assert.ok(Math.hypot(a.x-shadow.x,a.z-shadow.z)<.001)
+            for(const other of mates)if(k<other){
+              const b=rigs[other].entity.getPosition()
+              assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.79,'couloirs '+[rule,kind,i,k,other])
+            }
+            if(kind===4){
+              const eye=inv.transformPoint(r.head.getPosition())
+              assert.ok(Math.abs(eye.x*f*h/(w*eye.z))<.47,'cadrage du groupe')
+            }
+          }
+        }
+      })
+    }
+  }
+})
+
 test('atelier • cinq plans indépendants du premier instant de lecture',()=>screen(1440,900,()=>{
   const {camera,shadows,rigs,m}=studio()
   m.scorer=0
@@ -366,10 +410,10 @@ test('atelier • cinq plans indépendants du premier instant de lecture',()=>sc
   for(const i of [1,3,0,4,2])assert.deepEqual(capture(i),shots[i])
 }))
 
-test('le trio • trois frappés synchronisés, mains ouvertes puis poing levé',()=>screen(1600,900,()=>{
+test('En cadence • trois frappés synchronisés, mains ouvertes puis poing levé',()=>screen(1600,900,()=>{
   const {camera,shadows,rigs,m}=studio()
-  for(const hero of [0,4]){
-    m.scorer=hero<3?0:1
+  for(const hero of [0,4,6,7]){
+    m.scorer=m.players[hero].team
     const mates=m.players.filter(p=>p.team===m.scorer).map(p=>p.id)
     for(const beat of [2,4,6]){
       const t=.69+.342*beat
@@ -399,15 +443,23 @@ test('les gestes de main restent dans la plage du morph Grip',()=>{
 import { courtyard, rally } from '../src/courtyard.ts'
 
 test('Accueil • neuf touches de balle et une boucle sans saut dans la cour',()=>{
-  const rigs=Array.from({length:6},(_,i)=>({...rig(i),grip(){}}))
-  const objects=Array.from({length:7},()=>new GraphNode())
+  const rigs=Array.from({length:8},(_,i)=>({...rig(i),grip(){}}))
+  const objects=rigs.map(()=>new GraphNode()),ballShadow=new GraphNode()
   const ball=new GraphNode(),camera=new GraphNode()
   camera.camera={}
-  const frame=courtyard(rigs,objects,ball,camera)
+  const stage=new class extends GraphNode {get enabled(){return true}}()
+  for(const r of rigs)stage.addChild(r.entity)
+  for(const obj of [...objects,ballShadow])stage.addChild(obj)
+  const frame=courtyard(rigs,objects,ball,camera,ballShadow)
   const ids=[0,1,3],contacts=new Set()
   const v=new Vec3()
   let time=0
   frame(0,16/9)
+  for(const [i,r] of rigs.entries()){
+    assert.equal(r.entity.enabled,ids.includes(i))
+    assert.equal(objects[i].enabled,r.entity.enabled)
+  }
+  assert.equal(ballShadow.enabled,true)
   const first=ball.getPosition().clone()
   for(let i=0;i<9;i++){
     const {who,foot,duration}=rally(time+.000001)

@@ -4,13 +4,13 @@ Révision 0.5 du 18 décembre 2026. [La simulation](../src/match.ts) détermine 
 
 ## Construire une foulée
 
-Les passages étudiés entre 6,4 et 7,4 s et entre 13,9 et 15,06 s montrent le poids du corps qui bascule, le talon qui remonte vers la cuisse et la jambe arrière qui se déplie. La course de Petit Goal reprend ces principes du mouvement avec ses propres courbes et les proportions des six personnages. Les vidéos de référence restent hors du jeu.
+Les passages étudiés entre 6,4 et 7,4 s et entre 13,9 et 15,06 s montrent le poids du corps qui bascule, le talon qui remonte vers la cuisse et la jambe arrière qui se déplie. La course de Petit Goal reprend ces principes du mouvement avec ses propres courbes et les proportions des huit personnages. Les vidéos de référence restent hors du jeu.
 
 1. **Démarrage et arrêt.** Une mémoire par personnage suit la vitesse, l’effort, la direction du regard et l’inclinaison du tronc. Le départ projette les épaules vers l’avant. Le freinage redresse le buste et fléchit les jambes. Les yeux précèdent les épaules dans les changements de direction. À l’arrêt, la respiration soulève légèrement les épaules, les deux semelles restent au sol.
 2. **Marche et course.** La marche garde le bassin haut, le talon bas et le coude détendu. L’augmentation de vitesse allonge l’appui arrière et amplifie le repli du talon. Les deux jambes sont séparées d’un demi-cycle. Chaque jambe effectue environ 2,17 cycles par seconde à 5,8 m/s en course libre.
 3. **Appui.** La chaussure et le tibia sont solidaires dans [le modèle GLB](../public/models/players.glb). La courbe convexe de la semelle fournit la hauteur du genou en fonction de son angle. L’intégrale de cette hauteur décrit le roulement au sol. Les tables sont préparées une fois tous les 0,005 radian. La fonction `solve` cherche l’intersection avec le cercle décrit par la cuisse en gardant l’appui dans le repère du terrain. Si l’appui devient inaccessible, elle choisit la solution la plus proche puis libère le talon.
 4. **Retour.** Après la poussée, les neuf poses de `thighArc` et `calfArc` règlent séparément le recul de la cuisse, le repli du talon, la projection du genou puis le retour du pied. L’interpolation est cubique. Le geste se fond progressivement dans l’appui suivant. Une vérification du profil de semelle évite à la pointe de s’enfoncer quand le bassin est bas.
-5. **Bras.** Le bras opposé au genou passe vers la poitrine. L’autre main dépasse le bassin en arrière, coude plus ouvert. L’épaule se soulève, puis l’avant-bras change de direction avec un léger retard. Les six profils de `style` font varier l’amplitude, le retard et l’ouverture. La scène dose la fermeture des doigts via le morph `Grip` de chaque avant-bras.
+5. **Bras.** Le bras opposé au genou passe vers la poitrine. L’autre main dépasse le bassin en arrière, coude plus ouvert. L’épaule se soulève, puis l’avant-bras change de direction avec un léger retard. Les huit profils de `style` font varier l’amplitude, le retard et l’ouverture. La scène dose la fermeture des doigts via le morph `Grip` de chaque avant-bras.
 
 Un déplacement instantané, un autre joueur ou une interruption prolongée réinitialisent la mémoire des appuis. Le septième argument de `stridePose` peut fixer une phase en cycles pour [les célébrations](celebrations.md). Une pose isolée laisse intacts les appuis du match.
 
@@ -31,7 +31,7 @@ node --experimental-strip-types --test tests/stride.test.mjs
 ./node_modules/.bin/tsc --noEmit
 ```
 
-Les [tests](../tests/stride.test.mjs) reconstruisent les pivots du GLB et relisent les sommets des chaussures. Mesures sur deux secondes de sprint libre de Junior à 5,8 m/s et 60 images par seconde.
+Les [tests](../tests/stride.test.mjs) reconstruisent les pivots du GLB et relisent les sommets des chaussures. Mesures sur deux secondes de sprint libre de LN à 5,8 m/s et 60 images par seconde.
 
 | Mesure | Résultat arrondi |
 | --- | --- |
@@ -40,6 +40,6 @@ Les [tests](../tests/stride.test.mjs) reconstruisent les pivots du GLB et relise
 | Hauteur du pied le plus bas au sommet de l’envol | 7,5 cm |
 | Avancée maximale de la pointe | 51 cm |
 
-En ligne droite à 120 images par seconde, un même sommet qui reste en contact doit glisser de moins de 5 mm par image et de 3 cm cumulés pour les deux chaussures en deux secondes. Le test de conduite isolée utilise la vraie loi de déplacement de la balle à 120 Hz. À 5,2 m/s sur trois secondes, selon le personnage et le rythme d’affichage de 30, 60 ou 120 images par seconde, il relève onze à douze rapprochements à moins de 2,35 cm de la surface visible. Les essais de frappe vérifient le pied d’appui, le passage de la pointe près du point de libération, le prolongement du geste et la reprise de course pour les six personnages.
+En ligne droite à 120 images par seconde, un même sommet qui reste en contact doit glisser de moins de 5 mm par image et de 3 cm cumulés pour les deux chaussures en deux secondes. Le test de conduite isolée utilise la vraie loi de déplacement de la balle à 120 Hz. À 5,2 m/s sur trois secondes, selon le personnage et le rythme d’affichage de 30, 60 ou 120 images par seconde, il relève onze à douze rapprochements à moins de 2,35 cm de la surface visible. Les essais de frappe vérifient le pied d’appui, le passage de la pointe près du point de libération, le prolongement du geste et la reprise de course pour les huit personnages.
 
 Ces mesures concernent un terrain horizontal. Un changement de direction extrême ou une collision peut déplacer un appui. L’abandon du ballon et le début du geste dépendent de la fréquence d’affichage. Le contact visuel reste une approximation, particulièrement lorsque la balle est déjà partie au premier échantillon. Une future séparation de la cheville demandera de revoir le profil et les angles de retour.

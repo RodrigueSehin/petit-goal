@@ -94,7 +94,9 @@ function change(row:number,delta:number){
   if(row===1)difficulty=(difficulty+delta+3)%3
   const [rule,title,description]=rules[index]
   set('rule',title);set('desc',description)
-  set('teamSize',index===4?'Tirs au but':rule==='timed'||rule==='sunday'?'Grands buts · Avec gardien':'Petits buts · Sans gardien')
+  const keepers=rule==='timed'||rule==='sunday'
+  displayPlayer.arrange(keepers)
+  set('teamSize',index===4?'Tirs au but':keepers?'3 de champ + 1 gardien':'3 de champ · Sans gardien')
   el('rules').classList.toggle('compactGoal',rule==='mini'||rule==='three')
   document.querySelectorAll('[data-level]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===difficulty)))
   save('level',difficulty)
@@ -118,8 +120,8 @@ function demonstration(show:boolean){
 el('demo').onclick=()=>demonstration(!demo)
 function showPlayer(step:number){
   demonstration(false)
-  portrait=(portrait+step+6)%6
-  displayPlayer(portrait)
+  portrait=displayPlayer.cycle(portrait,step)
+  displayPlayer.display(portrait)
 }
 el('roster').onclick=()=>{mode('lineup');showPlayer(0)}
 el('return').onclick=home
@@ -294,8 +296,8 @@ function hud(target=-1){
   el('camera').hidden=spot
   document.body.classList.toggle('penos',spot)
   document.body.classList.toggle('goalie',spot&&game.active===game.keeper)
-  const defence=game.owner>2 && !restart
-  const offer=game.owner>=0 && game.owner<3 && !restart && !spot && !goalie
+  const defence=game.players[game.owner]?.team===1 && !restart
+  const offer=game.players[game.owner]?.team===0 && !restart && !spot && !goalie
   document.body.classList.toggle('possession',offer)
   const sig=device+offer+defence+restart+team+spot+game.keeper+relaunch
   if(previous===sig)return
@@ -317,7 +319,6 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   function light(){
     el('dusk').setAttribute('aria-pressed',String(dusk))
     el('dusk').setAttribute('aria-label',dusk?'Jouer de jour':'Jouer le soir')
-    document.body.classList.toggle('night',dusk)
     el('dusk').querySelector('svg')!.innerHTML=dusk?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
     scene.timeOfDay(dusk)
   }

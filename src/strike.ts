@@ -102,8 +102,10 @@ export function strikePose(r:Bones,id:number,kick:number,charge:number,special:b
   const wind=load*(1-.82*clamp(pace))
   const push=hit*enter
   const strength=wind+push
-  const curve=special?(id===1?19:id===0?10:id===4?-9:0):0
-  const rise=special?(id===4||id===5?.2:id===2?.02:.12):0
+  // Aïcha frappe du gauche, Grâce du droit. Leurs enroulés se reflètent
+  // grâce au signe du pied appliqué à l'azimut. Nono finit près du sol.
+  const curve=special?(id===1||id===7?19:id===0?10:id===4?-9:0):0
+  const rise=special?(id===4||id===5?.2:id===6?-.08:id===2?.02:.12):0
   const twist=side*(13*load+push*(6-25*through))
   inv.copy(r.body.getLocalRotation())
   r.body.rotateLocal(5*load+push*(3-8*through),twist,side*(8*load+push*(11-9*through)))

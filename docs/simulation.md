@@ -1,10 +1,17 @@
 # Simulation de Petit Goal
 
-Révision 0.5 du 18 décembre 2026. Le moteur de match se trouve dans [src/match.ts](../src/match.ts). Les règles décrites ici sont celles du moteur. L’interface peut n’en proposer qu’une partie. Le match se déroule dans le navigateur contre des adversaires simulés localement. La connexion à un serveur de matchs n’est pas requise.
+Révision 0.5.1 du 18 décembre 2026. Le moteur de match se trouve dans [src/match.ts](../src/match.ts). Les règles décrites ici sont celles du moteur. L’interface peut n’en proposer qu’une partie. Le match se déroule dans le navigateur contre des adversaires simulés localement. La connexion à un serveur de matchs n’est pas requise.
 
 ## Jouer
 
-L’équipe humaine, indices 0 à 2, attaque vers la droite. Les trois adversaires, indices 3 à 5, attaquent vers la gauche. Les deux modes avec gardiens se jouent sur 42 m × 24 m. Les deux modes à petites cages conservent le terrain de 36 m × 20 m. Chaque camp compte exactement trois joueurs, gardien compris le cas échéant. Le rayon du ballon est de 18 cm.
+Les Verts attaquent vers la droite et les Rouges vers la gauche. Chaque équipe aligne trois joueurs de champ. Sur les grandes cages, un gardien s’ajoute à chacun des trios. Le ballon a un rayon de 18 cm.
+
+| Règles | Terrain | Verts | Rouges |
+| --- | --- | --- | --- |
+| La Santé, 2-0 du dimanche | 42 m × 24 m | LN (0), Aïcha (1), Nono (6) et Yvan (2) dans le but | Loïc (3), Mélissa (4), Grâce (7) et Brice (5) dans le but |
+| Petit Goal, Mini Goal | 36 m × 20 m | LN (0), Aïcha (1), Yvan (2) | Loïc (3), Mélissa (4), Brice (5) |
+
+Depuis le centre du grand terrain, la passe vers la gauche vise Yvan. Une passe vers le haut de l’écran cherche Aïcha, vers le bas Nono. Le chevron permet de confirmer le choix quand les joueurs changent de position.
 
 **À l’engagement des Verts, prenez le temps de regarder le jeu.** Les adversaires restent en place et le chrono attend. Pour engager, poussez le stick, appuyez sur une direction, faites une passe ou tirez. La première commande joue réellement le ballon. Une fois le jeu lancé, s’arrêter ne réactive pas la protection.
 
@@ -23,9 +30,9 @@ Pour tirer, utiliser la commande de tir et viser en haut ou en bas de l’écran
 | Option du moteur | Comportement |
 | --- | --- |
 | `control: 'team'` | Le contrôle suit le porteur et passe au destinataire dès une passe. En défense il rejoint automatiquement un partenaire nettement mieux placé. Le changement manuel a priorité pendant 1,75 s hors prise de balle. |
-| `control: 'solo'` | Le joueur 0 reste sous contrôle humain. Ses deux coéquipiers jouent librement. Appuyer sur passe lorsque l’un d’eux a la balle permet de la réclamer. L’appel reste valable 1,6 s. |
+| `control: 'solo'` | Le joueur 0 reste sous contrôle humain. Ses coéquipiers jouent librement. Appuyer sur passe lorsque l’un d’eux a la balle permet de la réclamer. L’appel reste valable 1,6 s. |
 | `rule: 'three'` | Petit Goal. Premier à trois, sans chrono et sans gardien permanent. Cages de 2,50 m × 1,10 m. |
-| `rule: 'timed'` | La Santé, règle par défaut. Deux joueurs de champ et un gardien par équipe. Cages de 5,80 m × 2,60 m. Trois minutes de jeu effectif. À égalité au terme des 180 secondes, une séance de tirs au but départage les équipes. |
+| `rule: 'timed'` | La Santé, règle par défaut. Trois joueurs de champ et un gardien par équipe. Cages de 5,80 m × 2,60 m. Trois minutes de jeu effectif. À égalité au terme des 180 secondes, une séance de tirs au but départage les équipes. |
 | `rule: 'sunday'` | 2-0 du dimanche. Mêmes grandes cages, gardiens et chrono que La Santé, avec arrêt anticipé à 2-0 ou 0-2 exactement. Après 1-1, le chrono va au bout même si le score devient 3-1. |
 | `rule: 'mini'` | Mini Goal. Premier à trois avec des cages de 1,65 m sur 85 cm. Les tirs restent plus bas. Un gardien temporaire prend place uniquement en cas de penalty pour faute grave. |
 
@@ -33,7 +40,7 @@ Le ballon doit franchir entièrement la ligne entre les poteaux et sous la barre
 
 ## Jouer avec un gardien
 
-Dans La Santé et le 2-0 du dimanche, les joueurs 2 et 5 gardent leur cage. Les deux joueurs de champ assurent le pressing, la couverture, les touches et les corners. Les changements de défenseur restent entre eux. Pour jouer en retrait, viser franchement le gardien jusqu’à 22 m. Une passe sans direction cherche un joueur de champ.
+Dans La Santé et le 2-0 du dimanche, les joueurs 2 et 5 gardent leur cage. Les trois joueurs de champ assurent le pressing, la couverture, les touches et les corners. Les changements de défenseur restent entre eux. Pour jouer en retrait, viser franchement le gardien jusqu’à 22 m. Une passe sans direction cherche un joueur de champ.
 
 - Le gardien se place dans l’axe de la balle et avance légèrement pour fermer un face-à-face. Il suit la trajectoire après le départ du tir. Un plongeon augmente sa portée d’un seul côté et réduit la hauteur qu’il peut atteindre en extension.
 - Une prise maîtrisée donne la balle au gardien. L’adversaire se replie pour fermer les passes. Le gardien protège le ballon jusqu’à la relance ou la sortie en conduite. Une passe volontaire en retrait reste disputable au pied.
@@ -53,13 +60,13 @@ Les règles suivantes sont des choix de jeu à faire essayer aux équipes de qua
 | --- | --- |
 | Ballon entièrement sorti par le côté | Touche à l’équipe opposée à celle du dernier contact, à la hauteur de la sortie. Choisir un partenaire et presser la passe pour un lancer à deux mains. Le tir donne un lancer plus tendu. |
 | Ballon entièrement sorti au fond hors cage | Sortie de but si l’attaque l’a touché en dernier. Corner côté sortie si le dernier contact vient de la défense. La passe remet au pied vers le partenaire visé, le tir envoie un centre plus levé et rapide. |
-| Aucune commande de remise | Choix automatique après 4 s pour une remise humaine. L’IA choisit en 1,2 à 1,65 s. Une touche ajoute ensuite 0,48 s de préparation au lancer. La mise en place est immédiate. En mode avec gardien, un seul partenaire de champ se propose sur un corner ou une touche. |
+| Aucune commande de remise | Choix automatique après 4 s pour une remise humaine. L’IA choisit en 1,2 à 1,65 s. Une touche ajoute ensuite 0,48 s de préparation au lancer. La mise en place est immédiate. Deux partenaires de champ se proposent sur un corner ou une touche. Les gardiens restent en place. |
 | Tacle grave dans la surface | L’arbitre peut accorder un penalty dans les quatre modes sur un choc violent de dos ou de côté quand le ballon reste hors de portée. Le simple pressing et les tacles tardifs sans impact grave sont tolérés. |
 | Penalty sur faute | Le ballon se place à 7 m de la ligne. Vu de derrière le tireur, viser à gauche ou à droite et appuyer sur Tir. Après 6 s, la frappe humaine part automatiquement. Sur un tir adverse, déplacer le gardien avec les mêmes directions. L’adversaire tire après 1,65 à 2,40 s. |
 | Séance de tirs au but | Après un nul au chrono, les Verts puis les Rouges alternent jusqu’à trois tirs chacun. À égalité, continuer par paires. La première paire complète qui départage les équipes conclut le match. Après dix tirs par camp à égalité, le résultat est nul. |
 | Spéciale | Maintenir Tir pendant 580 ms avec la balle. L’action dépend du personnage. Les gardiens peuvent aussi la déclencher sur une sortie de but. Les corners, les touches et les penalties conservent leurs commandes ordinaires. |
 
-## Les six gestes spéciaux
+## Les huit gestes spéciaux
 
 Les noms et textes d’aide figurent dans [src/signatures.ts](../src/signatures.ts), les trajectoires dans [src/match.ts](../src/match.ts) et la détection du maintien dans [src/charge.ts](../src/charge.ts).
 
@@ -71,6 +78,8 @@ Les noms et textes d’aide figurent dans [src/signatures.ts](../src/signatures.
 | 3 · Loïc | Canon | Profiter d’un axe dégagé avec un tir direct à 29,5 m/s et une faible élévation. |
 | 4 · Mélissa | Feuille morte | Tirer à 18,7 m/s au-dessus d’un obstacle. Une accélération descendante supplémentaire de 26 m/s² à partir de 48 % du vol estimé fait retomber le ballon. |
 | 5 · Brice | Cloche | Sauter le premier rideau adverse avec une passe en hauteur vers la course du partenaire. Le vol prévu dure entre 1,50 et 2,05 s. |
+| 6 · Nono | Rasante | Frapper à 27,8 m/s au ras du sol. L’impulsion verticale de 1,05 m/s maintient le centre du ballon sous 26 cm au départ d’un tir au sol. |
+| 7 · Grâce | Vrille | Frapper à 23,6 m/s avec une courbe opposée à celle de la Banane pour contourner un obstacle par l’autre côté. |
 
 Yvan et Brice conservent leur geste de passe dans les deux modes sans gardien. Chaque équipe dispose d’une recharge indépendante de 12 s de jeu effectif. Un appui bref conserve le tir ou le dégagement simple. Une passe annule la charge et la perte de possession l’interrompt. Le tir ordinaire reste disponible pendant la recharge.
 
@@ -78,7 +87,7 @@ Les Rouges envisagent une spéciale après quatre secondes de jeu, au moment où
 
 ## Relances et continuité de jeu
 
-Lors d’une prise, le ballon accompagne le geste vers les mains puis redescend au pied. Les deux partenaires du gardien se séparent pour ouvrir deux couloirs. Le stick ou les flèches choisissent le côté. Le moteur mémorise la direction de la commande si elle arrive entre deux pas physiques. Le joueur qui reçoit le contrôle rejoint la trajectoire en courant.
+Lors d’une prise, le ballon accompagne le geste vers les mains puis redescend au pied. Deux partenaires s’écartent sur les côtés et le troisième, Nono ou Grâce, avance dans l’axe. Pour viser Nono sur six mètres, pousser vers l’avant. Le premier défenseur se place du côté court pour laisser un couloir central jouable. Une interception reste possible si un adversaire se replace à temps. Le moteur mémorise la direction de la commande si elle arrive entre deux pas physiques. Le joueur qui reçoit le contrôle rejoint la trajectoire en courant.
 
 En grand but, le centre du ballon peut passer au-dessus des mains du gardien et sous la barre. Une frappe ordinaire prend davantage de hauteur avec la distance, jusqu’à une vitesse verticale initiale de 6,35 m/s. Dans l’axe, la portée en hauteur du gardien s’arrête à 1,83 m. En bout de plongeon, elle descend à 1,52 m, pour une portée latérale de 1,08 m du côté engagé. Les petites cages gardent leurs trajectoires plus basses.
 
@@ -102,7 +111,7 @@ Ces critères sont des choix de jeu à ajuster après des essais humains. La dé
 
 Sur penalty en match, le joueur qui a subi la faute tire. Le duel se termine à l’issue du tir. Un but est ajouté au score normal et peut suffire à conclure la partie. Sinon, les adversaires réengagent au centre. Après un arrêt, un montant ou un tir hors cadre, l’équipe qui défendait remet au pied après 1,05 s. Le dernier instant du chrono laisse finir un penalty accordé avant de décider du résultat.
 
-Lors d’une séance, les trois tireurs de chaque camp tournent. Le gardien temporaire passe sous contrôle humain lorsque les Rouges tirent. Le mode individuel garde le joueur 0 pour toutes les interventions humaines, au tir comme dans les buts. Le score du match reste figé et les penalties tirés avant la séance ne sont pas reportés dans celle-ci.
+Lors d’une séance, les trois joueurs de champ passent en premier. LN, Aïcha puis Nono affrontent Brice. Loïc, Mélissa puis Grâce affrontent Yvan. En cas de mort subite, Yvan et Brice passent au quatrième tour, puis le cycle recommence. Un penalty pour faute en jeu courant revient au joueur qui a subi le tacle. Le gardien temporaire passe sous contrôle humain lorsque les Rouges tirent. Le mode individuel garde le joueur 0 pour toutes les interventions humaines, au tir comme dans les buts. Le score du match reste figé et les penalties tirés avant la séance ne sont pas reportés dans celle-ci.
 
 ## Pourquoi ces choix
 
@@ -125,9 +134,9 @@ Le tableau `SKILLS` de [src/match.ts](../src/match.ts) contient les réglages. L
 | 1 | 155 ms | 4,50 m/s | 430 ms | 7,3 m | 2,13 m | 67 % |
 | 2 | 85 ms | 5,45 m/s | 260 ms | 8,5 m | 1,25 m | 92 % |
 
-Sans gardien permanent, quand l’équipe tient la balle, le joueur de soutien le plus avancé cherche la profondeur. L’autre se place en retrait sur le côté opposé. Chacun compare cinq positions en fonction de la ligne de passe, de la distance aux adversaires et du trajet à effectuer. Ce choix vaut pour les deux camps. Avec un gardien, le seul partenaire de champ disponible cherche la profondeur, puis la largeur à l’opposé du porteur. Les deux joueurs de champ se séparent pour offrir des solutions lors des relances du gardien.
+Quand un joueur de champ porte la balle, son partenaire de champ le plus avancé cherche la profondeur. L’autre se place en retrait sur le côté opposé. Chacun compare cinq positions en fonction de la ligne de passe, de la distance aux adversaires et du trajet à effectuer. Ce choix vaut pour les deux camps. Sur perte de balle, le joueur le plus proche déclenche le pressing, un deuxième couvre l’axe et le troisième surveille la ligne de passe la plus dangereuse. La sélection de ces rôles exclut le gardien permanent.
 
-Quand le gardien vert sort balle au pied, les deux partenaires se répartissent la profondeur et le soutien comme dans un jeu à trois de champ. En cas de perte, si le gardien se trouve à plus de 4,50 m du centre de son but, les Rouges cherchent une frappe lointaine. Ils vérifient que le couloir de tir est libre et respectent leur délai de décision. La distance maximale est de 16, 26 ou 35 m selon le profil. Le tir part à 22,5 m/s et sa précision décroît avec la distance. Le ballon peut encore être contré ou manquer le cadre.
+Quand le gardien vert sort balle au pied, LN et Aïcha se répartissent la profondeur et le soutien. Nono reste dans le camp vert et peut couper une contre-attaque ou proposer un relais. En cas de perte, si le gardien se trouve à plus de 4,50 m du centre de son but, les Rouges cherchent une frappe lointaine. Ils vérifient que le couloir de tir est libre et respectent leur délai de décision. La distance maximale est de 16, 26 ou 35 m selon le profil. Le tir part à 22,5 m/s et sa précision décroît avec la distance. Le ballon peut encore être contré ou manquer le cadre.
 
 Le niveau Débutant ralentit le premier pressing à 52 % de la vitesse cible pendant les 1,6 s qui suivent l’engagement adverse. En entrant à moins de 2,5 m du ballon, le défenseur observe le porteur pendant au moins 420 ms avant d’intervenir. Une balle poussée directement dans ses pieds reste récupérable. Le tacle attend aussi au moins 720 ms après la prise de balle du porteur.
 
@@ -136,6 +145,7 @@ La fréquence de décision varie légèrement d’un joueur à l’autre. La dis
 ## Contrat avec le rendu
 
 - Construire `new Match()` ou `new Match({ difficulty: 1, control: 'team', rule: 'timed' })`. Lire les dimensions du match sur `m.pitch`, dont `halfLength`, `halfWidth`, `goalHalfWidth`, `crossbar`, `radius`, `spot`, `boxDepth` et `boxHalfWidth`. Les références `PITCH` et `SMALL_PITCH` donnent les dimensions de La Santé et de Petit Goal. Mini Goal reprend le petit terrain avec une ouverture distincte. La propriété facultative `seed` permet d’imposer une graine aléatoire.
+- Utiliser `players[id].team` ou la fonction exportée `side(id)` pour un indice valide. Les identifiants 6 et 7 complètent les effectifs sans renuméroter les personnages existants. Tester la valeur −1 avant de lire une équipe. Les tableaux de joueurs, de vitesses et de cibles de tacle suivent la taille de l’effectif.
 - Appeler `match.update(dt, input)` uniquement pendant le jeu et les célébrations. Le temps `dt` est en secondes. Les durées internes utilisent le même repère. Suspendre l’appel à la pause.
 - `passPreview(dx, dz)` renvoie le coéquipier sélectionné pour les trois types de passe, y compris après une prise et sur sortie de but. La valeur −1 signifie qu’aucun joueur vert actif ne peut passer. `input.through` et `input.lob` sont des impulsions facultatives qui fonctionnent seules ou avec `input.pass`. En cas d’appui simultané la cloche est prioritaire. Chaque type émet `pass`. Sur une remise arrêtée ou sans ballon, ces deux commandes ont le comportement de la passe simple.
 - Lire `players` et `ball` à chaque image. +X va à droite, +Z vers le bas de la vue de match. La composante Y de la balle est la hauteur de son centre. Les directions normalisées `fx` et `fz` pilotent les rotations. Le minuteur `kick` vaut au maximum 0,32 s. Les objets gardent leurs références à la remise au centre.
@@ -159,7 +169,7 @@ La fréquence de décision varie légèrement d’un joueur à l’autre. La dis
 
 ## Préparer un exercice
 
-Utiliser une instance dédiée de `Match` avec la règle `timed` et le contrôle `team`. Appeler `m.placeForTraining(id, x, z, held = false)` avec un indice vert de 0 à 2 et une position en mètres. La méthode vérifie l’indice et les coordonnées. Elle renvoie faux sans modification sur une demande invalide. En cas de succès, elle replace les six joueurs, remet les scores, la charge et les compteurs à zéro, puis donne le contrôle et le ballon au joueur choisi. Yvan commence balle au pied, y compris dans la surface. Pour travailler une prise à la main, le placer dans sa surface et fournir true en quatrième argument.
+Utiliser une instance dédiée de `Match` avec la règle `timed` et le contrôle `team`. Appeler `m.placeForTraining(id, x, z, held = false)` avec un indice vert de 0, 1, 2 ou 6 et une position en mètres. La méthode vérifie l’indice et les coordonnées. Elle renvoie faux sans modification sur une demande invalide. En cas de succès, elle replace tous les joueurs, remet les scores, la charge et les compteurs à zéro, puis donne le contrôle et le ballon au joueur choisi. Yvan commence balle au pied, y compris dans la surface. Pour travailler une prise à la main, le placer dans sa surface et fournir true en quatrième argument.
 
 Le drapeau `m.training` passe à vrai. L’horloge publique reste à zéro et la limite de trois minutes est suspendue. Les réactions de l’IA, gestes, recharges et trajectoires continuent à leur rythme réel. Régler `m.trainingSpeed[id]` entre 0 et 1 pour chaque joueur. À 0, le joueur reste immobile en jeu courant et peut faire obstacle sans prendre la balle au porteur. À 0,5, sa vitesse cible est divisée par deux. À 1, il joue normalement. Le réglage survit aux réinitialisations d’exercice. Positionner les autres joueurs après `placeForTraining`. Les remises arrêtées et les engagements continuent de réorganiser les formations.
 
@@ -171,7 +181,9 @@ Un scénario laisse les Verts au centre pendant 181 secondes sans action, puis a
 
 Les tests de sortie et de but ont conservé leur distance à la ligne sur le nouveau terrain. Les scénarios de faute vérifient les nouvelles limites de la surface indépendamment des sept mètres de tir. La graine 0 de séance départage les équipes en trois paires dans les cages de 5,80 m. La graine 59 conserve le scénario à cinq paires et la graine 404 vérifie le nul au plafond de dix. Le test des cages compare notamment une frappe cadrée en Petit Goal qui touche la barre en Mini Goal.
 
-[tests/signatures.test.mjs](../tests/signatures.test.mjs) vérifie les vitesses, courbes, trajectoires, réceptions et recharges des six personnages. [tests/charge.test.mjs](../tests/charge.test.mjs) vérifie le maintien à 30, 60 et 144 Hz, l’annulation et les commandes du gardien. La série des sorties de but combine les trois difficultés, deux côtés de sortie, deux directions de passe, cinq commandes et douze graines. Dans les 720 cas, le joueur signalé a reçu la balle en courant. Un cas séparé place un défenseur sur la trajectoire et vérifie son interception.
+[tests/signatures.test.mjs](../tests/signatures.test.mjs) vérifie les vitesses, courbes, trajectoires, réceptions et recharges des huit personnages. [tests/charge.test.mjs](../tests/charge.test.mjs) vérifie le maintien à 30, 60 et 144 Hz, l’annulation et les commandes du gardien. La série des sorties de but combine les trois difficultés, deux côtés de sortie, trois directions de passe, cinq commandes et douze graines. Dans les 1 080 cas, le joueur signalé a reçu la balle en courant. Un cas séparé place un défenseur sur la trajectoire et vérifie son interception.
+
+[tests/teams.test.mjs](../tests/teams.test.mjs) vérifie les effectifs par règle, les trois cibles depuis le centre et les huit directions d’Yvan après une passe en retrait à 30, 60 et 144 Hz. Les nouveaux joueurs ont chacun droit au penalty après une faute grave. Le test de séance suit les vingt tentatives jusqu’au plafond de dix paires. Les scénarios de touche, corner et six mètres vérifient les placements et les réceptions.
 
 [tests/keepers.test.mjs](../tests/keepers.test.mjs) ajoute 34 scénarios de placement, de réaction, de plongeon, de remise en jeu et de sortie. Les cas de sortie vérifient la conduite immédiate, le recul volontaire, la pose manuelle ou automatique, la traversée du milieu balle au pied, le choix entre tir et Flèche, le retour sans saut de position, la perte de balle et le tir de loin en réponse. Un tir axial passe au-dessus du gardien et sous la barre. Le banc de tir isole le gardien des défenseurs de champ. Il envoie 51 frappes depuis l’axe à chacune des distances de 4, 6, 8 et 10 m. Les cibles vont de −2,50 à +2,50 m par pas de 10 cm. Chaque trajectoire ordinaire est rejouée avec deux graines pour vérifier que la réaction et l’issue restent identiques. La série rapide compare la vitesse de frappe sur des trajectoires droites, sans reproduire la courbure de la frappe spéciale. Un scénario distinct envoie de vraies commandes de tir avec et sans boost depuis la même position pour vérifier les arrêts dans l’axe et les buts dans les angles.
 
@@ -187,14 +199,14 @@ Lancer `PETIT_GOAL_SOAK=1 npm test` pour ajouter 180 matchs au chrono. À chaque
 
 | Contrôle | Profil adverse | Buts verts | Buts rouges | Relances vertes réussies |
 | --- | ---: | ---: | ---: | ---: |
-| Équipe | 0 | 0 | 255 | 196 / 200 |
-| Équipe | 1 | 0 | 434 | 217 / 219 |
-| Équipe | 2 | 0 | 501 | 87 / 90 |
-| Individuel | 0 | 2 | 162 | 152 / 180 |
-| Individuel | 1 | 6 | 402 | 166 / 168 |
-| Individuel | 2 | 28 | 367 | 82 / 83 |
+| Équipe | 0 | 0 | 296 | 125 / 125 |
+| Équipe | 1 | 0 | 505 | 166 / 170 |
+| Équipe | 2 | 0 | 569 | 89 / 95 |
+| Individuel | 0 | 64 | 134 | 58 / 71 |
+| Individuel | 1 | 44 | 288 | 67 / 69 |
+| Individuel | 2 | 10 | 470 | 33 / 38 |
 
-Ce test de stabilité ne mesure ni l’équilibre face à des humains ni les performances graphiques. Le contrôle équipe bascule sur le porteur, qui reste alors immobile dans ce scénario. En individuel, les deux coéquipiers verts jouent de façon autonome.
+Ce test de stabilité ne mesure ni l’équilibre face à des humains ni les performances graphiques. Le contrôle équipe bascule sur le porteur, qui reste alors immobile dans ce scénario. En individuel, les trois coéquipiers verts jouent de façon autonome.
 
 En Petit Goal, sur les mêmes 30 graines, une mesure du temps avant la première récupération après une poussée de 1/120 s à l’engagement donne en moyenne 2,60 s, 1,30 s et 1,07 s du premier au troisième niveau. En plaçant le défenseur de face à 98 cm du ballon après 2,1 s de jeu, les moyennes passent à 0,65 s, 0,05 s et 0,01 s. Le test de duel artificiel fixe la position des trois adversaires pendant les 2,1 premières secondes et réactive immédiatement le premier défenseur. L’équilibre réel reste à vérifier.
 

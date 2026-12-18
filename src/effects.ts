@@ -9,7 +9,7 @@ import type { Caption } from './sound'
 type Point=[number,number,number]
 type Particle={at:Point,dx:number,dy:number,t:number,bright:boolean}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
-export function createEffects(cam:pc.CameraComponent){
+export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head:pc.Entity}[]){
   const c=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   const world=new pc.Vec3(),screen=new pc.Vec3()
   const project=([x,y,z]:Point)=>{
@@ -64,7 +64,7 @@ export function createEffects(cam:pc.CameraComponent){
           }
           mark(pts,green,3)
         }
-      }else if((lesson===4||lesson===5)&&m.owner>=0&&m.owner<3){
+      }else if((lesson===4||lesson===5)&&m.players[m.owner]?.team===0){
         const x=m.pitch.halfLength
         for(const side of [-1,1]){
           const z=m.goalHalfWidth*side
@@ -113,7 +113,7 @@ export function createEffects(cam:pc.CameraComponent){
         c.beginPath();c.arc(at.x,at.y,11*k,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.fillRect(at.x-2,at.y-2,4,4)
         c.restore()
       }
-      for(const q of m.players)if(Math.hypot(q.vx,q.vz)>3.8&&Math.random()<dt*9)
+      for(const q of m.players)if(rigs[q.id].entity.enabled&&Math.hypot(q.vx,q.vz)>3.8&&Math.random()<dt*9)
         dust.push({at:[q.x,.07,q.z],dx:Math.random()*22-11,dy:Math.random()*23+10,t:0,bright:false})
       if(m.events.includes('kick')||m.events.includes('post')){
         for(let i=0;i<(m.boosted?27:8);i++)dust.push({at:[b.x,b.y,b.z],dx:Math.random()*180-90,dy:Math.random()*110-18,t:0,bright:true})
@@ -190,8 +190,13 @@ export function createEffects(cam:pc.CameraComponent){
       at=prior===speech?visible.find(o=>o.i===fan)??near:near
       fan=at?.i??-1
     }else{
-      const q=m.players[speech.actor]
-      at=project([q.x,q.id===p.id?2.47:2.16,q.z])
+      // En célébration les racines du modèle ont quitté leur position de
+      // match. Accrocher la bulle au joueur réellement visible dans le plan.
+      const r=rigs[speech.actor]
+      if(r?.entity.enabled){
+        const head=r.head.getPosition()
+        at=project([head.x,head.y+(speech.actor===p.id&&!goal?1.04:.73),head.z])
+      }
     }
     prior=speech
     const spot=!goal&&(m.penaltyActive||m.shootout)

@@ -21,7 +21,7 @@ function shootOnEmptyGoal(m) {
   m.owner = m.active = 0
   Object.assign(m.players[0], { x: m.pitch.halfLength - 6, z: 0 })
   Object.assign(m.ball, { x: m.pitch.halfLength - 5.4, z: 0 })
-  for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
+  for (const p of m.players.filter(q => q.team === 1)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
   m.update(1 / 60, input({ shoot: true }))
   assert.deepEqual(m.events, ['kick'])
   assert.equal(m.owner, -1)
@@ -148,7 +148,7 @@ test('la passe en profondeur lance le partenaire au-delà de sa position initial
     const m = create()
     const runner = m.players[1]
     Object.assign(runner, { x: 4, z: -3, vx: 2.5, vz: -1 })
-    for (const q of m.players.slice(3)) Object.assign(q, { x: 12, z: q.id, think: 3 })
+    for (const q of m.players.filter(q => q.team === 1)) Object.assign(q, { x: 12, z: q.id, think: 3 })
     m.update(1 / 120, input({ [type]: true, z: -1 }))
     assert.equal(m.active, 1)
     for (let i = 0; i < 120 && m.owner < 0; i++) m.update(1 / 120)
@@ -180,7 +180,7 @@ test('une passe lobée franchit le défenseur qui interceptait la passe au sol',
 test('un soutien ouvre la ligne devant le porteur et le second couvre son côté opposé', () => {
   const run = blocked => {
     const m = create()
-    for (const p of m.players.slice(3)) p.think = 5
+    for (const p of m.players.filter(q => q.team === 1)) p.think = 5
     if (blocked) Object.assign(m.players[3], { x: 1.6, z: -2.3 })
     m.update(1 / 120, firstTouch(m))
     advance(m, 2.5 - 1 / 120, {}, 120)
@@ -208,7 +208,7 @@ test('un choc épaule contre épaule amortit la vitesse normale et conserve cell
 test('le niveau débutant laisse plus de temps à l’engagement et temporise en duel', () => {
   const delay = (difficulty, duel) => {
     const m = create({ difficulty })
-    if (duel) for (const p of m.players.slice(3)) p.think = 5
+    if (duel) for (const p of m.players.filter(q => q.team === 1)) p.think = 5
     m.update(1 / 120, firstTouch(m))
     if (duel) {
       advance(m, 2.1 - 1 / 120, {}, 120)
@@ -216,7 +216,7 @@ test('le niveau débutant laisse plus de temps à l’engagement et temporise en
     }
     let frames = duel ? 0 : 1
     while (m.owner === 0 && frames < 480) { m.update(1 / 120); frames++ }
-    assert.ok(m.owner >= 3)
+    assert.equal(m.players[m.owner]?.team, 1)
     return frames / 120
   }
   assert.ok(delay(0, false) > delay(1, false) + 0.6)
@@ -318,7 +318,7 @@ test('à 180 secondes, seuls les modes chronométrés à égalité ouvrent une s
       if (equality) m.score[1] = 1
       // Engager au premier pas puis garder le ballon au milieu, sans raccourci.
       for (let i = 0; i < DURATION * 4; i++) {
-        for (const p of m.players.slice(3)) Object.assign(p, { x: 9 + p.id * 0.8, z: 0 })
+        for (const p of m.players.filter(q => q.team === 1)) Object.assign(p, { x: 9 + p.id * 0.8, z: 0 })
         if (i === 0) m.update(1 / 120, firstTouch(m))
         m.update(i === 0 ? 0.25 - 1 / 120 : 0.25)
         if (i < DURATION * 4 - 1) assert.equal(m.shootout, false)
@@ -418,7 +418,7 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
       for (const difficulty of [0, 1, 2]) {
         const goals = [0, 0]
         let releases = 0, completed = 0
-        const signatures = Array(6).fill(0)
+        const signatures = Array(8).fill(0)
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
           let awaiting = -1
@@ -440,7 +440,7 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
             }
             assert.ok(m.players.every(p => Number.isFinite(p.x + p.z + p.vx + p.vz + p.fx + p.fz)))
             assert.ok(Number.isFinite(m.ball.x + m.ball.y + m.ball.z))
-            assert.ok(m.active >= 0 && m.active < 3)
+            assert.equal(m.players[m.active]?.team, 0)
             if (control === 'solo') assert.equal(m.active, 0)
           }
           assert.equal(m.phase, 'end')
@@ -515,7 +515,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
     assert.ok(m.throwTime > 0 && m.ball.vy > 0 && m.ball.vz * edge < 0)
     assert.equal(m.restartKind, null)
     const receiver = m.receiver
-    assert.ok(receiver >= 0 && receiver < 3 && receiver !== thrower)
+    assert.ok(m.players[receiver]?.team === 0 && receiver !== thrower)
     for (let i = 0; i < 41; i++) {
       const z = m.players[thrower].z
       m.update(1 / 120)
@@ -776,7 +776,7 @@ test('séance de 6 tirs alternés, orientation des buts, tireurs et gardiens', (
     }
     for (const e of m.events) if (e === 'goal' || e === 'miss') results.push(e)
   }
-  assert.deepEqual(shooters, [0, 3, 1, 4, 2, 5])
+  assert.deepEqual(shooters, [0, 3, 1, 4, 6, 7])
   assert.deepEqual(m.penaltyShots, [3, 3])
   assert.equal(results.length, 6)
   assert.deepEqual(m.penaltyScore, [3, 2])
@@ -826,7 +826,7 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
     m.active = m.owner = 0
     Object.assign(m.players[0], { x: 10, z: 0, vx: 0, vz: 0 })
     Object.assign(m.ball, { x: 10.6, z: 0 })
-    for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
+    for (const p of m.players.filter(q => q.team === 1)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
     m.update(1 / 60, input({ shoot: true, boost: true }))
   }
   strike()
@@ -851,7 +851,7 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
   advance(m, CELEBRATION + 0.6)
   for (let i = 0; i < 48; i++) {
     m.owner = 0
-    for (const p of m.players.slice(3)) Object.assign(p, { x: 12, z: (p.id - 4) * 4 })
+    for (const p of m.players.filter(q => q.team === 1)) Object.assign(p, { x: 12, z: (p.id - 4) * 4 })
     m.update(0.25)
   }
   assert.equal(m.boostCooldown, 0)
@@ -1052,7 +1052,7 @@ test('les Rouges réengagent seuls et la protection laisse jouer les exercices e
   const before = training.players[3].x
   advance(training, 0.3)
   assert.ok(training.players[3].x < before)
-  for (let i = 0; i < 6; i++) assert.equal(Match.showcase(i).match.awaitingKickoff, false)
+  for (let i = 0; i < 8; i++) assert.equal(Match.showcase(i).match.awaitingKickoff, false)
   const touch = create()
   assert.ok(touch.startThrowForTesting())
   assert.equal(touch.awaitingKickoff, false)

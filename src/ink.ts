@@ -67,9 +67,9 @@ export function makeInk(root:pc.Entity){
   }
   const parts=(root.findComponents('render') as pc.RenderComponent[]).flatMap(render=>{
     const name=render.entity.name
-    const shirt=/^P\d+_(Body|Arm[LR])$/.test(name)
+    const shirt=/^P(\d+)_(?:Body|Arm[LR])$/.exec(name)
     return render.meshInstances.map(mesh=>({
-      mesh,original:mesh.material as pc.StandardMaterial,id:Number(name[1]),shirt
+      mesh,original:mesh.material as pc.StandardMaterial,id:shirt?Number(shirt[1]):-1
     }))
   })
   let last=''
@@ -77,8 +77,8 @@ export function makeInk(root:pc.Entity){
     const key=green+'/'+red
     if(last===key)return
     last=key
-    for(const {mesh,original,id,shirt} of parts){
-      const team=shirt?(id===green?0:id===red?1:-1):-1
+    for(const {mesh,original,id} of parts){
+      const team=id<0?-1:id===green?0:id===red?1:-1
       mesh.material=variant(original,team)
     }
   }
