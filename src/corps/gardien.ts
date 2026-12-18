@@ -43,7 +43,7 @@ export const RAYON={jeu:.2115,penalty:.11}
 /** Hauteur du bassin couché sur le flanc, mesurée sur le maillage (tests/gardien.test.mjs). */
 export const FLANC=.225
 /** Hauteur du bassin au-dessus de FLANC quand la jambe touche le sol : la hanche se pose ensuite. */
-const POSE=.05
+const POSE=.08
 /** Écart maximal entre le corps affiché et la position simulée, en mètres. */
 export const LAISSE=1.2
 
@@ -200,6 +200,8 @@ export const memoire=()=>({
  /** Chevilles et genoux posés par le jeu, repère monde : les appuis ne bougent pas quand le bassin bouge. */
  appuis:[new Vec3(),new Vec3(),new Vec3(),new Vec3()],
  vol:null as Vol|null,
+ /** Dernière note de jeu, et plongeon orphelin : keeperPose ne pose plus le gardien (il a le ballon au pied, il sort) alors que le corps est encore à terre. */
+ derniere:null as Extract<Note,{genre:'jeu'}>|null,orphelin:false,
  /** Raccord : bras de la dernière image de relance, fondus dans la garde qui suit. */
  raccord:{t:9,q:[new Quat(),new Quat(),new Quat(),new Quat(),new Quat(),new Quat()]},
  /** Match et position simulée de l'image précédente. */
@@ -208,6 +210,8 @@ export const memoire=()=>({
  amorti:new Spring(.07),appel:0,
  /** Poids du geste de spéciale en cours, de 0 à 1. */
  geste:0,
+ /** Hauteur du bassin écrite par le jeu à cette image. */
+ bassinJeu:.79,
  /** Mesures de la dernière image, pour les tests : écart paume-ballon par main (m), phase du plongeon. */
  mesure:{mains:[0,0],prise:0,phase:'' as string,ecart:0}
 })
@@ -255,6 +259,11 @@ const course=(v:Vol,t:number)=>{
 function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
  const v=mem.vol!,{f,p,m}=n
  const o=mem.outils!
+ if(mem.orphelin){
+  v.t+=dt*3
+  if(v.t>=duree(v))mem.vol=null
+  return
+ }
  if(f.held&&!v.tenu){v.tenu=true;v.agePrise=v.t;v.prise.copy(n.cible)}
  let hate=1
  const reste=duree(v)-v.t
@@ -282,8 +291,14 @@ function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
 const tronc=new Quat()
 /** Avant l'écriture des os : bassin, colonne, buste, clavicules et bras de garde. */
 export function poser(c:Corps,ctx:Contexte){
- const mem=c.memoire.gardien,n=mem.note
+ const mem=c.memoire.gardien
+ let n=mem.note
  mem.note=null
+ // Plongeon en cours et plus de note : le jeu a repris le gardien (ballon au
+ // pied, sortie). Le corps finit de se relever trois fois plus vite vers
+ // la pose que le jeu écrit, au lieu de sauter du sol à la station debout.
+ mem.orphelin=!n&&!!mem.vol&&!!mem.derniere&&mem.actif&&!ctx.coupure&&!ctx.etat.celebration&&!ctx.etat.penalty&&!ctx.etat.duel
+ if(mem.orphelin)n=mem.derniere
  mem.image=mem.actif?n:null
  mem.mesure.phase=''
  if(!n||!mem.actif||ctx.coupure){mem.vol=null;if(!n||!mem.actif)return}
@@ -294,7 +309,9 @@ export function poser(c:Corps,ctx:Contexte){
   return
  }
  mem.raccord.t+=ctx.dt
+ mem.derniere=n
  const {f}=n,pose=c.pose
+ mem.bassinJeu=o.entite.getPosition().y+.91
  // Autre match, ou gardien replacé d'un coup : le plongeon en cours n'a plus lieu d'être.
  if(mem.match!==n.m||Math.hypot(n.p.x-mem.lieu.x,n.p.z-mem.lieu.z)>1)mem.vol=null
  mem.match=n.m;mem.lieu.x=n.p.x;mem.lieu.z=n.p.z
@@ -307,6 +324,13 @@ export function poser(c:Corps,ctx:Contexte){
  const geste=mem.geste=Math.sin(Math.PI*clamp(progress(n.m,n.p.id)))
  if(mem.vol)avancer(mem,ctx.dt,n);else if(geste<.25)engager(c,mem,n)
  const v=mem.vol
+ if(mem.orphelin){
+  if(!v)return
+  evaluer(v,mem.bassinJeu,8)
+  mem.mesure.phase=v.phase
+  troncVol(c,v)
+  return
+ }
  // Garde : dos rond, épaules en avant, coudes fléchis, mains à la taille.
  const libreMains=(1-f.glove)*(1-f.held)
  const garde=libreMains*(1-f.block)*(1-clamp(f.falling))*(1-geste)
@@ -318,7 +342,11 @@ export function poser(c:Corps,ctx:Contexte){
  const pas=f.motion*(1-f.contact)
  const souffle=Math.sin(ctx.horloge*2.65+ctx.id)
  const penche=clamp(f.roll/60,-1,1)
- pose.bassin.p.y+=creux
+ // Ballon chez l'adversaire à moins de 16 m : le gardien sautille sur ses
+ // appuis (1,2 cm à 0,9 Hz), les genoux travaillent, les semelles restent au sol.
+ const b=n.m.ball,menace=n.m.owner>=0&&n.m.players[n.m.owner].team!==n.p.team?clamp((16-Math.hypot(b.x-n.p.x,b.z-n.p.z))/6):0
+ const sautille=.5+.5*Math.sin(ctx.horloge*5.6+ctx.id)
+ pose.bassin.p.y+=creux+(.012-.012*sautille*menace*(1-pas))*garde
  pose.bassin.p.x+=.012*Math.sin(ctx.horloge*1.1+ctx.id*2)*garde*(1-pas)
  // Le buste s'incurve vers le ballon, le bassin retient : la jambe d'appui reste sous le corps.
  const dos=5+3*garde-6*f.high*f.contact+60*-creux
@@ -335,13 +363,18 @@ export function poser(c:Corps,ctx:Contexte){
   // Avant-bras relevés, paumes vers le ballon, coudes près du corps.
   m.q.mul2(eul(9*garde,0,-cote*4*garde),m.q)
   axe.copy(o.bras[k].poignet).normalize()
-  m.avant.q.mul(eul(-36*garde+3*souffle*garde,0,0)).mul(autour(axe,cote*.95*garde,qa))
+  m.avant.q.mul(eul((-36+3*souffle+5*sautille*menace*(1-pas))*garde,0,0)).mul(autour(axe,cote*.95*garde,qa))
  }
  if(!v)return
- evaluer(v,f)
+ evaluer(v,mem.bassinJeu,f.tilt)
  mem.mesure.phase=v.phase
- // Tronc du plongeon : corps en ligne en l'air, épaules relevées du sol à la réception.
+ troncVol(c,v)
+}
+// Tronc du plongeon : corps en ligne en l'air, épaules relevées du sol à la réception.
+function troncVol(c:Corps,v:Vol){
+ const pose=c.pose
  const w=v.poids,flanc=v.s*volFlanc(v),flex=volFlexion(v)
+ pose.suivi.bras=pose.suivi.tete=1
  pose.bassin.p.lerp(pose.bassin.p,Vec3.ZERO,w)
  pose.bassin.q.slerp(pose.bassin.q,eul(0,0,-v.s*v.contre),w)
  pose.colonne.slerp(pose.colonne,eul(.4*flex,0,.45*flanc),w)
@@ -355,9 +388,9 @@ const volFlexion=(v:Vol)=>v.phase==='relevé'?cle(v.u,[[0,4],[.5,10],[1,8]]):v.p
 // buste remonte de COUCHE.pente vers la tête et le bassin remet les jambes à plat.
 const COUCHE={roulis:78,pente:12}
 /** Roulis du corps en l'air, en degrés. */
-const ENVOL=70
+const ENVOL=64
 // Valeurs de l'image : phase, position latérale, hauteur du bassin, roulis, tangage, poids.
-function evaluer(v:Vol,f:Garde){
+function evaluer(v:Vol,bassin:number,tangage:number){
  const t=v.t,a=v.tv,b=a+v.ts,c=b+v.tg
  v.x=course(v,t)
  if(t<a){
@@ -376,10 +409,10 @@ function evaluer(v:Vol,f:Garde){
   v.tangage=5
  }else{
   v.phase='relevé';v.u=clamp((t-c)/v.tr)
-  v.y=cle(v.u,[[0,FLANC],[.26,.37],[.48,.68],[.8,.77],[1,f.pelvis]])
+  v.y=cle(v.u,[[0,FLANC],[.26,.37],[.48,.68],[.8,Math.min(.77,bassin)],[1,bassin]])
   v.roulis=cle(v.u,[[0,COUCHE.roulis],[.26,50],[.55,12],[.8,0]])
   v.contre=cle(v.u,[[0,COUCHE.pente],[.26,0]])
-  v.tangage=cle(v.u,[[0,5],[.4,17],[.8,14],[1,f.tilt]])
+  v.tangage=cle(v.u,[[0,5],[.4,17],[.8,14],[1,tangage]])
  }
  v.poids=ramp(t/.07)*(v.phase==='relevé'?1-ramp((v.u-.86)/.14):1)
 }
@@ -398,19 +431,23 @@ export function finir(c:Corps,ctx:Contexte){
  if(n.genre!=='jeu')return
  const o=mem.outils,v=mem.vol,{f}=n
  mem.mesure.mains[0]=mem.mesure.mains[1]=mem.mesure.prise=0
+ if(mem.orphelin){
+  if(v){voler(c,ctx,mem,n,v);degager(c,o);regarder(o,ctx,v.poids,v)}
+  return
+ }
  if(v)voler(c,ctx,mem,n,v)
  // Hors plongeon, le bassin a bougé (balancement, amorti, retenue) : les
  // chevilles reviennent où le jeu les a posées, le genou du même côté.
- if(!v||v.poids<1)for(const [k,j] of o.jambes.entries()){
+ if(!v)for(const [k,j] of o.jambes.entries()){
   pole.sub2(mem.appuis[2*k+1],j.cuisse.getPosition())
-  atteindre(j.chaine,mem.appuis[2*k],pole,{portee:.9995,poids:v?1-v.poids:1})
+  atteindre(j.chaine,mem.appuis[2*k],pole,{portee:.9995})
  }
  // Mains sur le ballon : la cible reste celle de keeperPose.
  // En plongeon, la cible de la parade reste en arrière du corps qui vole :
  // sitôt le ballon touché, les bras reprennent l'axe du plongeon.
  const pare=n.p.recovery>0&&n.m.lastKicker===n.p.id&&n.m.owner<0
  const prise=Math.max(f.glove,f.held)*(v&&pare?1-ramp(f.age/.09):1)*(1-.85*mem.geste)
- if(prise>.02&&!(v&&v.tenu))saisir(c,o,n.cible,prise,f,f.waiting,mem)
+ if(prise>.02&&!(v&&v.tenu))saisir(c,o,n.cible,prise,f,f.waiting,mem,!!v)
  // Après une relance, les bras reviennent à la garde en 0,26 s au lieu de sauter.
  const suite=1-ramp(mem.raccord.t/.26)
  if(suite>0&&!v)for(const [k,b] of o.bras.entries()){
@@ -446,7 +483,7 @@ const APPUI=1.5
 /** Portée d'une paume depuis l'épaule, bras presque tendu, en mètres. */
 const PORTEE_PAUME=.565
 const appoint=new Vec3()
-function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,mem:Memoire){
+function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,mem:Memoire,enVol=false){
  const lacet=o.entite.getRotation()
  lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
  const epaules=p0.add2(o.bras[0].haut.getPosition(),o.bras[1].haut.getPosition()).mulScalar(.5)
@@ -460,6 +497,8 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
   const loin=manque.length()-rayon*.9-PORTEE_PAUME
   if(loin>0)appoint.addScaled(manque.normalize(),loin)
  }
+ // En plongeon les jambes ne sont plus reprises après ce déplacement : le corps ne descend pas.
+ if(enVol&&appoint.y<0)appoint.y=0
  const pas=appoint.length()
  if(pas>1e-4){
   appoint.mulScalar(Math.min(pas,.14)/pas*poids)
@@ -565,7 +604,8 @@ function voler(c:Corps,_ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'jeu'}>,v
   const b=o.jambes[v.kb],hanche=b.cuisse.getPosition()
   const tendue=(hanche.distance(v.appel)-.822)/.1
   pole.copy(v.avant).addScaled(v.dir,.5)
-  if(tendue<1)atteindre(b.chaine,v.appel,pole,{poids:w*(1-ramp(tendue)),portee:.999})
+  // Appui tenu en entier tant que la jambe plie : un fondu entre jambe pliée et jambe traînante passerait par le sol.
+  if(tendue<1)atteindre(b.chaine,v.appel,pole,{poids:1-ramp((tendue-.6)/.4),portee:.999})
  }
  // En fin d'envol la cheville arrive la première : elle reste au-dessus du
  // sol et le genou plie, puis le mollet, la cuisse et la hanche se posent.
@@ -612,12 +652,12 @@ function voler(c:Corps,_ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'jeu'}>,v
   j.tibia.getWorldTransform().transformPoint(j.chaine.bout,pied)
   pied.y=Math.max(pied.y,.105)
   pole.copy(HAUT).addScaled(v.avant,.35)
-  atteindre(j.chaine,pied,pole,{poids:w,portee:.995})
+  atteindre(j.chaine,pied,pole,{portee:.995})
  }
  // Bras. Dessous : tendu dans l'axe du corps vers le ballon, couché au sol
  // à la réception. Dessus : tendu vers le ballon, puis posé devant la
  // poitrine, c'est lui qui pousse au relevé.
- if(v.tenu){tenir(c,o,n,v,mem);return}
+ if(v.tenu&&!mem.orphelin){tenir(c,o,n,v,mem);return}
  o.corps.getRotation().transformVector(HAUT,axeCorps)
  const dessous=o.bras[v.kb],dessus=o.bras[v.kt]
  {
@@ -673,7 +713,7 @@ function tenir(c:Corps,o:Outils,n:Extract<Note,{genre:'jeu'}>,v:Vol,mem:Memoire)
  const debout=p2.copy(n.tenu)
  n.tenu.lerp(v.prise,contre,ramene)
  n.tenu.lerp(n.tenu,debout,rendu)
- saisir(c,o,n.tenu,1,f,ramene*.8,mem)
+ saisir(c,o,n.tenu,1,f,ramene*.8,mem,true)
 }
 
 // ───────────────────────────── penalty ─────────────────────────────

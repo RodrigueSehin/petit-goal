@@ -26,3 +26,33 @@ Lancer `node --experimental-strip-types --test tests/keeperPose.test.mjs tests/k
 | Pas chassé à 2 m/s, 60 Hz, 87 intervalles d’appui | Vitesse moyenne de la pointe de 1,58 cm/s, aucun intervalle au-dessus de 20 cm/s, hauteur maximale de 3,08 mm |
 
 Ce banc mesure la géométrie des os au contact. Il ne mesure ni la qualité du dessin des doigts ni la fluidité perçue sur téléphone. Les mouvements sont procéduraux. La réception complète sur le flanc, la séparation de chaque variante en clip Blender, les transitions entre appui et pas croisé en virage et les gestes spécifiques après un but restent à affiner.
+
+## Le corps du gardien (prompt 6)
+
+`src/keeperPose.ts` garde les décisions : côté, cible des gants, instant du contact, départ des relances. À chaque image posée il laisse une note au corps (`noter`, trois appels ajoutés). `src/corps/gardien.ts`, dernier étage de la [couche corps](personnages.md#squelette-010-et-couche-corps), exécute la pose avec le squelette complet. Il ne lit pas la cible du tireur et n'écrit rien dans `Match`.
+
+| Moment | Ce que fait le corps |
+|---|---|
+| Garde | Dos rond, clavicules en avant, coudes fléchis, paumes vers le ballon à hauteur de taille. Ballon adverse à moins de 16 m : sautillement de 1,2 cm à 0,9 Hz. Le bassin bouge, les chevilles reviennent où `keeperPose` les a posées |
+| Saut d'appel | Amorti à la retombée : le bassin plonge de 3 cm puis remonte |
+| Prise | Les deux paumes sur le ballon par cinématique inverse : en W au-dessus de la poitrine, en corbeille en dessous, devant et dessous quand le ballon est serré. Les épaules avancent de 14 cm au plus si une main est trop courte |
+| Plongeon en jeu | Engagé quand l'écart latéral prévu à l'arrivée du ballon dépasse 0,64 m (en deçà la simulation capte debout). Le corps part le long de la ligne de but, épaules face au terrain : poussée sur la jambe côté ballon jusqu'à l'extension, envol balistique, réception jambe puis hanche puis flanc, 0,1 s au sol, relevé en 0,7 s sur le pied du dessus et la main du dessus |
+| Penalty | Le bassin et les mains restent ceux de `src/shootout/physics.ts`. Le corps ajoute les clavicules, les jambes en ciseau puis couchées, la main du dessus en appui, la tête vers le ballon. Aucun état : la pose se lit sur l'horloge du tir |
+| Relance à la main | La paume est derrière le ballon à la première image, le bras se tend vers la cible, le buste tourne, puis les bras reviennent à la garde en 0,26 s |
+
+La fenêtre de la simulation est courte : le plongeon s'allonge en 0,13 à 0,25 s, la parade bloque le gardien 0,31 s, puis il repart en pas chassés. Le corps affiché continue donc seul après le contact, sur une trajectoire monde, à 1,2 m au plus du gardien simulé (0,93 m mesuré). Il se presse quand la simulation le demande : nouveau tir pendant qu'il est au sol (relevé 3,2 fois plus rapide), gardien simulé qui repart (jusqu'à 1,8 fois), écart qui grandit. Si le jeu reprend le gardien pendant qu'il est à terre (ballon repris au pied, sortie), `keeperPose` ne le pose plus : le corps finit son relevé trois fois plus vite vers la pose que le jeu écrit (0,32 s mesuré, 15 cm de bassin par image au plus) au lieu de sauter du sol à la station debout. Une spéciale de gardien en cours passe devant : aucun plongeon ne s'engage et les bras restent à son geste. Sans couche corps (`?anim=legacy`, squelette sans clavicules), la pose est celle d'avant.
+
+Mesures de `node --experimental-strip-types --test tests/gardien.test.mjs` :
+
+| Banc | Résultat |
+|---|---|
+| Garde, 130 images | Semelles à 1 mm du sol, genoux fléchis de 60 à 63°, paumes à 0,82 m, 47 cm devant le bassin |
+| Pas chassés à 2 m/s | Glissement moyen de la semelle 0,091 m/s, contre 0,140 m/s étage au repos |
+| 40 plongeons sur 107 tirs, deux gardiens | Peau, gants et chaussures au plus bas à +1 mm ; tissu à −29 mm ; écart maximal à la simulation 0,93 m ; durée 0,95 à 1,27 s |
+| 100 arrêts | Paume la plus proche du ballon : 0 mm en médiane, 1,8 mm au 9ᵉ décile, 29 mm au pire. 51 prises, deux paumes : 4,3 mm au 9ᵉ décile, 7,1 mm au pire. Ballon tenu : 0 mm |
+| 18 plongeons de penalty | Peau au plus bas à +1 mm, tissu à +7 mm, paume d'appui entre 2,0 et 4,6 cm du sol |
+| Relance | Paume à 54 mm du ballon à la première image, coude ouvert à 160° |
+| 5 plongeons repris par le jeu (ballon au pied) | Relevé en 0,32 s au plus, bassin à 15 cm par image au plus, peau au-dessus du sol |
+| 200 penalties de référence, corps posé | 148 arrêts, 46 buts, 6 ratés, comme `penalty-apres.csv` |
+
+Limites. Le pied ne peut pas décoller le talon en garde : la correction d'appuis de `src/sole.ts` pose la semelle à plat. Couché, le maillot et le short passent jusqu'à 29 mm sous le sol, la peau non. Au penalty le bassin simulé reste à 32 cm du sol une fois couché, l'épaule du dessous flotte à 17 cm. Pour un ballon à moins d'un mètre de l'axe, la simulation amène l'épaule près du ballon : les bras sont pliés au contact, l'extension complète ne se voit qu'au-delà. La relance n'a pas d'élan, puisque rien ne l'annonce avant le départ du ballon. Le relevé pressé par un replacement immédiat passe d'un genou au sol à debout en 60 ms.

@@ -182,6 +182,37 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
  assert.ok(bilan.duree[0]>=.6,'plongeon le plus court '+bilan.duree[0])
 })
 
+test('Plongeon repris par le jeu • ballon au pied ou sortie pendant que le corps est à terre : relevé sans saut de pose',()=>{
+ let cas=0,pire=0,long=0
+ for(let i=0;i<400&&cas<5;i++){
+  const [m,p]=tir(i),r=gardien(p.id),mem=r.corps.memoire.gardien
+  let avant=null,depuis=-1,orphelin=false,arret=-1
+  for(let f=0;f<260;f++){
+   // Comme la laisse du banc de films : le ballon repoussé s'arrête à portée, le gardien le reprend au pied.
+   if(arret>=0&&f===arret+14&&mem.vol)Object.assign(m.ball,{x:p.x+(p.team?-.6:.6),z:p.z,y:.18,vx:0,vy:0,vz:0})
+   image(r,m,p.id,1/60,f/60,f===0)
+   const y=r.get('Body').getPosition().y
+   if(mem.orphelin&&mem.vol){
+    if(depuis<0)depuis=f
+    orphelin=true
+    const [peau]=plancher(r,[r.peau])
+    assert.ok(peau>=-.004,'peau sous le sol '+peau+' tir '+i+' image '+f)
+   }else r.corps.reprendre()
+   // Du plongeon à la pose du jeu : le bassin monte de 16 cm par image au plus (65 cm d'un coup sans cette reprise).
+   if(orphelin&&avant!==null&&depuis>=0&&f<depuis+30)pire=Math.max(pire,Math.abs(y-avant))
+   if(orphelin&&!mem.vol&&depuis>=0){long=Math.max(long,(f-depuis)/60);break}
+   avant=y
+   for(let k=0;k<2;k++){m.update(1/120,tick);if(arret<0&&m.events.includes('save'))arret=f}
+   if(m.phase!=='play'||m.restartKind)break
+  }
+  if(orphelin)cas++
+ }
+ console.log({cas,pire:+pire.toFixed(3),long:+long.toFixed(2)})
+ assert.ok(cas>=3,'cas trouvés : '+cas)
+ assert.ok(pire<.16,'saut du bassin '+pire)
+ assert.ok(long<=.4,'relevé orphelin en '+long+' s')
+})
+
 test('Mains sur le ballon • écart paume-ballon au contact, arrêts debout, plongeons et prises',()=>{
  const rigs={2:gardien(2),5:gardien(5)}
  const out={arrets:0,prises:0,proche:[],deux:[],tenu:[]}
