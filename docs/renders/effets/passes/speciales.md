@@ -105,3 +105,40 @@ Planche finale : [couleur](speciales/planche-44.webp), [gris](speciales/planche-
 - les quinze tirs se séparent par la silhouette du ruban, sauf `dip` et `outside`, deux lignes sinueuses fines que seuls le semis (pétales contre losanges) et la marque départagent ;
 - `toe` et `thread` partagent le motif tiret-point, `spoon` et `skid` le filet fin : ce sont à chaque fois un tir et une passe, avec un semis différent ;
 - pour les sept dribbles et la glissade, le ruban est trop court pour porter l'identité à cette taille : c'est la marque tenue derrière le joueur qui la porte.
+
+## Passe 4 : allocation et clips
+
+Demande de l'orchestrateur : sur un match de deux minutes, la famille seule allouait 236 Ko, avec 92 images à 0,8 Ko (une relance de gardien) et une vingtaine à 4 Ko (deux tirs). Rien de structurel : pas d'objet, de tableau ni de chaîne. Le code d'un vol ne tourne qu'une seconde toutes les douze. V8 ne le compile donc jamais, et en interprété chaque nombre flottant est alloué. Pire : `frame`, compilé sur le seul cas du repos, était déclassé au premier départ.
+
+Corrigé en trois gestes :
+
+- **État en nombres.** `copier` recopie à chaque image ce que la famille lit du match et du contexte dans des tableaux typés ([speciales-etat.ts](../../../../src/vfx/familles/speciales-etat.ts)). Tout le reste (`battre`, `voler`, `suivre`, les recettes, les gardiens) ne lit plus que ces tableaux.
+- **Mise à chaud.** `echauffer` joue au chargement, quatre fois, les quatre temps des 44 spéciales sur un état factice et deux réserves privées : charge qui monte et retombe, état en avance ou en retard sur l'événement, départ confirmé par la seule recharge, attente expirée, rebonds, ballon à l'arrêt, les sept arrivées, parades avec et sans arrêt. Un compteur de passages (`passages`) et un test vérifient qu'aucun cas rare n'est oublié : un seul cas jamais joué suffit à déclasser `voler` au premier vrai rebond, ce qui est arrivé avec la Boulè.
+- **Plus de flottant en argument** dans le code rare de la famille : la tête du ruban passe par le tableau d'état.
+
+Mesures, méthode du test du cœur (un match d'échauffement, puis le même match trois fois, minimum par image) :
+
+| | Avant | Après |
+| --- | ---: | ---: |
+| Images sans allocation hors moments | 98,41 % | 99,86 % |
+| Total alloué sur deux minutes | 236 Ko | 49 Ko |
+| Dont hors images de moment | 154 Ko | 1 Ko |
+
+Coût : le chargement de la famille prend une quinzaine de millisecondes de plus par passe sur cette machine chargée, soit environ 50 ms pour quatre passes. Trois passes suffisent ici, la quatrième est une marge. Rien ne sort de la mise à chaud : ni particule, ni son, ni état, ni image comptée par le lien de mesure (testé).
+
+Les mesures d'allocation ont leur fichier de test, `tests/vfx-speciales-alloc.test.mjs` : elles veulent un processus neuf. Les autres tests de la famille espionnent la réserve (`pool.add` remplacé), ce qui fait recompiler le code et fausse le compte.
+
+Clips du palier A filmés avec la mesure de couverture (960 × 540, vue de dessus) :
+
+| Clip | Stade | Événements | Ballon couvert, moyenne | pointe | Porteur, moyenne | pointe |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `thunder` | Douala, jour | départ, montant, sortie | 0,02 % | 1,0 % | 1,9 % | 8,6 % |
+| `bend` | Kribi, nuit | départ, but | 0,2 % | 2,9 % | 3,4 % | 8,2 % |
+| `rush` | Rio, nuit | départ, arrêt | 0,3 % | 9,8 % | 0,3 % | 5,6 % |
+| `cut` | Biyem-Assi, jour | départ | 0,07 % | 1,0 % | 2,1 % | 12,3 % |
+| `slide` | Londres, nuit | départ, tacle | 0,4 % | 13,6 % | 0 % | 0 % |
+| `switch` | Biyem-Assi, nuit | passe, départ | 0,2 % | 2,9 % | 1,3 % | 6,9 % |
+
+Cible : 15 % en moyenne, 35 % en pointe. Avant la refonte : 95 % en pointe sur `thunder`, 99 % sur `switch`.
+
+Non filmés : `turn` et `magnet` ont échoué trois fois au chargement de la page (machine saturée, 12 à 19 de charge pour 2 cœurs), et les 36 autres spéciales n'ont pas été tentées. `rush` a été filmé avant le correctif qui joue l'éclat de l'arrêt : à refaire. Le banc saute les prises présentes : `node scripts/filme-effets.mjs --tag apres --palier A --lot speciales,speciales-variantes --couverture`, puis `--seul rush --force`.

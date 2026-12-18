@@ -12,15 +12,25 @@ export const measuring=query?.get('mesure')==='1'
 export const particleCount=measuring&&query?.get('particules')!=='24'?300:24
 export let trailFrames=0
 
+/** Compte une image de sillage dessinée (lien de mesure seulement). */
+export function compte(){
+  if(measuring)trailFrames++
+}
+/** Remet le compteur à zéro : la mise à chaud des effets, au chargement, ne compte pas. */
+export function oublier(){
+  trailFrames=0
+}
+
 /**
  * Vrai quand le ballon d'une spéciale laisse un sillage à cette image :
- * mêmes conditions que l'ancien tracé de segments. Appelé une fois par
- * image par la famille « spéciales » ; `quiet` coupe tout (galerie, études).
+ * mêmes conditions que l'ancien tracé de segments, que la famille
+ * « spéciales » applique sur son propre état. `quiet` coupe tout
+ * (galerie, études). Compte l'image comme `compte`.
  */
 export function rays(m:Match,quiet:boolean){
   if(quiet||m.phase!=='play'||m.penaltyActive||m.shootout||!m.boosted||!isBallTrail(m))return false
   const b=m.ball
   if(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz<.64)return false
-  if(measuring)trailFrames++
+  compte()
   return true
 }

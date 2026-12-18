@@ -223,6 +223,8 @@ En Wi-Fi, tout se déduit de ce que l’invité reçoit : les événements, `boo
 
 Un cas reste sans effet de départ, faute d’événement dans la simulation : une parade ou une glissade armée pendant le vol d’une autre spéciale. Sa préparation, elle, se voit.
 
+Le code d’un vol de spéciale ne tourne qu’une seconde toutes les douze : laissé tel quel, V8 l’exécute en interprété et y alloue chaque nombre flottant, 0,8 à 4 Ko par image. La famille recopie donc à chaque image, en nombres, ce qu’elle lit du match ([speciales-etat.ts](../src/vfx/familles/speciales-etat.ts)), et joue une fois au chargement les quatre temps des 44 spéciales sur un état factice et une réserve privée (`echauffer`, 4 passes). Mesuré sur un match de deux minutes, famille seule : 99,86 % d’images sans allocation et 49 Ko au total, contre 98,41 % et 236 Ko avant.
+
 ## Simulation et présentation
 
 - [Match](../src/match.ts) décide des contacts, des actions, de la recharge et de la dispersion sur la graine du match. [Flight](../src/specials/flight.ts) calcule les vols et les rebonds au pas de 1/120 s. L’effet latéral est approché par une courbe dont les différences successives corrigent la vitesse. Brume produit deux oscillations par vol. La plongée de Manou retire 1,5 m sur les derniers mètres. Le rebond de Boulè augmente la vitesse horizontale de 23 %. Ces profils servent le jeu d’arcade et ne simulent pas tous les effets aérodynamiques d’un ballon réel.

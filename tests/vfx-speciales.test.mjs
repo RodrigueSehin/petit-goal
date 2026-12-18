@@ -536,51 +536,26 @@ test('rien n’écrit dans le match et aucun hasard global n’est lu',()=>campa
   }finally{Math.random=real}
 }))
 
-test('aucune allocation notable : rien au repos, quelques nombres seulement pendant une spéciale',()=>campaign(()=>{
-  const kit=moteur(),options={charge:0}
-  const heap=()=>process.memoryUsage().heapUsed
-  let base=Infinity
-  for(let i=0;i<50;i++){const a=heap(),b=heap();base=Math.min(base,b-a)}
-  const ids=['thunder','spiral','switch','cut','slide','magnet','bell','skip']
-  // On mesure le pas des effets (familles, particules, rubans). L'écriture
-  // des sommets appartient au cœur du système et a son propre test.
-  function run(){
-    const idle=[],busy=[]
-    for(const id of ids){
-      const s=catalog.find(t=>t.id===id)
-      // Quarante images à vide dans un match sans spéciale, puis la spéciale dans le sien.
-      const calm=fixture(s,3,-4,0).m
-      const special=declenche(s).m
-      for(let f=0;f<170;f++){
-        const m=f<40?calm:special
-        if(f!==40)m.update(1/60,keys)
-        const before=heap()
-        kit.engine.step(m,1/60,options)
-        const grown=Math.max(0,heap()-before-base)
-        kit.engine.draw(kit.view,kit.ink,kit.glow)
-        // L'image d'un nouveau match remet le moteur à zéro : hors mesure.
-        if(f===0||f===40)continue
-        const active=f>40&&(m.boosted||kit.engine.pool.count>0||kit.engine.stats.ribbons>0)
-        ;(active?busy:idle).push(grown)
-      }
-    }
-    return {idle,busy}
-  }
-  // Le compilateur se met à chaud sur le code de chaque image ; le code
-  // d'un vol de spéciale, rare, reste interprété : V8 y alloue ses nombres
-  // temporaires, jamais un objet ni un tableau.
-  for(let i=0;i<12;i++)run()
-  const runs=[run(),run(),run()]
-  const least=key=>runs[0][key].map((_,i)=>Math.min(...runs.map(r=>r[key][i])))
-  const idle=least('idle'),busy=least('busy')
-  assert.ok(idle.length>250&&busy.length>400,idle.length+' images au repos, '+busy.length+' en spéciale')
-  const clean=idle.filter(v=>v<=64).length/idle.length
-  assert.ok(clean>=.99,'images au repos sans allocation : '+(100*clean).toFixed(2)+' %')
-  const mean=busy.reduce((t,v)=>t+v,0)/busy.length
-  assert.ok(mean<2048,'allocation moyenne par image de spéciale : '+mean.toFixed(0)+' octets')
-  assert.ok(Math.max(...busy)<24000,'pire image : '+Math.max(...busy)+' octets')
-  if(process.env.PG_MESURES)console.log('repos',idle.length,(100*clean).toFixed(2)+' %','spéciale',busy.length,'moyenne',mean.toFixed(0),'pire',Math.max(...busy))
-}))
+test('la mise à chaud a joué tous les cas rares au chargement',async()=>{
+  const {passages}=await import('../src/vfx/familles/speciales.ts')
+  const seen=[...passages()]
+  // 0 rebond, 1 tête à plat, 2 attente expirée, 3 départ confirmé par la recharge, 4 état en retard,
+  // 6 à 12 les sept arrivées, 13 à 23 les onze manières de semer, 24 à 31 départs, marque dressée, coupure, arrêt, ballon lent.
+  for(const [i,count] of seen.entries())if(i!==5)assert.ok(count>0,'cas '+i+' jamais joué')
+})
+
+test('la mise à chaud ne laisse rien derrière elle : ni particule, ni son, ni état',async()=>{
+  const {echauffer}=await import('../src/vfx/familles/speciales.ts')
+  const {K,E,J,RANG}=await import('../src/vfx/familles/speciales-etat.ts')
+  const kit=moteur()
+  echauffer(1)
+  assert.equal(cues.count,0)
+  assert.deepEqual({...etat()},{joueur:-1,vol:false,departs:0,lots:0,attente:false})
+  assert.equal(K.pool,null)
+  assert.ok(E.every(v=>v===0)&&J.every(v=>v===0)&&RANG.every(v=>v===-1))
+  assert.equal(kit.engine.pool.count,0)
+  assert.equal(trailFrames,0)
+})
 
 test('les effets nommés des spéciales sont au catalogue',()=>{
   const names=nomsDesEffets()
