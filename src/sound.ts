@@ -8,6 +8,15 @@ const lines = [
 ] as const
 
 type Line = typeof lines[number]
+const words:Record<Line,string>={
+  depart:'C’est parti !',sante:'La santé !',donne:'Je suis là, donne !',ici:'Ici !',
+  tourne:'Fais tourner, gars !',presse:'On presse !',vas:'Vas-y !',derriere:'Derrière !',
+  tire:'Vas-y, tire !',bien:'Bien joué !',poteau:'Ah, le poteau !',but:'Quel but !',
+  dedans:'C’est dedans !',repart:'On repart !',deux:'Deux-zéro, on sort !',
+  attention:'Attention !',frappe:'Quelle frappe !',gagne:'On a gagné !',fini:'C’est fini !'
+}
+export type Caption={text:string; x:number; actor:number; until:number; from:number}
+
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; until: number }
 const rand = (low: number, high: number) => low + Math.random() * (high - low)
 const pan = (x: number) => Math.max(-0.6, Math.min(0.6, x / 24))
@@ -40,6 +49,10 @@ function supporters(ctx: AudioContext) {
 
 /** Effets, ambiance et répliques locales. Le jeu reste utilisable sans Web Audio. */
 export class Sound {
+  caption:Caption|null=null
+  get speech() {return this.caption && this.clock>=this.caption.from && this.clock<this.caption.until ? this.caption : null}
+  private current?:Match
+
   private url: (path: string) => string
   private context?: AudioContext
   private unlockEvents?: AbortController
@@ -99,7 +112,7 @@ export class Sound {
     }
     const ctx = this.context
     if (!ctx || !this.output) return
-    this.output.gain.setTargetAtTime(on ? 0.89 : 0, ctx.currentTime, 0.008)
+    this.output.gain.setTargetAtTime(on ? 0.65 : 0, ctx.currentTime, 0.008)
     if (!on) {
       this.silence()
     } else if (!this.paused) {
@@ -137,6 +150,7 @@ export class Sound {
 
   start(m: Match) {
     this.stop()
+    this.current=m
     this.inGame = true
     this.clock = this.held = this.nextVoice = this.nextHit = this.nextStep = 0
     this.nextChirp = rand(3, 7)
@@ -145,11 +159,12 @@ export class Sound {
     this.previousPhase = m.phase
     this.goals = this.shotRange = 0
     this.lastVoice = undefined
-    if (!this.enabled || !this.context) return
-    this.unlock()
-    this.ambience()
-    this.whistle(false)
-    this.intro = m.options.rule === 'timed' ? 'sante' : 'depart'
+    if(this.enabled && this.context){
+      this.unlock()
+      this.ambience()
+      this.whistle(false)
+    }
+    this.intro = !m.shootout && m.options.rule === 'timed' ? 'sante' : 'depart'
     this.opening()
   }
 
@@ -170,6 +185,7 @@ export class Sound {
 
   stop() {
     this.inGame = false
+    this.caption=null
     this.paused = false
     this.silence()
   }
@@ -219,7 +235,7 @@ export class Sound {
       filter.frequency.value = frequency
       filter.Q.value = width
       const gain = this.route(wind, offset, filter, bed)
-      gain.gain.value = volume
+      gain.gain.value = volume*.34
       wind.start(0, rand(0, 3))
     }
   }
@@ -290,26 +306,39 @@ export class Sound {
     const cheer = this.context!.createBufferSource()
     cheer.buffer = this.cheer!
     cheer.playbackRate.value = rand(0.94, 1.09)
-    this.route(cheer, 0).gain.value = 0.69
+    this.route(cheer, 0).gain.value = 0.185
     cheer.start()
     // Cris lointains et claquements de mains irréguliers à plusieurs positions.
     for (const side of [-0.69, 0.6]) {
-      this.hiss(side, 0, 680, 0.39, 2.2, 0.32, 1.35)
-      this.hiss(side, 0.07, 1370, 0.19, 2.25, 0.32, 1.7)
+      this.hiss(side, 0, 680, 0.096, 2.2, 0.32, 1.35)
+      this.hiss(side, 0.07, 1370, 0.042, 2.25, 0.32, 1.7)
       for (let i = 0; i < 5; i++) {
-        this.hiss(side, rand(0.03, 0.28), rand(410, 1200), 0.23, rand(0.9, 1.8), rand(0.12, 0.35), 9)
+        this.hiss(side, rand(0.03, 0.28), rand(410, 1200), 0.05, rand(0.9, 1.8), rand(0.12, 0.35), 9)
       }
     }
     for (let i = 0; i < 20; i++) {
       const delay = rand(0.19, 1.63)
-      this.hiss(rand(-0.9, 0.9), delay, rand(980, 1700), 0.43 * (1 - 0.39 * delay), 0.073, 0.002)
+      this.hiss(rand(-0.9, 0.9), delay, rand(980, 1700), 0.09 * (1 - 0.39 * delay), 0.073, 0.002)
     }
   }
 
-  private say(line: Line, x: number, delay = 0, goal = false) {
+  private say(line: Line, x: number, delay = 0, goal = false, actor = -1) {
     const ctx = this.context!
+    const canPlay = this.enabled && ctx?.state==='running'
+    if(this.caption && this.clock < this.caption.until && !goal && line!=='gagne' && line!=='fini')return false
+    if (actor<0 && ['tourne','derriere','tire','presse','vas','attention','bien','repart'].includes(line) && this.current){
+      const options=this.current.players.filter(p=>p.team===0&&p.id!==this.current!.owner)
+      const chosen=options.find(p=>p.id%3===(['bien','presse'].includes(line)?1:2))??options[0]
+      actor=chosen?.id??-1
+      if(chosen)x=pan(chosen.x)
+    }
+    const from=this.clock+delay
+    this.caption={text:words[line],x:x*24,actor,from,until:from+(words[line].length>13?1.65:1.22)}
+    this.lastVoice=line
+    this.nextVoice=from+rand(3.2,5.5)
+    if(!canPlay)return true
     const buffer = this.buffers.get(line)
-    if (!buffer) return false
+    if (!buffer) return true
     const at = ctx.currentTime + delay
     if (this.speaking && this.speaking.until > at) {
       if (!goal) return false
@@ -332,10 +361,10 @@ export class Sound {
   }
 
   private situation(m: Match) {
-    if (this.intro || m.owner < 0 || this.clock < this.nextVoice) return
+    if (m.shootout || this.intro || m.restartKind || m.owner < 0 || this.clock < this.nextVoice) return
     const p = m.players[m.owner]
     let cue: Line | undefined
-    let x = p.x
+    let x = p.x, actor=-1
     if (this.previousReceiver === p.id && p.team === 0) {
       cue = 'bien'
     } else if (p.team === 1 && p.x < -6 && this.held > 0.2) {
@@ -351,16 +380,25 @@ export class Sound {
       else if (rivals.every(r => r.x < p.x || Math.abs(r.z - p.z) > 3 || r.x - p.x > 6)) cue = 'vas'
       else if (helper) {
         cue = this.lastVoice === 'donne' || (this.lastVoice !== 'ici' && Math.random() < 0.38) ? 'ici' : 'donne'
-        x = helper.x
+        x = helper.x;actor=helper.id
       } else if (this.held > 1.1) cue = 'tourne'
     }
-    if (cue && cue !== this.lastVoice) this.say(cue, pan(x))
+    if (cue && cue !== this.lastVoice) this.say(cue, pan(x),0,false,actor)
   }
 
   update(m: Match, dt: number) {
     if (!this.inGame || this.paused) return
     this.clock += Math.max(0, Math.min(0.25, dt))
+    this.current=m
     if (!this.enabled || !this.context || this.context.state !== 'running') {
+      this.opening()
+      this.held=this.previousOwner===m.owner?this.held+dt:0
+      if(m.events.includes('goal')){
+        const two=m.options.rule==='sunday'&&Math.max(...m.score)===2&&Math.min(...m.score)===0
+        this.say(two?'deux':this.goals++%2?'dedans':'but',pan(m.ball.x),.04,true)
+      }else if (m.events.includes('post'))this.say('poteau',pan(m.ball.x))
+      else if(m.phase==='play' && !m.restartKind) this.situation(m)
+      this.previousOwner=m.owner;this.previousReceiver=m.receiver;this.previousPhase=m.phase
       if (m.phase === 'end') {
         this.inGame = false
         this.silence()
@@ -372,7 +410,12 @@ export class Sound {
     const x = pan(m.ball.x)
     if (m.owner >= 0) this.shotRange = 0
     for (const event of m.events) {
-      if (event === 'kick' || event === 'pass') {
+      if (event==='boost'){
+        this.tone(x,0,175,740,.07,.27)
+        this.hiss(x,0,1300,.18,.42)
+      } else if (event==='penalty'||event==='out') {
+        this.whistle(false)
+      } else if (event === 'kick' || event === 'pass') {
         this.strike(x, event === 'kick' ? 1 : 0.59)
         this.shotRange = event === 'kick' ? Math.hypot(Math.sign(m.ball.vx) * 14 - m.ball.x, m.ball.z) : 0
       } else if (event === 'tackle') {
@@ -399,7 +442,8 @@ export class Sound {
         this.whistle(true)
         this.inGame = false
         const afterVoice = (this.speaking?.until ?? 0) - this.context.currentTime + 0.08
-        this.say(m.score[0] > m.score[1] ? 'gagne' : 'fini', 0, Math.max(0.89, afterVoice))
+        const score=m.shootout?m.penaltyScore:m.score
+        this.say(score[0] > score[1] ? 'gagne' : 'fini', 0, Math.max(0.89, afterVoice))
         this.bed?.gain.cancelScheduledValues(this.context.currentTime)
         this.bed?.gain.setTargetAtTime(0, this.context.currentTime, 0.34)
         for (const source of this.sources) {
@@ -409,7 +453,7 @@ export class Sound {
     }
 
     if (m.phase === 'play') {
-      if (this.previousPhase === 'goal' && this.goals % 3 === 2) this.say('repart', 0, 0.15)
+      if (!m.shootout && this.previousPhase === 'goal' && this.goals % 3 === 2) this.say('repart', 0, 0.15)
       else this.situation(m)
       const runner = m.players[m.active]
       const speed = Math.hypot(runner.vx, runner.vz)

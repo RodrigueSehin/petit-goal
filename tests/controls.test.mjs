@@ -177,3 +177,56 @@ test('onglet masqué, le lecteur libère toutes les touches et tous les contacts
   assert.ok(!state.swap && !state.shoot && !state.sprint && state.x === 0)
   assert.ok(!actions.shoot.captures.size && !actions.sprint.classList.size)
 })
+
+import {Charge} from '../src/charge.ts'
+import {Match} from '../src/match.ts'
+for (const source of ['clavier','DualSense','Xbox','tactile']){
+  test('frappe chargée unique au maintien, '+source,()=>{
+    const power=new Charge(),game=new Match()
+    if(source==='clavier')key('KeyK')
+    else if(source==='tactile')pointer(actions.shoot,4)
+    else {
+      pads=[gamepad(source)]
+      pads[0].buttons[1].pressed=true
+    }
+    const events=[]
+    for(let j=0;j<70;j++){
+      const input=power.apply(game,controls.read(),1/60)
+      if(input.shoot)events.push([j,input.boost])
+      game.update(1/60,input)
+    }
+    assert.deepEqual(events,[[34,true]])
+    assert.ok(game.boostCooldown>11)
+  })
+}
+test('tir bref au relâchement, perte de ballon et tacle immédiat',()=>{
+  const power=new Charge(),game=new Match()
+  const read=()=>power.apply(game,controls.read(),1/60)
+  key('KeyK')
+  assert.equal(read().shoot,false)
+  up('KeyK')
+  assert.equal(read().shoot,true)
+  key('Space')
+  read()
+  game.owner=4
+  assert.equal(read().shoot,false)
+  assert.equal(power.value,0)
+  up('Space')
+  key('Space')
+  assert.equal(read().shoot,true)
+})
+
+test('la manette détectée dans un onglet en arrière-plan ne le pilote pas',()=>{
+  let focus=false
+  document.hasFocus=()=>focus
+  const pad=gamepad('DualSense Wireless Controller')
+  pads=[pad]
+  pad.axes=[1,1]
+  pad.buttons[0].pressed=pad.buttons[1].pressed=true
+  const s=controls.read()
+  assert.equal(controls.pad,'ps')
+  assert.ok(!s.x&&!s.z&&!s.pass&&!s.shootHeld&&!s.confirm&&!s.back)
+  focus=true
+  const next=controls.read()
+  assert.deepEqual([next.shoot,next.pass,next.shootHeld],[false,false,true])
+})

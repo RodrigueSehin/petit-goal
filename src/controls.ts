@@ -7,7 +7,7 @@ type Touch = { element: HTMLElement; action: 'stick' | 'pass' | 'shoot' | 'swap'
 type Pad = 'ps' | 'xbox'
 
 export type ControlsState = Input & {
-  pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
+  shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
 const trigger: Partial<Record<string, Trigger>> = {
@@ -187,12 +187,13 @@ export class Controls {
     const old = pad && this.previous?.key === pad.key ? this.previous : undefined
     if (!old) this.navX = this.navY = 0
     this.previous = pad
-    const stick = pad?.stick ?? neutral
+    const activePad=document.hasFocus?.()===false ? undefined : pad
+    const stick = activePad?.stick ?? neutral
     let axis = strength(keys) > 0 ? keys : stick
     if (this.held('stick')) axis = this.touch
 
-    const confirm = !!pad?.pass && !old?.pass
-    const back = !!pad?.shoot && !old?.shoot
+    const confirm = !!activePad?.pass && !old?.pass
+    const back = !!activePad?.shoot && !old?.shoot
     const edges = this.edges
     this.edges = emptyEdges()
 
@@ -201,10 +202,11 @@ export class Controls {
     this.navigate(stick)
     return {
       x: axis.x, z: axis.z,
+      shootHeld: down('KeyK') || down('Space') || this.held('shoot') || !!activePad?.shoot,
       pass: edges.pass || confirm, shoot: edges.shoot || back,
-      swap: edges.swap || (!!pad?.swap && !old?.swap),
-      sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!pad?.sprint,
-      pause: edges.pause || (!!pad?.pause && !old?.pause),
+      swap: edges.swap || (!!activePad?.swap && !old?.swap),
+      sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,
+      pause: edges.pause || (!!activePad?.pause && !old?.pause),
       confirm, back,
       navX: this.navX === priorX ? 0 : this.navX,
       navY: this.navY === priorY ? 0 : this.navY,
