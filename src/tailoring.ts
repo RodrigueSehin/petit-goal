@@ -51,7 +51,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   return {node:node('Hem'+k+(tip?'Tip':'')),sin:Math.sin(a),cos:Math.cos(a),
     spring:new Hinge(tip?3:3.25,tip?.4:.42,25)}
  })
- const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),
+ const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
   shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,18),c:new Hinge(2.65,.47,18)}))
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
  const correct={Overhead:0,Lean:0,KickL:0,KickR:0}
@@ -108,6 +108,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   for(let i=0;i<2;i++){
    const arm=arms[i],side=i?-1:1
    arm.sleeve.setLocalEulerAngles(clamp(arm.a.angle,armLimit,-armLimit),0,side*run*2)
+   arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    arm.shorts.setLocalEulerAngles(-arm.b.angle,0,0)
    arm.rear.setLocalEulerAngles(arm.c.angle,0,0)
   }
@@ -120,7 +121,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
  }
 }
 export function clothTargets(root:Entity){
- const types=['Jersey','JerseyLow','Shorts','ShortsLow']
+ const types=['Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow']
  return types.flatMap(part=>{
   const node=root.findByName(root.name+'_'+part) as Entity|null
   const morph=node?.render?.meshInstances[0].morphInstance

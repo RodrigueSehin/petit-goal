@@ -43,3 +43,11 @@ Les 22 ressorts s’intègrent à 120 Hz dans le rendu. L’accélération est p
 Les clés correctives `Overhead`, `Lean`, `KickL` et `KickR` remontent le bas du maillot de 52 mm bras levés, ouvrent le devant de 30 mm en course et dégagent les cuisses sur la flexion. La correction du short dégage l’arrière du genou. Les deux niveaux de détail utilisent ces mêmes clés.
 
 Le test de traversée effectue un balayage spatial par cubes de 6 cm puis un test arête contre triangle. Il compare les surfaces extérieures du maillot et du short avec la peau, ainsi qu’entre elles. Il couvre une seconde par allure à 60 Hz et un prélèvement par match sur 24 graines, soit 324 poses. Les traits et les enveloppes d’encre sont exclus de la surface extérieure. Ce contrôle ne couvre pas chaque instant des matchs ni les poses de chaque cinématique. L’arrêt est considéré stabilisé quand l’ourlet reste à moins de 2 mm de sa position de repos.
+
+## Marquage et gardiens
+
+Le maillot de gardien utilise un patron long en huit rangées par manche, avec poignets sur `CuffL` et `CuffR`, et conserve son épaisseur et ses contours. Compter 2 256 triangles hors contour, 1 024 en version légère. Les gants reprennent la main articulée, avec doigts rembourrés, poignet sombre et teinture du gardien. La prise du ballon reste disponible.
+
+Les UV0 du maillot et du short sont en mètres sur le patron à plat. Le shader choisit la zone dos ou cuisse et projette les cellules du même atlas de dix chiffres. La hauteur de dessin au dos est de 30,2 cm avec marge transparente, soit environ 24 cm d’encre. Le petit numéro de cuisse occupe environ 10 cm. Les motifs sont calculés dans le repère du tissu. La doublure et le contour restent exclus du marquage.
+
+Sur le cadrage vertical 390 × 844, un maillot dans le plan moyen mesure environ 11 px. Le dossard physique seul reste donc sous le seuil de 14 px. Dans ce cas un numéro supplémentaire de 21 px de corps s’affiche près de l’épaule des joueurs de dos, avec contour et évitement des autres visages et rappels. Ce rappel ne remplace pas la mesure du dossard sur le tissu.

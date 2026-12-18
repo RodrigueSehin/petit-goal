@@ -1,3 +1,4 @@
+import {wardrobe} from './wardrobe'
 import {endScreens} from './ui/endScreens'
 import './ui/endScreens.css'
 import './shootout/desk.css'
@@ -509,13 +510,14 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     })
     return
   }
+  const showKits=wardrobe(scene.fitting)
   function displayEnd(){
     ends.frame(game,{elapsed:finishAge,reduced:preferences.motion,side:duo.secondSeat&&duo.mode==='versus'?1:0,canSkip:seen,
       waiting:duo.waiting||localVotes>0,local:duo.shared})
     if(ends.step==='results'&&ends.face&&facePainted!==ends.face.canvas){
       desk.hide();replay.hidden=true
       facePainted=ends.face.canvas;scene.portrait(ends.face.id,facePainted,game.hasKeepers)
-    }
+    }else if(ends.step==='results')showKits()
   }
   let mobileTime=0
   scene.app.on('update',(delta:number)=>{
@@ -539,7 +541,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       if(clubs.active&&destination&&stadium!=='random'&&previewTime>0&&(previewTime-=dt)<=0){
         scene.scout(new Match({stadium,rule:rules[index][0],difficulty:1,control:'team'}),destination)
         menuDirty=true
-      }
+      }else if(clubs.active)showKits(clubs.sides)
       return
     }
     if(controls.pad!==lastPad){

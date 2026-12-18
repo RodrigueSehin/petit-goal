@@ -25,3 +25,7 @@ Volumes, séparation peau–vêtement, détails et finition. Tour 1 **à reprend
 ## 6. Ressorts et déformation
 
 Tour 1 **à reprendre**. Volumes 4, séparation 4, détails 4, finition 3, naturel 3. En course le pan se soulève mais le short se tend en pointe pendant la frappe. Les retouches de l’entrejambe demandent une vérification commune aux étapes 5 et 6.
+
+## 7. Identification
+
+**Validé** sur les [cinq vues](renders/tenues/numeros). Numéros 5, tenues 4, lecture du rappel mobile 4, gardien 5. Sur téléphone, le rappel du 9 est lisible. Il ne démontre pas la hauteur exigée pour le flocage sur le maillot lui-même.

@@ -1,5 +1,6 @@
 import * as pc from 'playcanvas'
 import { channels, club, member, sideOf, squads, type Member, type Club } from './squads.ts'
+import { kitFor } from './kits.ts'
 import { changeHair } from './haircuts.ts'
 
 const clamp=(x:number)=>Math.min(1,Math.max(0,x))
@@ -89,19 +90,19 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
 
 // Le compilateur encode le modelé dans le rouge, la nature du tissu
 // dans le vert et le numéro de rangée du patron dans le bleu.
-function uniform(id:number,part:string,keeper:boolean,shirt:string){
-  const team=club(sideOf(id)),socks=part.startsWith('Socks'),short=part.startsWith('Shorts')
-  const main=linear(keeper?(sideOf(id)?'#ffca25':'#8065f6'):shirt)
-  const edge=linear(keeper?'#fcf6e7':(team.id===0?'#fff6dc':team.secondary))
-  const base=short&&!keeper?linear('#fff8e9'):main
+function uniform(id:number,part:string,keeper:boolean){
+  const kit=kitFor(id,keeper),socks=part.startsWith('Socks'),short=part.startsWith('Shorts')
+  const main=linear(kit.shirt)
+  const edge=linear(kit.trim)
+  const base=linear(short?kit.shorts:socks?kit.socks:kit.shirt)
   const ink=linear('#22142e')
   return (shade:number,channel:number,row:number)=>{
     const tag=Math.round(channel*255)
     if(tag===6)return ink
     if(tag===5)return base.map(v=>.12*v+.008)
     const trim=tag===1||tag===2||tag===4
-    const contrast=short?main:edge
-    const color=socks&&Math.round(255*row)===7?base:trim?contrast:base
+    const contrast=short&&kit.shirt!==kit.shorts||socks&&kit.trim===kit.socks?main:edge
+    const color=socks&&Math.round(255*row)===7&&kit.stripe===2?base:trim?contrast:base
     return color.map(v=>v*shade)
   }
 }
@@ -124,12 +125,17 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const it=new pc.VertexIterator(buf)
     const p=it.element[pc.SEMANTIC_POSITION],c=it.element[pc.SEMANTIC_COLOR]
     const dye=recolor(id,part,keeper,shirt),player=member(id)
-    const fabric=/^(Jersey|Shorts|Socks)/.test(part)?uniform(id,part,keeper,shirt):null
+    const fabric=/^(Keeper|Jersey|Shorts|Socks)/.test(part)?uniform(id,part,keeper):null
+    const glove=part==='Surface'&&keeper?linear('#fff1cd'):null
+    const grip=glove?linear(kitFor(id,true).shirt):null
     const [wide,tall]=builds[player.build]
     const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
     for(let i=0;i<src.length;i+=6){
       const x=src[i],y=src[i+1],z=src[i+2]
-      if(part==='Skin'&&y>1.438){
+      if(glove&&y>.5){
+        const sign=Math.sign(x)
+        p.set(.349*sign+(x-.349*sign)*1.26,.782+(y-.782)*1.055,.099+(z-.099)*1.14)
+      }else if(part==='Skin'&&y>1.438){
         const [a,b,d]=sculpt(x,y-1.448,z-.013,player)
         p.set(a,b+1.448+(tall-1)*.39*zone(y,1.678,.42),d+.013)
       }else if(part==='Head'){
@@ -140,8 +146,14 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
         p.set(x*(1+w),y+(tall-1)*.28*zone(y,1.315,.321),z*(1+w))
       }
       const r=src[i+3],g=src[i+4],b=src[i+5]
-      const tone=fabric?fabric(r,g,b):dye(x,y,r,g,b)
-      if(tone)c.set(encode(tone[0]),encode(tone[1]),encode(tone[2]),scale)
+      let tone=fabric?fabric(r,g,b):dye(x,y,r,g,b)
+      if(glove&&grip&&y>.5){
+        if(y>.812||r<.02)tone=[.021,.011,.045]
+        else if(y>.793||y<.705||Math.abs(x)>.366&&y>.753)tone=grip
+        else tone=glove.map(v=>v*clamp(.56+r))
+      }
+      const alpha=fabric?(g<.001?z<0?scale:encode(.5):0):scale
+      if(tone)c.set(encode(tone[0]),encode(tone[1]),encode(tone[2]),alpha)
       else c.set(encode(r),encode(g),encode(b),scale)
       it.next()
     }

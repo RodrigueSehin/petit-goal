@@ -1,3 +1,4 @@
+import {lookBook} from './wardrobe.ts'
 import { getSquads, setSquads, squads, shirts, type Club } from './squads.ts'
 import { STADIUMS, type StadiumId } from './stadiums.ts'
 import { badge, postcard } from './badges.ts'
@@ -37,7 +38,7 @@ function clubPanel(team:Club,idx:number,shirt:string){
   const strip=team.primary===shirt?team.secondary:team.primary
   return `<article class="pgSide" style="--kit:${shirt};--trim:${strip}">
     <h3>${which} <b>${String(team.id+1).padStart(2,'0')} / 11</b></h3>
-    <div class="pgCarousel">${arrow(idx,-1,which)}${badge(team)}${arrow(idx,1,which)}</div>
+    <div class="pgCarousel">${arrow(idx,-1,which)}<div class="pgLook">${badge(team)}${lookBook(team,idx)}</div>${arrow(idx,1,which)}</div>
     <strong>${team.name}</strong>
     <p>${team.city} <i title="${shirt===team.primary?'Maillot':'Maillot de rechange'}"></i></p>
     <ul>${team.players.map(m=>`<li><em>${m.role}</em>${m.name}</li>`).join('')}</ul>
@@ -141,7 +142,7 @@ export function squadPicker(onDone:()=>void){
     }else if(row!==3)move(row,e.key==='ArrowRight'?1:-1)
   },true)
   return {get active(){return panel.open},get ground(){return draft.ground.id},
-    get preview(){return panel.querySelector<HTMLCanvasElement>('.lookIn canvas')},input,open(){
+    get sides(){return draft.sides},get preview(){return panel.querySelector<HTMLCanvasElement>('.lookIn canvas')},input,open(){
     draft=fixtureDraft();row=0;render();panel.showModal()
     panel.querySelector<HTMLButtonElement>('[data-row="0"][data-delta="1"]')?.focus({preventScroll:true})
   }}

@@ -1,3 +1,4 @@
+import {palette} from './contrast.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
 // Le quatrième joueur de chaque équipe entre pour les grandes cages.
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
@@ -19,7 +20,7 @@ function person([name,gender,shade,hair,build,dye]:Entry,team:number,slot:number
     '#'+channels('#'+monk[shade-1]).map((v,i)=>hex(v*([1.02,.848,.752][i]+.05*vary(i))+[13,1,3][i])).join('')
   const face={jaw:vary(1),cheeks:vary(2),nose:vary(3),bridge:vary(4),ears:vary(5),
     lips:vary(6),mouth:vary(7),skull:vary(8),lid:vary(9),brow:vary(10)}
-  return {name,gender,role:positions[slot],skin,shade,hair,build,dye:'#'+dye,face}
+  return {name,gender,number:[9,10,1,7][slot],role:positions[slot],skin,shade,hair,build,dye:'#'+dye,face}
 }
 export type Member=ReturnType<typeof person>
 export type Club={
@@ -82,11 +83,13 @@ export function setSquads(home:number,away:number){
   return true
 }
 export function shirts(home:Club,away:Club){
-  const [r,g,b]=channels(home.primary)
-  const d=(c:string)=>{const [x,y,z]=channels(c);return Math.hypot(r-x,g-y,b-z)}
-  // Garder les couleurs historiques. Si les deux maillots sont proches,
-  // seule l’équipe qui se déplace passe à son coton de rechange.
-  const options=[away.primary,away.secondary,away.accent]
-  return [home.primary,d(away.primary)<145?options.sort((a,b)=>d(b)-d(a))[0]:away.primary]
+  return palette(home,away).slice(0,2)
 }
 export const matchShirts=()=>shirts(club(0),club(1))
+
+// Seule la peinture lit ce brouillon. Aucun événement, sauvegarde ou changement de nom.
+export function paintDraft(sides:[number,number],paint:()=>void){
+  const old=getSquads()
+  try{selected[0]=sides[0];selected[1]=sides[1];paint()}
+  finally{selected[0]=old[0];selected[1]=old[1]}
+}

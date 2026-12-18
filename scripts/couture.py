@@ -27,7 +27,7 @@ def brush(m,rows,x,y,dx,dy,width):
             m.faces.extend([[prev[0],segment[0],segment[1]],[prev[0],segment[1],prev[1]]])
         prev=segment
 
-def jersey():
+def jersey(long=False):
     m=Mesh()
     def ribs(j,a,i,profile):
         y,rx,rz=profile
@@ -56,15 +56,25 @@ def jersey():
     m.loops['col']=rows[-1]
     for s,label in [(1,'L'),(-1,'R')]:
         arm=holes[s]
-        for j,(y,x,r,d,t) in enumerate([(1.306,.224,.066,.086,.59),(1.274,.246,.082,.094,.89),
+        sleeve=[(1.306,.224,.066,.086,.59),(1.274,.246,.082,.094,.89),
               (1.216,.265,.086,.092,1),(1.169,.279,.089,.094,1),(1.157,.283,.093,.098,1),
-              (1.143,.288,.095,.1,1),(1.137,.29,.096,.101,1)]):
+              (1.143,.288,.095,.1,1),(1.137,.29,.096,.101,1)]
+        if long:
+            sleeve=sleeve[:2]+[(1.145,.28,.08,.085,1),(1.055,.305,.076,.081,1),
+                (.984,.322,.074,.078,1),(.876,.341,.066,.067,1),(.854,.342,.062,.065,1),(.817,.347,.058,.061,1)]
+        for j,(y,x,r,d,t) in enumerate(sleeve):
             def cover(a,i):
                 fold=.004*cos(3*a+6*j)*sin(pi*j/6)
                 side=sin(a)*s
                 h=y+side*r*(.81 if j==0 else .43 if j==1 else .28)+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
-                return m.point(s*x+sin(a)*(r+fold),h,(d+fold)*cos(a),{'Arm'+label:t,'Chest':1-t},
-                               .89+side*.11+fold*16,('trim' if j>=4 else 'main'),zone='arm'+label,a=a,row=j)
+                shift=0
+                joint={'Arm'+label:t,'Chest':1-t}
+                if long and j>=2:
+                    shift=[0,0,0,.001,.017,.064,.07,.085][j]
+                    bend=clamp((1.116-y)/.142)
+                    joint={'Arm'+label:1-bend,'Forearm'+label:bend}
+                return m.point(s*x+sin(a)*(r+fold),h,shift+(d+fold)*cos(a),joint,
+                               .89+side*.11+fold*16,('trim' if j>=(6 if long else 4) else 'main'),zone=('long' if long else 'arm')+label,a=a,row=j)
             ring=m.ring('manche'+label+str(j),16,cover)
             m.sew(ring,arm);arm=ring
         m.loops['revers'+label]=arm
@@ -119,7 +129,7 @@ def socks():
 def outfits(body):
     out={}
     from transfert import weights
-    pieces={part:generate() for part,generate in [('Jersey',jersey),('Shorts',shorts),('Socks',socks)]}
+    pieces={part:generate() for part,generate in [('Jersey',jersey),('Keeper',lambda:jersey(True)),('Shorts',shorts),('Socks',socks)]}
     weights(body,{part:m for part,(m,_) in pieces.items()})
     for part,(m,stroke) in pieces.items():
         garment=m.export()

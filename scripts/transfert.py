@@ -72,6 +72,9 @@ def distribute(v):
     elif zone.startswith('arm'):
         amount=.53*clamp((j-.7)/4)
         secondary={'Sleeve'+s:1}
+    elif zone.startswith('long'):
+        amount=.48*clamp((j-4)/3)
+        secondary={'Cuff'+s:1}
     elif zone.startswith('leg'):
         amount=.54*clamp((j-.5)/4)
         secondary={'Short'+s:.5+.5*cos(a),'Rear'+s:.5-.5*cos(a)}

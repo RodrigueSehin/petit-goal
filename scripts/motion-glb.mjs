@@ -14,7 +14,7 @@ const gltf={asset:{version:'2.0',generator:'Petit Goal • couture'},scene:0,sce
  nodes:[],skins:[],meshes:[],accessors:[],bufferViews:[],materials:src.materials,
  extensionsRequired:[ext],extensionsUsed:[ext],buffers:[{byteLength:0},{byteLength:0,extensions:{[ext]:{fallback:true}}}]}
 const add=(list,v)=>list.push(v)-1
-const size={VEC3:3,VEC4:4,SCALAR:1,MAT4:16}
+const size={VEC2:2,VEC3:3,VEC4:4,SCALAR:1,MAT4:16}
 const types={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}
 function read(k){
  const a=src.accessors[k],n=size[a.type],Type=types[a.componentType]
@@ -147,6 +147,7 @@ for(let id=0;id<8;id++){
   joint('Rear'+s,'Thigh'+s,[.017*x,-.11,-.079])
   joint('Arm'+s,'Body',delta('Arm'+s));joint('Forearm'+s,'Arm'+s,delta('Forearm'+s))
   joint('Hand'+s,'Forearm'+s,[.02*x,-.226,.025])
+  joint('Cuff'+s,'Forearm'+s,[.016*x,-.061,.02])
   joint('Sleeve'+s,'Arm'+s,[.03*x,-.023,0])
  }
  joint('Neck','Body',[0,.477,.006])
@@ -255,12 +256,13 @@ for(let id=0;id<8;id++){
   const position=new Float32Array(all.flatMap(v=>v.p.map(round)))
   for(const low of [false,true]){
    const target=skinNode(part+(low?'Low':''))
-   const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],seen=new Map()
+   const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],uv=[],seen=new Map()
    const index=i=>{
     if(seen.has(i))return seen.get(i)
     const v=all[i],key=positions.length/3
     seen.set(i,key)
     positions.push(...vec(position,i));normals.push(...v.n);colors.push(...dye(v))
+    uv.push(v.p[0],v.p[1])
     pack(v.w,bone,joints,weights)
     return key
    }
@@ -273,11 +275,12 @@ for(let id=0;id<8;id++){
     for(const i of selected)indices.push(index(i))
    }
    const total=counts.slice(0,-1).reduce((a,b)=>a+b)
-   if(total>({Jersey:2500,Shorts:1500,Socks:600})[part])throw Error(part+' '+total)
+   if(total>({Jersey:2500,Keeper:2500,Shorts:1500,Socks:600})[part])throw Error(part+' '+total)
    if(!id)console.log(target.name,counts,total)
    const attributes={POSITION:attr(new Float32Array(positions),'VEC3',false,'ATTRIBUTES',true),
     NORMAL:attr(new Float32Array(normals),'VEC3'),COLOR_0:attr(new Uint8Array(colors),'VEC4',true),
     JOINTS_0:attr(new Uint8Array(joints),'VEC4'),WEIGHTS_0:attr(new Uint8Array(weights),'VEC4',true)}
+   if(part!=='Socks')attributes.TEXCOORD_0=attr(new Float32Array(uv),'VEC2')
    const p={attributes,material:0,indices:attr(new Uint16Array(indices),'SCALAR',false,'TRIANGLES')}
    const extras={counts}
    const morphs={}
@@ -292,7 +295,7 @@ for(let id=0;id<8;id++){
    triangles+=indices.length/3
   }
  }
- for(const part of ['Jersey','Shorts','Socks'])outfit(part)
+ for(const part of ['Jersey','Keeper','Shorts','Socks'])outfit(part)
  build(gltf.nodes[surface],['ShinL','ShinR','ForearmL','ForearmR'],true)
  build(skinNode('Skin'),['Head'],true,patterns[id].Skin);build(hair,['Hair'],false)
 }

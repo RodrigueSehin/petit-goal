@@ -13,8 +13,8 @@ const clips=readClips(Uint8Array.from(readFileSync(model('anims'))).buffer)
 test('3 fichiers pour le match, huit squelettes et cinq allures complètes',()=>{
  assert.ok(['motion','anims','town'].reduce((n,id)=>n+statSync(model(id)).size,0)<4900000)
  assert.equal(doc.skins.length,8)
- assert.equal(doc.meshes.length,8*9)
- for(let id=0;id<8;id++)for(const piece of ['Surface','Skin','Hair','Jersey','Shorts','Socks','JerseyLow','ShortsLow','SocksLow']){
+ assert.equal(doc.meshes.length,8*11)
+ for(let id=0;id<8;id++)for(const piece of ['Surface','Skin','Hair','Jersey','Keeper','KeeperLow','Shorts','Socks','JerseyLow','ShortsLow','SocksLow']){
   assert.ok(doc.meshes.some(m=>m.name==='P'+id+'_'+piece))
  }
  assert.deepEqual(clips.map(c=>c.name),['Idle','Walk','Jog','Run','Sprint'])

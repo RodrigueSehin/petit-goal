@@ -1,0 +1,19 @@
+import type {Club} from './squads.ts'
+export function lookBook(team:Club,side:number){
+  return `<canvas class="pgKit" width="264" height="320" data-team="${side}" aria-label="${team.name}, maillots de face et de dos, numéro ${team.players[1].number}"></canvas>`
+}
+// Les deux équipes partagent le contexte graphique du match. Une vue à la fois.
+export function wardrobe(paint:(side:number,destination:HTMLCanvasElement,draft?:[number,number])=>void){
+  let next=0,index=0
+  const still=matchMedia('(prefers-reduced-motion:reduce)')
+  return (draft?:[number,number])=>{
+    const time=performance.now()
+    if(time<next)return
+    const frames=document.querySelectorAll<HTMLCanvasElement>(draft?'#pgFixture[open] .pgKit':'.pgFinal .pgKit')
+    if(frames.length!==2)return
+    const side=index++%2,view=frames[side]
+    if(still.matches&&view.classList.contains('shown'))return
+    next=time+55
+    paint(side,view,draft)
+  }
+}

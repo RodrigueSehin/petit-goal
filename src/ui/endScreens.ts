@@ -1,3 +1,4 @@
+import {lookBook} from '../wardrobe.ts'
 import type {Match,Side} from '../match.ts'
 import {badge} from '../badges.ts'
 import {club,member,sideOf} from '../squads.ts'
@@ -126,7 +127,7 @@ function timeline(m:Match,r:ReturnType<typeof result>){
 export function finalMarkup(m:Match,v:View){
   const r=result(m)
   const tone=(side:Side)=>r.winner===null?copy.drawResult:r.winner===side?copy.won:copy.lost
-  const team=(side:Side)=>`<div class="pgFinalTeam ${r.winner===side?'pgWon':''}" style="--team:${club(side).primary}">${badge(club(side))}
+  const team=(side:Side)=>`<div class="pgFinalTeam ${r.winner===side?'pgWon':''}" style="--team:${club(side).primary}"><section class="pgLook">${badge(club(side))}${lookBook(club(side),side)}</section>
     <div><span>${tone(side)}</span><strong>${club(side).name}</strong></div></div>`
   const p=member(r.best)
   const message=r.winner===null?copy.draw:m.options.duo&&!v.local?(r.winner===v.side?copy.youWon:copy.youLost):copy.finish
@@ -273,7 +274,7 @@ export function endScreens(hooks:Hooks){
     if(step==='board')root.innerHTML=shotRows(m)
     else if(step==='results'){
       root.innerHTML=finalMarkup(m,v)
-      face={canvas:root.querySelector('canvas')!,id:result(m).best}
+      face={canvas:root.querySelector<HTMLCanvasElement>('.pgBest canvas')!,id:result(m).best}
       cursor=0
       if(!v.waiting||v.local)root.querySelector<HTMLButtonElement>('#pgAgain')!.focus({preventScroll:true})
     }else if(step==='draw'||step==='lineup'){

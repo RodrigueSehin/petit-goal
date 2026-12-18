@@ -11,7 +11,7 @@ test('Patrons cousus • budget hors encre, deux niveaux de détail et poids nor
  assert.ok(bytes.length-1829320<=1500000)
  for(let id=0;id<8;id++){
   const r=sample(id)
-  for(const [part,budget] of Object.entries({Jersey:2500,Shorts:1500,Socks:600})){
+  for(const [part,budget] of Object.entries({Jersey:2500,Keeper:2500,Shorts:1500,Socks:600})){
    let high
    for(const suffix of ['','Low']){
     const name=part+suffix

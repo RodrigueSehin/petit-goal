@@ -1,3 +1,4 @@
+import {paintDraft} from './squads.ts'
 import { chargeAt } from './specials/visual'
 import { rays } from './specials/rays'
 import {fade,type Take} from './shootout/cinema'
@@ -21,6 +22,7 @@ import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
 import type { Caption } from './sound'
 import { protectPlay } from './visibility'
+import { shoulderNumbers } from './shirtPrint'
 import { makeInk } from './ink'
 import { penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
@@ -56,7 +58,7 @@ function rig(root:pc.Entity,id:number) {
   const get=(part:string)=>(entity.findByName(name+part)??entity.findByName(part.slice(1))) as pc.Entity
   const surface=get('_Surface')
   const skin=get('_Skin')
-  const kit=['Jersey','Shorts','Socks'].map(name=>[get('_'+name),get('_'+name+'Low')])
+  const kit=['Jersey','Keeper','Shorts','Socks'].map(name=>[get('_'+name),get('_'+name+'Low')])
   let cheap:boolean|undefined
   function lod(low:boolean){
     if(low===cheap)return
@@ -121,6 +123,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rigs=names.map((_,i)=>rig(players,i))
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
+  const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
   const stroke=rays(app)
   const protect=protectPlay(cam.camera!)
@@ -545,6 +548,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.camera!.worldToScreen(pos,projected)
     protect(m,clock)
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
+    if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
     if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)
     tip.style.transform='translate('+Math.round(projected.x)+'px,'+Math.round(projected.y)+'px)'
     const target=m.players[partner]
@@ -639,5 +643,42 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       canvasOut.getContext('2d')?.drawImage(canvas,(w-d)/2,(h-d)/2,d,d,0,0,canvasOut.width,canvasOut.height)
     })
   }
-  return {app,frame,showcase,timeOfDay,scout,portrait}
+  function fitting(side:number,destination:HTMLCanvasElement,draft?:[number,number]){
+    const first=side*3
+    const setup=()=>{
+      showcase(first,.11)
+      ball.enabled=ballShadow.enabled=false
+      for(const [j,id] of [first,first+1].entries()){
+        const r=rigs[id],turn=Math.sin(clock*2.35+id)
+        const x=3.8+(j?.425:-.425)
+        r.entity.enabled=shadows[id].enabled=true
+        shadows[id].setPosition(x,.012,-1.1)
+        r.entity.setPosition(x,0,-1.1)
+        r.entity.setEulerAngles(0,(j?165:14)+turn*10,0)
+        r.body.setLocalEulerAngles(3,turn*3,turn*1.6)
+        r.head.setLocalEulerAngles(2,turn*7,0)
+        r.mood(clock,.4,0)
+        for(const [i,l] of r.limbs.entries()){
+          const sign=i?1:-1
+          l.upper.setLocalEulerAngles(4+turn*5*sign,0,-sign*12)
+          l.lower.setLocalEulerAngles(-15,0,0)
+          l.leg.setLocalEulerAngles(-4+sign*3,0,-sign*6)
+          l.shin.setLocalEulerAngles(8,0,0)
+        }
+      }
+    }
+    if(draft)paintDraft(draft,setup);else setup()
+    const w=canvas.width,h=canvas.height,width=Math.min(w,h*.825),height=width/.825
+    cam.camera!.rect=new pc.Vec4((w-width)/(2*w),(h-height)/(2*h),width/w,height/h)
+    cam.camera!.fov=38
+    cam.setPosition(3.8,1.28,2.29)
+    cam.lookAt(3.8,1.05,-1.1)
+    app.autoRender=false;app.renderNextFrame=true
+    app.once('postrender',()=>{
+      if(!destination.isConnected)return
+      destination.getContext('2d')?.drawImage(canvas,(w-width)/2,(h-height)/2,width,height,0,0,destination.width,destination.height)
+      destination.classList.add('shown')
+    })
+  }
+  return {app,frame,showcase,timeOfDay,scout,portrait,fitting}
 }

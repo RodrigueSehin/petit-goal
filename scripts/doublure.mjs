@@ -39,9 +39,9 @@ export function corrections(part,v){
  const ramp=clamp((1.18-y)/.23)
  const edge=clamp(1-Math.abs(y-1.215)/.09)
  const front=clamp(z/.112)
- const arm=v.zone?.startsWith('arm')
+ const arm=/^(arm|long)/.test(v.zone??'')
  const chest=v.zone==='chest'
- if(part==='Jersey')return {
+ if(part==='Jersey'||part==='Keeper')return {
   Overhead:chest?[Math.sign(x)*.009*edge,.052*ramp+.023*edge,-.008*edge*front]
    :arm?[0,.018*edge,Math.sign(z)*.008*edge]:[0,0,0],
   Lean:chest?[0,.01*ramp,.03*front*ramp]:[0,0,0],

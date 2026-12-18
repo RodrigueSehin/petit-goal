@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas'
+import { printing,personalize } from './shirtPrint.ts'
+import { digits } from './digits.ts'
 import { styleMesh } from './appearance.ts'
 import { club, sideOf, matchShirts } from './squads.ts'
 
@@ -59,15 +61,20 @@ void getAlbedo(){
 
 export function makeInk(root:pc.Entity){
   const cache=new Map<string,pc.StandardMaterial>()
-  function variant(original:pc.StandardMaterial,team:number){
-    const key=[original.id,team].join('/')
+  let atlas:pc.Texture|undefined
+  function variant(original:pc.StandardMaterial,team:number,print=false){
+    const key=[original.id,team,print].join('/')
     const cached=cache.get(key)
     if(cached)return cached
     const mat=original.clone()
     mat.shaderChunksVersion='2.25'
     const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
     chunks.set('combinePS',ink)
-    if(team>=0)chunks.set('diffusePS',keeperCloth(team===1))
+    if(print&&atlas){
+      mat.diffuseMap=atlas
+      mat.diffuseVertexColor=true
+      chunks.set('diffusePS',printing)
+    }else if(team>=0)chunks.set('diffusePS',keeperCloth(team===1))
     mat.update()
     cache.set(key,mat)
     return mat
@@ -76,9 +83,9 @@ export function makeInk(root:pc.Entity){
     const name=render.entity.name
     const match=/^P(\d+)_(.+)$/.exec(name)
     const id=match?Number(match[1]):-1,part=match?.[2]??''
-    const cotton=/^(Body|Arm[LR]|Surface|(?:Jersey|Shorts|Socks)(?:Low)?)$/.test(part)
+    const cotton=/^(Body|Arm[LR]|Surface|(?:Jersey|Keeper|Shorts|Socks)(?:Low)?)$/.test(part)
     return render.meshInstances.map(mesh=>({
-      mesh,original:mesh.material as pc.StandardMaterial,id,cotton,previous:'',
+      mesh,render,part,original:mesh.material as pc.StandardMaterial,id,cotton,previous:'',
       paint:id<0?undefined:styleMesh(mesh,id,part)
     }))
   })
@@ -98,7 +105,14 @@ export function makeInk(root:pc.Entity){
       // Le tampon de sommets distingue les plis du coton et les pigments de peau.
       // Sans accès au tampon, garder la variante classique du matériau.
       if(paint)paint(team!==-1,tees[sideOf(id)])
-      mesh.material=variant(original,paint?-1:team)
+      const print=/^(Keeper|Jersey|Shorts)/.test(p.part)&&typeof document!=='undefined'
+      if(p.part.startsWith('Jersey'))p.render.enabled=team===-1
+      if(p.part.startsWith('Keeper'))p.render.enabled=team!==-1
+      if(print){
+        atlas??=digits(mesh.mesh!.device)
+        personalize(mesh,id,team!==-1,p.part.startsWith('Shorts'))
+      }
+      mesh.material=variant(original,paint?-1:team,print)
     }
   }
 }
