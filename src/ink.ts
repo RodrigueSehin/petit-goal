@@ -54,6 +54,10 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   return max(color,vec3(.0065,.003,.011));
 }`
 
+// L'ombre des paupières n'entre que dans le matériau de la peau : ses
+// uniformes par personnage ne peuvent pas fuir vers un autre maillage.
+const sansYeux=ink.replace(yeux.declarations,'').replace(yeux.couleur,'')
+
 // Le maillot du gardien contraste avec celui de son équipe.
 // Seuls les pigments du coton sont concernés, jamais les teintes des avant-bras.
 function keeperCloth(away:boolean){
@@ -70,14 +74,14 @@ void getAlbedo(){
 export function makeInk(root:pc.Entity){
   const cache=new Map<string,pc.StandardMaterial>()
   let atlas:pc.Texture|undefined
-  function variant(original:pc.StandardMaterial,team:number,print=false){
-    const key=[original.id,team,print].join('/')
+  function variant(original:pc.StandardMaterial,team:number,print=false,skin=false){
+    const key=[original.id,team,print,skin].join('/')
     const cached=cache.get(key)
     if(cached)return cached
     const mat=original.clone()
     mat.shaderChunksVersion='2.25'
     const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
-    chunks.set('combinePS',ink)
+    chunks.set('combinePS',skin?ink:sansYeux)
     for(const e of encres)for(const [nom,code] of Object.entries(e.morceaux))chunks.set(nom,code)
     if(print&&atlas){
       mat.diffuseMap=atlas
@@ -121,7 +125,7 @@ export function makeInk(root:pc.Entity){
         atlas??=digits(mesh.mesh!.device)
         personalize(mesh,id,team!==-1,p.part.startsWith('Shorts'))
       }
-      mesh.material=variant(original,paint?-1:team,print)
+      mesh.material=variant(original,paint?-1:team,print,p.part==='Skin')
     }
   }
 }

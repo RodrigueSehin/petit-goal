@@ -145,6 +145,13 @@ def crotch(m,belt,drop,depth,tag):
     # d’entrejambe. Aligner le pli de côté sur le quart de tour de cuisse.
     return {1:first[2:]+first[:2],-1:other[-2:]+other[:-2]}
 
+# Anneaux du cou : hauteur, demi-largeur, demi-profondeur, avancée, part de Neck, part de Head.
+# La part de rotation de la tête reçue par chaque anneau (0,3 × Neck + Head,
+# la nuque reprenant environ 30 % de la tête) monte par pas de 0,17 environ :
+# 0,10 ; 0,27 ; 0,44 ; 0,61 ; 0,78, puis 0,90 au menton et 1 à la mâchoire. Des pas inégaux
+# retournaient les triangles du haut du cou une fois le cou élargi.
+NECK=[(1.391,.088,.074,.004,.33,0),(1.411,.088,.074,.007,.7,.06),
+      (1.429,.091,.077,.008,.7,.23),(1.446,.097,.08,.009,.5,.46),(1.462,.104,.085,.01,.32,.68)]
 def skin(jaw):
     m=Mesh()
     def ribs(j,a,i,profile):
@@ -162,21 +169,28 @@ def skin(jaw):
     # Garder le plastron et les clavicules sous le V.
     m.groups['cache_maillot']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<1.30 or (min(abs(m.v[i]['p'][0]) for i in f)>.107 and min(m.v[i]['p'][1] for i in f)<1.355)]
     current=rows[-1]
-    for j,(y,rx,rz,shift,neck,head) in enumerate([(1.391,.085,.07,.004,.25,0),(1.416,.078,.067,.007,.63,.06),
-          (1.438,.076,.067,.008,.73,.21),(1.456,.079,.072,.01,.47,.53),(1.47,.089,.081,.014,.15,.85)]):
+    # Cou : il reste dans l'ouverture du col (98 mm de demi-largeur à 1,405 m)
+    # jusqu'au deuxième anneau, puis s'élargit vers la mâchoire. Les deux
+    # derniers anneaux suivent surtout la tête, dont l'os porte une échelle de
+    # 0,89 : rendus, ils font 93 et 96 mm de demi-largeur, contre 74 et 80 avant.
+    for j,(y,rx,rz,shift,neck,head) in enumerate(NECK):
         def neckring(a,i):
             x,z=sin(a),cos(a)
             tendon=exp(-((abs(x)-.42-.118*j)/.144)**2)*max(0,z)
             nape=max(0,-z)
-            return m.point((rx+.004*tendon)*x,y+.012*nape*j/4,
-                shift+(rz+.004*tendon+.005*nape)*z,{'Chest':1-neck-head,'Neck':neck,'Head':head},
-                .89+.13*tendon-.19*(j/4)**2)
+            # Ombre du menton : le haut du cou fonce, surtout devant.
+            return m.point((rx+.005*tendon)*x,y+.007*nape*j/4,
+                shift+(rz+.005*tendon+.005*nape)*z,{'Chest':1-neck-head,'Neck':neck,'Head':head},
+                .9+.1*tendon-(.1+.18*max(0,z))*(j/4)**1.5)
         row=m.ring('cou'+str(j),32,neckring);m.sew(current,row); current=row
     # Reprendre les indices du visage source à partir de la ligne de la mâchoire.
     # Le menton descend vers l'avant tandis que la nuque remonte sous les oreilles.
     def chin(a,i):
         front=max(0,cos(a))**3
-        return m.point(.095*sin(a),1.48-.04*front+.02*max(0,-cos(a)),.018+.094*cos(a)+.041*front,'Head',.71)
+        # Sous le menton l'anneau garde une part de nuque ; sur la nuque il est
+        # presque collé à la mâchoire et suit la tête.
+        neck=.07+.03*max(0,cos(a))
+        return m.point(.11*sin(a),1.48-.034*front+.013*max(0,-cos(a)),.018+(.112 if cos(a)>0 else .1)*cos(a)+.024*front,{'Head':1-neck,'Neck':neck},.72-.12*max(0,cos(a)))
     row=m.ring('menton',32,chin);m.sew(current,row)
     loop=[m.point(*p,'Head',1) for p in jaw]
     m.sew(row,loop);m.loops['machoire']=loop

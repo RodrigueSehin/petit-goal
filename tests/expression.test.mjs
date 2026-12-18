@@ -59,7 +59,8 @@ test('Paupières • fréquence, fermeture et double battement sur 44 séquences
 
 test('Regard • sphères articulées, fixation, reflet mobile et poursuite de tête amortie',()=>{
  const look=attention()
- assert.equal(look(1/60,0,.39,1,true),0)
+ // 16,7° : sous le seuil de 18°, les yeux suivent seuls.
+ assert.equal(look(1/60,0,.3,1,true),0)
  const first=look(1/60,0,1,0,false)
  assert.ok(first>0&&first<12)
  let last=0
@@ -116,4 +117,113 @@ test('Profil • l’iris proche garde sa surface et l’autre orbite reste derr
  }
  console.log('Projection minimale de l’axe des pupilles',minimum)
  assert.ok(minimum>.42)
+})
+
+import {cadence,battement,paupiere} from '../src/expression.ts'
+const weights=(id)=>{
+ const {morph,values}=sample(id).mesh('Skin')
+ const names=morph.morph.targets.map(t=>t.name)
+ return {update:expression(morph,id),get:k=>values[names.indexOf(k)],names}
+}
+test('Clignement • 50 ms de fermeture, 30 ms fermé, 150 ms d’ouverture',()=>{
+ assert.equal(battement.total,.23)
+ let closing=0,shut=0,opening=0
+ for(let i=0;i<=230;i++){
+  const w=paupiere(i/1000),next=paupiere((i+1)/1000)
+  if(w>=.999)shut++
+  else if(next>w)closing++
+  else if(w>0)opening++
+ }
+ console.log('Clignement en millisecondes • fermeture',closing,'fermé',shut,'ouverture',opening)
+ assert.ok(closing>=46&&closing<=52&&shut>=28&&shut<=34&&opening>=144&&opening<=152)
+ // Trois fois plus lent pour la déception.
+ assert.ok(paupiere(.3,1.5)>0&&paupiere(.3)===0)
+})
+
+test('Micro-mouvements • souffle à 16 par minute au repos, 48 après un sprint, haussement d’un sourcil toutes les 4 à 9 s',()=>{
+ assert.ok(Math.abs(cadence(0)*60-16.2)<.1&&Math.abs(cadence(1)*60-48)<.1)
+ const rates=[],raises=[]
+ for(let id=0;id<8;id++){
+  const f=weights(id)
+  // Repos : 60 s. Le souffle se lit sur la clé Effort, autour de sa moyenne.
+  const breathe=(from,seconds,effort,focus)=>{
+   const samples=[]
+   for(let i=0;i<seconds*60;i++){f.update(from+i/60,0,focus,effort);samples.push(f.get('Effort'))}
+   const mean=samples.reduce((a,b)=>a+b)/samples.length
+   let cycles=0
+   for(let i=1;i<samples.length;i++)if(samples[i-1]<mean&&samples[i]>=mean)cycles++
+   return {rate:cycles/seconds,mean,max:Math.max(...samples),min:Math.min(...samples)}
+  }
+  const rest=breathe(0,60,0,0)
+  assert.ok(rest.rate>.23&&rest.rate<.31,'repos '+rest.rate)
+  // Bouche à peine entrouverte : jamais une expression.
+  assert.ok(rest.max<.09&&rest.min>=0)
+  // Haussements d'un seul sourcil pendant ce repos.
+  // L'oscillation courte des sourcils varie de moins de 0,05 en 83 ms ; un haussement monte de 0,25 en 120 ms.
+  let last=-1,count=0
+  const sums=[]
+  for(let i=0;i<3600;i++){
+   f.update(60+i/60,0,0,0)
+   sums.push(f.get('BrowUp_L')+f.get('BrowUp_R'))
+   if(i>=5&&sums[i]-sums[i-5]>.09&&(last<0||i-last>60)){if(last>=0)raises.push((i-last)/60);last=i;count++}
+  }
+  assert.ok(count>=5&&count<=16,'haussements '+count)
+  // Sprint de 8 s : la charge monte, le souffle passe à 0,7 Hz au moins et la bouche s'ouvre.
+  for(let i=0;i<480;i++)f.update(120+i/60,0,.6,.49)
+  const sprint=breathe(128,10,.49,.6)
+  assert.ok(sprint.rate>=.7&&sprint.rate<=.85,'sprint '+sprint.rate)
+  assert.ok(sprint.mean>.3)
+  assert.ok(f.get('BrowDown')>.5)
+  // Récupération : le souffle reste rapide puis redescend en moins de 20 s.
+  // (la bouche se referme pendant ce temps : on compte les sommets du souffle, pas les passages par la moyenne)
+  let peaks=0,a=0,b=0
+  for(let i=0;i<360;i++){
+   f.update(138+i/60,0,0,0)
+   const c=f.get('Effort')+f.get('Shout')
+   if(i>1&&b>a&&b>=c)peaks++
+   a=b;b=c
+  }
+  const after={rate:peaks/6},later=breathe(164,20,0,0)
+  assert.ok(after.rate>=.45,'récupération '+after.rate)
+  assert.ok(later.rate<.4,'retour '+later.rate)
+  rates.push([rest.rate,sprint.rate,after.rate,later.rate].map(v=>+v.toFixed(2)))
+ }
+ console.log('Souffle en Hz • repos, sprint, dans les 6 s qui suivent, 26 s après',JSON.stringify(rates[0]),'• intervalle entre deux haussements de sourcil',
+  Math.min(...raises).toFixed(1),'à',Math.max(...raises).toFixed(1),'s')
+ assert.ok(Math.min(...raises)>3.5&&Math.max(...raises)<10.5)
+})
+
+test('Expressions • concentration sans clignement, joie qui plisse les yeux, déception, surprise',()=>{
+ for(let id=0;id<8;id++){
+  const f=weights(id)
+  // Concentration tenue 6 s : aucun clignement, paupières à peine resserrées.
+  let most=0
+  for(let i=0;i<360;i++){f.update(i/60,0,1,0);if(i>20)most=Math.max(most,f.get('Blink_L'))}
+  assert.ok(most<.3,'clignement en concentration '+most)
+  assert.ok(f.get('Focus')>.7&&f.get('BrowDown')>.35)
+  // Relâchement : un battement dans les 300 ms.
+  let blinked=false
+  for(let i=0;i<24;i++){f.update(6+i/60,0,0,0);blinked||=f.get('Blink_L')>.9}
+  assert.ok(blinked,'battement après la frappe')
+  // Joie : sourire, yeux plissés, sourcils relevés, paupières des deux côtés.
+  for(let i=0;i<60;i++)f.update(10+i/60,.9,0,0)
+  assert.ok(f.get('Smile')>.8&&f.get('Blink_L')>=.15&&f.get('Blink_R')>=.15&&f.get('BrowUp_L')>.15)
+  // Déception : coins de la bouche abaissés, sourcils rapprochés sans colère, paupières basses.
+  let low=0
+  for(let i=0;i<60;i++){f.update(20+i/60,0,0,0,true);low=Math.max(low,f.get('Lid_L'))}
+  assert.ok(f.get('Frown')>.7&&f.get('BrowDown')>.45&&f.get('BrowDown')<.6&&low>.4)
+  // Surprise : l'iris est découvert.
+  let open=0
+  for(let i=0;i<30;i++){f.update(30+i/60,0,0,0,false,true);open=Math.min(open,f.get('Lid_L'))}
+  assert.ok(f.get('Surprise')>.8&&open<-.7)
+  // Les paupières suivent le regard sans retard, des deux côtés, sauf pendant un clignement.
+  let down=0,up=0
+  for(let i=0;i<40;i++){f.update(40+i/60,0,0,0,false,false,1);down=Math.max(down,Math.min(f.get('Lid_L'),f.get('Lid_R')))}
+  for(let i=0;i<40;i++){f.update(41+i/60,0,0,0,false,false,-.8);up=Math.min(up,f.get('Lid_L'))}
+  assert.ok(down>.95&&up<-.75)
+  // Sans retard : la consigne est reprise à l'image même.
+  f.update(42,0,0,0,false,false,.5);const a=f.get('Lid_L')
+  f.update(42+1/60,0,0,0,false,false,-.5)
+  assert.ok(a-f.get('Lid_L')>.6*(1-f.get('Blink_L')))
+ }
 })

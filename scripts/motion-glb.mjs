@@ -75,7 +75,8 @@ const zero=[0,0,0],byName=new Map(src.nodes.map(n=>[n.name,n]))
 function shapes(x,y,z,smile,blink,focus){
  const mouth=y<.112&&z>.13
  const brow=y>.246,delta=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t)
- const map={Smile:smile,Blink:blink,Focus:focus,Blink_L:x>=0?blink:zero,Blink_R:x<0?blink:zero}
+ // La clé Blink commune aux deux yeux reste dans players.glb ; le modèle de jeu n'a que Blink_L et Blink_R.
+ const map={Smile:smile,Focus:focus,Blink_L:x>=0?blink:zero,Blink_R:x<0?blink:zero}
  const moving=smile.some(v=>v!==0)||focus.some(v=>v!==0)
  map.Frown=mouth&&moving?[focus[0],focus[1]-.012*Math.abs(x)/.07,focus[2]]:zero
  map.BrowUp_L=brow&&moving&&x>0?[0,.011,0]:zero
@@ -211,13 +212,22 @@ for(let id=0;id<8;id++){
     if(used.has(i)){indices.push(used.get(i));continue}
     const ii=used.size+base
     indices.push(ii);used.set(i,ii)
-    const [x,y,depth]=vec(xyz,i)
+    let [x,y,depth]=vec(xyz,i)
     // Les sommets 288 à 575 forment la coque d’encre inversée.
     // Caler son creux sur celui de l’orbite évite une barre devant le nez.
-    const z=face&&i<576?depth-inset(x,y,depth):depth
+    let z=face&&i<576?depth-inset(x,y,depth):depth
+    // Coque de la mâchoire (rang 2) : trait à demi-épaisseur du menton à
+    // l'angle de la mâchoire, au tiers sur la nuque, et teinté par la
+    // carnation au lieu de l'encre, pour ne plus détacher la tête du cou.
+    const jawline=face&&i>=352&&i<384
+    if(jawline){
+     const [sx,sy,sz]=vec(xyz,i-288),k=.3+.2*clamp((depth+.02)/.08)
+     x=sx+(x-sx)*k;y=sy+(y-sy)*k;z=sz+(z-sz)*k
+    }
     positions.push(...sums(weighted?world[part]:zero,[x,y,z]).map(round))
     normals.push(...Array.from(vec(normal,i),v=>Math.round(v*511)/511))
-    colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
+    if(jawline)colors.push(87,0,0,255)
+    else colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
     if(weighted){
      let b=part,k=0
      if(part.startsWith('Shin')){
@@ -244,11 +254,11 @@ for(let id=0;id<8;id++){
     }
    }
   }
-  if(pattern)eyes(id,(position,n,c,b,key,change)=>{
+  if(pattern)eyes(id,(position,n,c,b,keys,alpha=255)=>{
     const j=positions.length/3
-    positions.push(...sums(world.Head,position).map(round));normals.push(...n.map(round));colors.push(...c,255)
+    positions.push(...sums(world.Head,position).map(round));normals.push(...n.map(round));colors.push(...c,alpha)
     pack({[b]:1},bone,joints,weights)
-    if(key)morphs[key].push([j,change])
+    for(const [key,change] of Object.entries(keys??{}))if(change.some(v=>Math.abs(v)>1e-5))(morphs[key]??=[]).push([j,change])
     return j
   },(a,b,c)=>indices.push(a,b,c),loops)
   const attributes={POSITION:attr(new Float32Array(positions),'VEC3',false,'ATTRIBUTES',true),NORMAL:attr(new Float32Array(normals),'VEC3'),COLOR_0:attr(new Uint8Array(colors),'VEC4',true)}

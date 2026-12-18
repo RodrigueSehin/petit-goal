@@ -27,6 +27,12 @@ export function sculpt(x:number,y:number,z:number,m:Member){
   ]
 }
 
+/** Position d'un point de la tête (repère Head) après le modelé du visage et la carrure du profil. */
+export function modele(x:number,y:number,z:number,m:Member){
+  const [a,b,d]=sculpt(x,y,z,m)
+  return [a,b+(builds[m.build][1]-1)*.39*zone(y+1.448,1.678,.42),d]
+}
+
 function motif(pattern:Club['pattern'],x:number,y:number){
   const x0=Math.abs(x)
   switch(pattern){
@@ -116,8 +122,11 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
   if(!pos||!col){stream.end();return}
   const n=buf.numVertices,scale=col.array instanceof Uint8Array?255:col.array instanceof Uint16Array?65535:1
   const src=new Float32Array(n*6)
+  // L'alpha de la peau marque les sommets des globes (src/encre/yeux.ts) : il est conservé tel quel.
+  const mark=part==='Skin'?new Float32Array(n):null
   for(let i=0;i<src.length;i+=6){
     for(let k=0;k<3;k++){src[i+k]=pos.get(k);src[i+3+k]=col.get(k)/scale}
+    if(mark)mark[i/6]=col.get(3)
     stream.next()
   }
   stream.end()
@@ -135,9 +144,13 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
       if(glove&&y>.5){
         const sign=Math.sign(x)
         p.set(.349*sign+(x-.349*sign)*1.26,.782+(y-.782)*1.055,.099+(z-.099)*1.14)
+      }else if(mark&&mark[i/6]<252*scale/255){
+        // Globes et reflets : rigides autour de leur pivot, que le regard
+        // (src/expression.ts) déplace avec le modelé du profil.
+        p.set(x,y,z)
       }else if(part==='Skin'&&y>1.438){
-        const [a,b,d]=sculpt(x,y-1.448,z-.013,player)
-        p.set(a,b+1.448+(tall-1)*.39*zone(y,1.678,.42),d+.013)
+        const [a,b,d]=modele(x,y-1.448,z-.013,player)
+        p.set(a,b+1.448,d+.013)
       }else if(part==='Head'){
         const [a,b,d]=sculpt(x,y,z,player)
         p.set(a,b+(tall-1)*.39*zone(y,.23,.42),d)
@@ -152,9 +165,9 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
         else if(y>.793||y<.705||Math.abs(x)>.366&&y>.753)tone=grip
         else tone=glove.map(v=>v*clamp(.56+r))
       }
-      const alpha=fabric?(g<.001?z<0?scale:encode(.5):0):scale
+      const alpha=fabric?(g<.001?z<0?scale:encode(.5):0):mark?mark[i/6]:scale
       if(tone)c.set(encode(tone[0]),encode(tone[1]),encode(tone[2]),alpha)
-      else c.set(encode(r),encode(g),encode(b),scale)
+      else c.set(encode(r),encode(g),encode(b),alpha)
       it.next()
     }
     it.end()

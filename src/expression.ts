@@ -1,9 +1,21 @@
 import {Vec3,Quat,type GraphNode,type MorphInstance} from 'playcanvas'
+import {orbite} from './encre/yeux.ts'
+import {modele} from './appearance.ts'
+import {member} from './squads.ts'
 
 const clip=(v:number)=>Math.max(0,Math.min(1,v))
 const smooth=(v:number)=>v*v*(3-2*v)
+const step=(a:number,b:number,v:number)=>smooth(clip((v-a)/(b-a)))
 const limit=(x:number,v:number)=>Math.min(v,Math.max(-v,x))
 
+/** Durées d'un clignement en secondes : fermeture, œil fermé, ouverture. */
+export const battement={ferme:.05,clos:.03,ouvre:.15,total:.23}
+/** Poids de fermeture `age` secondes après le début d'un clignement. */
+export function paupiere(age:number,lent=1){
+ const a=age/lent
+ if(a<=0||a>=battement.total)return 0
+ return smooth(clip(Math.min(a/battement.ferme,(battement.total-a)/battement.ouvre)))
+}
 // Générateur local distinct de celui du match. Le deuxième battement d’une
 // paire ne peut ni en déclencher un troisième ni raccourcir le repos suivant.
 export function eyelids(id:number){
@@ -13,50 +25,90 @@ export function eyelids(id:number){
  return (time:number)=>{
   if(time<previous||time-previous>120){next=time+.42+random()*3;paired=false}
   previous=time
-  while(time>next+.132){
+  while(time>next+battement.total){
    paired=!paired&&(++count+id)%11===0
-   next+=paired?.24:4.01+random()*1.82
+   next+=paired?.27:4.01+random()*1.82
   }
-  const age=time-next
-  return smooth(clip(Math.min(age/.048,(.132-age)/.084)))
+  return paupiere(time-next)
  }
 }
 
+/** Cadence respiratoire en Hz selon la charge d'effort accumulée (0 à 1) :
+ * 16 par minute au repos, 30 en course, 48 après un sprint. */
+export const cadence=(charge:number)=>.27+.53*clip(charge)
+
+// `down` est le poids signé des clés Lid_L et Lid_R rendu par `gaze` : 1 pour
+// 10° de regard vers le bas, −0,8 pour 8° vers le haut.
 export function expression(face:MorphInstance|null|undefined,id:number){
  const blink=eyelids(id)
  const names=face?.morph.targets.map(t=>t.name)??[]
  const old=new Float32Array(names.length)
  const current=new Float32Array(names.length)
- const pose=(key:string,value:number)=>{
+ const pose=(key:string,value:number,low=0)=>{
   const index=names.indexOf(key)
-  if(index>=0)current[index]=clip(value)
+  if(index>=0)current[index]=Math.max(low,Math.min(1,value))
  }
- let previous=-1
+ let previous=-1,charge=0,phase=id*1.7,held=0,extra=-9,slow=1,wasSad=false,wasSurprise=false,nextQuirk=2+id%5,quirkSide=id%2
+ let seed=(977+id*613)>>>0
+ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  return (clock:number,smile:number,focus:number,effort=0,sad=false,surprise=false,down=0)=>{
   if(!face)return
-  const dt=clock-previous
-  const mix=previous<0||dt<0||dt>.28?1:1-Math.exp(-dt/.074)
+  const dt=clock-previous,jump=previous<0||dt<0||dt>.28
+  const mix=jump?1:1-Math.exp(-dt/.074)
+  const d=jump?0:dt
   previous=clock
   current.fill(0)
-  const shut=blink(clock),lid=Math.max(shut,.11*clip(down))
+  // Charge d'effort : monte en 4 s de sprint, retombe en 12 s. Elle règle la
+  // cadence du souffle et l'arrivée tardive du froncement.
+  const demand=clip(Math.max(1.9*effort,.45*focus))
+  charge+=(demand-charge)*(1-Math.exp(-d/(demand>charge?1.6:5)))
+  phase+=d*cadence(charge)*2*Math.PI
+  const breath=Math.sin(phase)
+  // Concentration : les clignements attendent la fin du geste, puis un
+  // battement part dans les 300 ms qui suivent.
+  const intent=step(.78,.95,focus)
+  if(intent>.5)held=clock
+  else if(held>0&&clock-held>.12&&clock-held<.3&&clock-extra>1){extra=clock;slow=1}
+  if(sad&&!wasSad){extra=clock+.25;slow=1.5}
+  wasSad=sad
+  if(surprise&&!wasSurprise)extra=-9
+  wasSurprise=surprise
+  const shut=Math.max(blink(clock)*(1-intent),paupiere(clock-extra,slow))
+  const joy=clip(smile)
+  const cry=smile>.92?.5+.18*Math.sin(8*clock+id):0
+  const grin=smile*(1-cry)
+  const strain=step(.6,1,charge)
+  // Micro-mouvements : fréquences sans rapport simple entre elles, déphasées par joueur.
+  const squint=.03+.02*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy*(1-cry)
+  const lid=Math.max(shut,clip(squint)*(surprise?0:1))
   if(names.includes('Blink_L')){pose('Blink_L',lid);pose('Blink_R',lid)}
   else pose('Blink',shut)
-  const cry=smile>.92?.5+.18*Math.sin(8*clock+id):0
-  const air=.027+.025*Math.sin(clock*2.65+id)
-  const grin=smile*(1-cry)
-  const exertion=clip(effort+air)*(1-smile)
-  pose('Smile',grin)
-  pose('Shout',cry+Math.max(0,effort-.73)*1.45)
+  // Les paupières suivent le regard ; la déception les abaisse, la surprise découvre l'iris.
+  const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.42:0))*(1-shut)
+  pose('Lid_L',follow,-.8);pose('Lid_R',follow,-.8)
+  // Souffle : bouche à peine entrouverte au repos, nettement en course, grande après un sprint.
+  const air=.03+.4*charge+(.025+.125*charge)*breath
+  const exertion=clip(air+.35*Math.max(0,effort-.5))*(1-smile)*(1-.85*intent)
+  const recover=step(.55,.9,charge)*(1-clip(3*effort))*Math.max(0,breath)
+  pose('Smile',grin+(sad||surprise?0:(.04+.03*Math.sin(.565*clock+1.3*id))*(1-clip(4*focus))))
+  pose('Shout',cry+Math.max(0,effort-.73)*1.45+.28*recover*(1-smile))
   pose('Surprise',Number(surprise)*.84)
   pose('Focus',focus*(1-exertion)*(sad?.2:1))
   pose('Frown',sad?.78:0)
-  pose('Effort',exertion*(1-.6*Number(surprise)))
-  pose('BrowDown',sad?.72:focus*.41+effort*.16)
+  pose('Effort',exertion*(1-.6*Number(surprise))+(sad?.12*Math.max(0,Math.sin(.9*clock+id)):0))
+  pose('BrowDown',sad?.55:focus*.41+.35*strain)
+  // Sourcils : oscillation courte, dérive lente et, toutes les 4 à 9 s, un haussement d'un seul côté.
+  if(clock>nextQuirk+.55||clock<nextQuirk-12){nextQuirk=clock+4+5*random();quirkSide=random()<.5?0:1}
+  const raise=.25*smooth(clip(Math.min((clock-nextQuirk)/.12,(nextQuirk+.52-clock)/.3)))*(1-clip(2.5*focus))
   const quirk=.12+.11*Math.sin(3.17*clock+2*id)
-  pose('BrowUp_L',surprise?.97:cry*.58+(id%2?quirk:.35*quirk))
-  pose('BrowUp_R',surprise?.93:cry*.48+(id%2?.47*quirk:quirk))
+  const drift=.06*Math.sin(.817*clock+.9*id)
+  const left=(id%2?quirk:.35*quirk)+drift+(quirkSide?0:raise)+.2*joy
+  const right=(id%2?.47*quirk:quirk)-drift+(quirkSide?raise:0)+.2*joy
+  pose('BrowUp_L',surprise?.97:sad?.3:cry*.58+left)
+  pose('BrowUp_R',surprise?.93:sad?.3:cry*.48+right)
   for(let i=0;i<names.length;i++){
-    const v=names[i].startsWith('Blink')?current[i]:old[i]+(current[i]-old[i])*mix
+    const direct=names[i].startsWith('Blink')||names[i].startsWith('Lid')
+    const v=direct?current[i]:old[i]+(current[i]-old[i])*mix
     if(Math.abs(v-old[i])>1e-5||v===0&&old[i]!==0){
       face.setWeight(i,v);old[i]=v
     }
@@ -65,25 +117,45 @@ export function expression(face:MorphInstance|null|undefined,id:number){
 }
 
 // Les yeux précèdent la rotation de tête. Un déplacement de moins de
-// 23 degrés reste dans le champ de fixation des yeux seuls.
+// 18 degrés reste dans le champ de fixation des yeux seuls.
 export function attention(){
  let head=0
  return (dt:number,angle:number,x:number,z:number,reset:boolean)=>{
   const offset=Math.atan2(x,z)-angle
   const yaw=Math.atan2(Math.sin(offset),Math.cos(offset))*57.296
-  const target=Math.sign(yaw)*Math.min(67,Math.max(0,Math.abs(yaw)-23))
+  const target=Math.sign(yaw)*Math.min(67,Math.max(0,Math.abs(yaw)-18))
   head+= (target-head)*(reset?1:1-Math.exp(-dt/.128))
   return head
  }
 }
 
+/** Butées du regard vertical en degrés (vers le haut, vers le bas) et part
+ * du reflet laissée à la lumière autour de l'axe de l'iris. */
+export const regard={haut:8,bas:10,gain:.5,refletLacet:15,refletHaut:6,refletBas:5}
+
+type Paint={setParameter(name:string,data:Float32Array):void,morphInstance?:MorphInstance|null}
 export function gaze(root:GraphNode,head:GraphNode,id:number){
  const eyes=['L','R'].map(s=>({eye:root.findByName('Eye'+s),light:root.findByName('Light'+s),socket:root.findByName('Socket'+s)}))
- const target=new Vec3(),inverse=new Quat(),sun=new Vec3()
- let yaw=0,pitch=0,last=-1
+ const target=new Vec3(),inverse=new Quat(),sun=new Vec3(0,1,0),view=new Vec3(),half=new Vec3()
+ // Maillage de la peau : il reçoit le repère des orbites pour l'ombre des paupières.
+ const skin=((root.findByName(root.name+'_Skin') as unknown as {render?:{meshInstances?:Paint[]}})?.render?.meshInstances?.[0])??null
+ const morph=skin?.morphInstance,keys=morph?.morph.targets.map(t=>t.name)??[]
+ const key=(name:string)=>{const i=keys.indexOf(name);return i<0?0:morph!.getWeight(i)}
+ const u={OL:new Float32Array(3),OR:new Float32Array(3),XL:new Float32Array(3),XR:new Float32Array(3),Y:new Float32Array(3),
+  Pli:new Float32Array(4),Etat:new Float32Array(4)}
+ if(skin)for(const [name,data] of Object.entries(u))skin.setParameter('yeux'+name,data)
+ const full=orbite.fullness[id]??1
+ // Pivots au repos, puis déplacés avec le modelé du profil (voir `fit`).
+ const rest=eyes.map(e=>e.eye?.getLocalPosition().clone()??new Vec3())
+ const moved=[new Vec3(),new Vec3()]
+ let who:unknown=null,wide=1
+ let yaw=0,pitch=0,last=-1,pace=0,glintX=0,glintY=0
  const track=(clock:number,light:GraphNode,object?:{x:number,y:number,z:number})=>{
   const dt=clock-last
-  const ease=last<0||dt<0||dt>.23?1:1-Math.exp(-dt/.038)
+  const fresh=last<0||dt<0||dt>.23
+  // Saccade courante de 5 à 10° en 30 à 40 ms.
+  const ease=fresh?1:1-Math.exp(-dt/.024)
+  pace=fresh||dt===0?1:1-Math.exp(-dt/.1)
   last=clock
   inverse.copy(head.getRotation()).invert()
   const origin=head.getPosition()
@@ -96,25 +168,39 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
   const tick=Math.floor(clock*1.58+.47*id)
   const jump=Math.sin(23*tick+id*7.7)*1.97+.26*Math.sin(clock*8)
   yaw+=(limit(.56*angle+jump,11)-yaw)*ease
-  pitch+=(limit(.54*tilt+1.36*Math.sin(tick*7.2+id),6)-pitch)*ease
+  pitch+=(Math.max(-regard.haut,Math.min(regard.bas,regard.gain*tilt+1.36*Math.sin(tick*7.2+id)))-pitch)*ease
   inverse.transformVector(light.up,sun)
   project()
-  return clip(pitch/10)
+  return pitch/10
  }
  // Le regard reste fixé sur le jeu. De profil, la projection de l’iris
  // devient une ligne. Une rotation supplémentaire sur la cornée proche
  // maintient la pupille visible entre les cils et la commissure.
  function project(observer?:Vec3){
   let side=0,weight=0,silhouette=0
+  view.set(0,0,1)
+  if(skin)fit()
   if(observer){
    inverse.copy(head.getRotation()).invert()
    inverse.transformVector(target.sub2(observer,head.getPosition()),target)
+   view.copy(target).normalize()
    side=Math.sign(target.x)
    const azimuth=Math.abs(Math.atan2(target.x,target.z))*57.296
    const visible=1-smooth(clip((azimuth-107)/28))
    weight=visible*smooth(clip((azimuth-37)/49))
    silhouette=visible*smooth(clip((azimuth-66)/24))
   }
+  // Reflet : sur une sphère il se place là où la normale vaut le
+  // demi-vecteur entre la lumière et l'œil de la caméra. On le garde sur
+  // l'iris, du côté de la lumière, et sous le bord de la paupière.
+  half.add2(sun,view)
+  if(half.lengthSq()<1e-4)half.set(0,1,1)
+  half.normalize()
+  const lightYaw=Math.atan2(half.x,Math.max(.05,half.z))*57.296
+  const lightTilt=Math.atan2(-half.y,Math.hypot(half.x,half.z))*57.296
+  const goalY=regard.refletLacet*Math.tanh(lightYaw/32)
+  const goalX=Math.max(-regard.refletHaut,Math.min(regard.refletBas,.45*lightTilt))
+  glintX+=(goalX-glintX)*pace;glintY+=(goalY-glintY)*pace
   for(const [i,{eye,light,socket}] of eyes.entries()){
     const convergence=i?2.1:-2.1
     const near=(i?-1:1)===side
@@ -132,7 +218,44 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
     const angle=axis+mix*(side*(31+4*silhouette)-.78*axis)
     const tilt=pitch*(1-.72*mix)
     eye?.setLocalEulerAngles(tilt,angle-rotate,0)
-    light?.setLocalEulerAngles(.61*tilt-3.6*sun.y,angle-rotate-.29*yaw+5.6*sun.x+side*mix*4,0)
+    light?.setLocalEulerAngles(tilt+glintX,angle-rotate+glintY*(1-.6*mix),0)
+  }
+  if(skin&&observer)shade()
+ }
+ // Le modelé des 44 profils déplace les paupières (largeur du crâne, carrure).
+ // Les globes et les reflets restent des sphères rigides : leurs os suivent
+ // le centre de l'orbite, pour que l'œil tourne autour de son propre centre.
+ function fit(){
+  const player=member(id)
+  if(player===who)return
+  who=player
+  wide=modele(.082,.186,.19,player)[0]/.082
+  for(const [i,{eye,light}] of eyes.entries()){
+   const s=i?-1:1,[x,y,z]=modele(.082*s,.186,.19,player)
+   moved[i].set(x-.082*s,y-.186,z-.19)
+   // Le globe se loge `recul` derrière les paupières ; le squelette au repos ne change pas.
+   target.add2(rest[i],moved[i]).z-=orbite.recul
+   eye?.setLocalPosition(target);light?.setLocalPosition(target)
+  }
+ }
+ // Repère monde de chaque orbite et hauteur des paupières, pour src/encre/yeux.ts.
+ function shade(){
+  for(const [i,{socket}] of eyes.entries()){
+   if(!socket)continue
+   const s=i?-1:1,m=socket.getWorldTransform(),d=m.data
+   m.transformPoint(target.set(.082*s+moved[i].x,.186+moved[i].y,.115+moved[i].z),target)
+   const o=i?u.OR:u.OL,x=i?u.XR:u.XL
+   o[0]=target.x;o[1]=target.y;o[2]=target.z
+   const sx=(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])*orbite.demi*wide
+   x[0]=d[0]/sx;x[1]=d[1]/sx;x[2]=d[2]/sx
+   if(!i){
+    const sy=d[4]*d[4]+d[5]*d[5]+d[6]*d[6]
+    u.Y[0]=d[4]/sy;u.Y[1]=d[5]/sy;u.Y[2]=d[6]/sy
+   }
+   const side=i?'R':'L',shut=key('Blink_'+side)+key('Blink'),follow=key('Lid_'+side)
+   u.Pli[2*i]=orbite.haut*full*(1-shut)-orbite.suiviHaut*follow
+   u.Pli[2*i+1]=orbite.bas*full*(1-shut)+orbite.suiviBas*follow
+   u.Etat[i]=shut
   }
  }
  return Object.assign(track,{project})
