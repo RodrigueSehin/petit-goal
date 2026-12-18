@@ -11,11 +11,12 @@ let html=read('index.html')
 const files={}
 for(const dir of ['voices','models','illustrations']){
   for(const name of list(dir)){
+    if(name==='players.glb'||name==='neighborhood.glb')continue // comparaison A/B servie par le site de développement
     const id=dir+'/'+name
     files[id]=read(id,'base64')
   }
 }
-if(Object.keys(files).length!==24) throw new Error('Inventaire audiovisuel à vérifier')
+if(Object.keys(files).length!==25) throw new Error('Inventaire audiovisuel à vérifier')
 const bootstrap=`window.__pg={};
 for(const [name,raw] of Object.entries(${JSON.stringify(files)})){
  const data=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));

@@ -1,3 +1,5 @@
+import type { Stadium } from './stadiums'
+import { postcard } from './badges'
 const element=(id:string)=>document.getElementById(id)!
 const ctx=(element('spin') as HTMLCanvasElement).getContext('2d')!
 const image=ctx.createImageData(200,200)
@@ -42,6 +44,7 @@ function render(now:number){
   ctx.putImageData(image,0,0)
 }
 export function stage(percent:number, text:string){
+  element('progress').parentElement!.setAttribute('aria-valuenow',String(percent))
   element('percent').textContent=percent+' %'
   element('progress').style.width=percent+'%'
   element('stage').textContent=text
@@ -51,10 +54,15 @@ export function reveal(){
   document.body.classList.remove('boot')
   cancelAnimationFrame(handle)
 }
-export function spin(title:string,desc:string){
+export function spin(title:string,desc:string,stadium:Stadium){
+  element('loaderCity').textContent=stadium.city+'  ★  '+stadium.name
+  element('venueArt').innerHTML=postcard(stadium.id)
+  element('loader').style.setProperty('--sunset',stadium.color)
   document.body.classList.add('boot','fixture')
   element('stage').textContent=title
   element('hint').textContent=desc
+  cancelAnimationFrame(handle)
   render(performance.now())
 }
+element("venueArt").innerHTML=postcard("biyem")
 render(performance.now())

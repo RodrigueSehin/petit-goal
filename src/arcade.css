@@ -228,45 +228,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 }
 
 /* Les deux équipes entrent de chaque côté du ballon du chargeur. */
-#loader{background:linear-gradient(114deg,#062236,#056050 42%,#00866c 53%,#043542 77%)}
-#loader:before{content:'';position:absolute;inset:-30%;background:repeating-conic-gradient(from 8deg at 50% 52%,#ffe05520 0 3deg,transparent 3.5deg 10deg,#fff2b112 10.5deg 11deg,transparent 12deg 17deg),radial-gradient(ellipse at center,#fcc152ce,transparent 31%)}
-#loader .stadium{background:#042e36}
-#loader .field{background:linear-gradient(#085449,#062739)}
-#loader .splash{width:min(80vw,58vh,530px)}
-#loader .splash>img{transform:rotate(-3deg)}
-#loader .spinner{height:26vh;isolation:isolate}
-#greens,#reds{position:absolute;inset:50% auto auto auto;translate:0 -50%;width:74%;display:flex;align-items:end;z-index:-1}
-#greens{right:67%;transform:skew(-4deg) rotate(4deg)}
-#reds{left:67%;transform:skew(4deg) rotate(-4deg)}
-#greens i,#reds i{display:block;position:relative;isolation:isolate;width:38%;aspect-ratio:1;flex-shrink:0;filter:drop-shadow(0 .32em #001927)}
-#greens i:before,#reds i:before{content:'';background:linear-gradient(149deg,#cbffac,#00ddac 63%,#00a686);border:3px solid #062639;border-radius:16%;position:absolute;inset:17% 0 0;z-index:-1}
-#reds i:before{background:linear-gradient(149deg,#fff889,#ff824c 63%,#df3923)}
-#greens i+i,#reds i+i{margin-left:-7%}
-#reds i:nth-child(1){z-index:2}
-#reds i:nth-child(2){z-index:1}
-#greens i:last-child,#reds i:first-child{scale:1.1}
-@media(prefers-reduced-motion:no-preference){
-  .boot #greens,.boot #reds{animation:teams-in .42s both cubic-bezier(.15,.71,.34,1.22)}
-  .boot #reds{animation-name:teams-right}
-  @keyframes teams-in{from{translate:-100% -50%;opacity:0}}
-  @keyframes teams-right{from{translate:100% -50%;opacity:0}}
-}
-@media(max-aspect-ratio:1/1){
-  #greens,#reds{width:49%}
-  #greens{right:60%}#reds{left:60%}
-  #loader .spinner{height:min(54vw,22vh)}
-  #loader .spinner:after{bottom:12%}
-  #loader #spin{width:min(19vw,14vh)}
-}
-@media(min-aspect-ratio:1/1) and (max-aspect-ratio:14/10){
-  #greens,#reds{width:60%}
-}
-@media(max-height:500px){
-  #loader .splash{width:min(78vw,54vh)}
-  #loader #hint{font-size:11px}
-}
-
-
 #demo{position:absolute;bottom:7.2vh;right:5vw;width:min(26vw,36vh);min-height:2.6em;padding:.51em .75em;transform:skew(-6deg);font:700 clamp(12px,2.1vh,20px) var(--bold);text-transform:uppercase;letter-spacing:.06em;background:linear-gradient(150deg,#fff37f,#ffc133);color:var(--edge);border:2px solid var(--edge);border-radius:.3em;box-shadow:0 .21em 0 var(--edge)}
 #demo:before{content:'';border:solid transparent;border-width:.37em 0 .37em .62em;border-left-color:currentColor}
 #demo:hover{background:linear-gradient(150deg,#fff9dc,#ffe983)}
@@ -288,7 +249,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   .replay #demo{height:3em}
 }
 
-#greens.fullSquads i,#reds.fullSquads i{width:30.25%}
 @media(min-aspect-ratio:1001/1000){
   #team.fullSquads{top:55%;gap:.8vh}
   #team.fullSquads button{height:min(9vh,8vw);width:min(9vh,8vw)}
@@ -296,3 +256,11 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 @media(orientation:portrait){
   #team.fullSquads button{width:min(10.4vw,8vh);height:min(10.4vw,8vh)}
 }
+
+#clubs{display:flex;align-items:center;justify-content:center;gap:.65em;transform:skew(-6deg);width:100%;color:#fff5cd;background:#064044;border:2px solid #05262d;border-radius:.36em;margin:.48em auto .58em;font:700 1.06em/1 var(--bold);letter-spacing:.055em;text-transform:uppercase;padding:.5em .35em;box-shadow:0 .14em 0 var(--edge),inset 0 1px #ffffff35}
+#clubs svg{width:1.25em;height:1.25em;stroke:var(--sun)}
+#clubs svg:last-child{width:.82em}
+#clubs:is(:hover,:focus-visible,.focused){color:#123438;background:#ffcc2f}
+#clubs:is(:hover,:focus-visible,.focused) svg{stroke:currentColor}
+@media (orientation:portrait){#setup{font-size:min(3.5vw,1.51dvh)}#clubs{padding:.57em .35em}#home .strap{margin-bottom:.5em}}
+@media (orientation:portrait) and (max-height:660px){#setup{font-size:min(3.48vw,1.56dvh)}}

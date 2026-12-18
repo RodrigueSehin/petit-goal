@@ -1,0 +1,41 @@
+body #loader{
+ --sunset:#126b6d;
+ background:radial-gradient(ellipse 59% 74% at 50% 71%,#fff0a7 0 18%,#ffb554 18.5%,#ed7457 42%,transparent 74%),
+ linear-gradient(#062137,#143957 24%,var(--sunset) 59%,#fead4c);
+ text-align:center
+}
+#loader .wires{position:absolute;inset:0;pointer-events:none;width:100%;height:68%}
+body #loader .stadium{background:#1d4353;height:22%}
+body #loader .stadium:after{background:#082b3a}
+body #loader .field{background:linear-gradient(180deg,var(--sunset),#052c34 53%,#031b2a)}
+#loader #venueArt{position:absolute;bottom:31%;right:4%;height:38vh;width:min(34vw,51vh);color:#092f39;transform:rotate(2deg)}
+#loader #venueArt svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px #ffe5a345);color:inherit;opacity:.92}
+#loader #venueArt circle{display:none}
+#loader #venueArt path{stroke:currentColor}
+body #loader .splash{width:min(84vw,58vh,515px)}
+#loader .stamp{font-family:var(--bold),sans-serif;display:inline-block;padding:.55em 1.4em;color:#ffdd6b;transform:rotate(-2deg);background:#042536e6;clip-path:polygon(4% 0,100% 5%,97% 98%,0 94%);text-transform:uppercase}
+body #loader .spinner{height:min(26vh,47vw)}
+#loader #spin{z-index:2;filter:drop-shadow(0 8px 10px #08263444)}
+#loader .preparing{text-shadow:0 2px 4px #041e2e;margin:1em 0 .7em;gap:.5em}
+#loader .rail{height:clamp(5px,.87vh,11px);background:#081b26;outline:1px solid #ecf6e86e;outline-offset:3px;box-shadow:none}
+#loader #progress{width:0;background:linear-gradient(90deg,#08d09e,#fcdb57 78%);transition:none}
+#loader #hint{margin:1em auto;font-weight:600}
+#loader small{opacity:.86}
+#sanctions:not([hidden]){display:flex;justify-content:space-between;gap:1em;margin:.25em 0}
+#sanctions div{display:flex}
+#sanctions i{width:2.2em;display:inline-block;position:relative}
+#sanctions i:not([class=""]):after{content:'';position:absolute;top:0;right:0;width:.56em;height:.8em;background:#ffdf30;transform:rotate(12deg);outline:1px solid #092230}
+#sanctions i.banned:after{background:#fc3a33}
+#sanctions i.banned svg{filter:grayscale(1);opacity:.58}
+@media (max-aspect-ratio:1/1){
+ #loader #venueArt{height:20vh;width:46vw;right:-11%}
+ #loader .wires{top:4%}
+}
+@media(max-height:500px){
+ body #loader .splash{width:min(67vw,56vh)}
+ #loader .preparing{font-size:13px}
+ #loader .stamp,#loader #hint{font-size:11px}
+ #loader #hint{margin:.6em auto}
+ #loader small{font-size:9px;bottom:1%}
+}
+@media(prefers-reduced-motion:reduce){body #loader{transition:none}}
