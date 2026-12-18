@@ -23,7 +23,7 @@ type Hand='left'|'right'
 export type Impact=Vec&{tick:number;kind:'catch'|'parry'|'tip'|'brush';hand:Hand;part:Hand|'arm'|'body'|'legs'}
 export type Spot={
   team:Side;player:number;keeper:number;tick:number;strike:number;shot:PenaltyShot;dive:Dive|null
-  line:number;feint:boolean;feintTick?:number;cue:number;left:Vec;right:Vec;contact:Impact|null
+  human?:boolean; choice?:Dive; line:number;feint:boolean;feintTick?:number;cue:number;left:Vec;right:Vec;contact:Impact|null
   result:null|'goal'|'save'|'miss';post:number
   spin:number;committed:boolean;fake:boolean
 }
@@ -88,12 +88,20 @@ export function autoDive(rng:Random,read:number,shot:PenaltyShot,when:number,his
 
 // Le repère est celui de l'écran. Les coordonnées renvoyées sont mondiales.
 // Les bras conduisent le mouvement, les jambes suivent et glissent à la réception.
+// Le gardien prépare son appui dès la frappe. Pendant les 18 premiers pas,
+// raccourcir l'extension restante sans jamais déplacer le corps avant le choix.
+export function diveTime(s:Spot,tick=s.tick){
+  const start=s.dive?.tick??tick
+  const t=Math.max(0,(tick-start)*STEP)
+  if(!s.human||start<=s.strike||start>s.strike+18)return t
+  return t+(start-s.strike)*STEP*ramp(t/(.29-(start-s.strike)*STEP))
+}
 export function keeperAt(s:Spot,pitch:Pitch,tick=s.tick){
   const sign=s.team?-1:1,d=s.dive
-  const t=d?Math.max(0,tick-(d.tick??tick))*STEP:0
+  const t=diveTime(s,tick)
   const w=pitch.goalHalfWidth,range=.78*w
   const u=d?.u??0,v=d?.v??0
-  const push=ramp(t/.10),extend=ramp((t-.1)/.25)
+  const push=ramp(t/(s.human?.075:.1)),extend=s.human?ramp((t-.075)/.21):ramp((t-.1)/.25)
   const fall=ramp((t-.35)/.35),rise=ramp((t-.78)/.8)
   const reach=(.14*push+.86*extend)*(1-rise)
   const drift=.43*ramp((t-.53)/.36)
@@ -103,23 +111,30 @@ export function keeperAt(s:Spot,pitch:Pitch,tick=s.tick){
   const slide=u*drift
   const arm=Math.max(.16,range-.22)
   const low=Math.max(0,-v),high=Math.max(0,v)
-  const drive=u*arm*reach*(1-.30*high-.105*low)
+  const drive=u*reach*(s.human?w*(.81-.037*high):arm*(1-.30*high-.105*low))
   const down=Math.abs(u)*fall*(1-rise)
   const hipY=.89-.085*(push-extend)+(.21*high-.13*low+.02*Math.abs(u))*reach*(1-fall)-.58*down
-  const hip=world(0,hipY,.48*drive+slide)
+  const hip=world(0,hipY,(s.human?.55:.48)*drive+slide)
   const neck=world(.02,hipY+.49-(.28*Math.abs(u)+low*.21)*reach-.14*down,.72*drive+slide)
   const foot=world(-.07,.27+.71*Math.abs(u)*reach*(1-fall),.13*drive+slide)
-  let handY=mix(1.04,1.28+v*.70,reach)
+  if(s.human&&!u&&low){
+    foot.y-=.14*reach
+    foot.z+=sign*reach*clamp(s.shot.u*w,-.44,.44)
+  }
+  let handY=mix(1.04,1.28+v*(s.human?.46:.70),reach)
   handY=mix(handY,.22,down)
   const correction=(tick-s.strike)*STEP
-  if(correction>.245&&s.strike>=0&&!s.contact){
+  if(s.human&&s.strike>=0){
+    const target=s.shot.v*pitch.crossbar
+    handY+=clamp(target-handY,-.42,.42)*ramp((correction-.17)/.095)*(1-fall)
+  }else if(correction>.245&&s.strike>=0&&!s.contact){
     const target=clamp(s.shot.v*pitch.crossbar,.73,pitch.crossbar)
     handY+=clamp(target-handY,-.42,.42)*ramp((correction-.245)/.065)*(1-fall)
   }
   const catchCenter=!u&&s.shot.type==='chip'&&s.strike>=0?ramp(((tick-s.strike)*STEP-.29)/.28):0
   const flex=catchCenter*clamp((s.shot.v-.46)*1.5,-.8,.64)
   function palm(side:number){
-    const close=1-Math.max(catchCenter,reach*(1-Math.abs(u)))
+    const close=s.human&&!u&&s.shot.type!=='chip'?1:1-Math.max(catchCenter,reach*(1-Math.abs(u)))
     const since=tick-(s.feintTick??0)
     const raise=s.feint&&since>=0&&since<60?.38*Math.sin(Math.PI*since/60):0
     return world(.18,Math.max(.13,handY+reach*u*side*.167+flex+raise),drive+slide+side*(.105+.152*close))
@@ -146,23 +161,50 @@ function rebound(b:Ball,center:Vec,radius:number,restitution:number){
   b.z=center.z+nz*(radius+.0001)
 }
 
-function collide(s:Spot,pitch:Pitch,b:Ball,pose:ReturnType<typeof keeperAt>){
+// Balayage dans le repère mobile du membre. Le point de la capsule
+// le plus proche est recalculé au passage, y compris sur un bras en rotation.
+function sweep(a:Vec,b:Vec,from:Vec,to:Vec,endFrom=from,endTo=to){
+  const start=nearest(a,from,endFrom),end=nearest(b,to,endTo)
+  const x=a.x-start.x,y=a.y-start.y,z=a.z-start.z
+  const dx=b.x-end.x-x,dy=b.y-end.y-y,dz=b.z-end.z-z
+  const t=clamp(-(x*dx+y*dy+z*dz)/(dx*dx+dy*dy+dz*dz||1))
+  const p=between(a,b,t)
+  const center=nearest(p,between(from,to,t),between(endFrom,endTo,t))
+  return {p,center,gap:distance(p,center)}
+}
+type Pose=ReturnType<typeof keeperAt>
+function collide(s:Spot,pitch:Pitch,b:Ball,pose:Pose,before:Vec,old:Pose){
   const {neck,hip,foot,left,right}=pose
   const l=distance(b,left),r=distance(b,right)
   const hand=l<=r?'left':'right'
   const arms=[left,right].map(glove=>nearest(b,between(neck,glove,.32),glove))
   const arm=distance(b,arms[0])<=distance(b,arms[1])?arms[0]:arms[1]
   const body=nearest(b,neck,hip),legs=nearest(b,hip,foot)
-  const hit=Math.min(l,r)<=.21, chest=distance(b,body)<=.32
-  const part=hit?hand:distance(b,arm)<=.20?'arm':chest?'body':distance(b,legs)<=.25?'legs':null
-  if(!part)return
-  const center=hit?pose[hand]:part==='arm'?arm:part==='body'?body:legs
-  const radius=hit?.21:part==='arm'?.20:part==='body'?.32:.25
+  const correct=s.human&&s.dive&&s.dive.u===lane(s.shot.u)
+  const glove=.21+(correct?1.72*R:0)
+  let hit=Math.min(l,r)<=glove
+  const chest=distance(b,body)<=.32
+  let part:Impact['part']|null=hit?hand:distance(b,arm)<=.20?'arm':chest?'body':distance(b,legs)<=.25?'legs':null
+  let center=hit?pose[hand]:part==='arm'?arm:part==='body'?body:legs
+  if(!part){
+    for(const key of ['left','right'] as const){
+      const palm=sweep(before,b,old[key],pose[key])
+      const line=sweep(before,b,old.neck,neck,old[key],pose[key])
+      hit=palm.gap<=glove
+      if(!hit&&line.gap>(s.human?.2:R))continue
+      const mark=hit?palm:line
+      Object.assign(b,mark.p)
+      part=hit?key:'arm';center=mark.center
+      break
+    }
+    if(!part)return
+  }
+  const radius=hit?glove:part==='arm'?.20:part==='body'?.32:.25
   const speed=norm(b.vx,b.vy,b.vz),vx=b.vx
   const impact:Impact={x:b.x,y:b.y,z:b.z,hand,part,kind:'parry',tick:s.tick}
   s.contact=impact
   s.spin=0
-  const held=hit&&(Math.max(l,r)<.25||chest)
+  const held=hit&&(Math.max(l,r)<.25||chest)||s.human&&(chest||hit&&!s.dive?.u&&Math.abs(b.z-s.line)<.32)
   if(speed<15&&held){
     impact.kind='catch'
     b.vx=b.vy=b.vz=0
@@ -230,6 +272,7 @@ export function fly(s:Spot,pitch:Pitch,b:Ball,guard=true){
       Object.assign(b,mid)
       return 'save'
     }
+    const before=vec(b.x,b.y,b.z)
     b.x+=dt*b.vx
     b.z+=dt*(b.vz+.5*s.spin*dt)
     b.y+=dt*(b.vy-.5*G*dt)
@@ -241,8 +284,9 @@ export function fly(s:Spot,pitch:Pitch,b:Ball,guard=true){
       b.vx*=.992;b.vz*=.992
     }
     if(!s.result){
-      if(guard&&!s.contact&&Math.abs(b.x*sign-X)<.83){
-        collide(s,pitch,b,pose)
+      if(guard&&!s.contact&&Math.abs(b.x*sign-X)<1.05){
+        const at=s.tick-1+i/3
+        collide(s,pitch,b,i===2?pose:keeperAt(s,pitch,at+1/3),before,keeperAt(s,pitch,at))
         // Conserver la position de rencontre jusqu’au prochain pas. Les trois
         // sous-pas ne doivent pas doubler le glissement visible du gant.
         const mark=s.contact as Impact|null

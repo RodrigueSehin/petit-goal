@@ -1,6 +1,6 @@
 import {Vec3,Quat,type GraphNode} from 'playcanvas'
 import type {Match,Player} from './match.ts'
-import {BALL_RADIUS,keeperAt,type Spot} from './shootout/physics.ts'
+import {BALL_RADIUS,diveTime,keeperAt,type Spot} from './shootout/physics.ts'
 import {handOffset} from './throw.ts'
 
 type Limb={leg:GraphNode,shin:GraphNode,upper:GraphNode,lower:GraphNode}
@@ -172,8 +172,8 @@ function release(r:Rig,p:Player,kind:string){
 // l'horloge du tir, y compris en ralenti et pendant une relecture réseau.
 export function penaltyClip(s:Spot){
   const u=s.dive?.u??0,v=s.dive?.v??0
-  const t=s.dive?Math.max(0,(s.tick-(s.dive.tick??s.tick))/120):0
-  const push=ramp(t/.1),stretch=ramp((t-.10)/.25)
+  const t=diveTime(s)
+  const push=ramp(t/(s.human?.075:.1)),stretch=s.human?ramp((t-.075)/.21):ramp((t-.10)/.25)
   const fall=ramp((t-.35)/.35),stand=ramp((t-.78)/.8)
   const loaded=push-stretch
   const dive=stretch*(1-stand),side=Math.abs(u)*dive
@@ -242,7 +242,12 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
     const side=j?-1:1,trail=side*f.u<0
     const foot=yaw.transformVector(vec(side*(.22+f.loaded*.08),0,trail?-.085:.175))
     foot.x+=pose.x;foot.z+=pose.z
-    foot.y=hop+.22*f.center*f.high+f.side*(1-f.fall)*.23+.026*f.standUp
+    if(s.human&&f.loaded>0)foot.z-=f.loaded*(sim.hip.z-s.line)
+    if(s.human&&f.center*f.low&&Math.sign(b.z-pose.z)===side*dir){
+      foot.z+=f.center*f.low*side*dir*.16
+      foot.x-=f.center*f.low*dir*.17
+    }
+    foot.y=(s.human&&f.u?0:hop)+.22*f.center*f.high+f.side*(1-f.fall)*.23+.026*f.standUp
     stance(l,foot,yaw)
     if(f.side){
       // La jambe arrière reste fléchie en l'air puis glisse sur le flanc.

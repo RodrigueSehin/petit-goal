@@ -899,6 +899,7 @@ export class Match {
     const order=this.series.order[team]
     const id=team===0&&solo?0:order[this.penaltyShots[team]%order.length]
     const spot=this.spot=newSpot(team,id,team===0?5:solo?0:2)
+    spot.human=team===1||this.versus
     this.prepare('penalty',team,id,6)
     this.penaltyTeam=team
     this.keeper=spot.keeper
@@ -966,7 +967,8 @@ export class Match {
         const target=Number.isFinite(defense.line)?limit*defense.line!*dir:s.line+defense.x*dir*5.4*STEP
         s.line=clamp(s.line+clamp(target-s.line,-5.4*STEP,5.4*STEP),-limit,limit)
       }
-      if(defense.dive)s.dive=cleanDive(defense.dive,s.tick)
+      if(defense.dive)s.choice=cleanDive({...defense.dive,tick:defense.dive.tick??s.tick-1},s.tick)
+      if(this.penaltyFlight&&s.choice)s.dive={...s.choice,tick:Math.max(s.strike,s.choice.tick!)}
     }
     if(!this.penaltyFlight){
       if(s.strike<0){
@@ -990,8 +992,8 @@ export class Match {
         this.restartTime=left*STEP
         if(left<=12&&!s.committed){
           s.committed=true
-          if(!manual&&s.dive&&s.strike-s.dive.tick!>30&&s.dive.u!==0&&rng()<.5)
-            s.shot.u=-Math.sign(s.dive.u)*Math.max(.42,Math.abs(s.shot.u))
+          if(!manual&&Math.abs(s.line)>.42&&rng()<.35)
+            s.shot.u=-Math.sign(s.line)*dir*Math.max(.42,Math.abs(s.shot.u))
           s.cue=s.shot.u*(s.fake?-1:1)
           this.penaltyAim=s.cue*dir*this.goalHalfWidth
         }
@@ -1001,6 +1003,7 @@ export class Match {
       kicker.fz=Math.sin(angle)
       this.penaltyPose(s)
       if(s.strike<0||s.tick<s.strike)return
+      if(s.choice)s.dive={...s.choice,tick:s.strike}
       this.strikeSeed=this.seed
       const flight=trajectory(s.shot,this.pitch,composure(player),rng,s.feint&&!manual)
       s.spin=flight.spin

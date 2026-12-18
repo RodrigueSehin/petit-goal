@@ -98,3 +98,7 @@ Validé sur pièces. Premier passage, stades 4, tirs 5, défense 4, sorties 3, c
 ### 0.9 · Étape 2
 
 Deux passages. Grillage de Tokyo à 3 en décor et figurant dans l’axe au premier. Après correction, validé sur les quarante vues. Notes dans l’ordre cage, espace, décor et lisibilité. Biyem 4555, Buenos Aires 4545, Douala 4554, Dschang 4555, Kribi 4554, Londres 4545, Naples 4455, Paris 4555, Rio 4554 et Tokyo 4555. Les montants contrastent moins à Douala, Kribi et Rio.
+
+### 0.9 · Étape 3
+
+Validé. Contact 4, timing 4, intérêt du choix 5, équilibre 4. Les 148 arrêts sur 200 ont un contact enregistré. Le troisième tir paraît repoussé du torse. Les lignes de taux données à la relecture ne séparent pas les fréquences. Le test automatisé compare les verdicts à 60, 120 et 144 Hz.

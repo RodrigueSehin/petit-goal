@@ -66,7 +66,7 @@ export class Cinema{
     if(this.elapsed<0)this.elapsed=0
     else this.elapsed+=dt
     const age=this.elapsed
-    const freeze=contact?.kind==='tip'?.06:.1
+    const freeze=contact?.kind==='tip'?.06:.075
     const start=contact?.kind==='catch'?.82:.94
     const replay=!!shot.result&&(shot.result==='save'||decision&&shot.result==='goal')
     if(replay&&!this.skipped&&age>=start&&age<start+2){

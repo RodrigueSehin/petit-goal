@@ -34,8 +34,8 @@ function help(attack:boolean,d:Device,share:boolean){
   if(share)return 'J1   Flèches + K     •     J2   ZQSD + G     •     Vise ou plonge'
   if(d==='touch')return attack?(preferences.aim?'Touche la cible puis maintiens Tir':'Glisse le ballon vers le but · Double tap pour piquer'):'Déplace-toi à gauche · Glisse à droite pour plonger'
   const btn=d==='ps'?'Croix':'A'
-  if(d!=='keyboard')return attack?'Stick gauche · Maintiens '+btn+' puis relâche':'Stick droit + '+btn+' pour plonger'
-  return attack?'Flèches pour viser · Maintiens Espace puis relâche':'Flèches + Espace pour plonger · L pour feinter'
+  if(d!=='keyboard')return attack?'Stick gauche · Maintiens '+btn+' puis relâche':'Stick gauche pour plonger · RT / R2 pour te décaler'
+  return attack?'Flèches pour viser · Maintiens Espace puis relâche':'Flèches ou ZQSD · Maj pour te décaler · L pour feinter'
 }
 const cap=(n:number)=>Math.min(1,Math.max(-1,n))
 const label={placed:'Placé',power:'Puissant',chip:'Piqué'}
@@ -43,6 +43,7 @@ export class PenaltyDesk {
   root=document.createElement('section')
   private pending?:PenaltyShot
   private choice?:Dive
+  private selected?:Dive
   private aim:Sight={u:0,v:.5}
   private power=0
   private kind:PenaltyShot['type']='placed'
@@ -144,7 +145,7 @@ export class PenaltyDesk {
     if(end)this.gesture=undefined
   }
   private reset(){
-    this.pending=this.gesture=this.choice=undefined
+    this.pending=this.gesture=this.choice=this.selected=undefined
     this.fired=this.fake=this.held=this.mouse=this.queued=false
     this.line=this.seconds=this.power=0
     this.aim={u:0,v:.5}
@@ -187,12 +188,17 @@ export class PenaltyDesk {
     const held=k.shootHeld||!!pad?.down||this.mouse
     const input={...k,shoot:false,pass:false,boost:false,swap:false,lob:false,through:false}
     if(s.team!==side){
-      if(!this.shared||!this.attack||!this.choice){
-        if(Math.abs(k.x)>.04)this.line=cap(this.line+k.x*dt*2.3)
-        if(pad&&Math.abs(pad.x)>.15)this.line=cap(pad.x)
+      if(k.sprint)this.line=cap(this.line+k.x*dt*2.3)
+      const right=pad&&Math.hypot(pad.rx,pad.rz)>.4
+      const x=right?pad!.rx:k.x,z=right?pad!.rz:k.z
+      const pointed=Math.hypot(x,z)>.38||k.shoot||k.confirm
+      // Une direction prépare le geste. La frappe est le signal de départ.
+      let dive=this.choice??(!k.sprint&&pointed?{u:sector(x),v:z<-.31?1:-1,tick:s.tick}:undefined)
+      if(dive){
+        dive.v=dive.v>0?1:-1
+        if(s.dive||dive.u===this.selected?.u&&dive.v===this.selected.v)dive=undefined
+        else this.selected=dive
       }
-      const right=pad&&Math.hypot(pad.rx,pad.rz)>.15
-      const dive=this.choice??(k.shoot||k.confirm?{u:sector(right?pad!.rx:k.x),v:sector(right?-pad!.rz:-k.z),tick:s.tick}:undefined)
       const feint=k.swap||k.lob||this.fake
       this.fake=false;this.choice=undefined
       return {...input,x:this.line,line:this.line,feint,dive}
@@ -226,7 +232,9 @@ export class PenaltyDesk {
     this.target.classList.toggle('out',Math.abs(aim.u)>1||aim.v>1||p>.85)
     this.badge.textContent=names[this.attack?s.player:s.keeper]
     this.timer.textContent=locked?(s.tick<s.strike?'Élan':''):(Math.max(0,m.restartTime).toFixed(1)+' s')
-    this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+' %':s.dive?'Plongeon':'Gardien'
+    const chosen=this.selected
+    const hint=chosen?['Gauche','Centre','Droite'][chosen.u+1]+(chosen.v>0?' ↑ Haut':' ↓ Bas'):'Gardien'
+    this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+' %':hint
     this.meter.hidden=!this.attack
     this.meter.style.setProperty('--p',p*100+'%')
     this.control.classList.toggle('armed',p>=.55&&p<=.75)

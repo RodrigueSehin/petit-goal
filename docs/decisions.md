@@ -84,3 +84,7 @@ Départ au commit 3a6cb64, rapport 0.8 livré. Je garde les éléments hors pér
 ### 0.9 · Étape 2
 
 Profondeurs de 0,8 et 0,44 hauteur, bordure spécifique à chaque ville et couloir arrière à 3,52 m. Grillage éloigné de la caméra à Tokyo. Lors d’un penalty, l’enfant se range hors de l’axe sans modifier la simulation. Les durées de remise changent avec les trajets des enfants. Les témoins 080 restent consultables. Dans les 24 matchs par série, 16 journaux ordinaires et 19 sans fente changent, dont un score par série. Les témoins 090 suivent cette évolution.
+
+### 3 · Le gardien humain
+
+La direction prépare le geste et ne déclenche plus un plongeon prématuré. Le décalage devient volontaire avec Maj ou la gâchette. Le tireur IA réagit à ce déplacement visible, jamais au choix secret. Les premiers 150 ms raccourcissent l'extension restante pour respecter le même temps d'arrivée sans téléporter le corps. J'ai gardé les trois sous-pas et la réaction du public du stade. La marge de 18,9 cm au gant et le déploiement en 285 ms donnent 71 % d'arrêts sur une bonne lecture. Les gardiens IA gardent leur propre détente et 18,6 % d'arrêts contre les visées uniformes.

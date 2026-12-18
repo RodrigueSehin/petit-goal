@@ -17,3 +17,21 @@ Les temps sont en millisecondes par rapport à la frappe. Pour comparer même le
 - Le ballon rejoint la ligne en 330 ms en médiane. Le gardien attend déjà 100 ms avant d'allonger le bras et termine le geste à 350 ms. La main extérieure plafonne à environ 2,1 m en bas et 1,7 m en haut sur les 2,9 m disponibles. La tolérance de contact au gant n'est que de 21 cm, ballon compris.
 - Le choix confirmé part immédiatement, ici 83 ms trop tôt dans les 200 cas. Sans confirmation, une direction seule déplace le gardien sur la ligne. Le stick gauche cumule déplacement et choix du côté. Un choix anticipé peut même entraîner une correction du tir IA avant la frappe.
 - Les deux gants, les bras, le tronc et les jambes sont déjà testés. Aucun passage à moins de 11 cm sans contact dans cet échantillon. Les trois sous-pas à 120 Hz réduisent le risque sans garantir la détection en cas de contact tangent.
+
+## Après correction
+
+[Rejeu des 200 mêmes tirs](penalty-apres.csv), régénéré avec `node --experimental-strip-types scripts/diagnostic-penalty.mjs`. Les 200 impulsions partent à la frappe. On obtient 52 arrêts au clavier, 50 au stick et 46 au doigt, soit 148 arrêts, 46 buts et 6 ratés.
+
+Sur le banc distinct à puissance constante de 65 %, `tests/penalty.test.mjs` vérifie les mêmes 1 000 verdicts par cas à 60, 120 et 144 images/s.
+
+| Lecture | Arrêts |
+|---|---:|
+| Bonne direction et bonne hauteur | 71 % |
+| Bonne direction, hauteur inversée | 25,2 % |
+| Côté opposé | 3 % |
+| Choix des six secteurs au hasard | 19,7 % |
+| Gardien IA contre des visées uniformes | 18,6 % |
+
+Les gants atteignent environ 2,60 m sur 2,90 m. La marge autour du gant, en plus des rayons physiques, vaut 18,9 cm du bon côté. La main accompagne la hauteur de la balle sur les derniers décimètres. Les mains et les bras sont balayés en mouvement à chaque sous-pas. Les prises, renvois, claquettes et contacts légers dépendent de la vitesse et de l'incidence. Le test du squelette GLB conserve sa limite de 5 cm sur 500 arrêts.
+
+En défense, incline le stick gauche, utilise les flèches ou ZQSD, ou glisse sur la moitié droite de l'écran. Une diagonale vers le haut vise le haut du but. La direction horizontale garde le bas. Choisis à nouveau avant la frappe pour corriger. Le dernier choix reste indiqué sur ton écran, hors écran partagé. Maj ou RT/R2 avec la direction permet de se décaler, comme la moitié gauche de l'écran tactile. L, Carré/X ou Feinte lève les bras. Le gardien peut encore finir son extension après une décision dans les 150 ms. Au-delà, il pousse tard. Le ralenti marque 60 à 75 ms d'arrêt à l'impact, sauf en effets réduits.

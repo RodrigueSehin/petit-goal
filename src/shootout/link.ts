@@ -22,7 +22,7 @@ export function situation(g:Match,delivered?:Spot){
     history:t.history.map(h=>[h.team,h.player,h.keeper,h.result]),
     report:g.phase==='end'||t.intro?g.report.data:undefined,
     kick:s?{team:s.team,player:s.player,keeper:s.keeper,tick:s.tick,strike:s.strike,
-      shot:action?s.shot:undefined,dive:s.dive,line:s.line,feint:s.feint,feintTick:s.feintTick,cue:s.cue,
+      shot:action?s.shot:undefined,human:s.human,dive:s.dive,line:s.line,feint:s.feint,feintTick:s.feintTick,cue:s.cue,
       post:s.post,contact:s.contact,result:s.result,spin:s.spin,committed:s.committed,
       seed:s.strike>=0&&s.tick>=s.strike?g.strikeSeed:undefined}:null,
   }
