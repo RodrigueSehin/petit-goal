@@ -29,6 +29,10 @@ test('Ambiance • priorité au but et à la faute, puis au tacle et au cadre',(
     assert.equal(h.reaction(m),result)
     m.events.length=0
   }
+  m.shootout=true
+  m.events.push('penalty')
+  assert.equal(h.reaction(m),undefined)
+  m.events.length=0
   m.events.push('post','goal')
   assert.equal(h.reaction(m),'goal')
   assert.equal(phrase('london','goal'),'Worldie !')
@@ -67,6 +71,10 @@ test('Ambiance • ne jamais employer une voix distante ou une langue non instal
     assert.ok(spoken[0].volume<=.22)
     local.stop()
     assert.equal(spoken[1],'stop')
+    local.say('Go !','en-CM',.7,true)
+    assert.ok(spoken[2].voice.localService)
+    local.say('Allez !','fr-CM',.7,true)
+    assert.equal(spoken.length,3)
   }finally{delete globalThis.window;delete globalThis.SpeechSynthesisUtterance}
 })
 

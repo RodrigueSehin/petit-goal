@@ -50,6 +50,9 @@ test('mêmes réglages chez les deux joueurs, pause et revanche à côtés inver
   assert.equal(b.paused,false)
   a.game.phase='end'
   b.pipe.restart(true)
+  assert.equal(a.starts,1)
+  assert.ok(b.pipe.waitingRematch)
+  a.pipe.restart(true)
   assert.equal(a.starts,2)
   assert.equal(b.starts,2)
   assert.ok(a.setup.flipped&&b.setup.flipped)
