@@ -1,0 +1,27 @@
+{
+ "name": "petit-goal",
+ "version": "0.1.0",
+ "private": true,
+ "license": "UNLICENSED",
+ "type": "module",
+ "scripts": {
+  "dev": "vite --host 127.0.0.1",
+  "build": "tsc --noEmit && vite build",
+  "preview": "vite preview --host 127.0.0.1",
+  "test": "node --experimental-strip-types --test tests/*.test.mjs",
+  "portable": "npm run build && node scripts/portable.mjs"
+ },
+ "dependencies": {
+  "@fontsource/anton": "5.3.1",
+  "@fontsource/barlow": "5.3.1",
+  "@fontsource/barlow-condensed": "5.3.1",
+  "playcanvas": "2.25.0"
+ },
+ "devDependencies": {
+  "typescript": "5.9.3",
+  "vite": "7.3.8"
+ },
+ "engines": {
+  "node": ">=22.22.0"
+ }
+}
