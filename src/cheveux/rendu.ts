@@ -5,6 +5,7 @@
 import * as pc from 'playcanvas'
 import { Chaines, tourner } from './chaines.ts'
 import { cheveuxMateriau, REFLETS } from '../encre/cheveux.ts'
+import { atlasMeches } from './cartes.ts'
 import type { Modele } from '../haircuts.ts'
 
 const inverse=new pc.Mat4(),p0=new pc.Vec3(),p1=new pc.Vec3(),q=new pc.Quat(),quat=[0,0,0,1]
@@ -82,6 +83,9 @@ type Etat={
   id:number
   monture:Monture|null
   mi:pc.MeshInstance|null
+  /** Entité des cartes de mèches, enfant de Hair : masquée au niveau de détail léger. */
+  cartes:pc.Entity|null
+  source:pc.StandardMaterial|null
   attente:number
   leger:boolean
   temoin:pc.GraphNode|null|undefined
@@ -120,9 +124,21 @@ function avantRendu(){
     const mi=e.mi
     if(!mi)continue
     // Le shader d'encre repose son matériau à chaque changement d'affiche.
-    const m=cheveuxMateriau(mi.material as pc.StandardMaterial,false)
-    if(m!==mi.material)mi.material=m
+    const avant=mi.material as pc.StandardMaterial
+    const m=cheveuxMateriau(avant)
+    if(m!==avant){mi.material=m;e.source=avant}
     if(soleil){const u=soleil.up;m.setParameter('cheveuxSoleil',[u.x,u.y,u.z])}
+    // Cartes : même encre que la masse, coupées au niveau de détail léger.
+    const c=e.cartes
+    if(c){
+      // Tant que l'encre n'a pas posé son matériau, les cartes restent masquées (pas de quadrilatère plein).
+      c.enabled=!e.leger&&!!e.source
+      const carte=c.render?.meshInstances[0]
+      if(carte&&e.source){
+        const mc=cheveuxMateriau(e.source,atlasMeches(mi.mesh!.device))
+        if(carte.material!==mc)carte.material=mc
+      }
+    }
   }
 }
 
@@ -130,7 +146,7 @@ function avantRendu(){
 export function coiffure(node:pc.GraphNode,id=Number(/^P(\d)/.exec(node.name)?.[1]??0)):Etat{
   let e=etats.get(node)
   if(!e){
-    e={node,id,monture:null,mi:null,attente:0,leger:false,temoin:undefined,
+    e={node,id,monture:null,mi:null,cartes:null,source:null,attente:0,leger:false,temoin:undefined,
       demander(dt){this.attente=Math.min(.5,this.attente+dt)}}
     etats.set(node,e)
   }
@@ -178,6 +194,37 @@ export function installer(mi:pc.MeshInstance,modele:Modele){
   }
   mi.setParameter('cheveuxReglage',REFLETS[modele.coupe]??REFLETS.court)
   monture?.reposer()
+  // Cartes de mèches : une entité à part, sans ombre portée, sans coque d'encre.
+  e.cartes?.destroy()
+  e.cartes=null
+  const lot=modele.cartes
+  if(lot&&enJeu&&hair instanceof pc.Entity){
+    const m2=new pc.Mesh(device)
+    m2.setPositions(lot.positions);m2.setNormals(lot.normals);m2.setColors(lot.colors,4);m2.setUvs(0,lot.uvs)
+    m2.setVertexStream(pc.SEMANTIC_ATTR13,lot.fibres,4)
+    m2.setIndices(lot.indices)
+    if(monture){
+      m2.setVertexStream(pc.SEMANTIC_BLENDINDICES,lot.os,4,undefined,pc.TYPE_UINT8)
+      m2.setVertexStream(pc.SEMANTIC_BLENDWEIGHT,lot.poids,4)
+    }
+    m2.update(pc.PRIMITIVE_TRIANGLES)
+    const porte=new pc.Entity(hair.name+'_Meches')
+    hair.addChild(porte)
+    const depart=e.source?cheveuxMateriau(e.source,atlasMeches(device)):mi.material!
+    const carte=new pc.MeshInstance(m2,depart,porte)
+    carte.castShadow=false
+    porte.enabled=!!e.source
+    porte.addComponent('render',{meshInstances:[carte],castShadows:false,layers:hair.render?.layers})
+    if(monture){
+      m2.skin=new pc.Skin(device,monture.inverses(),monture.os.map(n=>n.name))
+      const peau=new pc.SkinInstance(m2.skin)
+      peau.bones=monture.os
+      carte.skinInstance=peau
+    }
+    carte.setCustomAabb(new pc.BoundingBox(new pc.Vec3(0,0,0),new pc.Vec3(.7,.7,.7)))
+    carte.setParameter('cheveuxReglage',REFLETS[modele.coupe]??REFLETS.court)
+    e.cartes=porte
+  }
 }
 
 /** États en cours, pour les bancs de mesure (hors jeu). */

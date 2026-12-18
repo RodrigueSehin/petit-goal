@@ -7,7 +7,8 @@ import {squads,setSquads} from '../src/squads.ts'
 import {hairGeometry,hairSwing} from '../src/haircuts.ts'
 import {Monture} from '../src/cheveux/rendu.ts'
 import {Chaines,PAS} from '../src/cheveux/chaines.ts'
-import {cuirChevelu,echelleTete,lisiere,rayon,teinteCuir} from '../src/cheveux/crane.ts'
+import {cuirChevelu,echelleTete,lineaire,lisiere,rayon,teinteCuir} from '../src/cheveux/crane.ts'
+import {ATLAS,atlasCouverture,tuile} from '../src/cheveux/cartes.ts'
 
 const tous=squads.flatMap(c=>c.players)
 const coupes=[...new Set(tous.map(p=>p.hair))].sort()
@@ -97,6 +98,50 @@ test('Cuir chevelu • dégradés et lisières peints selon la coupe',()=>{
     assert.equal(tete(0,.45*s[1],-.1*s[2],.6,.3,.2),undefined)
     assert.ok(tete(0,.45*s[1],-.1*s[2],.03,.012,.03))
   }finally{setSquads(0,1)}
+})
+
+test('Cartes • atlas procédural, découpe nette, peu de cartes et jamais empilées',()=>{
+  // Atlas : huit vignettes dessinées, bords en dégradé (ni tout blanc ni tout noir), marge vide entre vignettes.
+  const a=atlasCouverture()
+  assert.equal(a.length,ATLAS*ATLAS)
+  for(let k=0;k<8;k++){
+    const [u0,v0,u1,v1]=tuile(k)
+    let plein=0,doux=0,total=0
+    for(let y=Math.round(v0*ATLAS);y<Math.round(v1*ATLAS);y++)for(let x=Math.round(u0*ATLAS);x<Math.round(u1*ATLAS);x++){
+      const c=a[y*ATLAS+x];total++
+      if(c>250)plein++
+      else if(c>0)doux++
+    }
+    assert.ok(plein/total>.01&&plein/total<.2,'vignette '+k+' : fibres fines, '+(100*plein/total).toFixed(1)+' % de plein')
+    assert.ok(doux>plein*.5,'vignette '+k+' : bord en dégradé')
+  }
+  for(let i=0;i<ATLAS;i++)for(const j of [0,64,128,192,255])assert.equal(a[i*ATLAS+j],0)
+  const mesures={}
+  for(const p of tous){
+    const g=hairGeometry(p,pivot),c=g.cartes
+    const n=c?c.indices.length/6:0
+    const m=mesures[p.hair]??={cartes:0,'surface (cm²)':0}
+    m.cartes=Math.max(m.cartes,n)
+    assert.ok(n<=36,p.name+' '+n+' cartes')
+    if(!c)continue
+    assert.equal(c.positions.length/3,4*n);assert.equal(c.uvs.length/2,4*n)
+    assert.ok(c.positions.every(Number.isFinite)&&c.uvs.every(v=>v>=0&&v<=1))
+    let surface=0
+    for(let k=0;k<n;k++){
+      const q=i=>[0,1,2].map(d=>c.positions[3*(4*k+i)+d])
+      const [p0,p1,,p3]=[q(0),q(1),q(2),q(3)]
+      const large=Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]),long=Math.hypot(p3[0]-p0[0],p3[1]-p0[1],p3[2]-p0[2])
+      assert.ok(large>.02&&large<.09&&long>.03&&long<.14,p.name+' carte '+large.toFixed(3)+' × '+long.toFixed(3))
+      surface+=large*long
+      // Teinte de la masse ou plus sombre : les fibres ne tranchent pas sur la coiffure.
+      assert.ok(c.colors[16*k]<=Math.max(.004,lineaire(p.dye)[0])*.95+1e-6)
+    }
+    m['surface (cm²)']=Math.max(m['surface (cm²)'],Math.round(surface*1e4))
+  }
+  // Coupes courtes : aucune carte. Afro : le bord vivant en compte le plus.
+  assert.equal(mesures.court.cartes,0);assert.equal(mesures.taper.cartes,0)
+  assert.ok(mesures.afro.cartes>=24&&mesures.tresses.cartes>=13)
+  console.table(mesures)
 })
 
 // Mèche type : quatre points, soumise aux mêmes mouvements de tête.

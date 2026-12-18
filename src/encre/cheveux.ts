@@ -54,9 +54,33 @@ const couleur=`
     cheveuxTon+=cheveuxJour*cheveuxReglage.z*cheveuxDeux*vCheveux.w*albedo*.85;
     cheveuxTon+=pgNight*(albedo*vec3(.26,.33,.37)+vec3(.12,.19,.25)
       *(1.-smoothstep(.29,.53,facing))*smoothstep(-.1,.59,n.y)*smoothstep(.007,.05,value));
+    #ifdef CHEVEUX_CARTES
+    // Fibres sur carte : un trait de plume dans la teinte, sans reflet.
+    cheveuxTon=albedo*mix(vec3(.7,.6,.8),vec3(1.15,1.05,1.1),fill)*mix(vec3(1.),sunTint,.43)
+      +pgNight*albedo*vec3(.26,.33,.37);
+    #endif
     color=cheveuxTon;
   }
 #endif`
+
+// Découpe des cartes par alpha-à-couverture : la couverture est resserrée sur
+// un pixel (d'après la recette de Ben Golus, 2017), et compensée d'un quart
+// par niveau de mip pour que les fibres fines ne s'effacent pas au loin.
+// Sans anticrénelage multi-échantillon, le test alpha donne une découpe nette.
+const decoupe=`
+uniform float material_opacity;
+uniform float material_alphaDitherScale;
+void getOpacity() {
+  dAlpha=material_opacity;
+  #ifdef STD_OPACITY_TEXTURE
+  vec2 cheveuxUv={STD_OPACITY_TEXTURE_UV};
+  float cheveuxA=texture2DBias({STD_OPACITY_TEXTURE_NAME},cheveuxUv,{STD_TEXTURE_BIAS}).{STD_OPACITY_TEXTURE_CHANNEL};
+  vec2 cheveuxTexel=cheveuxUv*256.;
+  float cheveuxMip=max(0.,.5*log2(max(dot(dFdx(cheveuxTexel),dFdx(cheveuxTexel)),dot(dFdy(cheveuxTexel),dFdy(cheveuxTexel)))+1e-8));
+  cheveuxA*=1.+.25*cheveuxMip;
+  dAlpha*=clamp((cheveuxA-.45)/max(fwidth(cheveuxA),1e-4)+.5,0.,1.);
+  #endif
+}`
 
 export const cheveux={
  /** Uniformes, varyings et fonctions GLSL, avant combineColor. */
@@ -89,32 +113,44 @@ const sommetsFin=`
   vCheveux=vec4(0.,1.,0.,cheveux_fibre.w);
 #endif`
 
-const variantes=new WeakMap<pc.StandardMaterial,pc.StandardMaterial>()
+const variantes=[new WeakMap<pc.StandardMaterial,pc.StandardMaterial>(),new WeakMap<pc.StandardMaterial,pc.StandardMaterial>()]
 const produites=new WeakSet<pc.StandardMaterial>()
 /**
  * Variante « cheveux » d'un matériau d'encre : même dessin, plus le reflet
- * anisotrope et la tangente par sommet. Rend le matériau tel quel s'il est
- * déjà une variante.
+ * anisotrope et la tangente par sommet. Avec `atlas`, variante des cartes de
+ * mèches : découpe par alpha-à-couverture, deux faces, pas de tri. Rend le
+ * matériau tel quel s'il est déjà une variante.
  */
-export function cheveuxMateriau(source:pc.StandardMaterial,cartes:boolean){
+export function cheveuxMateriau(source:pc.StandardMaterial,atlas:pc.Texture|null=null){
   if(produites.has(source))return source
-  let m=variantes.get(source)
+  const cache=variantes[atlas?1:0]
+  let m=cache.get(source)
   if(!m){
     m=source.clone()
-    m.name=source.name+' cheveux'
+    m.name=source.name+(atlas?' mèches':' cheveux')
     m.shaderChunksVersion='2.25'
     const chunks=m.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
     const encre=chunks.get('combinePS')
-    if(encre)chunks.set('combinePS','#define CHEVEUX\n'+encre)
+    if(encre)chunks.set('combinePS','#define CHEVEUX\n'+(atlas?'#define CHEVEUX_CARTES\n':'')+encre)
     chunks.set('litUserDeclarationVS',sommetsDeclaration)
     chunks.set('litUserMainEndVS',sommetsFin)
     m.setAttribute('cheveux_fibre',pc.SEMANTIC_ATTR13)
     m.setParameter('cheveuxSoleil',[-.4,.88,.75])
     m.setParameter('cheveuxReglage',REFLETS.court)
+    if(atlas){
+      chunks.set('opacityPS',decoupe)
+      m.opacityMap=atlas
+      m.opacityMapChannel='a'
+      m.blendType=pc.BLEND_NONE
+      m.alphaToCoverage=true
+      m.alphaTest=.08
+      m.depthWrite=true
+      m.cull=pc.CULLFACE_NONE
+      m.twoSidedLighting=true
+    }
     m.update()
-    variantes.set(source,m)
+    cache.set(source,m)
     produites.add(m)
   }
-  void cartes
   return m
 }

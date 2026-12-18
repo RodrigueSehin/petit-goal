@@ -5,6 +5,7 @@ import { Coiffe, add, sub, norme, croix, dist, type Lot } from './cheveux/mailla
 import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete } from './cheveux/crane.ts'
 import type { Chaine, Reglage, Volume } from './cheveux/chaines.ts'
 import { installer, coiffure } from './cheveux/rendu.ts'
+import { TUILES, bordure } from './cheveux/cartes.ts'
 
 // Douze familles de coupes, construites à l'exécution dans le repère « tête »
 // (src/cheveux/crane.ts) puis posées sur chaque crâne avec la déformation du
@@ -73,6 +74,19 @@ function retombee(depart:V3,dir:V3,n:number,pas:number,raideur:number,ecart:numb
   return chemin
 }
 
+/**
+ * Frisottis au bord d'une touffe : une carte plantée le long de `axe`, tournée
+ * au hasard, enfoncée à mi-hauteur dans la masse. Seules quelques boucles
+ * dépassent : le bord devient flou sans hérisser la coiffure.
+ */
+function frisottis(c:Coiffe,p:V3,axe:V3,long:number,at:ReturnType<Coiffe['attache']>,vignettes:readonly number[]=TUILES.ressort){
+  const h=c.hasard,a=h()*tau
+  const n=norme(axe),u=norme(croix(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),v=croix(n,u)
+  const travers=norme(add([u[0]*cos(a),u[1]*cos(a),u[2]*cos(a)],v,sin(a)))
+  const dir=norme(add(n,croix(n,travers),.3*(h()-.5)))
+  c.carte(add(p,n,-long*.45),dir,travers,long,long*.72,vignettes[Math.floor(h()*vignettes.length)%vignettes.length],{at,ton:.9})
+}
+
 /** Touffes inégales réparties sur une boule : chignon, couettes. */
 function pompon(c:Coiffe,centre:V3,r:number,nombre:number,chaine:number,base:V3){
   const h=c.hasard
@@ -87,6 +101,7 @@ function pompon(c:Coiffe,centre:V3,r:number,nombre:number,chaine:number,base:V3)
     // Le dessous du pompon, serré par l'attache, reste plus sombre.
     const ton=(.82+.3*h())*(.72+.28*clamp01((p[1]-base[1])/(r*1.2)))
     c.touffe(p,n,taille,taille*(.5+.25*h()),{segments:taille>r*.42?7:6,ton,fonte:.62,centre,at:at(p)})
+    if(k%3===1&&n[1]>-.3)frisottis(c,add(p,n,taille*.45),n,.055+.03*h(),at(p))
   }
 }
 
@@ -112,7 +127,7 @@ function attachees(c:Coiffe,style:Member['hair']){
     }
   }else{
     // Queue de cheval ou tresses : la gerbe monte de l'attache, passe par-dessus et retombe.
-    const tresse=style==='tresses',nombre=tresse?13:9
+    const tresse=style==='tresses',nombre=tresse?13:12
     const reglage=tresse?REGLAGES.tresses:REGLAGES.queue
     const large=tresse?.116:.095,profond=tresse?.07:.06,recul=tresse?-.372:-.368
     const guides=tresse?6:5
@@ -125,12 +140,14 @@ function attachees(c:Coiffe,style:Member['hair']){
     for(let k=0;k<nombre;k++){
       const a=tau*k/nombre+.2,dx=large*sin(a),dz=profond*cos(a)
       const t=.028*cos(a*3+graine),long=h()
-      const bas=tresse?.075+.085*long:.07+.06*long
+      const bas=tresse?.075+.085*long:.06+.1*long
       const chemin:V3[]=[[0,.45,-.14],[dx*.55,.51,-.192],[dx*.81,.527,-.245+dz*.45],[dx,.5,-.3+dz]]
       const rangs=tresse?9:7
       for(let j=1;j<=rangs;j++){
         const u=j/rangs,y=mix(.5,bas,u**.92)
-        chemin.push([dx+t*u+.012*sin(u*5+k),y,mix(-.3,recul,lisse(0,.28,u))+dz+.01*cos(u*4+k*2)])
+        // Queue : la gerbe se resserre vers la pointe et ondule ; les tresses pendent droit.
+        const serre=tresse?1:1-.62*lisse(.3,1,u),onde=tresse?0:.016*sin(u*6+k*1.3)
+        chemin.push([(dx+t*u)*serre+.012*sin(u*5+k)+onde,y,mix(-.3,recul,lisse(0,.28,u))+dz*serre+.01*cos(u*4+k*2)])
       }
       // Chaque mèche suit la chaîne la plus proche de sa retombée.
       let proche=0,ecart=9
@@ -142,14 +159,21 @@ function attachees(c:Coiffe,style:Member['hair']){
       const rayons=chemin.map((_,j)=>{
         const u=j/(n-1)
         if(tresse)return j===0?.013:j===n-1?.003:(.0185-.004*u)*(.92+.16*long)
-        return j===0?.02:j===n-1?.002:.043*Math.sin(Math.PI*Math.min(1,.18+u*.86))**.6*(.9+.2*long)
+        // Queue : mèches pleines jusqu'aux deux tiers, puis effilées sans finir en pointe d'épine.
+        return j===0?.02:(.034+.006*long)*Math.min(1,.45+u*4)*(1-.6*lisse(.55,1,u))
       })
-      c.meche(chemin,rayons,{facettes:tresse?5:6,style:tresse?'tresse':'lisse',ton:1+.3*cos(k*4),
+      c.meche(chemin,rayons,{facettes:5,style:tresse?'tresse':'lisse',ton:1+.3*cos(k*4),rond:!tresse,
         bague:tresse&&k%3===0?n-4:-1,chaine:chaines[proche],alea:h(),libre:3,gain:.84+.16*h()})
+      // Pointe de tresse effilochée, ou mèche fine qui s'échappe de la queue.
+      const fin=chemin[n-1],axe=norme(sub(fin,chemin[n-2]))
+      if(tresse||k%4===0)c.carte(add(fin,axe,-.03),axe,norme(croix(axe,[sin(a),0,cos(a)])),tresse?.06:.07,tresse?.04:.045,
+        tresse?TUILES.pointe[0]:TUILES.meche[k%2],{at:{...c.attache(chaines[proche],fin)},ton:.62})
     }
   }
   pattes(c)
+  bordure(c,8)
 }
+
 
 function nattes(c:Coiffe){
   // Nattes collées : treize rangées du front à la nuque, la peau visible
@@ -187,13 +211,14 @@ function nattes(c:Coiffe){
     }
     c.meche(chemin,rayons,{facettes:5,style:'tresse',ton:1.08+.12*h(),racine:.86})
   }
+  bordure(c,10,.045)
 }
 
 function ras(c:Coiffe,haut:boolean){
   // Coupe courte et taper : petites mèches couchées sur le dessus du crâne.
   const h=c.hasard,graine=c.m.face.jaw*23
   const sens=c.m.face.skull>0?1:-1
-  const nombre=haut?30:52
+  const nombre=haut?30:66
   for(let k=0;k<nombre;k++){
     const u=(k+.5)/nombre,el=mix(88,haut?40:27,u**.8),az=k*137.5+graine*40
     const {p,n}=surCrane(az,el,-.006)
@@ -201,8 +226,9 @@ function ras(c:Coiffe,haut:boolean){
     if(p[1]<lisiere(azimut(p[0],p[2]))+.03)continue
     const avant:V3=norme([.25*sens,-.1,1])
     const axe=norme(add(n,avant,.55))
-    const taille=.05+.022*h()
-    c.touffe(p,axe,taille,taille*(haut?.5:.42),{segments:6,ton:.9+.25*h(),fonte:.3,ancre:.5})
+    // Coupe courte : petites mèches serrées, plus fines que le dessus d'un taper.
+    const taille=haut?.05+.022*h():.04+.02*h()
+    c.touffe(p,axe,taille,taille*(haut?.5:.46),{segments:haut?6:5,ton:.9+.25*h(),fonte:.38,ancre:.5})
   }
   if(haut){
     // Dessus du taper : mèches plus longues, jetées vers l'avant et sur le côté.
@@ -240,6 +266,7 @@ function crete(c:Coiffe){
     const {p,n}=ligne((k%2?.036:-.036)+.012*(h()-.5),mix(32,160,u),-.004)
     const taille=.05+.016*h()
     c.touffe(p,add(n,[0,.3,-.15]),taille,taille*(.75+.5*sin(Math.PI*u)),{segments:6,ton:.86+.24*h(),fonte:.4})
+    if(k%2)frisottis(c,add(p,n,taille*.5),add(n,[0,.2,-.3]),.05+.025*h(),c.attache(-1,p))
   }
   // Pointes torsadées, penchées vers l'arrière.
   for(let k=0;k<rangs;k++)for(const s of [-1,1]){
@@ -277,6 +304,8 @@ function crepus(c:Coiffe,ample:boolean){
     const taille=ample?.04+.034*gros:.036+.024*gros
     const axe=norme(add(norme([n[0]/r,n[1]/haut,n[2]/r]),[0,.15,0]))
     c.touffe(p,axe,taille,taille*(ample?.62:.78),{segments:taille>.058?7:6,ton:.84+.34*h(),fonte:ample?.72:.56,centre,at:tenue(p)})
+    // Bord vivant : une fibre sur carte s'échappe d'une touffe sur deux.
+    if(k%2===(ample?0:1))frisottis(c,add(p,axe,taille*.4),axe,(ample?.06:.075)+.03*h(),c.attache(ch,[0,.5,-.2]))
   }
   // Nuque et arrière des oreilles : la masse descend jusqu'à la lisière en s'amincissant.
   for(let k=0;k<13;k++){
@@ -285,6 +314,7 @@ function crepus(c:Coiffe,ample:boolean){
     const {p,n}=surCrane(az,el,-.004)
     const taille=(ample?.046:.04)+.014*h()
     c.touffe(p,add(n,[0,.2,0]),taille,taille*.5,{segments:6,ton:.8+.25*h(),fonte:.6,centre,at:tenue(p)})
+    if(k%2)frisottis(c,p,add(n,[0,-.3,0]),.05+.02*h(),tenue(p))
   }
 }
 
@@ -316,7 +346,7 @@ function pendantes(c:Coiffe,longues:boolean){
     // Départ couché sur le crâne, dans le sens de la pente ; au-dessus du front, vers la tempe.
     const cote=a<180?1:-1,az0=az*Math.PI/180
     const pente=norme([n[0]*n[1]+.06*sin(az0),-(n[0]*n[0]+n[2]*n[2]),n[2]*n[1]+.06*cos(az0)])
-    const depart=add(add(pente,n,longues?.5:.62),[cote*.9*devant,0,-.5*devant])
+    const depart=add(add(pente,n,longues?.32:.62),[cote*.9*devant,0,-.5*devant])
     const chemin=retombee(p,depart,etapes,pas,longues?.8:.8,longues?.024:.02,[cote*.22*devant,0,-.1*devant])
     chemins.push({chemin,az:a,libre:Math.max(1,Math.round(etapes*(longues?.42:.5)))})
   }
@@ -350,6 +380,10 @@ function pendantes(c:Coiffe,longues:boolean){
       chaine:ecart<.2?proche.i:-1,rond:longues,alea:h(),racine:.62,libre:Math.max(1,m.libre-1),
       gain:clamp01(1.25-ecart/.16)*(.86+.14*h())})
   }
+  // Locks : repousse crépue à quelques racines. Vanilles : cheveux de lisière.
+  if(longues)for(const [k,m] of chemins.entries()){
+    if(k%3===0&&m.chemin[0][1]>.4)frisottis(c,m.chemin[1],sub(m.chemin[1],CENTRE),.045+.02*h(),c.attache(-1,m.chemin[1]),TUILES.meche)
+  }else bordure(c,6,.045)
 }
 
 function construire(m:Member){

@@ -130,7 +130,7 @@ export class Coiffe{
         const p=add(centre,nn,r)
         // Modelé peint : creux de la racine, croisements, sillon des deux brins.
         let ombre=racine+(1-racine)*clamp01(t*3.2)
-        if(style==='tresse')ombre*=.9+.16*cos(2*a+3*j)
+        if(style==='tresse')ombre*=(j%2?1.14:.8)+.14*cos(2*a+3*j)
         else if(style==='vanille')ombre*=.86+.2*cos(2*(a-tour))
         else if(style==='lock')ombre*=.92+.12*sin(j*1.7+k*2.1+alea*30)
         else ombre*=.93+.1*cos(a)
