@@ -1,0 +1,193 @@
+// Compile the Blender source meshes into one weighted garment/body and two detailed
+// head draws per actor. Vertex colours and named expressions survive the conversion.
+import {MeshoptEncoder as codec,MeshoptSimplifier as simplify} from 'meshoptimizer'
+import {writeFileSync} from 'node:fs'
+import {gltf as src,source,len} from './rig-sample.mjs'
+await Promise.all([codec.ready,simplify.ready])
+const rawModel=process.argv[2]
+const ext='EXT_meshopt_compression'
+const gltf={asset:{version:'2.0',generator:'Petit Goal • couture'},scene:0,scenes:[{nodes:[]}],
+ nodes:[],skins:[],meshes:[],accessors:[],bufferViews:[],materials:src.materials,
+ extensionsRequired:[ext],extensionsUsed:[ext],buffers:[{byteLength:0},{byteLength:0,extensions:{[ext]:{fallback:true}}}]}
+const add=(list,v)=>list.push(v)-1
+const size={VEC3:3,VEC4:4,SCALAR:1,MAT4:16}
+const types={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}
+function read(k){
+ const a=src.accessors[k],n=size[a.type],Type=types[a.componentType]
+ const offset=v=>source.byteOffset+28+len+(src.bufferViews[v].byteOffset||0)
+ const arr=new Type(a.count*n)
+ if(a.bufferView!==undefined)arr.set(new Type(source.buffer,offset(a.bufferView)+(a.byteOffset||0),arr.length))
+ if(a.sparse){
+  const {count,indices,values}=a.sparse
+  const ids=new types[indices.componentType](source.buffer,offset(indices.bufferView)+(indices.byteOffset||0),count)
+  const data=new Type(source.buffer,offset(values.bufferView)+(values.byteOffset||0),count*n)
+  ids.forEach((id,i)=>arr.set(data.subarray(i*n,i*n+n),id*n))
+ }
+ return arr
+}
+const chunks=[]
+function append(bytes){
+ const b=gltf.buffers[0],offset=b.byteLength
+ chunks.push(bytes)
+ b.byteLength+=bytes.length
+ if(b.byteLength%4)append(Buffer.alloc(4-b.byteLength%4))
+ return offset
+}
+const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
+const round=x=>Math.round(8192*x)/8192
+function attr(arr,type,normalized=false,mode='ATTRIBUTES',bounds=false){
+ const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength),count=arr.length/size[type],byteStride=arr.BYTES_PER_ELEMENT*size[type]
+ const componentType=+Object.keys(types).find(k=>types[k]===arr.constructor)
+ const a={type,componentType,count}
+ if(normalized)a.normalized=true
+ if(bounds){
+  a.min=[Infinity,Infinity,Infinity];a.max=a.min.map(()=>-Infinity)
+  for(let i=0;i<arr.length;i++){let c=i%3;a.min[c]=Math.min(a.min[c],arr[i]);a.max[c]=Math.max(a.max[c],arr[i])}
+ }
+ if(mode==='RAW'||rawModel){
+  a.bufferView=add(gltf.bufferViews,{buffer:0,byteLength:bytes.length,byteOffset:append(bytes)})
+ }else{
+  const encoded=codec.encodeGltfBuffer(bytes,count,byteStride,mode)
+  const e={buffer:0,byteOffset:append(encoded),byteLength:encoded.length,byteStride,count,mode}
+  const b=gltf.buffers[1]
+  a.bufferView=add(gltf.bufferViews,{buffer:1,byteOffset:b.byteLength,byteLength:bytes.length,extensions:{[ext]:e}})
+  b.byteLength+=Math.ceil(bytes.length/4)*4
+ }
+ return add(gltf.accessors,a)
+}
+const vec=(a,i)=>a.subarray(i*3,i*3+3)
+const sums=(a,b)=>a.map((v,i)=>v+b[i])
+const zero=[0,0,0],byName=new Map(src.nodes.map(n=>[n.name,n]))
+function shapes(x,y,z,smile,blink,focus){
+ const mouth=y<.112&&z>.13
+ const brow=y>.246,delta=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t)
+ const map={Smile:smile,Blink:blink,Focus:focus,Blink_L:x>=0?blink:zero,Blink_R:x<0?blink:zero}
+ const moving=smile.some(v=>v!==0)||focus.some(v=>v!==0)
+ map.Frown=mouth&&moving?[focus[0],focus[1]-.012*Math.abs(x)/.07,focus[2]]:zero
+ map.BrowUp_L=brow&&moving&&x>0?[0,.011,0]:zero
+ map.BrowUp_R=brow&&moving&&x<0?[0,.011,0]:zero
+ map.BrowDown=brow?focus:zero
+ for(const [key,amount,width] of [['Shout',1.24,1],['Effort',.32,.95],['sil',0,1],['PP',0,.93],['FF',.18,.89],['DD',.27,.96],['SS',.14,1.12],['CH',.29,.72],['aa',1.03,.97],['E',.58,1.12],['I',.32,1.15],['O',.83,.56],['U',.49,.48]]){
+   const d=delta(focus,smile,amount)
+   d[0]=(x+d[0])*width-x
+   d[2]+=.005*(1-width)
+   map[key==='Shout'||key==='Effort'?key:'viseme_'+key]=mouth&&moving?d:zero
+ }
+ return map
+}
+let triangles=0
+for(let id=0;id<8;id++){
+ const prefix='P'+id+'_',root=add(gltf.nodes,{name:'P'+id,children:[]})
+ gltf.scenes[0].nodes.push(root)
+ const joints=[],bind=[],bone={},world={Root:zero},nodes={Root:root}
+ function joint(key,parent,translation=zero,name=key){
+  const n={name,translation:[...translation],children:[]}
+  const index=add(gltf.nodes,n)
+  nodes[key]=index;gltf.nodes[nodes[parent]].children.push(index)
+  const [x,y,z]=world[key]=sums(world[parent],translation)
+  bone[key]=add(joints,index)
+  bind.push(1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1)
+  return n
+ }
+ const delta=k=>byName.get(prefix+k).translation
+ joint('Body','Root',delta('Body'))
+ joint('Spine','Body',[0,.16,0])
+ joint('Chest','Spine',[0,.22,0])
+ joint('HemFront','Body',[0,.13,.1]);joint('HemBack','Body',[0,.13,-.1])
+ for(const s of ['L','R']){
+  const x=s==='L'?1:-1
+  joint('Thigh'+s,'Body',delta('Thigh'+s));joint('Shin'+s,'Thigh'+s,delta('Shin'+s))
+  joint('Foot'+s,'Shin'+s,[0,-.391,0]);joint('Toe'+s,'Foot'+s,[0,-.055,.12])
+  joint('Short'+s,'Thigh'+s,[0,-.12,0])
+  joint('Arm'+s,'Body',delta('Arm'+s));joint('Forearm'+s,'Arm'+s,delta('Forearm'+s))
+  joint('Hand'+s,'Forearm'+s,[.02*x,-.226,.025])
+  joint('Sleeve'+s,'Arm'+s,[.03*x,-.085,0])
+ }
+ const head=joint('Head','Body',delta('Head'),prefix+'Head')
+ head.scale=byName.get(prefix+'Head').scale
+ const hair=joint('Hair','Head',delta('Hair'),prefix+'Hair')
+ const skin=add(gltf.skins,{name:'P'+id,skeleton:nodes.Body,joints,inverseBindMatrices:attr(new Float32Array(bind),'MAT4',false,'RAW')})
+ const surface=add(gltf.nodes,{name:prefix+'Surface',skin})
+ gltf.nodes[root].children.push(surface)
+ function build(target,parts,weighted){
+  const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],morphs={}
+  for(const part of parts){
+   const input=src.meshes[byName.get(prefix+part).mesh],raw=input.primitives[0]
+   const xyz=read(raw.attributes.POSITION),normal=read(raw.attributes.NORMAL),color=read(raw.attributes.COLOR_0)
+   const original=new Uint32Array(read(raw.indices)),fraction=part==='Head'?.67:part==='Hair'?.262:part.startsWith('Shin')?.51:.38
+   const [idx]=simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,part==='Head'?.0045:.021)
+   const base=positions.length/3,used=new Map()
+   const deltas=raw.targets?.map(t=>read(t.POSITION)),s=part.slice(-1)
+   for(const i of idx){
+    if(used.has(i)){indices.push(used.get(i));continue}
+    const ii=used.size+base
+    indices.push(ii);used.set(i,ii)
+    const [x,y,z]=vec(xyz,i)
+    positions.push(...sums(weighted?world[part]:zero,[x,y,z]).map(round))
+    normals.push(...Array.from(vec(normal,i),v=>Math.round(v*511)/511))
+    colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
+    if(weighted){
+     let b=part,k=0
+     if(part==='Body'){
+      if(y>.042&&y<.182){
+       b=z>0?'HemFront':'HemBack'
+       k=clamp((y-.042)*25)*clamp((.182-y)*12)*.88
+      }else if(y>.18){b='Chest';k=clamp((y-.18)*3)*.34}
+     }else if(part.startsWith('Thigh')){
+      if(y>-.08){b='Body';k=clamp((y+.08)*8)*.54}
+      else if(y>-.32){b='Short'+s;k=.51*clamp((-y-.09)*10)*clamp((y+.32)*19)}
+     }else if(part.startsWith('Shin')){
+      b='Foot'+s;k=clamp((-y-.33)*17)
+      if(z>.112&&y<-.39){b='Toe'+s;k=clamp((z-.112)*13);partBone('Foot'+s,b,k);b=null}
+     }else if(part.startsWith('Arm')){
+      if(y>-.05){b='Body';k=.42*clamp((y+.05)*9)}
+      else{b='Sleeve'+s;k=.62*clamp((-y-.05)*12)*clamp((y+.24)*16)}
+     }else if(part.startsWith('Forearm')){
+      b='Hand'+s;k=clamp((-y-.205)*24)
+     }
+     function partBone(a,b,k){
+      const v=Math.round(255*k)
+      joints.push(bone[a],bone[b],0,0);weights.push(255-v,v,0,0)
+     }
+     if(b)partBone(part,b,k)
+    }
+    if(deltas){
+     const values=deltas.map(d=>Array.from(vec(d,i)))
+     const row=weighted?{['Grip'+s]:values[0]}:shapes(x,y,z,...values)
+     for(const [key,v] of Object.entries(row)){
+      const list=morphs[key]??=[]
+      if(v.some(c=>c!==0))list.push([ii,v])
+     }
+    }
+   }
+  }
+  const attributes={POSITION:attr(new Float32Array(positions),'VEC3',false,'ATTRIBUTES',true),NORMAL:attr(new Float32Array(normals),'VEC3'),COLOR_0:attr(new Uint8Array(colors),'VEC4',true)}
+  if(weighted){
+   attributes.JOINTS_0=attr(new Uint8Array(joints),'VEC4')
+   attributes.WEIGHTS_0=attr(new Uint8Array(weights),'VEC4',true)
+  }
+  const p={attributes,material:0,indices:attr(new Uint16Array(indices),'SCALAR',false,'TRIANGLES')},m={primitives:[p],name:target.name}
+  if(Object.keys(morphs).length){
+   m.extras={targetNames:Object.keys(morphs)}
+   p.targets=Object.values(morphs).map(list=>{
+    const d=new Float32Array(positions.length)
+    for(const [i,v] of list)d.set(v.map(round),3*i)
+    return {POSITION:attr(d,'VEC3',false,'ATTRIBUTES',true)}
+   })
+  }
+  target.mesh=add(gltf.meshes,m)
+  triangles+=indices.length/3
+ }
+ build(gltf.nodes[surface],['Body','ArmL','ArmR','ThighL','ThighR','ShinL','ShinR','ForearmL','ForearmR'],true)
+ build(head,['Head'],false);build(hair,['Hair'],false)
+}
+for(const n of gltf.nodes)if(n.children?.length===0)delete n.children
+if(rawModel){delete gltf.extensionsRequired;delete gltf.extensionsUsed;gltf.buffers.pop()}
+const json=Buffer.from(JSON.stringify(gltf))
+const jsonLength=Math.ceil(json.length/4)*4
+const bin=Buffer.concat(chunks)
+const sizeTotal=28+jsonLength+bin.length
+const ints=(...values)=>Buffer.from(new Uint32Array(values).buffer)
+const bytes=Buffer.concat([ints(0x46546c67,2,sizeTotal,jsonLength,0x4e4f534a),json,Buffer.alloc(jsonLength-json.length,32),ints(bin.length,0x004e4942),bin])
+writeFileSync(rawModel||new URL('../public/models/motion.glb',import.meta.url),bytes)
+console.log('Skins',gltf.skins.length,'mesh draws',gltf.meshes.length,'triangles',triangles,'bytes',sizeTotal)
