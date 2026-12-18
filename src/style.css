@@ -12,7 +12,6 @@ button:disabled{cursor:wait;filter:saturate(.4)}
 svg{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
 #pitch,#home,#hud,.shade,#overlay{position:fixed;inset:0;width:100%;height:100%}
 #pitch{outline:0;transition:filter .32s}
-[data-view=home] #pitch{filter:blur(3px) saturate(1.14);transform:scale(1.015)}
 header,footer,#tools,.place{display:flex;align-items:center}
 header,footer{position:absolute;left:5.3vw;right:4vw;justify-content:space-between;font:700 1em var(--bold);letter-spacing:.11em}
 header{top:max(4vh,env(safe-area-inset-top));height:2.75em}
@@ -42,7 +41,6 @@ body:not([data-view=home]) #tools{font-size:14px;right:1.8%;top:2.8%}
 #pointer{position:absolute;top:0;left:0;filter:drop-shadow(0 2px 1px #190e00)}
 #pointer:after{content:'';display:block;position:absolute;top:-14px;left:-9px;border:solid transparent;border-width:13px 9px 0;border-top-color:#ffed45}
 #tips{position:absolute;bottom:2.4vh;left:50%;transform:translateX(-50%);background:#09232be5;border-radius:6px;display:flex;gap:1.2em;font-size:clamp(12px,1vw,18px);padding:.65em 1em;white-space:nowrap}
-kbd{font:700 1.08em var(--bold);color:#ffe370;margin-right:.3em}
 #cue{position:absolute;top:35%;left:0;right:0;font:400 clamp(44px,9vw,150px)/1 var(--display);transform:rotate(-5deg) skew(-6deg);color:var(--sun);text-transform:uppercase;-webkit-text-stroke:.025em #0a2934;paint-order:stroke;text-shadow:.035em .049em #0b2c35}
 #overlay{display:grid;place-content:center;background:#001c23aa;backdrop-filter:blur(7px)}
 .panel{background:#082e2b;color:var(--paper);padding:2em;width:min(90vw,420px);max-height:94dvh;overflow:auto;border-radius:10px;border-top:5px solid var(--sun);box-shadow:0 12px 50px #0013}
@@ -216,7 +214,7 @@ body.penos #restart{max-width:88vw}
 /* Le repère creux indique le partenaire visé, le triangle plein reste sur l’actif. */
 #offer{position:absolute;top:0;left:0;filter:drop-shadow(0 1px 2px #08242d)}
 #offer:after{content:'';display:block;position:absolute;top:-13px;left:-6px;width:9px;height:9px;border:solid #fffde7;border-width:0 3px 3px 0;transform:rotate(45deg)}
-[data-view=home] #dusk,body:not(.possession) :is([data-action=through],[data-action=lob]){display:none}
+body:not(.possession) :is([data-action=through],[data-action=lob]){display:none}
 body.stickRight #touch{flex-direction:row-reverse}
 body.stickRight .actions{transform:scaleX(-1)}
 body.stickRight .actions button{scale:-1 1}

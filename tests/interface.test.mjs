@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {enableAnalytics} from '../src/analytics.ts'
+import {glyph,hints,commands} from '../src/glyphs.ts'
+import {guidePage,devices} from '../src/guide.ts'
+import {setupFullscreen} from '../src/fullscreen.ts'
+import {Practice} from '../src/training.ts'
+
+test('Touches • un gabarit commun dans les commandes et les indications de match',()=>{
+  for(const [page,device] of devices.entries()){
+    const guide=guidePage(page)
+    assert.equal(guide.includes('id="stickSide"'),device==='touch')
+    for(const [a] of commands){
+      const icon=glyph(device,a)
+      assert.ok(guide.includes(icon))
+      if(device==='touch')continue
+      assert.match(icon,/viewBox="0 0 36 36"/)
+      assert.match(icon,/role="img" aria-label="[^"]+"/)
+      assert.doesNotMatch(icon,/✕|◯|△|□|undefined/)
+    }
+    const attack=hints(device,false,false,true)
+    for(const action of ['move','pass','shoot','sprint','swap','through','lob'])assert.ok(attack.html.includes(glyph(device,action)))
+    assert.equal(attack.names.length,7)
+    assert.equal(attack.names[3],'Changer')
+    assert.equal(hints(device,false,true,false).names[3],'Poser')
+    assert.ok(hints(device,true,false,false).html.includes('Tacle'))
+    assert.ok(hints(device,false,true,false).html.includes('Dégager'))
+  }
+})
+
+test('DualSense • croix, cercle, triangle et carré correspondent aux bonnes actions',()=>{
+  const keys={pass:'Croix',shoot:'Cercle',through:'Triangle',lob:'Carré',sprint:'R2',swap:'L1',camera:'R1'}
+  for(const [id,label] of Object.entries(keys))assert.ok(glyph('ps',id).includes('aria-label="'+label+'"'))
+  assert.equal(new Set(Object.keys(keys).map(a=>glyph('ps',a))).size,7)
+  const bindings={pass:glyph('ps','pass'),shoot:glyph('ps','shoot'),run:glyph('ps','sprint'),drop:glyph('ps','swap')}
+  for(const [i,a] of [[1,'pass'],[2,'shoot'],[2,'drop'],[4,'shoot'],[5,'shoot']]){
+    assert.ok(new Practice(i,1).hint(bindings).includes(bindings[a]))
+  }
+})
+
+test('Statistiques • un seul script sur le domaine publié, aucun en local, sur Wi-Fi ou en mode autonome',()=>{
+  const tags=[]
+  const origin='https://petitgoal.lndev.me'
+  globalThis.window={}
+  globalThis.document={createElement:()=>({dataset:{}}),head:{querySelector:()=>tags[0],appendChild:s=>tags.push(s)}}
+  try{
+    for(const url of ['null','http://localhost:5177','http://127.0.0.1:4178','http://192.168.0.10:7777','https://preview.vercel.app']){
+      enableAnalytics(true,url,false)
+    }
+    enableAnalytics(false,origin,false)
+    enableAnalytics(true,origin,true)
+    assert.equal(tags.length,0)
+    assert.equal(window.va,undefined)
+    enableAnalytics(true,origin,false)
+    enableAnalytics(true,origin,false)
+    assert.equal(tags.length,1)
+    assert.equal(tags[0].src,'/_vercel/insights/script.js')
+    const scrub=window.vaq.find(([cmd])=>cmd==='beforeSend')[1]
+    assert.equal(scrub({url:origin+'/?test=1#info'}).url,origin+'/')
+  }finally{
+    delete globalThis.window;delete globalThis.document
+  }
+})
+
+test('Téléphone • le plein écran reste facultatif et suit les sorties du navigateur',async()=>{
+  for(const standard of [true,false]){
+    let calls=0, notify
+    const root={}
+    const doc={documentElement:root,addEventListener(k,fn){notify=fn}}
+    const prop=standard?'fullscreenElement':'webkitFullscreenElement'
+    const attributes={},text={}
+    const button={setAttribute(k,v){attributes[k]=v},querySelector(k){return k==='span'?text:this}}
+    setupFullscreen(doc,button)
+    assert.ok(button.hidden)
+    assert.equal(button.onclick,undefined)
+    doc[standard?'fullscreenEnabled':'webkitFullscreenEnabled']=true
+    root[standard?'requestFullscreen':'webkitRequestFullscreen']=()=>{calls++;doc[prop]=root}
+    doc[standard?'exitFullscreen':'webkitExitFullscreen']=()=>{calls++;doc[prop]=null}
+    setupFullscreen(doc,button)
+    assert.equal(calls,0)
+    assert.ok(!button.hidden)
+    await button.onclick()
+    assert.equal(attributes['aria-label'],'Quitter le plein écran')
+    assert.equal(attributes.href,'#min')
+    await button.onclick()
+    assert.equal(calls,2)
+    assert.equal(text.textContent,'Plein écran')
+    await button.onclick()
+    doc[prop]=null
+    notify()
+    assert.equal(attributes.href,'#max')
+    assert.equal(attributes['aria-label'],'Plein écran')
+  }
+})

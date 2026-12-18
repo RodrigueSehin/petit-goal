@@ -6,6 +6,17 @@
 
 Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. Dans **Équipes**, choisir un portrait, parcourir les six joueurs avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
 
+**Commandes** propose les onglets Clavier, PS5, Xbox et Tactile. Les pictogrammes sont construits sur une grille de 36 × 36 unités. Leur taille varie selon le panneau, mais reste identique pour les touches du clavier et de la manette dans une même vue. Les noms accessibles complètent chaque dessin. Les flèches horizontales ou le stick changent de périphérique. Les flèches verticales font défiler les explications. Le bouton de lumière et la touche N agissent dès l’accueil.
+
+## Dans la cour de Mado
+
+- Le bouton **Entraînement** entre directement dans le premier défi. Les boutons **Refaire** (T) et **Suivant** (R) relancent l’atelier ou passent au prochain. **Jeu libre** retire le chrono et conserve le 3 contre 3.
+- Pour accéder à un exercice précis, ouvrir Pause, puis choisir son nom. Avec une manette, sélectionner avec haut ou bas, valider avec Croix ou A. Le guide des [six exercices](revision-05.md) donne chaque objectif et son critère de réussite.
+
+## Engagement protégé
+
+Quand les Verts ont le coup d’envoi, y compris après un but adverse, le temps et les adversaires attendent la première direction nette, la première passe ou la première frappe. Tu peux changer de caméra, de lumière et de son sans engager. Un stick au repos ne doit pas engager. La commande qui débloque le match est jouée immédiatement. Les Rouges engagent automatiquement.
+
 ## Sur le terrain
 
 | Action | Clavier | PlayStation | Xbox | Écran tactile |
@@ -18,6 +29,7 @@ Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches
 | Alterner jour et soirée | N | Icône de lune | Icône de lune | Lune |
 | Tirer ou tenter un tacle | K ou Espace | Rond | B | Bouton de tir |
 | Spéciale quand la jauge est pleine | Maintenir K ou Espace | Maintenir Rond | Maintenir B | Maintenir Tir ou Dégager |
+| Poser le ballon après un arrêt | L | L1 | LB | Poser |
 | Changer de défenseur | L | L1 | LB | Bouton de changement |
 | Accélérer | Maintenir Maj | Maintenir R2 | Maintenir RT | Maintenir le bouton de sprint |
 | Pause | Échap | Options | Menu | Commande de l’interface |
@@ -30,11 +42,19 @@ Dans les menus, la manette envoie une impulsion de navigation avec le stick gauc
 
 ## Grands buts
 
-Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ. Oriente une passe en retrait pour trouver Yvan. Sur une prise, le contrôle revient au gardien. Oriente puis utilise Passe ou Tir pour dégager. Le délai est de trois secondes après un contrôle et de quatre sur un six mètres. Le chevron vert menthe et le message de relance annoncent le partenaire visé. Le gardien peut déclencher sa spéciale en maintenant la touche de tir ou le bouton Dégager. La dernière direction reste valable si le bouton et le stick sont relâchés ensemble.
+Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ.
 
-## Tactile et gestes
+**Passe en retrait.** Au coup d’envoi de La Santé, oriente vers ta cage et appuie sur Passe (← + J, stick gauche + Croix sur PS5 ou A sur Xbox). Dès la réception, dirige Yvan comme LN. Le sprint sert à accélérer. Tant que tu gardes la direction de la passe vers ta propre cage, Yvan évite de rentrer dans ses filets. Recentre le stick pour pouvoir reculer volontairement.
 
-L’interface s’active automatiquement avec un pointeur tactile, un appareil sans survol ou un écran de 640 pixels de large au plus. La main permet d’en forcer l’affichage. En paysage, les pouces ont davantage de place. Dans **Commandes** à l’accueil, choisir le stick à gauche ou à droite et la taille normale ou grande. Les boutons s’inversent aussi et leur texte reste lisible. Les deux préférences sont locales. Si un joueur ou le ballon passe sous une commande, celle-ci devient translucide pendant le passage. Sa zone sensible reste identique. Percée et Lob apparaissent en possession. Les boutons Passe et Tir deviennent Presser et Tacle en défense. Le stick, le sprint et un bouton d’action acceptent des contacts simultanés.
+**Ballon en main.** Après une prise, la direction sert à viser le partenaire marqué en vert menthe. Passe relance, Tir dégage et un appui long lance la Flèche si elle est prête. Pour partir avec la balle, appuie sur **L** au clavier, **L1** sur PS5, **LB** sur Xbox ou **Poser** sur téléphone. Sans commande, Yvan pose le ballon après 3 s. Sur un six mètres, la même touche rend la conduite possible et le délai de relance automatique reste de 4 s.
+
+**Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
+
+## Téléphone
+
+En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
+
+L’interface s’active automatiquement avec un pointeur tactile, un appareil sans survol ou un écran de 640 pixels de large au plus. La main permet d’en forcer l’affichage. En paysage, les pouces ont davantage de place. Dans **Commandes → Tactile** à l’accueil, choisir le stick à gauche ou à droite et la taille normale ou grande. Une manette détectée prend la priorité sur l’activation automatique du tactile. Le bouton représentant une main permet de forcer le tactile. Les boutons s’inversent aussi et leur texte reste lisible. Les deux préférences sont locales. Si un joueur ou le ballon passe sous une commande, celle-ci devient translucide pendant le passage. Sa zone sensible reste identique. Percée et Lob apparaissent en possession. Les boutons Passe et Tir deviennent Presser et Tacle en défense. Le stick, le sprint et un bouton d’action acceptent des contacts simultanés.
 
 - Maintenir Tir durant 0,58 seconde en possession pour déclencher le boost, puis attendre 12 secondes de jeu effectif pour la recharge. Un appui bref déclenche le tir au relâchement.
 - En touche, viser et passer. Au corner ou en sortie de but, le tir donne une remise plus aérienne.

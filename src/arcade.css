@@ -1,7 +1,6 @@
 /* Affiche de quartier. La lumière et le terrain restent ceux de la scène 3D. */
 :root{--edge:#061c2b;--lagoon:#00dcac}
 #home{isolation:isolate;overflow:hidden}
-[data-view=home] #pitch{filter:blur(2px) saturate(1.25)}
 #home:before,.rays,.rays:before,.shade:before,.shade:after{content:"";position:absolute;inset:0;pointer-events:none}
 #home:before{background:linear-gradient(0deg,#041c27a6,transparent 21%,transparent 85%,#10142d4a),radial-gradient(ellipse at 67% 40%,#ffe598aa,transparent 62%)}
 .rays{background:repeating-conic-gradient(from 12deg at 68% 52%,#fff6c148 0 1.3deg,transparent 1.7deg 5deg,#fff7a223 6deg 9deg,transparent 10deg 22deg);mask-image:radial-gradient(ellipse at 68% 52%,transparent 24%,#000 67%);mix-blend-mode:screen}
@@ -9,16 +8,6 @@
 .shade{pointer-events:none;width:52%;background:linear-gradient(107deg,#073647 12%,#00423f 61%,#008264 99%);clip-path:polygon(0 0,95% 0,91% 15%,93% 11%,83% 54%,89% 41%,69% 100%,0% 100%)}
 .shade:before{background:radial-gradient(#0f8376 22%,transparent 26%) 4px 4px / 9px 9px;mask-image:linear-gradient(115deg,#000 3%,transparent 30%,transparent 48%,#000 90%);opacity:.6}
 .shade:after{background:linear-gradient(120deg,#37fca4 15%,#00b486 40%,#006858 49%,#ffdc31 51%,#ff9e13 92%);clip-path:polygon(93% 0,100% 0,80% 100%,62% 100%,72% 75%,69% 81%,91% 13%,87% 21%)}
-.hero{width:min(63vw,99dvh);position:absolute;left:69%;top:53%;transform:translate(-50%,-50%) rotate(-2deg);aspect-ratio:1.24;pointer-events:none}
-.hero i{position:absolute;bottom:6%;left:20%;width:49%;height:5.5%;background:#20111591;border-radius:100%;filter:blur(9px)}
-.hero i:nth-child(2){left:64%;bottom:17%;width:33%;height:4%;transform:rotate(-12deg)}
-.hero i:nth-child(3){left:30%;bottom:-.5%;width:27%;height:3%}
-.hero img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;filter:drop-shadow(1px -2px 0 #fff5ce) drop-shadow(3px 5px 0 #061b2ac7) drop-shadow(0 15px 10px #2f22173a)}
-@media(prefers-reduced-motion:no-preference){
-  .hero img{animation:faceoff .38s cubic-bezier(.18,.62,.36,1.24)}
-  .boot .hero img{animation:none}
-  @keyframes faceoff{from{transform:translate(15%,4%) scale(.86);opacity:0}to{transform:none;opacity:1}}
-}
 header,footer{left:max(5vw,env(safe-area-inset-left))}
 .place{font-style:italic;text-shadow:0 2px 0 var(--edge)}
 #setup{position:absolute;top:50%;left:max(5vw,env(safe-area-inset-left));transform:translateY(-50%);font-size:min(1.39vw,2.18dvh);width:23.4em}
@@ -89,7 +78,6 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 #face{position:absolute;width:4.55em;height:4.55em;bottom:-.32em;left:-1.18em;border-radius:48%;transform:skew(7deg);border:2px solid #fff6cd;box-shadow:0 0 0 2px var(--edge)}
 #hud.celebrate #activeCard{display:none}
 #tips{border-bottom:2px solid #ffdc5466;gap:1em;font-size:clamp(11px,.95vw,16px);padding:.54em 1em}
-#tips kbd{color:var(--edge);background:#fff7de;padding:0 .42em;border-radius:.2em;box-shadow:0 2px #bfaf83;display:inline-block;transform:skew(-6deg)}
 #restart{border:2px solid var(--edge);background:#052833eb;border-radius:.55em}
 #rush{position:absolute;top:20%;right:-1%;width:clamp(142px,21vmin,250px);height:clamp(98px,16vmin,180px);animation:boost-in .82s ease both;transform:rotate(-5deg)}
 #rush:before{content:'';position:absolute;inset:6% -20% 0 -28%;clip-path:polygon(8% 5%,100% 0,100% 100%,0 92%,21% 80%,2% 60%,32% 61%,0 41%,28% 37%);background:repeating-linear-gradient(3deg,#ff7d13 0 6px,#ffd315 6px 10px,#f24c29 10px 16px);border:6px solid #151d34}
@@ -118,7 +106,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   #levels{margin:.78em 0 1em}
   #levels button{font-size:1.16em;line-height:2.36}
   #start{padding:.3em 1em}
-  .hero{width:min(57vw,101dvh);left:70.5%;top:54%}
+
   .shade{width:56%}
   header,#tools,footer{font-size:11px}
   header,#tools{top:max(1.8vh,env(safe-area-inset-top))}
@@ -141,8 +129,8 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 @media(max-aspect-ratio:1/1){
   .shade{background:linear-gradient(#006256,#062537);inset:39% 0 0;width:auto;clip-path:polygon(0 14%,38% 7%,33% 10%,100% 0,100% 100%,0 100%)}
   .shade:after{clip-path:polygon(0 0,100% 0,100% 1%,59% 9%,70% 5%,0 18%)}
-  .hero{top:28%;left:51%;width:min(88vw,53dvh)}
-  .hero i{display:none}
+
+
   #setup{font-size:min(3.61vw,1.62dvh);width:23.8em;left:50%;top:auto;bottom:max(7.6%,calc(3.2em + env(safe-area-inset-bottom)));transform:translateX(-50%)}
   .brand{width:98%;margin:0 auto;transform:rotate(-5deg)}
   .strap{margin:.51em 0 1em;font-size:.85em}
@@ -163,10 +151,10 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   #restart{max-width:90vw}
   #hud #timer{font-size:12px}
 }
-@media(max-aspect-ratio:1/2){.hero{top:29%;width:99vw}#setup{bottom:max(9%,calc(4.1em + env(safe-area-inset-bottom)))}}
+@media(max-aspect-ratio:1/2){#setup{bottom:max(9%,calc(4.1em + env(safe-area-inset-bottom)))}}
 @media(max-aspect-ratio:1/1) and (max-height:660px){
   #setup{bottom:max(6.6%,calc(2.2em + env(safe-area-inset-bottom)));font-size:min(3.48vw,1.74dvh)}
-  .hero{width:49dvh;top:27%}
+
   .strap{margin:.4em 0 .6em}
   #rules{min-height:6.6em}
   #desc{font-size:.96em}

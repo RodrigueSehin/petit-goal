@@ -1,0 +1,77 @@
+// Une seule grille, commune au guide, aux consignes et aux raccourcis en match.
+// Les formes des quatre boutons sont des tracés vectoriels, sans glyphe Unicode.
+export type Device='keyboard'|'ps'|'xbox'|'touch'
+const mapping={
+  move:['arrows','stick','stick','Stick'],
+  pass:['J','cross','A','Passe'],
+  shoot:['K','circle','B','Tir'],
+  through:['I','triangle','Y','Percée'],
+  lob:['U','square','X','Lob'],
+  swap:['L','L1','LB','Changer'],
+  sprint:['shift','R2','RT','Sprint'],
+  camera:['V','R1','RB','Caméra'],
+  pause:['esc','options','menu','Pause'],
+  light:['N','moon','moon','Lune'],
+  restart:['T','options','menu','Refaire'],
+  skip:['R','options','menu','Suivant']
+} as const
+export type Action=keyof typeof mapping
+const devices:Device[]=['keyboard','ps','xbox','touch']
+const drawing:Record<string,string>={
+  cross:'<path d="M11 11l14 14m0-14L11 25"/>',
+  circle:'<circle cx="18" cy="18" r="9.3"/>',
+  square:'<rect x="10" y="10" width="16" height="16"/>',
+  triangle:'<path stroke-linejoin="miter" d="M18 8.9 27.7 25.6H8.3Z"/>',
+  stick:'<circle cx="18" cy="18" r="11" opacity=".54"/><circle cx="18" cy="18" r="8.7"/><path d="M16 14v8h5"/>',
+  arrows:'<path d="m14.5 10 3.5-3.5 3.5 3.5M18 7v6m-3.5 13 3.5 3.5 3.5-3.5M18 29v-6M10 14.5 6.5 18l3.5 3.5M7 18h6m13-3.5 3.5 3.5-3.5 3.5M29 18h-6"/>',
+  shift:'<path d="M18 8 8 19h6v8h8v-8h6z"/>',
+  space:'<path d="M8 16v6h20v-6"/>',
+  options:'<path d="M18 8v5M10 10l3.5 4M26 10l-3.5 4"/><rect x="14" y="17" width="8" height="12" rx="4"/>',
+  menu:'<path d="M10 12h16m0 6H10m0 6h16"/>',
+  moon:'<path d="M26.5 21A9.5 9.5 0 0 1 15 9.5 9.5 9.5 0 1 0 26.5 21Z"/>'
+}
+const labels:Record<string,string>={
+  cross:'Croix',circle:'Cercle',square:'Carré',triangle:'Triangle',stick:'Stick gauche',
+  arrows:'Flèches',shift:'Maj',space:'Espace',esc:'Échap',options:'Options',menu:'Menu',moon:'Bouton jour ou nuit'
+}
+const cache=new Map<string,string>()
+function icon(device:Device,id:string){
+  const token=device+'-'+id
+  const old=cache.get(token)
+  if(old)return old
+  const key=device==='keyboard',label=labels[id]??id
+  const cap=key?'<rect x="1.5" y="1.5" width="33" height="33" rx="6"/>':
+    /^(L1|R1|R2|RT|RB|LB)$/.test(id)?'<path d="M2 13q0-8 8-8h16q8 0 8 8v13q0 5-5 5H7q-5 0-5-5Z"/>':
+      '<circle cx="18" cy="18" r="16.5"/>'
+  const text=id==='esc'?'ESC':id
+  const fill=device==='xbox'?({A:'#8df179',B:'#ff806a',X:'#79ccff',Y:'#ffe76f'} as Record<string,string>)[id]:undefined
+  const mark=drawing[id]??'<text x="18" y="18.5" dy=".33em" text-anchor="middle" style="font:700 '+[0,22,17,13][text.length]+'px Barlow,sans-serif" fill="'+(fill||'currentColor')+'" stroke="none">'+text+'</text>'
+  const result='<svg class="keycap '+(key?'key':'pad')+'" viewBox="0 0 36 36" role="img" aria-label="'+label+'"><title>'+label+'</title><g class="cap">'+cap+'</g><g class="mark">'+mark+'</g></svg>'
+  cache.set(token,result)
+  return result
+}
+export function glyph(device:Device,action:Action){
+  const code=mapping[action][devices.indexOf(device)]
+  return device==='touch'?code:icon(device,code)
+}
+export function guideGlyph(device:Device,action:Action){
+  if(device==='touch'){
+    const dual=action==='pass'?' / Presser':action==='shoot'?' / Tacle':''
+    return '<b class="finger">'+glyph(device,action)+dual+'</b>'
+  }
+  let icons=glyph(device,action)
+  if(device==='keyboard'&&action==='shoot')icons+=' '+icon(device,'space')
+  if(device==='keyboard'&&action==='sprint')icons='<small>Maj</small>'+icons
+  return '<span class="capGroup">'+icons+'</span>'
+}
+export const commands:readonly [Action,string][]=[
+  ['move','Se déplacer'],['pass','Passe / pressing'],['shoot','Tir / tacle'],['sprint','Accélérer'],
+  ['through','Profondeur'],['lob','Passe lobée'],['swap','Changer / poser'],['camera','Changer de vue'],
+  ['pause','Pause'],['light','Jour / nuit']
+]
+export function hints(device:Device,defence:boolean,release:boolean,offer:boolean){
+  const actions:Action[]=['move','pass','shoot','swap','sprint']
+  const names=['Bouger',defence?'Presser':'Passe',release?'Dégager':defence?'Tacle':'Tir',release?'Poser':'Changer','Sprint']
+  if(offer){actions.push('through','lob');names.push('Percée','Lob')}
+  return {names,html:actions.map((a,i)=>'<span>'+glyph(device,a)+names[i]+'</span>').join('')}
+}
