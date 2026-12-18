@@ -39,6 +39,9 @@ def jersey(long=False):
         y+=.006*cos(3*a)*(1-t)+.006*sin(4*a+8*t)*(1-t)
         drop=clamp((y-1.292)/.114)
         y-=drop*(.068*max(0,z)**4+.008*abs(x)**2)
+        # Ligne d'épaule : le rang de la couture descend de 4 mm de plus sur
+        # le côté pour amorcer la pente dès le col.
+        if j==9:y-=.004*abs(x)**2
         shoulder=clamp((y-1.22)/.108)
         w={'Body':1-shoulder,'Chest':shoulder}
         if j==10:color='collar'
@@ -66,7 +69,11 @@ def jersey(long=False):
             def cover(a,i):
                 fold=.004*cos(3*a+6*j)*sin(pi*j/6)
                 side=sin(a)*s
-                h=y+side*r*(.81 if j==0 else .43 if j==1 else .28)+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
+                # Tête de manche sous le prolongement de la ligne col → épaule
+                # (20°), puis arrondi du deltoïde. La moitié tournée vers le
+                # corps garde l'inclinaison d'origine : l'aisselle ne change pas.
+                tilt=(.25 if side>0 else .81) if j==0 else (.22 if side>0 else .43) if j==1 else .28
+                h=y+side*r*tilt+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
                 shift=0
                 joint={'Arm'+label:t,'Chest':1-t}
                 if long and j>=2:

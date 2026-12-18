@@ -153,11 +153,14 @@ def skin(jaw):
         x,z=sin(a),cos(a)
         w=clamp((y-1.08)/.23)
         ridge=.005*exp(-((y-1.36-.02*abs(x))/.023)**2)*max(0,z)
-        return m.point(x*rx,y-.009*abs(x)**2*clamp((y-1.3)*12),z*rz+ridge,{'Body':1-w,'Chest':w},.94+ridge*12)
+        # Pente du trapèze : le haut de l'emmanchure (rang 9) descend de 4 mm
+        # de plus sur le côté, la base du cou (rang 10) ne bouge pas.
+        slope=.014 if j==9 else .009
+        return m.point(x*rx,y-slope*abs(x)**2*clamp((y-1.3)*12),z*rz+ridge,{'Body':1-w,'Chest':w},.94+ridge*12)
     rows,holes=trunk(m,[(.83,.174,.101),(.906,.171,.105),(.996,.165,.106),(1.066,.162,.104),(1.154,.172,.112),(1.206,.187,.117),
                         (1.251,.192,.121),(1.296,.198,.119),(1.335,.181,.097),(1.368,.177,.087),(1.376,.115,.08)],ribs)
     # Garder le plastron et les clavicules sous le V.
-    m.groups['cache_maillot']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<1.30 or (min(abs(m.v[i]['p'][0]) for i in f)>.107 and min(m.v[i]['p'][1] for i in f)<1.36)]
+    m.groups['cache_maillot']=[j for j,f in enumerate(m.faces) if max(m.v[i]['p'][1] for i in f)<1.30 or (min(abs(m.v[i]['p'][0]) for i in f)>.107 and min(m.v[i]['p'][1] for i in f)<1.355)]
     current=rows[-1]
     for j,(y,rx,rz,shift,neck,head) in enumerate([(1.391,.085,.07,.004,.25,0),(1.416,.078,.067,.007,.63,.06),
           (1.438,.076,.067,.008,.73,.21),(1.456,.079,.072,.01,.47,.53),(1.47,.089,.081,.014,.15,.85)]):
@@ -186,7 +189,12 @@ def skin(jaw):
           (.944,.33,.035,.047,.051),(.893,.339,.057,.036,.041),(.855,.342,.07,.032,.037),(.837,.344,.079,.032,.036)]):
             elbow=clamp((1.097-y)/.101)
             ws={'Arm'+label:1-elbow,'Forearm'+label:elbow}
-            ring=m.ring('bras'+label+str(j),16,lambda a,i:m.point(s*x+sin(a)*r,y+sin(a)*s*r*(.24 if j<6 else 0),z+d*cos(a),ws,.73 if j<=2 else .97+.05*cos(a)))
+            # Le premier anneau porte le dessus du deltoïde : sa moitié
+            # extérieure est presque à plat, dans le prolongement du trapèze.
+            def lift(a):
+                side=sin(a)*s
+                return side*r*((.04 if side>0 else .24) if j==0 else .24 if j<6 else 0)
+            ring=m.ring('bras'+label+str(j),16,lambda a,i:m.point(s*x+sin(a)*r,y+lift(a),z+d*cos(a),ws,.73 if j<=2 else .97+.05*cos(a)))
             start=len(m.faces)
             m.sew(ring,arm)
             if j<3:m.groups['cache_maillot']+=list(range(start,len(m.faces)))
