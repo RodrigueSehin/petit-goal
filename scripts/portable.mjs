@@ -9,17 +9,17 @@ const read=(file,encoding='utf8')=>readFileSync(join(root,'dist',file),encoding)
 const list=dir=>readdirSync(join(root,'dist',dir)).filter(f=>!f.startsWith('.')).sort()
 let html=read('index.html')
 const files={}
-for(const dir of ['voices','models']){
+for(const dir of ['voices','models','illustrations']){
   for(const name of list(dir)){
     const id=dir+'/'+name
     files[id]=read(id,'base64')
   }
 }
-if(Object.keys(files).length!==22) throw new Error('Inventaire audiovisuel à vérifier')
+if(Object.keys(files).length!==24) throw new Error('Inventaire audiovisuel à vérifier')
 const bootstrap=`window.__pg={};
 for(const [name,raw] of Object.entries(${JSON.stringify(files)})){
  const data=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));
- window.__pg[name]=URL.createObjectURL(new Blob([data],{type:name.endsWith('.mp3')?'audio/mpeg':'model/gltf-binary'}));
+ window.__pg[name]=URL.createObjectURL(new Blob([data],{type:name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.webp')?'image/webp':'model/gltf-binary'}));
 }`
 html=html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/,(_,path)=>'<style>'+read(path)+'</style>')
 html=html.replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/,(_,path)=>{
