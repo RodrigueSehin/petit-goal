@@ -13,14 +13,15 @@ import './style.css'
 import './horizon.css'
 import './squadPicker.css'
 import {squadPicker,selectedStadium} from './squadPicker'
-import {club} from './squads'
+import {club,getSquads,setSquads} from './squads'
+import {comboKeys,smallInstruction,plays} from './combos'
 import {chooseStadium,STADIUMS} from './stadiums'
 import './arcade.css'
 import './street.css'
 import './matchday.css'
 import './signboard.css'
 import { matchBoard, pauseActions, remaining, type Source } from './signboard'
-import { Practice, drills, freePlay } from './training'
+import { Practice, ComboPractice, completed, drills, lessons, freePlay } from './training'
 import { guidePage, devices } from './guide'
 import { glyph, hints, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
@@ -91,6 +92,7 @@ let portrait=1
 const displayPlayer=roster(id=>{portrait=id;showPlayer(0)})
 let game=new Match(), state:'lineup'|'home'|'play'|'pause'|'end'|'guide'='home',count=0
 let practice:Practice|null=null, guideTab=0
+let practiceClubs:[number,number]|undefined
 let guideFrom:Source='home'
 let lastPad:Controls['pad']=null,previous='',choice=2,showFocus=false,ready=false
 const detectTouch=()=>matchMedia('(any-pointer:coarse), (hover:none)').matches||navigator.maxTouchPoints>0||innerWidth<=640
@@ -155,7 +157,7 @@ function buttons(){
   if(state==='home')return ['rules','levels',index===DEFAULT?'start':'otherMode','train','clubs','roster','duo','guide','sound','dusk']
   if(state==='guide')return ['continue']
   if(state==='end')return ['continue','leave']
-  return pauseActions(!!practice,drills)
+  return pauseActions(!!practice,lessons)
 }
 function highlight(){
   document.querySelectorAll('.focused').forEach(i=>i.classList.remove('focused'))
@@ -278,22 +280,30 @@ function mode(s:typeof state){
 function training(index:number){
   if(!ready)return
   audio.stop();audio.enable(enabled)
-  practice=new Practice(index,difficulty as MatchOptions['difficulty'])
+  practiceClubs??=getSquads()
+  const chapter=index>=drills.length
+  if(!chapter)setSquads(...practiceClubs)
+  const level=difficulty as MatchOptions['difficulty']
+  practice=chapter?new ComboPractice(index,level,inputType()):new Practice(index,level)
+  document.body.classList.toggle('inCombos',chapter)
   game=practice.match
   count=0;previous='';mode('play');audio.start(game)
   document.body.classList.add('practising')
   document.body.classList.toggle('freestyle',index===freePlay)
-  set('course',index===freePlay?'La cour de Mado':'0'+(index+1)+' / 0'+freePlay+'  ·  '+drills[index])
+  set('course',chapter?'Combos · '+lessons[index]:index===freePlay?'La cour de Mado':'0'+(index+1)+' / 0'+freePlay+'  ·  '+drills[index])
   el('free').hidden=index===freePlay
   el('practice').hidden=false
   hud()
 }
 function endPractice(){
+  if(practiceClubs)setSquads(...practiceClubs)
+  practiceClubs=undefined
+  document.body.classList.remove('inCombos')
   practice=null;el('practice').hidden=true;document.body.classList.remove('practising','freestyle')
 }
 el('train').onclick=()=>training(0)
 el('again').onclick=()=>training(practice!.step)
-el('skip').onclick=()=>training((practice!.step+1)%drills.length)
+el('skip').onclick=()=>training((practice!.step+1)%lessons.length)
 el('free').onclick=()=>training(freePlay)
 window.addEventListener('keydown',e=>{
   if(!practice||state!=='play'||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
@@ -341,8 +351,10 @@ function panel(s:'guide'|'end'|'pause'){
     showGuide(devices.indexOf(inputType()))
   }else if(practice){
     set('title','La cour de Mado')
-    el('details').innerHTML='<section class="station" aria-label="Choisir un exercice">'+drills.map((name,i)=>'<button id="lesson'+i+'" aria-pressed="'+(i===practice!.step)+'"><b>'+(i===freePlay?'★':'0'+(i+1))+'</b>'+name+'</button>').join('')+'</section>'
-    drills.forEach((_,i)=>el('lesson'+i).onclick=()=>training(i))
+    el('details').innerHTML='<section class="station" aria-label="Choisir un exercice">'+
+      lessons.map((name,i)=>(i===drills.length?'<h3>Combos</h3>':i===drills.length+5?'<h3>En équipe</h3>':i===drills.length+16?'<h3>Les gardiens</h3>':'')+
+        '<button id="lesson'+i+'" aria-pressed="'+(i===practice!.step)+'"><b>'+(completed(i)?'✓':i===freePlay?'★':String(i+1).padStart(2,'0'))+'</b>'+name+'</button>').join('')+'</section>'
+    lessons.forEach((_,i)=>el('lesson'+i).onclick=()=>training(i))
   }else{
     const board=matchBoard(game,s==='end',rules[index][1],levels[difficulty])
     const [a,b]=game.shootout?game.penaltyScore:game.score
@@ -411,10 +423,11 @@ function hud(target=-1){
   const drop=phone?'Poser':glyph(device,'swap')
   const keeperChoices=releaseTo+'  ·  '+drop+(phone?'':' Poser')
   const pass=glyph(device,'pass')
+  if(practice instanceof ComboPractice)practice.device=device
   if(practice){
     promptHtml('task',practice.hint({run,pass,drop,shoot:relaunch&&phone?'Dégager':key}))
     promptHtml('again',(device==='keyboard'?glyph(device,'restart'):'')+'Refaire')
-    promptHtml('skip',(device==='keyboard'?glyph(device,'skip'):'')+(practice.step===freePlay?'Les défis':'Suivant'))
+    promptHtml('skip',(device==='keyboard'?glyph(device,'skip'):'')+(practice.step===freePlay?'Combos':'Suivant'))
     el('practice').classList.toggle('won',practice.won)
   }
   const cmd=relaunch?keeperChoices:restart==='penalty'?(team===mySide?move+' Vise  ·  '+key+' pour tirer':game.keeper>=0?move+' Garde le but':'Tir adverse'):(team===mySide?restart==='throw'?move+' Vise · '+pass+' Court · '+key+' Long':move+' Oriente et passe '+pass:'À '+club(team===1?1:0).short)
@@ -444,6 +457,34 @@ function hud(target=-1){
     hint.className='skillHint'
     hint.textContent=(device==='keyboard'?'E + direction':device==='touch'?'Glisse sur Geste':'Stick droit')+' · Côté pour feinter, arrière pour crocheter'
     el('hud').append(hint);setTimeout(()=>hint.remove(),4200)
+  }
+  el('meters').hidden=!!spot||!!practice&&!(practice instanceof ComboPractice)
+  for(const t of [0,1] as const){
+    const bar=el('combo'+t)
+    const points=game.meter[t]
+    bar.style.setProperty('--meter',points/30*100+'%')
+    bar.style.setProperty('--ink',points===30?'#ffda58':club(t).primary)
+    set('combo'+t,game.teamUsed[t]?'✓':points+'/30')
+  }
+  document.querySelector<HTMLElement>('[data-action=team]')!.hidden=!!spot||game.meter[mySide]<30
+  const r=game.rush,actionBox=el('teamAction')
+  actionBox.hidden=!r
+  if(r){
+    actionBox.style.setProperty('--edgeColor',club(r.team).primary)
+    actionBox.style.setProperty('--flash',club(r.team).accent)
+    actionBox.querySelector('b')!.textContent=plays[r.club].name
+  }
+  if(!practice&&!count&&!spot&&game.phase==='play'&&!game.awaitingKickoff){
+    const ready=game.teamReady(mySide),link=game.link
+    const lesson=ready?'teamHint':link&&game.players[link.target].team===mySide?'comboHint':''
+    if(lesson&&!pref(lesson)){
+      save(lesson,1)
+      el('hud').querySelector('.skillHint')?.remove()
+      const tip=document.createElement('span')
+      tip.className='skillHint'
+      tip.textContent=ready?comboKeys(device).team+' · '+plays[club(mySide).id].name:smallInstruction(link!.kind,device)
+      el('hud').append(tip);setTimeout(()=>tip.remove(),3100)
+    }
   }
   const sig=device+offer+defence+restart+team+spot+game.keeper+relaunch
   if(previous===sig)return
@@ -524,6 +565,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   launchMode.disabled=false
   duo.afterLoad()
   if(quick&&!duo.openDialog)openMatch(false,true)
+  const lesson=Number(params.get('atelierCombo'))
+  if(localDev&&!duo.openDialog&&Number.isInteger(lesson)&&lesson>=drills.length&&lesson<lessons.length)training(lesson)
   if(import.meta.env.DEV&&localDev&&new URLSearchParams(location.search).has('atelier')){
     mode('play')
     el('tools').hidden=true
@@ -599,8 +642,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     }
     mobileTime=0
     benchmark(game,state==='play'&&count<=0)
-    const dt=Math.min(.08,delta)
-    const input=controls.read(game)
+    const dt=Math.min(.08,delta)*(game.rush&&state==='play'?.6:1)
+    const input=controls.read(game,performance.now(),duo.secondSeat)
     input.pick=touched;touched=undefined
     if(duo.read(input,game))return
     if(clubs.active){
@@ -657,7 +700,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
           try{sessionStorage.setItem('pg.seen.tab','1')}catch{}
         }
         if(!duo.secondSeat||duo.mode!=='coop')desk.prepare(game,side,inputType(),duo.shared&&duo.mode==='versus')
-        duo.update(game,input,dt,power,approach,desk)
+        if(practice instanceof ComboPractice)practice.update(dt,input,power)
+        else duo.update(game,input,dt,power,approach,desk)
         impact(game)
         audio.update(game,dt,power.value)
         const next=practice?.observe(dt)

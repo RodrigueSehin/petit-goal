@@ -165,3 +165,16 @@ for(const delay of [50,150,300])for(const percent of [0,5,20]){
     assert.deepEqual(guest.events,host.events)
   })
 }
+
+test('Une invitation perdue est renvoyée sans réinitialiser la sélection locale',t=>{
+  const messages=[]
+  let openings=0
+  const host=new Room('host',{choose:()=>openings++,status:noop,end:noop,pause:noop,start:noop},options())
+  t.after(()=>host.close(false))
+  host.attach({send:s=>messages.push(JSON.parse(s)),close:noop})
+  const hello=JSON.stringify({kind:'hello',version:GAME_VERSION,protocol:PROTOCOL})
+  host.receive(hello);host.receive(hello)
+  assert.equal(openings,1)
+  assert.deepEqual(messages.map(p=>p.kind),['choose','choose'])
+  assert.deepEqual(messages[0],messages[1])
+})

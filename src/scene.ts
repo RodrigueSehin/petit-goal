@@ -231,8 +231,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(!delivery&&m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
       variant=preview===undefined?nextCelebration(variant,celebrationVariants.length):previewVariant
-      const team=m.players.filter(p=>p.team===m.scorer)
-      hero=m.goalPlayer>=0&&m.players[m.goalPlayer]?.team===m.scorer?m.goalPlayer:
+      const team=m.players.filter(p=>p.team===m.scorer&&!m.isKeeper(p.id))
+      hero=m.goalPlayer>=0&&!m.isKeeper(m.goalPlayer)&&m.players[m.goalPlayer]?.team===m.scorer?m.goalPlayer:
         team.sort((u,v)=>Math.hypot(u.x-b.x,u.z-b.z)-Math.hypot(v.x-b.x,v.z-b.z))[0].id
       hitY=Math.max(.22,b.y)
     }
@@ -411,7 +411,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(!close)for(const [i,p] of m.players.entries()){
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
       const rally=s?.result==='save'&&!!take?.decision&&!take.replay&&p.team!==s.team&&i!==guard
-      const visible=!goal&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
+      const signal=goal&&p.team===m.scorer&&m.isKeeper(i)
+      const visible=signal||!goal&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
@@ -600,6 +601,26 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         }
       }
       signaturePose(r,m,i,strain)
+      if(signal){
+        const u=Math.sin(Math.PI*Math.min(1,lensTime/.73))
+        r.limbs[0].upper.setLocalEulerAngles(-25,8,15+132*u)
+        r.limbs[0].lower.setLocalEulerAngles(-52,0,0);r.grip(0,.8)
+        r.head.rotateLocal(-8*u,26*u,0)
+      }
+      if(m.contactMove?.id===i&&!goal){
+        const u=clamp((m.contactMove.until-m.playTick)/32,0,1)
+        const near=m.contactMove.style
+        if(near==='head'){
+          r.head.rotateLocal(27*u,-11*u,0)
+          r.body.rotateLocal(12*u,0,0)
+          for(const [j,l] of r.limbs.entries())placeShoe(r.body,l,.91+r.entity.getPosition().y,(j?-1:1)*.17,.08,0)
+        }else if(near==='heel'||near==='volley'){
+          const j=i===1||i===4?0:1
+          placeShoe(r.body,r.limbs[j],.91+r.entity.getPosition().y,(j?-1:1)*(.17+.09*u),
+            (near==='heel'?-.4:.46)*u,(near==='heel'?.2:.63)*u)
+          r.head.rotateLocal(0,near==='heel'?48*u:0,0)
+        }
+      }
       const trick=m.trick
       if(trick&&i===trick.actor&&!penalty&&!goal)trickPose(r,p,trick)
       if(trick?.won&&trick.rival===i&&trick.kind==='bridge'){

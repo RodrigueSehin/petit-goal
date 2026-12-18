@@ -155,7 +155,7 @@ export class MatchReport{
           continue
         }
         this.special=m.boostPlayer
-        if(skill.kind==='dribble'||skill.id==='fly'||skill.id==='fake')this.carryUntil=m.time+.64
+        if(skill.kind==='dribble'||skill.id==='fake')this.carryUntil=m.time+.64
       }
     }
     for(let team=0;team<2;team++){

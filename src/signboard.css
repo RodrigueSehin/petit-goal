@@ -107,7 +107,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .station{display:grid;gap:.4em;grid-template-columns:1fr 1fr;margin:.86em 0}
 .station button{padding:.53em .32em;font-size:1em;justify-content:start;gap:.4em;text-align:left;background:#042d37;border:1px solid #73c1aa5c}
 .station button b{color:var(--gold)}
-.station button[aria-pressed=true],.manual nav [aria-pressed=true]{background:var(--teal);color:var(--pen)}
+.station button[aria-pressed=true],.manual #details nav [aria-pressed=true]{background:var(--teal);color:var(--pen)}
 .station button[aria-pressed=true] b{color:#084c44}
 .station button:last-child{grid-column:span 2;justify-content:center}
 
@@ -117,8 +117,8 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .manual .boardHeading,.lessons .boardHeading{margin:.62em 0 1.12em}
 .manual #details{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73daba99 transparent;line-height:1.3}
 .manual #details:focus-visible{outline:2px dotted var(--teal)}
-.manual nav{display:flex;justify-content:space-between;gap:.15em;position:sticky;top:0;background:#094649;z-index:1;padding:.25em 0;border-bottom:2px solid #67dfbc66}
-.manual nav button{padding:.58em .48em;gap:.3em;text-transform:uppercase;font-style:italic;flex:auto}
+.manual #details nav{display:flex;justify-content:space-between;gap:.15em;position:sticky;top:0;background:#094649;z-index:1;padding:.25em 0;border-bottom:2px solid #67dfbc66}
+.manual #details nav button{padding:.58em .48em;gap:.3em;text-transform:uppercase;font-style:italic;flex:auto}
 .manual #details>p{margin:.6em 0;font-size:.94em}
 .manual #details>p:first-of-type{font:700 1em/1.25 var(--hand);color:#8bedd2;margin:.8em 0}
 .manual ul{display:grid;grid-template-columns:1fr 1fr;grid-gap:0 1.35em;list-style:none;padding:0;margin:0 0 1em}
@@ -144,7 +144,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 @media (orientation:landscape) and (max-width:1020px){
   #overlay{--left:max(3.15vw,calc(env(safe-area-inset-left) + 8px))}
   .manual .signboard{width:min(48vw,34em)}
-  .manual nav button svg{display:none}
+  .manual #details nav button svg{display:none}
   .signboard{width:min(42vw,28em)}
 }
 @media (orientation:landscape) and (max-height:530px){
@@ -166,7 +166,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   .manual #title{font-size:2em}
   .lessons #title{font-size:1.88em}
   .manual .panel{padding:1.7em 1.87em 1.54em}
-  .manual nav button{padding:.44em .21em}
+  .manual #details nav button{padding:.44em .21em}
   .manual .corner,.lessons .corner{display:none}
   .manual #details>p:first-of-type{margin:.35em 0}
   .station{margin:.45em 0 .68em}
@@ -185,8 +185,8 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   .result #title{font-size:3.12em}
   .boardHeading{margin:.5em 0 1.2em}
   .manual #title{font-size:2.15em}
-  .manual nav button{padding:.67em .2em;min-height:38px}
-  .manual nav button svg{display:none}
+  .manual #details nav button{padding:.67em .2em;min-height:38px}
+  .manual #details nav button svg{display:none}
   .manual ul{grid-template-columns:1fr}
   .manual .decisions #continue{min-height:2.37em}
   .manual #details>p,.manual .coach p,.station button{font-size:1.06em}
@@ -202,13 +202,13 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 
 @media (orientation:landscape) and (max-width:810px){
   .manual ul{grid-template-columns:1fr}
-  .manual nav button{font-size:1.02em;padding-inline:.16em}
+  .manual #details nav button{font-size:1.02em;padding-inline:.16em}
   .manual #title{font-size:2em}
 }
 @media (orientation:landscape) and (max-width:680px){
   .manual .signboard{width:49.5vw}
   .manual .crest{width:4.45em;right:-.5em}
-  .manual nav button{font-size:.94em;padding-inline:.12em}
+  .manual #details nav button{font-size:.94em;padding-inline:.12em}
   .lessons #title{font-size:1.55em}
 }
 @media (orientation:landscape) and (max-height:530px){

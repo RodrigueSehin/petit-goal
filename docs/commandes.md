@@ -12,6 +12,8 @@ Le menu **Commandes** et la pause affichent en premier le support actif. Sur man
 | Lob | U | Carré / X | Lob |
 | Changer, esquiver ou poser | L | L1 / LB | Changer, Esquive ou Poser |
 | Prendre le gardien en défense | P | Clic sur stick droit | — |
+| Appel | C maintenu | L1 / LB maintenu | Passe pendant 0,3 s |
+| Combo d’équipe | O | L1 + R1 / LB + RB | Combo à 30 points |
 | Caméra | V | R1 / RB | Caméra |
 | Pause | Échap | Options / Menu | Pause |
 | Jour ou nuit | N | Bouton Lune | Bouton Lune |
@@ -35,3 +37,20 @@ Sans le ballon, le stick droit choisit un coéquipier dans la direction indiqué
 ## Penalty
 
 Vise avec les flèches ou le stick gauche, maintiens Tir puis relâche entre 55 et 75 %. Au doigt, glisse le ballon vers la cage ou active le mode cible dans Commandes. Au but, indique une direction et une hauteur pendant la course avec les flèches, ZQSD, le stick gauche ou un glissement à droite de l'écran. Un choix dans les 150 ms après le départ du ballon reste possible. Maj, RT/R2 ou la moitié gauche du tactile permet de se décaler. L, Carré/X ou Feinte écarte les bras.
+
+## Combos
+
+En possession, relâche L1 ou LB seul avant 0,2 s pour esquiver. Avec une autre touche, il sert à l’appel. En défense, Changer reste immédiat. Sur clavier partagé, les nouveaux raccourcis du deuxième poste sont **X** pour Appel et **M** pour Combo.
+
+| Action | Clavier | PlayStation / Xbox | Téléphone |
+|---|---|---|---|
+| Une-deux | C + J puis J | L1 + Croix puis Croix / LB + A puis A | Maintiens Passe 0,3 s, puis retouche Passe |
+| Directe | J puis K | Croix puis Cercle / A puis B | Passe puis Tir |
+| Profondeur | I puis K, C + I pour lober | Triangle puis Cercle / Y puis B, avec L1 ou LB pour lober | Glisse sur Passe vers le but puis touche Tir |
+| Talonnade | Arrière + J puis K | Stick gauche en arrière et Croix / A puis Cercle / B | Glisse sur Passe vers l’arrière puis touche Tir |
+
+Joue la deuxième commande pendant le trajet, avant 1,5 s pour la remise. L’anneau suit le ballon jusqu’au destinataire. La flèche montre l’appel. Pour la combinaison collective, attends 30 points, porte le ballon dans le camp adverse puis lance la commande une seule fois. Voir [les 11 actions et leurs contres](combos.md) et [les 11 commandes de gardien](specials.md#au-poste-de-gardien).
+
+## La cour de Mado
+
+Depuis Entraînement, ouvre la pause pour accéder aux 27 leçons du chapitre Combos. Laisse jouer la démonstration puis répète-la contre des joueurs immobiles. Quand la défense se met en mouvement, réussis trois actions en cinq essais. La coche reste sur cet appareil.

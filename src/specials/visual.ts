@@ -51,5 +51,5 @@ export function progress(m:Match,id:number){
 
 export function isBallTrail(m:Match){
   const s=m.techniques[m.boostPlayer]
-  return !!s&&(s.kind==='pass'||s.kind==='shot'||s.kind==='dribble'||s.id==='fake'||s.id==='fly')
+  return !!s&&(s.kind==='pass'||s.kind==='shot'||s.kind==='dribble'||s.id==='fake')
 }

@@ -291,30 +291,27 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
   clock:number,kind:number,plan:Plan){
   let number=0
   for(const p of m.players){
-    if(p.id===id||p.team!==m.scorer)continue
+    if(p.id===id||p.team!==m.scorer||m.isKeeper(p.id))continue
     const r=rigs[p.id]
-    const extra=number===2
     const s=number++===1?-1:1,offset=plan.side*s
-    // En grand but, le quatrième arrive sur le flanc extérieur avec un
-    // temps de retard. Son couloir ne traverse jamais celui du deuxième.
-    const lane=offset*(extra?2:1)
+    const lane=offset
     if(kind===4){
-      const z=plan.z-(extra?.13:.73)
+      const z=plan.z-.73
       const x=groove(r,anchor(m,id)+lane*1.36,z,t,clock,plan.side,offset)
       shadows[p.id].setPosition(x,.012,z)
       continue
     }
-    const u=sat((t-(extra?.27:s===1?.06:.18))/2.72),flying=kind===2
+    const u=sat((t-(s===1?.06:.18))/2.72),flying=kind===2
     const arrive=flying?u*(.84+.16*u):u*(2-u)
     const rate=(flying?.84+.32*u:2*(1-u))/2.72
     // Laisser un couloir autour du buteur, même à la sortie de la courbe.
-    const start=offset*(extra?4.6:2.86)+plan.side*(kind===1?1.53:-1.28)
+    const start=offset*2.86+plan.side*(kind===1?1.53:-1.28)
     const dx=lane*1.39-start
     const arc=t*1.54-1.205
     const dz=flying?9.37:kind===0?6.87:4.94
     const formation=flying&&m.players.length>6
     const x=formation?plan.x+lane*1.54:anchor(m,id)+(flying?lane*1.66+plan.side*1.84*sin(arc):start+dx*arrive)
-    const z=formation?plan.z-(extra?2.32:1.34):-6.65+dz*arrive-(extra?.64:0)
+    const z=formation?plan.z-1.34:-6.65+dz*arrive
     const vx=formation?plan.side*2.0066*cos(t*1.58-.6):flying?plan.side*2.8336*cos(arc):rate*dx
     const vz=formation?3.12:rate*dz
     const yaw=(flying?Math.atan2(vx,vz):Math.atan2(dx,dz))-offset*.17*ease((u-.59)/.41)
@@ -329,7 +326,7 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
     const salute=ease((u-.25-.07*s)/.41)
     for(const [k,l] of r.limbs.entries()){
       const sign=k?-1:1
-      const wave=sin(t*7+s+sign*.34+(extra?2.4:0))
+      const wave=sin(t*7+s+sign*.34)
       if(kind===3){
         const a=l.upper.getLocalRotation().clone(),b=l.lower.getLocalRotation().clone()
         const clap=1-ease(Math.abs(sin((t-.08*s)*PI/.684))/.93)
@@ -352,14 +349,14 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
 // Le plan ne modifie ni les coordonnées de la simulation, ni son horloge.
 export function celebrate(m:Match,rigs:Model[],shadows:Entity[],cam:Entity,id:number,
   time:number,clock:number,variant=0){
+  if(!m.players[id]||m.isKeeper(id)||m.players[id].team!==m.scorer)
+    id=m.players.find(p=>p.team===m.scorer&&!m.isKeeper(p.id))!.id
   const t=Math.max(0,time-.69),hero=rigs[id]
   const kind=Number.isInteger(variant)&&variant>=0&&variant<celebrationVariants.length?variant:0
-  let count=0
   for(const [i,r] of rigs.entries()){
-    const shown=m.players[i]?.team===m.scorer
+    const shown=m.players[i]?.team===m.scorer&&!m.isKeeper(i)
     r.entity.enabled=shadows[i].enabled=shown
     if(!shown)continue
-    count++
     for(const [k,l] of r.limbs.entries()){
       l.upper.setLocalPosition(k?-.205:.205,.404,0)
       l.upper.setLocalScale(1,1,1)
@@ -372,11 +369,16 @@ export function celebrate(m:Match,rigs:Model[],shadows:Entity[],cam:Entity,id:nu
   partners(m,rigs,shadows,id,t,clock,kind,plan)
   const aspect=innerWidth/innerHeight
   const fov=aspect<1?44:36
-  const quartet=count===4
-  const center=x+(quartet?plan.side*.68:0)
-  const orbit=quartet&&kind!==4?azimuth*.43:azimuth
-  const span=quartet?(kind===2?3.11:2.94):kind===4?2.22:kind===2?1.03:.92
-  const dist=Math.max(distance+(quartet?.52:0),span/(Math.tan(fov*PI/360)*aspect))
+  const center=x,orbit=m.hasKeepers&&kind!==4?azimuth*.43:azimuth
+  const span=kind===4?2.22:kind===2?1.03:.92
+  const tan=Math.tan(fov*PI/360)
+  let dist=Math.max(distance,span/(tan*aspect))
+  // Adapter le recul au trio réel, jusque dans les coins du format portrait.
+  if(m.hasKeepers)for(const r of rigs)if(r.entity.enabled){
+    const p=r.entity.getPosition(),a=p.x-x,b=p.z-z
+    const near=a*sin(orbit)+b*cos(orbit),lateral=a*cos(orbit)-b*sin(orbit)
+    dist=Math.max(dist,near+(Math.abs(lateral)+.72)/(tan*aspect),near+1.43/tan)
+  }
   cam.camera!.fov=fov
   cam.setPosition(center+sin(orbit)*dist,eye,z+cos(orbit)*dist)
   cam.lookAt(center,focus,z)

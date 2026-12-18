@@ -112,7 +112,7 @@ export class Duo {
     const pad=document.createElement('div')
     pad.id='duoTouch'
     pad.innerHTML='<div id="duoStick"><div id="duoNub"></div></div><div class="duoActions">'+
-      ['through','lob','swap','sprint','pass','shoot','gesture'].map((a,i)=>'<button data-second="'+a+'">'+['Percée','Lob','Changer','Sprint','Passe','Tir','Geste'][i]+'</button>').join('')+'</div>'
+      ['through','lob','swap','sprint','pass','shoot','gesture','team'].map((a,i)=>'<button data-second="'+a+'">'+['Percée','Lob','Changer','Sprint','Passe','Tir','Geste','Combo'][i]+'</button>').join('')+'</div>'
     el('hud').append(this.badge,pad)
     this.dialog.addEventListener('keydown',e=>{
       if(e.target instanceof HTMLInputElement||!e.key.startsWith('Arrow'))return
@@ -517,6 +517,7 @@ export class Duo {
     if(this.badge.textContent!==text)this.badge.textContent=text
     this.badge.hidden=game.phase!=='play'||second<0
     if(document.body.classList.contains('twoSticks')){
+      document.querySelector<HTMLElement>('[data-second=team]')!.hidden=game.meter[game.players[second].team]<30
       document.querySelector<HTMLElement>('[data-second=gesture]')!.hidden=game.owner!==second||game.isKeeper(second)
       for(const [id,title] of [['pass',defending?'Presser':'Passe'],['shoot',defending?'Tacle':'Tir'],
         ['swap',game.owner===second?(game.catchPose?'Poser':'Esquive'):'Changer']]){

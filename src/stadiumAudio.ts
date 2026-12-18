@@ -118,7 +118,7 @@ export class Highlights {
     if(events.includes('boost')&&!m.penaltyActive&&!m.shootout){
       const actor=m.boostPlayer, s=m.techniques[actor], team=players[actor]?.team
       if(s&&team!==undefined&&!events.includes('kick')){
-        const kind=s.id==='fake'||s.id==='fly'?'dribble':s.kind
+        const kind=s.id==='fake'?'dribble':s.kind
         if(kind==='pass'||kind==='dribble'||kind==='defence')this.play={actor,team,kind,receiver:m.receiver}
       }
     }

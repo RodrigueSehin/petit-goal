@@ -212,10 +212,14 @@ try{
    await page.evaluate(draw,{kind:'reticule',n:0,i:0,rate:60,view:0,city:'biyem'})
    await sharp(await page.screenshot()).webp({quality:90}).toFile(path('penalty','visee.webp'))
  }
- if(has('sorties'))for(const k of ['proches','loin'])await film('biyem',k,10,2.5,8,'ramassage')
+ if(has('sorties'))for(const k of ['proches','loin'])await film('biyem',k,10,tag==='avant'?2.5:3.125,8,'ramassage')
  if(has('defense'))await film('biyem','defense',10,1.5,8,'changement')
  if(has('buts-marques'))await film('biyem','buts-marques',tag==='avant'?3:5,3.5,10,'celebrations')
  if(has('mobile')){
+    if(tag!=='avant'){
+      await page.evaluate(draw,{kind:'menu',city:'biyem',n:0,i:0,rate:60,view:1})
+      await page.evaluate(()=>{window.pg.panel('pause');window.pg.scene.app.render()})
+    }
     await resize(390,844);await page.evaluate(()=>{window.pg.panel('guide');window.pg.showGuide(3)})
     for(const [width,height] of [[390,844],[844,390]]){
       await resize(width,height);await page.waitForTimeout(340)
@@ -230,7 +234,7 @@ try{
      await page.evaluate(i=>window.pg.showGuide(i),i)
      await save(path('commandes',k+'.webp'))
    }
-   if(has('pause')||tag==='avant')for(const [w,h] of [[1280,800],[390,844],[844,390]]){
+   if(tag==='avant')for(const [w,h] of [[1280,800],[390,844],[844,390]]){
      await resize(w,h)
      await page.evaluate(draw,{city:'biyem',kind:'menu',n:0,i:0,rate:60,view:0})
      await page.evaluate(()=>window.pg.panel('pause'))

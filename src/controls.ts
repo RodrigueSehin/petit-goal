@@ -3,8 +3,8 @@ import type { Input,Match } from './match'
 
 type Axis = -1 | 0 | 1
 type Vector = { x: number; z: number }
-type Trigger = 'keeper' | 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | 'swap' | 'pause'
-type Touch = { element: HTMLElement; action: 'gesture' | 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
+type Trigger = 'team' | 'keeper' | 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | 'swap' | 'pause'
+type Touch = { element: HTMLElement; action: 'team' | 'gesture' | 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
 type Pad = 'ps' | 'xbox'
 
 export type PadAim={x:number;z:number;rx:number;rz:number;down:boolean;power:boolean;chip:boolean;fake:boolean}
@@ -14,19 +14,19 @@ export type ControlsState = Input & {
 }
 
 export const trigger: Partial<Record<string, Trigger>> = {
-  KeyP:'keeper', KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
+  KeyO:'team', KeyP:'keeper', KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
 }
 export const secondTrigger: Partial<Record<string,Trigger>> = {
-  KeyB:'keeper', KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
+  KeyM:'team', KeyB:'keeper', KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
 }
 const motion = new Set([
-  'KeyE','KeyY',
+  'KeyC','KeyX','KeyE','KeyY',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'KeyW', 'KeyA', 'KeyZ', 'KeyQ', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight',
 ])
 const neutral = { x: 0, z: 0 }
 const strength = (v: Vector) => Math.hypot(v.x, v.z)
-const emptyEdges = () => ({ keeper:false, through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
+const emptyEdges = () => ({ team:false, keeper:false, through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
 
 function vector(x: number, z: number, dead = 0): Vector {
   const length = Math.hypot(x, z)
@@ -88,6 +88,8 @@ export class Controls {
   private flick?:Flick
   private shotTime=-Infinity
   private heldAttack=false
+  private modifier?:{start:number;used:boolean}
+  private passFinger?:{origin:number;dx:number;start?:number}
   private quick=false
   private get skillKey(){return this.second?'KeyY':'KeyE'}
   private nub: HTMLElement | null
@@ -131,16 +133,18 @@ export class Controls {
     if (stick) this.bind({ element: stick, action: 'stick' })
     for (const element of document.querySelectorAll<HTMLElement>(second ? '[data-second]' : '[data-action]')) {
       const action = second ? element.dataset.second : element.dataset.action
-      if (action === 'gesture' || action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
+      if (action==='team' || action === 'gesture' || action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
         this.bind({ element, action })
       }
     }
     window.addEventListener('pointermove', e => {
       const held = this.pointers.get(e.pointerId)
+      if (held?.action==='pass'&&this.passFinger)this.passFinger.dx=e.clientX-this.passFinger.origin
       if (held?.action==='gesture'&&this.origin)this.stroke.push((e.clientX-this.origin.x)/34,(e.clientY-this.origin.z)/34)
       if (held?.action === 'stick') this.aim(e, held.element)
     }, opt)
     window.addEventListener('pointerup', e => {
+      if(this.pointers.get(e.pointerId)?.action==='pass'&&this.passFinger)this.passFinger.dx=e.clientX-this.passFinger.origin
       if(this.pointers.get(e.pointerId)?.action==='gesture'&&this.origin){
         this.stroke.push((e.clientX-this.origin.x)/34,(e.clientY-this.origin.z)/34)
         this.flick=this.stroke.end()
@@ -163,6 +167,7 @@ export class Controls {
       element.classList.add('pressed')
       // Les événements remontent aussi à window si la capture n’est plus disponible.
       try { element.setPointerCapture(e.pointerId) } catch { /* contact déjà terminé */ }
+      if(action==='pass')this.passFinger={origin:e.clientX,dx:0}
       if(action==='gesture'){this.origin={x:e.clientX,z:e.clientY};this.stroke.end()}
       else if (action === 'stick') this.aim(e, element)
       else if (action !== 'sprint') this.edges[action] = true
@@ -233,7 +238,7 @@ export class Controls {
     return vector(+!!(key('ArrowRight')||key('KeyD'))-+!!(key('ArrowLeft')||key('KeyQ')||key('KeyA')),
       +!!(key('ArrowDown')||key('KeyS'))-+!!(key('ArrowUp')||key('KeyZ')||key('KeyW')))
   }
-  read(game?:Match,now=performance.now()): ControlsState {
+  read(game?:Match,now=performance.now(),second=this.second): ControlsState {
     const down = (code: string) => {
       if (!this.buttons.has(code)) return false
       if (!this.second && !this.shared) return true
@@ -260,11 +265,43 @@ export class Controls {
     const stickR=activePad?.aimPad
     if(stickR&&Math.hypot(stickR.rx,stickR.rz)>.42)this.stroke.push(stickR.rx,stickR.rz)
     else if(!this.origin&&!this.buttons.has(this.skillKey)&&this.stroke.started)this.flick=this.stroke.end()
-    const shoot=edges.shoot||back,pass=edges.pass||confirm
-    const owns=!!game&&game.owner===(this.second?game.secondActive:game.active)&&game.owner>=0&&!game.restartKind&&!game.isKeeper(game.owner)
+    const shoot=edges.shoot||back
+    let pass=edges.pass||confirm,through=edges.through||!!activePad?.through&&!old?.through
+    let lob=edges.lob||!!activePad?.lob&&!old?.lob
+    let callRun=this.buttons.has(this.second?'KeyX':'KeyC')||!!activePad?.swap
+    let swap=edges.swap,team=edges.team,heel=false
+    const owns=!!game&&game.owner===(second?game.secondActive:game.active)&&game.owner>=0&&!game.restartKind&&!game.isKeeper(game.owner)
     const held=down('KeyK')||down('KeyG')||down('Space')||this.held('shoot')||!!activePad?.shoot
     if(shoot){this.shotTime=now;this.heldAttack=owns;this.quick=false}
     const fake=pass&&!shoot&&now-this.shotTime<=145&&this.heldAttack&&owns&&!this.quick
+    // En possession on ne peut arbitrer entre appel et esquive qu'au relâchement.
+    const chord=!!game&&!!activePad?.swap&&activePad.camera
+    if(activePad?.swap&&!old?.swap){
+      if(owns)this.modifier={start:now,used:false}
+      else if(!chord)swap=true
+    }
+    if(this.modifier){
+      this.modifier.used ||= pass||shoot||through||lob||chord
+      if(!activePad?.swap){
+        swap ||= !!activePad&&owns&&!this.modifier.used&&now-this.modifier.start<200
+        this.modifier=undefined
+      }
+    }
+    if(chord&&(!old?.swap||!old?.camera))team=true
+    if(through&&callRun){through=false;lob=true}
+    if(this.passFinger){
+      const f=this.passFinger
+      f.start??=now
+      const long=now-f.start>=300
+      const swipe=f.dx*(game?.players[game.owner]?.team===1?-1:1)
+      if(fake||!owns)this.passFinger=undefined
+      else if(!this.held('pass')||long||Math.abs(swipe)>=25){
+        this.passFinger=undefined
+        if(swipe>=25){pass=false;through=true}
+        else if(swipe<=-25){pass=heel=true;axis={x:Math.sign(f.dx),z:0}}
+        else {pass=true;callRun ||= long}
+      }else pass=false
+    }
     if(fake||!owns||pass)this.heldAttack=false
     const shootHeld=held||this.heldAttack&&now-this.shotTime<145
     if(!shootHeld)this.quick=true
@@ -277,12 +314,10 @@ export class Controls {
       aimPad:strength(keys)>0?undefined:activePad?.aimPad,chipKey:this.buttons.has(this.second?'ControlLeft':'ControlRight')||!this.shared&&!this.second&&this.buttons.has('ControlLeft'),
       shootHeld,flick:shoot||pass?undefined:flick,gesture:fake?'fake':undefined,
       keeper:edges.keeper||!!activePad?.keeper&&!old?.keeper,
-      pass:pass&&!fake,shoot,
-      through: edges.through || (!!activePad?.through && !old?.through),
-      lob: edges.lob || (!!activePad?.lob && !old?.lob),
-      camera: edges.camera || (!!activePad?.camera && !old?.camera),
+      pass:pass&&!fake,shoot,through,lob,callRun,team,heel,
+      camera: edges.camera || (!chord&&!!activePad?.camera && !old?.camera),
       timeOfDay: edges.timeOfDay,
-      swap: edges.swap || (!!activePad?.swap && !old?.swap),
+      swap,
       sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,
       pause: edges.pause || (!!activePad?.pause && !old?.pause),
       confirm, back,
@@ -293,6 +328,7 @@ export class Controls {
 
   clear() {
     this.stroke.end();this.flick=undefined;this.heldAttack=false;this.shotTime=-Infinity
+    this.modifier=this.passFinger=undefined
     this.buttons.clear()
     this.edges = emptyEdges()
     for (const id of this.pointers.keys()) this.release(id)

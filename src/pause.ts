@@ -1,4 +1,5 @@
 import type {Match} from './match.ts'
+import {plays,comboKeys} from './combos.ts'
 import {club,member} from './squads.ts'
 import {portraits} from './portraits.ts'
 import type {Device} from './glyphs.ts'
@@ -26,7 +27,7 @@ export function pauseMarkup(m:Match,d:Device,second=false){
       '<div class="face">'+p.portrait+'</div><div class="bio"><b>'+p.name+' <small>N° '+p.number+' · '+p.role+'</small></b>'+
       '<strong>'+p.skill+'</strong><p>'+p.description+'</p><em>'+p.command+'</em></div>'+
       '<span class="ready">'+status+(cooldown>0?'<progress value="'+(12-cooldown)+'" max="12"></progress>':'')+'</span></article>').join('')+
-      '<footer data-team="'+team+'"></footer></section>'
+      '<footer data-team="'+team+'">'+plays[squad.id].name+' · '+(m.teamUsed[team]?'Utilisée':m.meter[team]+'/30 · '+comboKeys(d).team)+'</footer></section>'
   }).join('')
 }
 

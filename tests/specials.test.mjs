@@ -360,8 +360,8 @@ test('Projection • traînée 3D bornée et désactivable, sans effet sur le ma
   assert.equal(JSON.stringify(m),before)
 }))
 
-test('Actions de champ • deux sorties balle au pied et la portée de la glissade',()=>campaign(()=>{
-  for(const s of catalog.filter(t=>['fly','fake','slide'].includes(t.id))){
+test('Actions de champ • feinte de sortie et la portée de la glissade',()=>campaign(()=>{
+  for(const s of catalog.filter(t=>['fake','slide'].includes(t.id))){
     const {m,p}=fixture(s,1,-17,0)
     if(s.id==='slide'){
       m.owner=3
@@ -378,7 +378,7 @@ test('Actions de champ • deux sorties balle au pied et la portée de la glissa
     }else{
       for(let t=0;t<35;t++)m.update(1/120,{...keys,x:1})
       assert.equal(m.owner,p.id)
-      assert.ok(p.x>-16.7)
+      assert.ok(p.x>-16.7 && p.x<=-m.boxX)
     }
   }
 }))

@@ -5,13 +5,33 @@
 - Maintenir **Tir** pendant 0,58 s. Zeca déclenche son pointu après 0,25 s. La recharge de **12 secondes** est partagée par toute l’équipe. Appuyer brièvement conserve l’action ordinaire.
 - En défense, maintenir **Tacle** avec Teddy pour glisser. Avec un autre défenseur, si le ballon adverse est dans le dernier tiers, la même commande prépare la parade du gardien lorsque son profil le permet.
 - Avec Luz, préparer la reprise sur la passe puis attaquer un ballon à plus de 1,2 m près du but. Avec Darcy, viser le premier rebond. Une tentative hors de la fenêtre de contact ne dépense pas la recharge spéciale.
-- Les relances et les sorties balle au pied se jouent quand le gardien a le ballon. Les pouvoirs de parade nécessitent un gardien en poste. Les pénaltys et les tirs au but bloquent les spéciales des deux équipes.
+- Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les pouvoirs de parade nécessitent un gardien en poste. Les pénaltys et les tirs au but bloquent les spéciales des deux équipes.
 
 ### Les deux équipes de Biyem-Assi
 
 La version de départ comptait déjà huit gestes. Yvan et Brice occupent les cages alors que le cahier des charges leur réserve aussi Flèche et Cloche. Ils conservent leurs passes historiques. Les deux nouvelles relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
 
 Nono et Grâce peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
+
+## Au poste de gardien
+
+Maintiens la commande indiquée **0,58 s**. L’entrée au clavier vaut aussi avec Espace. Sur manette, les boutons indiquent d’abord PlayStation puis Xbox. Les cinq actions avec possession partent après une prise. Pour les six parades, attends que l’adversaire entre dans ton dernier tiers. Si Teddy est sélectionné, passe d’abord sur un autre joueur pour lui laisser sa glissade.
+
+| Gardien et spéciale | Quand et pourquoi | Clavier | Manette | Téléphone | Contre |
+|---|---|---|---|---|---|
+| Yvan · **Flèche** | Viser un partenaire. Passe tendue dans la course du partenaire. | K | Cercle / B | Dégager | Passer devant le receveur |
+| Brice · **Cloche** | Appel vers l’avant. Passe aérienne qui franchit le premier rideau. | K | Cercle / B | Dégager | Anticiper la retombée |
+| Thierry · **Sortie du Wouri** | Porteur dans la surface. Sortie de quatre mètres pour se coucher sur le ballon. | K | Cercle / B | Tacle | Piquer au-dessus |
+| Armel · **Grande envergure** | Avant une frappe haute. Bras déployés, portée augmentée de 25 % pendant 1,5 s. | K | Cercle / B | Tacle | Tirer au ras du sol |
+| Cédric · **Filet de pêcheur** | Avant la frappe. Bloque sans relâcher chaque tir à sa portée pendant 3 s. | K | Cercle / B | Tacle | Viser hors de portée |
+| Ziad · **Main ferme** | Ballon aérien. Dégage du poing un tir aérien à portée. | K | Cercle / B | Tacle | Jouer à terre |
+| Cauê · **Ímã** | Avant une frappe dans l’axe. Attire les tirs proches vers ses gants pendant 3 s. | K | Cercle / B | Tacle | Frapper fort au second poteau |
+| Mati · **Salida** | Pression sur le gardien. Dans sa surface, évite le premier attaquant au pressing. | K | Cercle / B | Dégager | Envoyer un second presseur |
+| Nino · **Rinvio a giro** | Relance du gardien. Relance enroulée vers l’ailier le plus large. | K | Cercle / B | Dégager | Revenir sur l’aile libre |
+| Finn · **Bowling** | Relance en profondeur. Lancer par-dessus l’épaule jusqu’au milieu du terrain. | K | Cercle / B | Dégager | Contester au milieu |
+| Haru · **Œil** | Guetter une frappe courbée. Attend 0,12 s de plus pour lire le prochain tir. | K | Cercle / B | Tacle | Viser tôt et fort |
+
+Aucune de ces commandes ne déclenche une frappe. Les relances spéciales perdent leur vitesse avant la surface adverse. Mati reste à vingt centimètres des limites de sa surface pendant la feinte. Le gardien volant reste disponible en conduite ordinaire après avoir posé le ballon. Aucune spéciale en séance.
 
 ## Fiche de réglage
 
@@ -79,7 +99,7 @@ Les vitesses de référence sont en m/s. La portée, la distance de passe et la 
 | --- | --- | --- | --- | --- | --- | --- |
 | Zeca · **Bico** | Pointu bas et rapide préparé en 0,25 s. Profil charge express. | Défenseur en retard · Presser d’entrée | Pointe brève · étincelle #D7FC42 | tac | 26,7 m/s · dispersion ×2,75 · charge 0,25 s | 238 buts |
 | Bia · **Tabelinha** | Le partenaire remet aussitôt le ballon dans ta course. Profil remise en une touche. | Ligne de retour ouverte · Intercepter la remise | Passe puis appel · flèches croisées #FFE747 | deux touches | 15,4 m/s | 294 passes |
-| Cauê · **Goleiro-linha** | Monte balle au pied pendant six secondes. La cage reste libre. Profil montée de six secondes. | Ballon au gardien · Viser le but vide | Sortie buste bas · halo vert #4FEE7A | batucada | 6,3 m/s · 6 s | — |
+| Cauê · **Ímã** | Attire les tirs proches vers ses gants pendant 3 s. Profil attraction latérale. | Avant une frappe dans l’axe · Frapper fort au second poteau | Mains ouvertes · halo vert #4FEE7A | batucada | Attraction bornée à 13 m/s² · 3 s | 158 arrêts |
 | Nilton · **Elástico** | Extérieur puis intérieur du même pied. Profil inversion d’un pied. | Un adversaire sur l’appui · Attendre le retour intérieur | Extérieur-intérieur · élastique #33D951 | ressort | 5,8 m/s · 0,72 s | 235 duels |
 
 ### Los Pillos de Fiorito · Buenos Aires
@@ -88,7 +108,7 @@ Les vitesses de référence sont en m/s. La portée, la distance de passe et la 
 | --- | --- | --- | --- | --- | --- | --- |
 | Tano · **Rabona** | Jambe croisée derrière l’appui, frappe à contre-pied. Profil frappe croisée. | Angle oblique · Fermer le côté opposé | Jambe derrière l’appui · croix #89DCFF | claque croisée | 17,6 m/s · 1,8 m de courbe · dispersion ×1 | 183 buts |
 | Luz · **Chilena** | Retourné sur un ballon au-dessus de 1,2 m près du but. Profil volée descendante. | Centre haut à moins de 10 m du but · Couper le centre | Retourné aérien · soleil #9DEEFF | vent rapide | 24 m/s · dispersion ×2,85 | 227 buts |
-| Mati · **Salida** | Évite le premier attaquant au pressing. Profil feinte de sortie. | Pression sur le gardien · Envoyer un second presseur | Feinte du buste · halo ciel #86C1FF | olé | 5,5 m/s · 0,72 s | — |
+| Mati · **Salida** | Dans sa surface, évite le premier attaquant au pressing. Profil feinte de sortie. | Pression sur le gardien · Envoyer un second presseur | Feinte du buste · halo ciel #86C1FF | olé | 5,5 m/s · 0,72 s | — |
 | Dante · **Gambeta** | Zigzag qui évite le premier tacle. Profil alternance rapide. | Porteur pressé · Défendre à deux | Petits appuis de nandou · empreintes #DCB184 | pas rapides | 6,1 m/s · 0,72 s | 266 duels |
 
 ### I Lampi del Vicolo · Naples
@@ -138,7 +158,7 @@ Lancer `node --experimental-strip-types --test tests/specials.test.mjs` avec Nod
 | 20 · Tirs | 15 profils. Moyenne de 71,13 % de buts, écart maximal de 11,13 points |
 | 20 · Passes | 14 profils. Moyenne de 95,60 % de réceptions, écart maximal de 10,26 points |
 | 20 · Dribbles | 7 profils. Moyenne de 86,71 % de ballons conservés, écart maximal de 8,95 points |
-| 20 · Parades | 5 profils de défense du but. 141 arrêts sur 300 sans geste. Avec geste, de 103 à 162 arrêts, écart maximal de 12,67 points |
+| 20 · Parades | 6 profils de défense du but. 141 arrêts sur 300 sans geste. Avec geste, de 103 à 162 arrêts, écart maximal de 12,67 points |
 | 21 · Régression | 6 trajectoires, écart maximal inférieur à 0,000001 m sur les 600 premières millisecondes |
 | 22 · Séance | Aucun départ de spéciale malgré les commandes forcées des deux camps pour les 44 profils |
 
@@ -146,6 +166,6 @@ Pour les distances, le joueur démarre à 11,1 m du centre dans l’axe et vise 
 
 Chaque série d’équilibrage comporte 300 essais reproductibles. Les tirs partent de trois positions, (14, 0), (13, −2,5) et (13, 2,5), avec des visées réparties sur la largeur du but et un gardien normal. Les passes sont lancées directement pour isoler le trajet, avec un défenseur stationnaire décalé autour du destinataire, à trois hauteurs de départ. La talonnade place le partenaire derrière le passeur. Le une-deux doit revenir au lanceur. Les dribbles durent environ 0,69 s face à un opposant dont la profondeur, le côté et le moment du tacle varient.
 
-Les cinq gestes de parade affrontent exactement les mêmes tirs avec et sans activation. Les relances sont mesurées parmi les passes. Les deux sorties balle au pied et la glissade ont un contrôle de commande et de déplacement ou de portée distinct. Ces bancs vérifient des actions isolées. Ils ne prédisent pas le taux de réussite en partie complète.
+Les six gestes de parade affrontent exactement les mêmes tirs avec et sans activation. Les relances sont mesurées parmi les passes. La feinte de sortie et la glissade ont un contrôle de commande et de déplacement ou de portée distinct. Ces bancs vérifient des actions isolées. Ils ne prédisent pas le taux de réussite en partie complète.
 
 Les six [traces historiques](../tests/fixtures/specials-060.json) ont été capturées sur la révision `8617ee8` avant modification, en galerie, toutes les 50 ms. La vérification des 24 segments graphiques et de leur désactivation ne constitue pas une mesure de fréquence sur téléphone.

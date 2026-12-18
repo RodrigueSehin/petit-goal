@@ -4,6 +4,7 @@ import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
 import { cueSpecial } from './specials/sound.ts'
 import { type Match } from './match.ts'
+import {plays} from './combos.ts'
 import { CHANTS, Highlights, Variants, type Highlight, reactions } from './stadiumAudio.ts'
 
 export const mixStorageKey='petit-goal.mix.v1'
@@ -437,7 +438,19 @@ export class Sound {
     }
     cueSpecial(m,charge,(at,a,b,v,d)=>this.tone(x,at,a,b,v,d),(at,hz,v,d)=>this.hiss(x,at,hz,v,d))
     for (const event of m.events) {
-      if (event==='boost'){
+      if(event==='rush'&&m.rush){
+        const {team,club}=m.rush
+        this.reaction(m,{team,cue:'special'})
+        const f=plays[club].note
+        const pulses=[3,2,1,3,4,2,5,3,1,1,2][club]
+        const slide=[.42,.37,1.7,1.55,.85,1,.62,.52,2.6,1.9,1.3][club]
+        const tail=[.21,.14,.3,.35,.28,.32,.11,.1,.47,.24,.12][club]
+        for(let i=0;i<pulses;i++){
+          const at=i*(club===6?.085:.12)
+          this.tone(x,at,f*(1+.23*i),f*slide,.095,tail)
+          this.hiss(x,at,640+130*club,club===7?.087:.033,.1)
+        }
+      }else if (event==='boost'){
         if(!m.events.includes('kick'))this.effort(m,'effort')
         this.tone(x,0,175,740,.07,.27)
         this.hiss(x,0,1300,.18,.42)

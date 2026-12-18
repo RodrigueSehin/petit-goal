@@ -15,7 +15,7 @@ interface Hooks {
   end:(message:string)=>void
 }
 export interface Pipe { send(data:ArrayBuffer|string,fast?:boolean):void, close():void }
-const validEvents=new Set(['trick','pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
+const validEvents=new Set(['rush','combo','trick','pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
 export class Room {
   readonly role:Route
   private hooks:Hooks
@@ -35,6 +35,7 @@ export class Room {
   private votes=[false,false]
   private presenting=false
   private motion=false
+  private totals=''
   seen=false
   skipReplay=false
   get waitingRematch(){return this.votes[0]}
@@ -128,9 +129,12 @@ export class Room {
       if(!this.setup||this.ready&&!m.recover)return
       if(this.running&&m.session&&m.session!==this.id)return
       this.last=now
-      if(this.hooks.choose&&!this.running&&this.picks[0]===-1&&!this.picking){
-        this.picking=true
-        this.hooks.choose(this.setup)
+      if(this.hooks.choose&&!this.running&&(this.picking||this.picks[0]===-1)){
+        // L’invité répète hello tant que la sélection ne lui est pas parvenue.
+        if(!this.picking){
+          this.picking=true
+          this.hooks.choose(this.setup)
+        }
         this.send('choose',{setup:this.setup,version:GAME_VERSION,protocol:PROTOCOL})
       }else if(!this.picking){
         this.ready=false
@@ -218,8 +222,26 @@ export class Room {
       if(m.gesture==='fake')this.remoteAction.gesture='fake'
       if(Number.isInteger(m.pick))this.remoteAction.pick=m.pick
       if(m.keeper===true)this.remoteAction.keeper=true
+      if(m.team===true)this.remoteAction.team=true
+      if(m.callRun||m.heel){
+        this.remoteAction.pass=true
+        this.remoteAction.callRun=!!m.callRun
+        this.remoteAction.heel=!!m.heel
+        this.remoteAction.x=Math.max(-1,Math.min(1,Number(m.x)||0))
+        this.remoteAction.z=Math.max(-1,Math.min(1,Number(m.z)||0))
+      }
     }
     if(m.kind==='motion'&&this.guest){
+      if(Array.isArray(m.meter)&&m.meter.length===2&&m.meter.every((x:number)=>Number.isInteger(x)&&x>=0&&x<=30))g.meter=m.meter
+      if(Array.isArray(m.used)&&m.used.length===2&&m.used.every((v:unknown)=>typeof v==='boolean'))g.teamUsed=m.used
+      if(Number.isInteger(m.tick))g.playTick=m.tick
+      const r=m.rush,l=m.link,c=m.contact
+      if(!r)g.rush=null
+      else if([0,1].includes(r.team)&&Number.isInteger(r.club)&&r.club>=0&&r.club<11&&[r.source,r.relay,r.finisher].every(i=>Number.isInteger(i)&&g.players[i]))g.rush=r
+      if(!l)g.link=null
+      else if(g.players[l.target]&&g.players[l.source]&&Number.isFinite(l.length)&&['direct','heel','depth','return'].includes(l.kind))g.link=l
+      if(!c)g.contactMove=undefined
+      else if(g.players[c.id]&&Number.isFinite(c.until))g.contactMove=c
       const t=m.trick
       if(!t)g.trick=null
       else if(skills.includes(t.kind)&&g.players[t.actor]&&g.players[t.rival]&&[t.ticks,t.length,t.angle,t.hand].every(Number.isFinite)&&t.length>0)g.trick=t
@@ -320,6 +342,10 @@ export class Room {
   show(dt:number,keys:PeerInput,who:1|2,now:number){
     if(!this.game||!this.viewer)return
     const g=this.game
+    if(!g.spot&&(keys.team||keys.pass&&(keys.callRun||keys.heel))){
+      this.send('command',{round:this.round,team:keys.team,callRun:keys.pass&&keys.callRun,heel:keys.pass&&keys.heel,x:keys.x,z:keys.z})
+      keys={...keys,pass:false}
+    }
     if(!g.spot&&(keys.flick||keys.gesture||keys.keeper||keys.pick!==undefined))
       this.send('command',{round:this.round,flick:keys.flick,gesture:keys.gesture,keeper:keys.keeper,pick:keys.pick})
     if(g.spot&&(keys.shot||keys.dive||keys.feint||keys.skipEntry))
@@ -353,8 +379,12 @@ export class Room {
     if(!this.game)return
     for(const packet of this.events.packets())this.link?.send(packet)
     const g=this.game
-    if(g.trick||this.motion)this.send('motion',{round:this.round,trick:g.trick})
-    this.motion=!!g.trick
+    const active=!!(g.trick||g.rush||g.link||g.contactMove)
+    const totals=g.meter.join('/')+g.teamUsed.join('/')
+    if(active||this.motion||this.totals!==totals)this.send('motion',{round:this.round,trick:g.trick,meter:g.meter,
+      used:g.teamUsed,tick:g.playTick,rush:g.rush,link:g.link,contact:g.contactMove})
+    this.totals=totals
+    this.motion=active
     const updating=!!(g.spot||g.shootout||g.phase==='end')
     if(updating||this.presenting)this.send('situation',{round:this.round,data:situation(g,this.sentShot)})
     this.sentShot=g.spot?.committed?g.spot:undefined

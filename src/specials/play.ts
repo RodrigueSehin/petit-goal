@@ -20,9 +20,6 @@ export function carry(p:Player,s:Signature,m:Move){
     case 'nutmeg':side=Math.cos(Math.PI*u)*.83;break
     case 'waves':forward=.65+.35*Math.cos(6*Math.PI*u);side=.41*arc;break
     case 'fake':side=1.2*Math.sin(2*Math.PI*u);break
-    case 'fly':
-      if(Math.hypot(p.dx,p.dz)>.3){p.dx*=1.12;p.dz*=1.12;return}
-      forward=1;break
   }
   const pace=s.speed/Math.max(1,Math.hypot(forward,side))
   p.dx=dir*pace*forward

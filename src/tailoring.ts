@@ -112,10 +112,14 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
    arm.shorts.setLocalEulerAngles(-arm.b.angle,0,0)
    arm.rear.setLocalEulerAngles(arm.c.angle,0,0)
   }
-  correct.Overhead=clamp((Math.max(tilt(arms[0].upper),tilt(arms[1].upper))-90)/33)
+  const left=tilt(arms[0].leg),right=tilt(arms[1].leg)
+  // En pleine flexion, la cuisse soulève encore l’ourlet une fois la
+  // correction de frappe saturée. Partager la remontée avec les bras levés.
+  const lift=clamp((Math.max(left,right)-94)/12)
+  correct.Overhead=Math.max(lift,clamp((Math.max(tilt(arms[0].upper),tilt(arms[1].upper))-90)/33))
   correct.Lean=clamp((body.getLocalEulerAngles().x-8)/14)
-  correct.KickL=clamp((tilt(arms[0].leg)-57)/32)
-  correct.KickR=clamp((tilt(arms[1].leg)-57)/32)
+  correct.KickL=clamp((left-57)/32)
+  correct.KickR=clamp((right-57)/32)
   const folded=1-.63*Math.min(correct.KickL,correct.KickR)
   for(const s of shapes){
    const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length===4?folded:1

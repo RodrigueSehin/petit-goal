@@ -1,6 +1,7 @@
 import {limitX} from './perimeter.ts'
 // Simulation autonome. Les distances sont en mètres, les durées en secondes.
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
+import {plays,type Small,type Link,type Rush} from './combos.ts'
 import {interpret,trickFrame,type Flick,type Trick,type Skill} from './gestes.ts'
 import { attendants, Delivery, origins, returnHome, type Attendant, type Retrieval } from './retrieval.ts'
 import { SIGNATURES } from './signatures.ts'
@@ -26,13 +27,14 @@ export type MatchOptions = {
 }
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean
+  team?:boolean; callRun?:boolean; heel?:boolean
   gesture?:Skill; flick?:Flick; keeper?:boolean; pick?:number
   boost?: boolean; through?: boolean; lob?: boolean
   skipEntry?:boolean; shot?:PenaltyShot; dive?:Dive; line?:number; feint?:boolean
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
-export type MatchEvent = 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
+export type MatchEvent = 'combo' | 'rush' | 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
 export type RestartKind = 'throw' | 'goalKick' | 'corner' | 'penalty'
 type XZ = { x: number; z: number }
 type Body = XZ & { vx: number; vz: number }
@@ -193,7 +195,14 @@ export class Match {
   private celebration = 0
   private switchLock = 0
   private switches=[0,1].map(()=>({manual:-500,auto:-500,index:0,order:[] as number[],carry:-500,dx:0,dz:0}))
-  private playTick=0
+  playTick=0
+  meter:[number,number]=[0,0]
+  teamUsed:[boolean,boolean]=[false,false]
+  link:Link|null=null
+  rush:Rush|null=null
+  comboResult:Small|'team'|null=null
+  contactMove?:{id:number;style:'head'|'volley'|'heel'|'strike';until:number}
+  private releaseLimit=0
   trick:Trick|null=null
   private availableTrick=[0,0]
   private lastKick = -1
@@ -203,6 +212,7 @@ export class Match {
   private bufferedShot = false
   private bufferedBoost = false
   private bufferedPass: PassType = 'normal'
+  private passStyle={callRun:false,heel:false,x:0}
   private passAim: XZ = { x: 0, z: 0 }
   private shotAim: XZ = { x: 0, z: 0 }
   private passTarget: XZ | null = null
@@ -312,6 +322,10 @@ export class Match {
    * par le rendu et les vitesses de travail choisies par l'atelier. */
   placeForTraining(id: number, x: number, z: number, held = false): boolean {
     if (!Number.isInteger(id) || this.players[id]?.team !== 0 || !Number.isFinite(x) || !Number.isFinite(z)) return false
+    this.meter.fill(0)
+    this.teamUsed.fill(false)
+    this.comboResult=null
+    this.moves.fill(null)
     this.series.intro=false
     this.spot=null
     this.training = true
@@ -336,6 +350,22 @@ export class Match {
     this.roaming = this.isKeeper(id) && !this.caught
     if (this.caught) Object.assign(this.ball, { x: p.x + 0.39, y: R + 0.86 })
     return true
+  }
+
+  // Situation jouable de la cour. Un tireur à la fois, en dehors du match.
+  trainingThreat(shoot=false){
+    if(!this.training||!this.hasKeepers)return
+    const q=this.players[3]
+    if(shoot){
+      if(this.owner===q.id)this.launch(q,-this.X,.3,16,3.8,-1)
+      return
+    }
+    this.owner=q.id
+    this.active=0
+    const x=this.techniques[2].condition==='rush'?-16.3:-12
+    Object.assign(q,{x,z:.2,fx:-1,fz:0,think:5})
+    Object.assign(this.ball,{x:x-.61,y:R,z:.2})
+    this.trainingSpeed[q.id]=0
   }
 
   // La galerie dispose de son propre terrain et d'un départ reproductible.
@@ -393,6 +423,11 @@ export class Match {
     if (!Number.isFinite(dt) || dt < 0 || this.phase === 'end') return
     for(const [from,to] of [[input,this.pending],[second,this.secondKeys]]){
       if(from.gesture)to.gesture=from.gesture
+      to.team ||= from.team
+      if(from.pass||from.through||from.lob||from.shoot){
+        to.callRun=from.callRun
+        to.heel=from.heel
+      }
       if(from.flick)to.flick=from.flick
       if(from.keeper)to.keeper=true
       if(from.pick!==undefined)to.pick=from.pick
@@ -454,7 +489,7 @@ export class Match {
       if(!this.training)this.report.record(this,at,STEP)
       for(const cmd of [keys,this.secondKeys]){
         cmd.flick=cmd.gesture=cmd.pick=undefined
-        cmd.keeper=cmd.skipEntry=false
+        cmd.team=cmd.heel=cmd.callRun=cmd.keeper=cmd.skipEntry=false
       }
       if(keys.shot||keys.dive||keys.feint){keys.shot=keys.dive=undefined;keys.feint=false}
       const other=this.secondKeys
@@ -543,6 +578,9 @@ export class Match {
     this.buffer -= STEP
     this.call -= STEP
     if (this.owner !== 2 && this.receiver !== 2) this.backPassHeld = false
+    if(this.contactMove&&this.playTick>this.contactMove.until)this.contactMove=undefined
+    this.comboInput(keys,0)
+    if(this.secondActive>=0)this.comboInput(this.secondKeys,1)
     this.boostWithoutBall(keys,false)
     if(this.secondActive>=0)this.boostWithoutBall(this.secondKeys,true)
     this.controls(keys)
@@ -564,9 +602,21 @@ export class Match {
     if(this.preparation)this.finishCharge()
     this.tickMoves()
     this.tickTrick()
+    this.progressRush()
+    if(this.link?.kind==='return'&&!this.link.returning){
+      const runner=this.players[this.link.source]
+      this.runTo(runner,runner.x+4*direction(runner.team),runner.z*.82,5.6)
+    }
     for (const p of this.players) this.move(p)
     this.checkTackles()
     this.separate()
+    for(const m of this.moves)if(m?.kind==='fake'||m?.kind==='rush'){
+      const p=this.players[m.actor],dir=direction(p.team)
+      if(p.x*dir>-this.boxX-.2)p.vx=0
+      if(Math.abs(p.z)>this.pitch.boxHalfWidth-.2)p.vz=0
+      p.x=dir*Math.min(-this.boxX-.2,p.x*dir)
+      p.z=clamp(p.z,.2-this.pitch.boxHalfWidth,this.pitch.boxHalfWidth-.2)
+    }
     if (this.owner >= 0) this.dribble()
     else this.freeBall()
     if (this.phase === 'play') this.settleMatch()
@@ -642,8 +692,15 @@ export class Match {
   }
 
   private goal(team: Side) {
+    this.trick=this.rush=this.link=null
     this.resetGuards()
     this.goalPlayer = this.owner >= 0 ? this.owner : this.lastKick
+    if(this.hasKeepers&&!this.shootout){
+      const k=this.players[keeperId(team)],dir=direction(team)
+      k.x=dir*Math.min(-this.boxX-.2,k.x*dir)
+      k.z=clamp(k.z,.2-this.pitch.boxHalfWidth,this.pitch.boxHalfWidth-.2)
+      k.vx=k.vz=k.dx=k.dz=k.fx=0;k.fz=-1
+    }
     this.boosted = false
     this.penaltyFlight = false
     this.keeper = -1
@@ -675,7 +732,8 @@ export class Match {
     this.active = 0
     this.secondActive = this.versus ? 3 : this.options.duo ? 1 : -1
     this.secondBuffer = this.secondLock = 0
-    this.trick=null
+    this.trick=this.rush=this.link=null
+    this.contactMove=undefined
     for(const state of this.switches){state.manual=state.auto=state.carry=-500;state.order=[]}
     this.owner = team * 3
     this.receiver = this.lastKick = -1
@@ -692,6 +750,7 @@ export class Match {
     this.kickoffPending = false
     this.passTarget = null
     this.phase = 'play'
+    this.link=this.rush=this.trick=null
     this.restartKind = kind
     this.restartTeam = team
     this.restartPlayer = this.owner = taker
@@ -1248,6 +1307,180 @@ export class Match {
     return this.defensiveOrder(seat)[0]??-1
   }
 
+  private gain(team:Side,points:number){
+    if(this.teamUsed[team]||this.shootout||this.penaltyActive)return
+    const value=points*(this.time>=DURATION*.75?2:1)
+    this.meter[team]=Math.min(30,this.meter[team]+value)
+  }
+
+  teamReady(team:Side){
+    return !this.rush&&!this.teamUsed[team]&&this.meter[team]>=30&&this.phase==='play'&&
+      !this.shootout&&!this.penaltyActive&&!this.restartKind&&!this.retrieval&&!this.awaitingKickoff&&
+      this.players[this.owner]?.team===team&&!this.isKeeper(this.owner)&&this.ball.x*direction(team)>0
+  }
+
+  private startRush(p:Player){
+    const team=p.team
+    if(!this.teamReady(team))return false
+    const club=this.techniques[p.id].team,play=plays[club]
+    const ranking=(q:Player)=>play.order==='wing'?-Math.abs(q.z):play.order==='back'?q.x*direction(team):
+      (play.order==='near'?1:-1)*distance(q,p)
+    const [relay,finisher]=this.players.filter(q=>q.team===team&&q!==p&&!this.isKeeper(q.id))
+      .sort((a,b)=>ranking(a)-ranking(b))
+    if(!finisher)return false
+    this.rush={team,club,source:p.id,relay:relay.id,finisher:finisher.id,stage:0,since:this.playTick}
+    this.teamUsed[team]=true
+    this.meter[team]=0
+    this.trick=this.link=null
+    this.preparation=undefined
+    this.events.push('rush')
+    // Rio ouvre par une diagonale balle au pied avant ses appels croisés.
+    if(club!==6)this.rushPass(p,relay)
+    return true
+  }
+
+  private rushPass(p:Player,q:Player){
+    const r=this.rush!,play=plays[r.club]
+    const d=distance(this.ball,q),speed=Math.max(d/.52,r.stage?play.second:play.first)
+    const t=Math.max(.07,d/speed)
+    const h=r.stage?play.loft:r.club===2?.85:.18
+    const flight=r.club===9&&r.stage===1?t*.57:t
+    const lift=((flight===t?h:R)-this.ball.y)/flight+4.905*(flight+STEP)
+    const bend=direction(p.team)*play.curve*(r.stage?1:-.6)
+    const lead=Math.min(.19,t*.52)
+    const x=clamp(q.x+q.vx*lead,1-this.X,this.X-1)
+    const z=clamp(q.z+q.vz*lead,1-this.Z,this.Z-1)
+    this.launch(p,x,z,speed,lift,q.id)
+    this.ball.vz-=bend*t*.5
+    this.passTarget={x,z}
+    if(r.club===5||r.club===7){
+      p.fx*=-1;p.fz*=-1
+      if(r.club===5&&r.stage===1)this.contactMove={id:p.id,style:'heel',until:this.playTick+32}
+    }
+  }
+
+  private progressRush(){
+    const r=this.rush
+    if(!r)return
+    const age=this.playTick-r.since
+    if(age>=180||this.owner>=0&&side(this.owner)!==r.team||r.finish!==undefined&&this.playTick-r.finish>48){
+      this.rush=null;return
+    }
+    if(r.stage===2)return
+    const p=this.players[r.finisher],sideZ=Math.sign(p.z||1)
+    if(r.club===6&&this.owner===r.source){
+      const owner=this.players[r.source],relay=this.players[r.relay]
+      const dir=direction(r.team)
+      if(age<25){
+        this.runTo(owner,owner.x+dir*2,owner.z+dir*2,5.4)
+        this.runTo(p,p.x+dir,p.z+dir*4,5.3)
+        this.runTo(relay,relay.x+dir,relay.z-dir*4,5.3)
+        return
+      }
+      this.rushPass(owner,relay)
+    }
+    if(!r.stage){
+      const dir=direction(r.team)
+      const wide=plays[r.club].order==='wing'
+      const outside=r.club===3&&age<12
+      this.runTo(p,p.x+dir*(r.club===4?-2:3),p.z+(outside?sideZ*2:-sideZ*(wide?3:r.club===6?5:.75)),5)
+    }
+    const q=this.players[this.receiver]
+    if(q&&q.team===r.team)this.followPass(q,4.8)
+  }
+
+  private releaseFirstTime(p:Player,kind:Small,club?:number){
+    const b=this.ball,dir=direction(p.team),play=club===undefined?undefined:plays[club]
+    const pressure=clamp(1-this.space(p,dir*this.X,0)/2,0,1)
+    const movement=norm(p.vx,p.vz)
+    const backwards=1-(p.vx*dir+.5)/(movement+.5)
+    const crossing=1-(p.vx*b.vx+p.vz*b.vz+1)/(movement*norm(b.vx,b.vz)+1)
+    const angle=clamp(.76*backwards+.24*crossing,0,1.5)
+    const height=Math.max(0,b.y-1.05)
+    const dist=norm(this.X-dir*b.x,b.z)
+    const aim=(this.players[keeperId((1-p.team) as Side)]?.z??0)
+    const edge=(this.goalHalfWidth-R)*(play?.finish==='low'?.85:.68)
+    const sign=club===5?Math.sign(b.z):Math.abs(aim)>.29?-Math.sign(aim):this.rand()<.5?-1:1
+    const spread=(play?.spread??3.25)+angle*.37+height*.65+pressure*.35+Math.max(0,dist-10)*.12
+    const z=sign*edge+(2*this.rand()-1)*spread*(this.hasKeepers?1:.38)
+    const speed=play?.speed??(kind==='depth'?22.4:21.8)
+    const t=Math.max(.09,dist/speed)
+    const altitude=play?.height??(kind==='heel'?1.65:1.43)
+    const h=play?.finish==='chip'||play?.finish==='low'?altitude:altitude+.5*this.rand()
+    const lift=clamp((Math.min(h,this.crossbar-R*1.4)-b.y)/t+4.905*t,-5,9)
+    const special=play&&play.finish==='drive'&&this.techniques[p.id].kind==='shot'&&
+      (p.team?this.awayCooldown:this.boostCooldown)<=0&&!this.techniques[p.id].condition
+    this.contactMove={id:p.id,style:b.y>1.29?'head':kind==='depth'||play?.finish==='volley'?'volley':'strike',until:this.playTick+35}
+    if(special)this.shoot(p,z,0,true)
+    else {
+      this.launch(p,dir*(this.X+.24),z,speed,lift,-1)
+      if(club===10){
+        // L’extérieur du pied ramène le ballon en fin de trajectoire.
+        this.ball.vz+=dir*4.5*t
+      }
+    }
+    this.comboResult=play?'team':kind
+    this.events.push('combo')
+  }
+
+  private connect(p:Player){
+    const r=this.rush
+    if(r&&r.stage<2&&p.team===r.team&&p.id===this.receiver){
+      if(r.stage===0){
+        r.stage=1
+        this.rushPass(p,this.players[r.finisher])
+      }else{
+        r.stage=2;r.finish=this.playTick
+        this.releaseFirstTime(p,'direct',r.club)
+      }
+      return true
+    }
+    const link=this.link
+    if(!link||p.id!==link.target||!link.queued)return false
+    if(link.kind==='return'){
+      if(link.returning){
+        this.comboResult='return'
+        this.events.push('combo')
+        this.gain(p.team,3)
+        return false
+      }
+      this.gain(p.team,1)
+      const q=this.players[link.source]
+      this.pass(p,q.id,'through')
+      this.link={...link,source:p.id,target:q.id,returning:true,since:this.playTick,length:distance(p,q)}
+      return true
+    }
+    this.gain(p.team,4)
+    this.releaseFirstTime(p,link.kind)
+    return true
+  }
+
+  private comboInput(keys:Input,seat:Side){
+    const id=seat?this.secondActive:this.active
+    const p=this.players[id]
+    if(!p)return
+    if(this.rush&&this.rush.team===p.team){
+      keys.shoot=keys.pass=keys.swap=keys.boost=keys.through=keys.lob=false
+      keys.flick=keys.gesture=undefined
+      return
+    }
+    if(keys.team&&this.players[this.owner]?.team===p.team&&this.startRush(this.players[this.owner])){
+      keys.shoot=keys.pass=keys.swap=keys.boost=keys.through=keys.lob=false
+      keys.flick=keys.gesture=undefined
+      return
+    }
+    const link=this.link
+    if(!link||p.team!==side(link.target)||this.receiver!==link.target||link.returning)return
+    if(link.kind==='return'&&keys.pass&&this.playTick-link.since<=180){
+      link.queued=true
+      keys.pass=keys.lob=keys.through=false
+    }else if(keys.shoot&&!keys.boost){
+      if(link.kind==='return')link.kind='direct'
+      link.queued=true
+      keys.shoot=false
+    }
+  }
+
   private chooseDefender(seat:Side,k:Input){
     const st=this.switches[seat],now=this.playTick
     const current=seat?this.secondActive:this.active,p=this.players[current]
@@ -1350,7 +1583,8 @@ export class Match {
         this.bufferedShot = keys.shoot
         this.bufferedBoost = keys.shoot && !!keys.boost
         this.bufferedPass = keys.lob ? 'lob' : keys.through ? 'through' : 'normal'
-        this.buffer = 0.26
+        this.passStyle={callRun:!!keys.callRun,heel:!!keys.heel,x:this.passAim.x}
+        this.buffer = .25
       } else if (ally && keys.pass) {
         this.call = 1.6
         this.players[this.owner].think = 0
@@ -1371,7 +1605,7 @@ export class Match {
       } else {
         const id = this.choosePass(p, this.passAim.x, this.passAim.z)
         if (this.isKeeper(p.id) && !this.keeperRoaming(p.id) && this.bufferedPass === 'normal') this.distribute(p, id, false)
-        else this.pass(p, id, this.bufferedPass)
+        else this.pass(p, id, this.bufferedPass,this.passStyle)
       }
     }
 
@@ -1409,7 +1643,7 @@ export class Match {
     if (hasBall && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
       if (hasBall || incoming) {
-        this.secondBuffer = .26
+        this.secondBuffer = .25
         Object.assign(this.secondAction,keys)
       } else if (!ally && !this.caught) {
         if (keys.shoot) this.tackle(p)
@@ -1429,7 +1663,7 @@ export class Match {
         const target = this.choosePass(p, a.x, a.z)
         if (keeper && boost) this.specialPass(p, target)
         else if (keeper && !this.keeperRoaming(p.id) && !a.lob && !a.through) this.distribute(p, target, a.shoot)
-        else this.pass(p, target, a.lob ? 'lob' : a.through ? 'through' : 'normal')
+        else this.pass(p, target, a.lob ? 'lob' : a.through ? 'through' : 'normal',a)
       }
     }
     const speed = (keys.sprint ? 5.8 : 4.35) / Math.max(1, strength)
@@ -1565,8 +1799,10 @@ export class Match {
       // mais ne quitte pas sa surface pour se lancer au pressing.
       const depth = this.X + dir * b.x
       const friendly = this.owner >= 0 && side(this.owner) === team
+      const direct=this.link?.queued&&side(this.link.source)!==team
       let line = friendly ? this.X - 1.8 : this.keeperHome
       let target = clamp(b.z * (friendly ? 0.08 : 0.22), -1.38, 1.38)
+      if(direct)line-=.58
       if (this.receiver === p.id) {
         line = -dir * p.x
         target = p.z
@@ -1829,6 +2065,14 @@ export class Match {
     this.reprise=-1
     this.caught = saved
     const old = this.owner
+    this.releaseLimit=0
+    if(old===-1&&this.lastKick>=0){
+      const same=side(this.lastKick)===p.team
+      if(same&&this.receiver===p.id&&this.lastKick!==p.id)this.gain(p.team,1)
+      else if(!same&&!saved&&this.receiver>=0)this.gain(p.team,2)
+    }
+    this.link=null
+    if(this.rush)this.rush=null
     if(old!==p.id)this.trick=null
     this.boosted = false
     // Une perte du gardien volant met fin à la commande de relance.
@@ -1996,6 +2240,8 @@ export class Match {
     const b = this.ball
     const f=this.boosted&&this.flight
     if(f)bendFlight(f,b,this.age)
+    if(this.rush?.club===10&&this.rush.stage===2&&!this.boosted)b.vz-=direction(this.rush.team)*9*STEP
+    if(this.rush&&this.rush.stage<2)b.vz+=direction(this.rush.team)*plays[this.rush.club].curve*(this.rush.stage?1:-.6)*STEP
     if (this.boosted) b.vz += this.curve * STEP
     b.x += b.vx * STEP
     b.z += b.vz * STEP
@@ -2019,7 +2265,12 @@ export class Match {
   }
 
   private freeBall() {
-    if (this.age > this.receiverTime) this.receiver = -1
+    if(this.age>this.receiverTime){this.receiver=-1;this.link=null}
+    if(this.releaseLimit&&(this.ball.x*this.releaseLimit>this.boxX-1.5||
+        this.ball.vx*this.releaseLimit<0&&this.ball.x*this.releaseLimit<.55-this.X)){
+      this.ball.vx=this.ball.vz=0;this.ball.vy=Math.min(0,this.ball.vy)
+      this.releaseLimit=0;this.boosted=false
+    }
     const b = this.ball
     const speed = this.advanceBall()
     if (Math.abs(b.x) > this.X - R && Math.abs(b.x)<this.X+.41 && b.x * b.vx > 0 && this.onFrame()) {
@@ -2038,10 +2289,12 @@ export class Match {
         if (this.save(this.players[defending], speed)) return
       }
     }
-    if (this.checkReprise()||b.y > 1.29) return
+    const header=this.receiver>=0&&(this.link?.queued||this.rush)&&b.vy<=1.6
+    if (this.checkReprise()||b.y > (header?2.13:1.29)) return
     let best: Player | undefined
     let closest = Infinity
     for (const p of this.players) {
+      if(b.y>1.29&&p.id!==this.receiver)continue
       if (p.id === defending || (p.id === this.lastKick && this.age < 0.22) || p.recovery > 0) continue
       if(this.boosted&&this.flight?.through===p.id&&p.lunge<=0){
         const from=this.players[this.boostPlayer]
@@ -2066,6 +2319,7 @@ export class Match {
       if (d < reach && d < closest) { best = p; closest = d }
     }
     if (!best) return
+    if(best.id===this.receiver&&this.connect(best))return
     if(this.boosted&&this.flight?.id==='wall'&&this.receiver===best.id){
       const back=this.players[this.boostPlayer]
       this.pass(best,back.id,'through')
@@ -2087,6 +2341,8 @@ export class Match {
   private launch(p: Player, tx: number, tz: number, speed: number, lift: number, receiver: number) {
     this.reprise=-1
     this.sinceBounce=1
+    this.link=null
+    this.releaseLimit=0
     this.boosted=false
     this.caught = false
     this.passTarget = null
@@ -2119,7 +2375,7 @@ export class Match {
     }
   }
 
-  private pass(p: Player, receiver: number, type: PassType = 'normal') {
+  private pass(p:Player,receiver:number,type:PassType='normal',input?:Pick<Input,'heel'|'x'|'callRun'>){
     const q = this.players[receiver]
     if (this.isKeeper(receiver)) type = 'normal'
     const d = distance(q, this.ball)
@@ -2141,6 +2397,18 @@ export class Match {
       this.launch(p, x, z, speed, 0.48, receiver)
       if (d > 9) this.passTarget = { x, z }
     }
+    if(!this.rush&&!this.isKeeper(p.id)&&!this.isKeeper(receiver)&&!this.restartKind){
+      const heel=input&&(input.heel||input.x*direction(p.team)<-.62&&
+        (q.x-p.x)*direction(p.team)<-.1)
+      const kind=type!=='normal'?'depth':input?.callRun?'return':heel?'heel':'direct'
+      if(kind==='heel'){
+        this.contactMove={id:p.id,style:'heel',until:this.playTick+32}
+        p.fx=direction(p.team);p.fz=0
+      }
+      const auto=p.team===1&&!this.versus&&direction(p.team)*q.x>this.X-12&&
+        this.seed%100<[5,12,24][this.options.difficulty]
+      this.link={source:p.id,target:receiver,kind,queued:auto,since:this.playTick,length:d,returning:false}
+    }
     this.receiverTime = Math.max(this.receiverTime, d / speed + 0.55)
     this.call = 0
   }
@@ -2161,11 +2429,12 @@ export class Match {
   // pendant la passe, avant que le receveur ait touché le ballon.
   chargeTarget(second=false){
     const i=second?this.secondActive:this.active
-    if(this.retrieval||i<0||this.phase!=='play'||this.shootout||this.penaltyActive)return -1
+    if(this.rush||this.retrieval||i<0||this.phase!=='play'||this.shootout||this.penaltyActive)return -1
     if(second?this.secondBoost:this.canBoost)return i
     if(this.restartKind||this.awaitingKickoff)return -1
     const team=side(i),s=this.techniques[i]
     if((team?this.awayCooldown:this.boostCooldown)>0)return -1
+    if(this.link?.target===i&&this.link.queued)return -1
     if(this.owner===-1&&this.receiver===i&&(s.condition==='air'||s.condition==='bounce'))return i
     if(this.owner>=0&&side(this.owner)===team||this.owner<0&&this.lastKick>=0&&side(this.lastKick)===team)return -1
     if(s.kind==='defence')return i
@@ -2209,10 +2478,13 @@ export class Match {
     for(const [i,m] of this.moves.entries())if(m){
       const p=this.players[m.actor],s=this.techniques[m.actor]
       m.t+=STEP
-      if(m.t>=m.length||((s.kind==='dribble'||m.kind==='fly'||m.kind==='fake')&&this.owner!==m.actor)){
+      if(m.t>=m.length||((s.kind==='dribble'||m.kind==='fake')&&this.owner!==m.actor)){
         this.moves[i]=null
         if(this.boostPlayer===m.actor&&(this.owner>=0||this.lastKick!==m.actor))this.boosted=false
-      }else if(this.owner===p.id)carry(p,s,m)
+      }else if(m.kind==='magnet'&&this.owner===-1&&this.ball.vx*direction(p.team)<0){
+        const b=this.ball,offset=b.z-p.z
+        if(distance(b,p)<3&&Math.abs(offset)<2.1)b.vz-=clamp(offset,-1,1)*13*STEP
+      }else if(this.owner===p.id&&(m.kind==='fake'||s.kind==='dribble'))carry(p,s,m)
       else if(m.kind==='rush'&&distance(p,m)<4){
         this.runTo(p,this.ball.x,this.ball.z,s.speed)
         if(this.ball.y<.86&&distance(p,this.ball)<.94&&p.x*direction(p.team)<-this.boxX&&Math.abs(p.z)<this.pitch.boxHalfWidth){
@@ -2250,7 +2522,13 @@ export class Match {
 
   private playSignature(p:Player,input:XZ,sprint:boolean){
     const s=this.techniques[p.id]
-    if(s.kind==='dribble'||s.id==='fly'||s.id==='fake'){
+    if(this.isKeeper(p.id)&&s.kind==='keeper'&&
+        (s.id!=='fake'||p.x*direction(p.team)>-this.boxX||Math.abs(p.z)>this.pitch.boxHalfWidth)){
+      this.distribute(p,this.choosePass(p,input.x,input.z),false)
+      this.releaseLimit=direction(p.team)
+      return true
+    }
+    if(s.kind==='dribble'||s.id==='fake'){
       this.startMove(p)
       return true
     }
@@ -2270,7 +2548,7 @@ export class Match {
 
   private checkReprise(){
     const b=this.ball
-    if(this.receiver<0)return false
+    if(this.receiver<0||this.rush)return false
     const p=this.players[this.receiver],s=this.techniques[p.id]
     if(s.condition!=='air'&&s.condition!=='bounce')return false
     if(distance(p,b)>.99)return false
@@ -2287,7 +2565,7 @@ export class Match {
   }
 
   private aiSpecial(p: Player) {
-    if (p.team !== 1 || this.awayCooldown > 0 || this.elapsed * STEP < 4) return false
+    if (this.rush || p.team !== 1 || this.awayCooldown > 0 || this.elapsed * STEP < 4) return false
     const chance = [0.12, 0.25, 0.39][this.options.difficulty]
     return this.rand() < chance
   }
@@ -2312,10 +2590,11 @@ export class Match {
     const s=this.techniques[relay?helper:p.id]
     if(relay)this.ball.y=s.id==='skid'?.38:R
     if(s.id!=='bell'&&s.id!=='lead'){
-      if(s.id==='fly'||s.id==='fake'){this.startMove(p);return}
+      if(s.id==='fake'){this.startMove(p);return}
       if(s.kind!=='pass'){this.distribute(p,receiver,false);return}
       const {f,aim,target}=passFlight(this,p,s,receiver)
       this.launch(p,f.x,f.z,f.speed,f.lift,target)
+      if(this.isKeeper(p.id))this.releaseLimit=direction(p.team)
       this.passTarget=aim
       this.receiverTime=f.time+.65
       this.call=0
@@ -2343,6 +2622,7 @@ export class Match {
       this.receiverTime = length / speed + 0.55
     }
     this.call = 0
+    if(this.isKeeper(p.id))this.releaseLimit=direction(p.team)
     this.activate(p)
   }
 
@@ -2515,6 +2795,9 @@ export class Match {
       const slot = (fieldSlot(p.id) - fieldSlot(chase) + 3) % 3
       const depth = slot === 0 ? 5.9 : slot === 1 ? 8.3 : 12.7
       this.runTo(p, dir * (this.X - depth), slot === 0 ? 1.9 : slot === 1 ? -2.9 : 3.8, skill.run)
+    } else if(this.link?.kind==='return'&&side(this.link.source)!==p.team&&p.id===chase){
+      const runner=this.players[this.link.source],q=this.players[this.link.target]
+      this.runTo(p,(runner.x+q.x)*.5+runner.vx*.28,(runner.z+q.z)*.5,skill.run)
     } else if (chase === p.id) {
       const beginner = p.team === 1 && this.options.difficulty === 0
       const opening = beginner && this.elapsed * STEP - this.kickoffTime < 1.6 && this.owner >= 0

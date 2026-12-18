@@ -123,3 +123,17 @@ Au passage en pause, un rendu immobile de la dernière pose est nécessaire pour
 ### 0.9 · Étape 8
 
 Le test QR a parfois dépassé 25 s lors de campagnes concurrentes. Utilisation du moteur graphique Metal sur macOS pour les deux navigateurs et ajout du mode d’invitation et du côté en cas d’échec. Conservation du seuil d’attente et des trois scénarios.
+
+### 9 · Combos et gardiens
+
+Les touches réservées sont C et O, X et M au deuxième poste. En possession, Changer à la manette se décide au relâchement avant 0,2 s. Dès la deuxième commande, l’appel prend le dessus. Une passe tactile attend le relâchement, un glissement de 25 pixels ou les 300 ms de l’appel. Les deux actions ont une mémoire de 250 ms et le receveur conserve sa consigne jusqu’au contact.
+
+Une interception est une passe adverse coupée. Les tacles, les ballons libres et les parades ne donnent pas ces deux points. Les points du petit combo s’ajoutent à ceux des passes qui aboutissent. Le test de disponibilité compte une première occasion jouable par le camp humain, avec possession au-delà de la médiane. En 180 matchs, 132 remplissent les conditions, tous après 60 % du temps. Les 11 enchaînements donnent 118 à 149 buts sur 300, avec 10,33 points d’écart. Les quatre avantages mesurés vont de 12 à 14,27 points. Les conditions et positions sont détaillées dans [Combos](combos.md).
+
+Cauê attire les tirs proches pendant trois secondes. La course de feinte de Mati reste dans la surface. La conduite libre du gardien volant demeure accessible sans spéciale. Pour les 11 gardiens, le plus grand écart d’arrêts atteint 12,67 points, en valeur absolue. L’écran de célébration suit les trois joueurs de champ, y compris après un but du gardien volant. Le plan distinct des arrêts décisifs en séance reste inchangé.
+
+La cour conserve les sept exercices et propose 27 leçons supplémentaires. Chaque leçon charge son équipe, joue sa démonstration avec le moteur, puis attend le premier geste de l’élève avant de lancer la pratique. Les sélections initiales reviennent à la sortie. La progression se limite aux coches stockées sur cet appareil.
+
+### 0.9 · Étape 9
+
+Les nouveaux enchaînements de l’IA changent les deux séries de 24 journaux historiques, dont respectivement 20 et 21 scores. Le changement de pose observé à la graine 545 vers 101,5° de flexion provoquait 23 traversées du maillot. Activation progressive de l’ourlet existant au-delà de 94°, sans retouche des silhouettes. Les 324 poses du test passent. Lors d’une perte du premier message de sélection en duo, l’hôte peut le renvoyer en réponse au même salut sans réinitialiser le choix local. Le test reproduit cette perte et vérifie l’idempotence.

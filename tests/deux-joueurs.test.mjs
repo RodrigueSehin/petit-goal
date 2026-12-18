@@ -129,6 +129,7 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
       assert.deepEqual(pixels,Array.from(modules.data))
       await b.goto('about:blank')
       await b.goto(invitation)
+      await b.locator('#duoDesk[open]').waitFor()
     }else{
       if(method==='list'){
         await capture(a,'02-invitation')

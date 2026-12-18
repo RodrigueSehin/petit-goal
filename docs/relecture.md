@@ -122,3 +122,7 @@ Après deux tours, validé. En 390, 844 et 1280 px, jeu 4/4/5, geste 4,5/4/5, to
 ### 0.9 · Étape 8
 
 Validé. Kit sur planche, cohérence 5, lisibilité 4, détourage 4, orthographe française 4 et anglaise 5. Accent corrigé sur la légende « icône ». Pour lisibilité, fidélité et envie de cliquer, WhatsApp et Facebook 4/4/5, X 4/4/4, LinkedIn 5/4/4. Simulations locales, description tronquée sur les petits écrans par certaines cartes.
+
+### 0.9 · Étape 9
+
+Validé. Lisibilité 4, envie de rejouer 4, différences 4, équité 4 et gardien absent des célébrations 5. Les 26 actions et 12 leçons filmées ont été examinées. Sur les cinq buts, 35 images montrent le filet avec l’adversaire, 140 le trio seul. Des pictogrammes passent devant certains arrêts. Une réserve sur les commandes en portrait a révélé une collision CSS entre la navigation de l’aide et celle de la pause. Correction et nouvelle capture en 390 px.
