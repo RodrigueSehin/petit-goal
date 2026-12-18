@@ -1,3 +1,4 @@
+import {skills} from './gestes.ts'
 import {situation,applySituation,kickCommand,orderChange} from './shootout/link.ts'
 import type { Match, MatchEvent, Input, Side } from './match.ts'
 import type { Route } from './duoLink.ts'
@@ -14,7 +15,7 @@ interface Hooks {
   end:(message:string)=>void
 }
 export interface Pipe { send(data:ArrayBuffer|string,fast?:boolean):void, close():void }
-const validEvents=new Set(['pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
+const validEvents=new Set(['trick','pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
 export class Room {
   readonly role:Route
   private hooks:Hooks
@@ -33,6 +34,7 @@ export class Room {
   private remoteAction:Partial<Input>={}
   private votes=[false,false]
   private presenting=false
+  private motion=false
   seen=false
   skipReplay=false
   get waitingRematch(){return this.votes[0]}
@@ -210,6 +212,18 @@ export class Room {
       this.votes[1]=true
       if(this.votes[0])this.restart(true)
     }
+    if(m.kind==='command'&&!this.guest&&!g.spot){
+      if(m.flick&&Number.isFinite(m.flick.x)&&Number.isFinite(m.flick.z)&&Math.hypot(m.flick.x,m.flick.z)<=1.5)
+        this.remoteAction.flick={x:m.flick.x,z:m.flick.z,arc:!!m.flick.arc}
+      if(m.gesture==='fake')this.remoteAction.gesture='fake'
+      if(Number.isInteger(m.pick))this.remoteAction.pick=m.pick
+      if(m.keeper===true)this.remoteAction.keeper=true
+    }
+    if(m.kind==='motion'&&this.guest){
+      const t=m.trick
+      if(!t)g.trick=null
+      else if(skills.includes(t.kind)&&g.players[t.actor]&&g.players[t.rival]&&[t.ticks,t.length,t.angle,t.hand].every(Number.isFinite)&&t.length>0)g.trick=t
+    }
     if(m.kind==='situation'&&this.guest)applySituation(g,m.data)
     if(m.kind==='decision'&&!this.guest&&g.spot&&m.player===g.spot.player&&m.n===g.series.history.length)
       this.remoteAction={...this.remoteAction,...kickCommand(g,this.setup!.flipped?0:1,m)}
@@ -298,7 +312,7 @@ export class Room {
   }
   input(now:number){
     const i=this.keys.read(now)
-    if(!this.game?.spot)return i
+    if(!this.game?.spot){const input={...i,...this.remoteAction};this.remoteAction={};return input}
     const result={...i,pass:false,shoot:false,line:i.x,...this.remoteAction}
     this.remoteAction={}
     return result
@@ -306,6 +320,8 @@ export class Room {
   show(dt:number,keys:PeerInput,who:1|2,now:number){
     if(!this.game||!this.viewer)return
     const g=this.game
+    if(!g.spot&&(keys.flick||keys.gesture||keys.keeper||keys.pick!==undefined))
+      this.send('command',{round:this.round,flick:keys.flick,gesture:keys.gesture,keeper:keys.keeper,pick:keys.pick})
     if(g.spot&&(keys.shot||keys.dive||keys.feint||keys.skipEntry))
       this.send('decision',{round:this.round,n:g.series.history.length,player:g.spot.player,skipEntry:keys.skipEntry,shot:keys.shot,dive:keys.dive,feint:!!keys.feint})
     if(g.spot)keys={...keys,shoot:false,pass:false,x:keys.line??0,z:0}
@@ -337,6 +353,8 @@ export class Room {
     if(!this.game)return
     for(const packet of this.events.packets())this.link?.send(packet)
     const g=this.game
+    if(g.trick||this.motion)this.send('motion',{round:this.round,trick:g.trick})
+    this.motion=!!g.trick
     const updating=!!(g.spot||g.shootout||g.phase==='end')
     if(updating||this.presenting)this.send('situation',{round:this.round,data:situation(g,this.sentShot)})
     this.sentShot=g.spot?.committed?g.spot:undefined

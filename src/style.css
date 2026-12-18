@@ -230,3 +230,14 @@ body.largeTouch.touch #touch{font-size:clamp(10.7px,min(3.52vmin,3.32vw),19px)}
   body.touch #touch{left:max(2.6vw,env(safe-area-inset-left));right:max(2.6vw,env(safe-area-inset-right));bottom:max(2.8vh,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){#touch :is(#stick,button){transition:none}}
+
+.actions [data-action=gesture],#duoTouch [data-second=gesture]{right:0;bottom:13.9em;width:4.5em;height:4.5em;min-width:44px;min-height:44px;background:#033f43c9;color:#89ffe0;border:2px dashed #94ffe0}
+body:not(.possession) [data-action=gesture]{display:none}
+[data-action=swap]{min-height:44px;min-width:44px}
+.nextDefender{position:absolute;top:0;left:0;pointer-events:none;filter:drop-shadow(0 1px 1px #001625)}
+.nextDefender:after{content:'';position:absolute;left:-6px;top:-11px;width:9px;height:9px;rotate:45deg;border-right:2px solid #fff4a0;border-bottom:2px solid #fff4a0}
+.nextDefender.cyan:after{border-color:#91f7ff}
+.skillHint{position:absolute;pointer-events:none;left:50%;top:18%;translate:-50% 0;padding:.42em .85em;max-width:88vw;width:max-content;border-radius:.4em;font:700 clamp(13px,2dvh,20px) var(--bold);background:#072c34e6;color:#ffecb6;text-align:center}
+
+#hud .nextDefender{filter:drop-shadow(0 1px 1px #001625) drop-shadow(0 -1px 1px #001625)}
+#hud .nextDefender::after{width:12px;height:12px;top:-17px;left:-8px;border-width:0 3px 3px 0;border-radius:2px}

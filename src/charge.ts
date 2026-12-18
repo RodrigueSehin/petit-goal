@@ -11,6 +11,7 @@ export class Charge {
 
   apply(m:Match, input:Input & {shootHeld:boolean}, dt:number,second=false):Input {
     bind(m,second,this)
+    if(input.gesture||input.flick&&this.owner>=0){this.clear();return {...input,shoot:false,boost:false}}
     const target=m.chargeTarget(second), can=target>=0
     const passing=input.pass||input.through||input.lob
     if(!can || passing || this.owner!==target)this.clear()

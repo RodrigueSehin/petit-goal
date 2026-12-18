@@ -92,3 +92,11 @@ La direction prépare le geste et ne déclenche plus un plongeon prématuré. Le
 ### 4 · La séance
 
 Une horloge d'entrée indépendante de celle du vol permet de remplacer l'attente par un geste de pose et un recul tout en gardant les mesures et les relectures des frappes. L'hôte synchronise les deux clients. En réseau, chaque joueur voit son propre axe. En local sur l'unique écran partagé, j'ai conservé l'axe du tireur et masqué le choix du gardien pour ne pas trahir sa décision. Le filet devient translucide depuis l'arrière. Le plan de la cage et le point de penalty restent visibles.
+
+### 5 · Gestes et défense
+
+J'ai réservé E et P à Geste et Gardien, Y et B pour le second clavier. Le tracé au stick droit se termine au retour au neutre pour distinguer une pichenette d'un demi-cercle. Le même tracé sert en défense à choisir un partenaire. La feinte utilise une fenêtre de 145 ms ouverte uniquement sur une frappe du porteur. Les commandes simples simultanées conservent leur priorité. Les anciennes assertions excluant l'actif sur chaque appui sont remplacées par la règle du meilleur défenseur et le choix directionnel au stick droit. Les gardiens restent exclus de ces deux sélections. Le compte rendu du squelette GLB mesure une distance maximale de 42,92 cm du ballon à la chaussure sur les cinq gestes.
+
+### 0.9 · Étape 5
+
+Les vingt situations auditées passent de 11 à 20 choix attendus. La prise en compte des trajectoires et des intentions manuelles modifie les 48 journaux par rapport à 080 et 20 scores sur 24 dans chaque série. Conservation des témoins historiques et actualisation des témoins de la version. Un premier test à deux navigateurs a dépassé l’attente de 25 s au salon. Les deux passages complets suivants ont abouti sans relever le délai.

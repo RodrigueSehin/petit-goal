@@ -27,3 +27,10 @@ Les 20 positions ont été rejouées à 120 Hz en La Santé normale. Balle à (0
 | 19 | Passe vers −x | 1 | 1 | 0 | 0 |
 | 20 | Passe vers −x | 6 | 0 | 1 | 1 |
 
+## Cause et correction
+
+Dans `Match.controls` et `controlSecond`, un appui excluait toujours le joueur courant et déplaçait la cible de 16 m dans la direction de course. `nearest` ajoutait quatre mètres par seconde de récupération à la distance instantanée. Le gardien était déjà exclu. La bascule automatique se faisait même sur un porteur adverse. Le rejeu donne 11 choix attendus sur 20, puis 20 sur 20 après correction.
+
+En contrôle d'équipe, `defensiveOrder` classe les joueurs de champ par distance au ballon porté ou arrêté. Lorsque la balle voyage, le calcul cherche le point de rencontre le plus tôt sur les 1,2 prochaines secondes, tient compte des deux vitesses, de la hauteur, de la récupération et de la couverture du but. Un joueur déjà bien placé peut rester actif. La commande répétée sous 600 ms parcourt ce classement. Après un changement, le joueur conserve sa lancée pendant 200 ms. L'automatisme attend au moins 500 ms après un appui et 250 ms entre ses propres choix. Un gardien volant qui perd la balle retrouve sa cage et rend la main à un joueur de champ.
+
+Le triangle plein indique le joueur dirigé, le chevron son remplaçant possible. La commande dédiée au gardien est P ou R3. Le toucher direct vise un coéquipier de champ. La sélection reste dans chaque équipe, sans prendre le joueur du partenaire en coopération.

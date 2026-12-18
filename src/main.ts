@@ -388,6 +388,14 @@ function hud(target=-1){
   const defence=game.players[game.owner]?.team===1-mySide && !restart
   const offer=game.players[game.owner]?.team===mySide && !restart && !spot && !goalie
   document.body.classList.toggle('possession',offer)
+  document.body.classList.toggle('defending',!offer&&!relaunch&&!restart&&!spot)
+  if(offer&&!practice&&!count&&game.phase==='play'&&!game.awaitingKickoff&&!pref('skillHint')){
+    save('skillHint',1)
+    const hint=document.createElement('span')
+    hint.className='skillHint'
+    hint.textContent=(device==='keyboard'?'E + direction':device==='touch'?'Glisse sur Geste':'Stick droit')+' · Côté pour feinter, arrière pour crocheter'
+    el('hud').append(hint);setTimeout(()=>hint.remove(),4200)
+  }
   const sig=device+offer+defence+restart+team+spot+game.keeper+relaunch
   if(previous===sig)return
   previous=sig
@@ -442,6 +450,11 @@ const ends=endScreens({
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
 })
 createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
+  let touched:number|undefined
+  window.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||state!=='play'||(e.target as Element)?.closest('button,#stick,#duoStick'))return
+    touched=scene.playerAt(game,e.clientX,e.clientY,duo.secondSeat?1:0)
+  })
   let dusk=pref('light')==='dusk'
   let previousView:HTMLCanvasElement|null=null,previewTime=0
   function light(){
@@ -536,8 +549,9 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     mobileTime=0
     benchmark(game,state==='play'&&count<=0)
     const dt=Math.min(.08,delta)
-    const input=controls.read()
-    if(duo.read(input))return
+    const input=controls.read(game)
+    input.pick=touched;touched=undefined
+    if(duo.read(input,game))return
     if(clubs.active){
       clubs.input(input)
       const destination=clubs.preview,stadium=clubs.ground

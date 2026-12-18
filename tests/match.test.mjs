@@ -240,8 +240,9 @@ test('contrôle individuel, appel de balle et absence de bascule', () => {
 test('changement manuel en défense, pressing et tacle', () => {
   const m = create()
   m.owner = 3
+  m.active = 1
   m.update(1 / 60, input({ swap: true }))
-  assert.notEqual(m.active, 0)
+  assert.equal(m.active, 0)
   const p = m.players[m.active]
   m.update(1 / 60, input({ pass: true }))
   assert.ok(p.press > 0)
@@ -387,11 +388,11 @@ test('les IA pressent à des vitesses différentes, frappent, marquent et termin
   }
 })
 
-test('en défense, la direction de la commande de changement sélectionne le côté demandé', () => {
+test('en défense, la direction du stick droit sélectionne le côté demandé', () => {
   for (const z of [-1, 1]) {
     const m = create()
     m.owner = 3
-    m.update(1 / 60, input({ z, swap: true }))
+    m.update(1 / 60, input({ flick:{x:0,z} }))
     assert.equal(m.active, z < 0 ? 1 : 2)
     advance(m, 0.35)
     assert.equal(m.active, z < 0 ? 1 : 2)
@@ -430,7 +431,7 @@ if (process.env.PETIT_GOAL_SOAK !== '0') {
         const signatures = Array(8).fill(0)
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
-          let awaiting = -1, touchStart = -1
+          let awaiting = -1, touchStart = -1,lastAuto=-500
           const lineup = m.players.slice(),checkDelivery=watchDelivery()
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
             const previous = m.owner
@@ -441,6 +442,13 @@ if (process.env.PETIT_GOAL_SOAK !== '0') {
             // secondes. Commander explicitement une relance après chaque arrêt.
             const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
             m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
+            const sw=m.switches[0]
+            if(sw.auto>lastAuto){
+              assert.ok(sw.auto-lastAuto>=30)
+              assert.ok(sw.auto-sw.manual>=60)
+              lastAuto=sw.auto
+            }
+            if(m.events.includes('trick')&&m.trick)assert.equal(m.players[m.trick.actor].team,1)
             checkDelivery(m,frame)
             assert.ok(m.attendants.length===6)
             if(m.phase==='play'&&!m.restartKind&&!m.penaltyActive){

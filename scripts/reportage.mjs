@@ -15,7 +15,7 @@ const plugin={name:'plateau-local',enforce:'pre',transform(src,id){
   if(id.endsWith('/main.ts'))return src.replace('duo.afterLoad()',`duo.afterLoad()
   if(location.search.includes("plateau9")){
     scene.app.autoRender=false
-    window.pg={scene,Match,desk,panel,showGuide,mode,go:(m)=>{game=m;mode('play');count=0;document.body.classList.remove('boot')}}
+    window.pg={scene,controls,Match,desk,panel,showGuide,mode,go:(m)=>{game=m;mode('play');count=0;document.body.classList.remove('boot')}}
     return
   }`)
 }}
@@ -24,14 +24,25 @@ let browser,page
 function path(folder,file){const p=join('docs/renders',folder,tag,file);mkdirSync(dirname(p),{recursive:true});return p}
 const write=(file,b64)=>writeFileSync(file,Buffer.from(b64.split(',')[1],'base64'))
 // Les prises sont indépendantes de la fréquence d'affichage.
-function draw({city,kind,n,i,rate,angle,view}){
+function draw({city,kind,n,i,rate,angle,view,device}){
  const a=window.pg,s=a.scene,{cam,app}=s
+ const trick=['cut','step','spin','bridge','fake'].includes(kind)
  const neutral={x:0,z:0,shoot:false,pass:false,swap:false,sprint:false}
  if(!i){
   const m=a.m=new a.Match({difficulty:1,control:'team',rule:'timed',seed:1017+n*151231,stadium:city})
   m.series.intro=false;a.chosen=false
   if(kind==='penalty'||angle==='penalty')m.penalty(kind==='penalty'?1:0)
   if(kind==='buts-marques'){m.owner=n%2;m.goal(0)}
+  if(trick){
+    Object.assign(m.players[3],{x:.96,z:0,think:1})
+    m.update(1/120,{...neutral,gesture:kind})
+  }
+  if(kind==='defense'&&device){
+    a.go(m);a.controls.clear();document.body.classList.toggle('touch',device==='touch')
+    a.pad={id:'Xbox',mapping:'standard',index:0,buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]}
+    navigator.getGamepads=()=>device==='pad'?[a.pad]:[]
+    a.controls.read(m)
+  }
   if(kind==='defense'){
     m.kickoffPending=false;m.owner=3;m.active=n%3
     Object.assign(m.players[3],{x:1.4+n*.51,z:n-5,fx:-1,fz:0})
@@ -64,7 +75,18 @@ function draw({city,kind,n,i,rate,angle,view}){
     input={...neutral,dive:{u:Math.abs(u)<1/3?0:Math.sign(u),v:v>=.5?1:-1,tick:t.tick}}
     a.chosen=true
   }
-  if(kind==='defense'&&i===4&&!j)input={...neutral,swap:true}
+  if(kind==='defense'&&i===4&&!j){
+    if(!device)input={...neutral,swap:true}
+    else{
+      const hit=down=>{
+        if(device==='pad')a.pad.buttons[4]={pressed:down,value:+down}
+        if(device==='keyboard')window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:'KeyL'}))
+        if(device==='touch')document.querySelector('[data-action="swap"]').dispatchEvent(new PointerEvent(down?'pointerdown':'pointerup',{pointerId:1,button:0,bubbles:true}))
+      }
+      hit(true);input=a.controls.read(m);hit(false)
+      if(!input.swap)throw Error('Appui absent '+device)
+    }
+  }
   m.update(1/120,input)
  }
  const opts={view,quiet:false,guardView:m.spot?.team===1,approach:m.spot?.strike>0?Math.max(0,1-(m.spot.strike-m.spot.tick)/72):0,...(kind==='buts-marques'?{preview:i/rate,previewVariant:n%5}:{})}
@@ -72,6 +94,7 @@ function draw({city,kind,n,i,rate,angle,view}){
  function point(x,y,z,u,v,w,fov){cam.camera.fov=fov;cam.setPosition(x,y,z);cam.lookAt(u,v,w)}
  if(angle==='derriere')point(30,4.3,3,20,1,0,49)
  if(angle==='profil')point(21,3,10,22.7,1.15,0,51)
+ if(trick)point(.8,1.86,4.6,.45,.72,0,42)
  if(kind==='rue')point(0,4,6,0,2,-19,39)
  app.autoRender=false;app.renderNextFrame=false;app.render()
  const c=app.graphicsDevice.canvas
@@ -92,7 +115,9 @@ async function film(city,kind,episodes,duration,rate,folder=kind,opts={}){
  let k=0
  for(let n=0;n<episodes;n++)for(let i=0;i<duration*rate;i++){
   const data=await page.evaluate(draw,{city,kind,n,i,rate,view:0,...opts})
-  write(join(dir,k+++'.jpg'),data)
+  const dest=join(dir,k+++'.jpg')
+  if(opts.device)await page.screenshot({path:dest,quality:87})
+  else write(dest,data)
  }
  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate',String(rate),'-i',join(dir,'%d.jpg'),'-c:v','libvpx-vp9','-threads','3','-deadline','realtime','-cpu-used','6','-b:v','0','-crf','34','-pix_fmt','yuv420p',name])
  console.log(name,k);rmSync(dir,{recursive:true})
@@ -112,6 +137,14 @@ try{
    console.log(city)
  }
  await resize(640,360)
+ if(has('gestes'))for(const k of ['cut','step','spin','bridge','fake'])await film('biyem',k,1,1.5,24,'gestes')
+ if(has('appuis')){
+   for(const device of ['keyboard','pad','touch']){
+     await resize(device==='touch'?844:1024,device==='touch'?390:576)
+     await film('biyem','defense',10,1.5,8,'changement/'+device,{device,view:1})
+   }
+   await resize(640,360)
+ }
  if(has('rue'))for(const city of cities)await film(city,'rue',1,30,6,'passants/'+city)
  if(has('penalty'))await film('biyem','penalty',10,tag==='avant'?6:7,10,'penalty')
  if(has('lecture'))await film('biyem','penalty',3,6,10,'gardien')
@@ -138,7 +171,7 @@ try{
      await page.evaluate(i=>window.pg.showGuide(i),i)
      await save(path('commandes',k+'.webp'))
    }
-   for(const [w,h] of [[1280,800],[390,844],[844,390]]){
+   if(has('pause')||tag==='avant')for(const [w,h] of [[1280,800],[390,844],[844,390]]){
      await resize(w,h)
      await page.evaluate(draw,{city:'biyem',kind:'menu',n:0,i:0,rate:60,view:0})
      await page.evaluate(()=>window.pg.panel('pause'))

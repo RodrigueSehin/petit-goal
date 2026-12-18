@@ -1,3 +1,5 @@
+import {trickPose} from './trickPose'
+import {trickFrame} from './gestes.ts'
 import { listenFrom } from './terrace'
 import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
@@ -144,6 +146,24 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const cyan=document.getElementById('cyan')!
   const mesh=(frames.findByName('Filet') as pc.Entity).render!.meshInstances[0].material as pc.StandardMaterial
   const tip=document.querySelector<HTMLElement>('#pointer')!
+  const nextTips=['gold','cyan'].map(style=>{
+    const marker=document.createElement('i')
+    marker.className='nextDefender '+style
+    marker.hidden=true;tip.parentElement!.append(marker)
+    return marker
+  })
+  function playerAt(m:Match,x:number,y:number,seat:0|1){
+    const id=seat?m.secondActive:m.active
+    if(!m.players[id]||m.restartKind||m.phase!=='play'||m.players[m.owner]?.team===m.players[id].team)return
+    let best=34,hit:number|undefined
+    for(const p of m.players){
+      if(p.team!==m.players[id].team||m.isKeeper(p.id))continue
+      cam.camera!.worldToScreen(pos.set(p.x,1.04,p.z),projected)
+      const d=Math.hypot(projected.x-x,projected.y-y)
+      if(d<best){hit=p.id;best=d}
+    }
+    return hit
+  }
   const offer=document.querySelector<HTMLElement>('#offer')!
   let outletMix=0,outletX=0,outletZ=0,spreadX=0,spreadZ=0
   let pace=0,pan=0,wideMix=0,sideMix=0
@@ -556,6 +576,13 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         }
       }
       signaturePose(r,m,i,strain)
+      const trick=m.trick
+      if(trick&&i===trick.actor&&!penalty&&!goal)trickPose(r,p,trick)
+      if(trick?.won&&trick.rival===i&&trick.kind==='bridge'){
+        const f=trickFrame(trick)
+        r.entity.setPosition(p.x,-.13,p.z)
+        for(const [j,l] of r.limbs.entries())placeShoe(r.body,l,.78,(j?-1:1)*(.18+.17*f.w),0,0)
+      }
       if(age>.4&&!m.shootout){
         const score=m.score
         emotion(r,score[p.team]>score[1-p.team],age-.4,i)
@@ -607,6 +634,18 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
     if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)
+    for(const seat of [0,1] as const){
+      const current=seat?m.secondActive:m.active,marker=nextTips[seat]
+      marker.hidden=true
+      if(!ring.enabled||!m.players[current]||m.options.control==='solo'||m.restartKind||m.players[m.owner]?.team===m.players[current].team)continue
+      const q=m.players[m.nextDefender(seat)]
+      if(!q||q.id===current)continue
+      cam.camera!.worldToScreen(pos.set(q.x,2.13,q.z),projected)
+      marker.hidden=false
+      marker.style.transform='translate('+Math.round(projected.x)+'px,'+Math.round(projected.y)+'px)'
+    }
+    pos.set(a.x,holdId===a.id?2.65:2.29,a.z)
+    cam.camera!.worldToScreen(pos,projected)
     tip.style.transform='translate('+Math.round(projected.x)+'px,'+Math.round(projected.y)+'px)'
     const target=m.players[partner]
     offer.hidden=!target||demo>=0||goal||penalty||(!release&&(!!m.restartKind||charge>0))||m.throwTime>0
@@ -738,5 +777,5 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       destination.classList.add('shown')
     })
   }
-  return {app,frame,showcase,timeOfDay,scout,portrait,fitting}
+  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting}
 }

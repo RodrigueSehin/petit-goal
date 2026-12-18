@@ -1,6 +1,7 @@
 import {limitX} from './perimeter.ts'
 // Simulation autonome. Les distances sont en mètres, les durées en secondes.
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
+import {interpret,trickFrame,type Flick,type Trick,type Skill} from './gestes.ts'
 import { attendants, Delivery, origins, returnHome, type Attendant, type Retrieval } from './retrieval.ts'
 import { SIGNATURES } from './signatures.ts'
 import { type Flight,passFlight,shotFlight,bendFlight,bounceFlight } from './specials/flight.ts'
@@ -25,12 +26,13 @@ export type MatchOptions = {
 }
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean
+  gesture?:Skill; flick?:Flick; keeper?:boolean; pick?:number
   boost?: boolean; through?: boolean; lob?: boolean
   skipEntry?:boolean; shot?:PenaltyShot; dive?:Dive; line?:number; feint?:boolean
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
-export type MatchEvent = 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
+export type MatchEvent = 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
 export type RestartKind = 'throw' | 'goalKick' | 'corner' | 'penalty'
 type XZ = { x: number; z: number }
 type Body = XZ & { vx: number; vz: number }
@@ -190,6 +192,10 @@ export class Match {
   private age = 0
   private celebration = 0
   private switchLock = 0
+  private switches=[0,1].map(()=>({manual:-500,auto:-500,index:0,order:[] as number[],carry:-500,dx:0,dz:0}))
+  private playTick=0
+  trick:Trick|null=null
+  private availableTrick=[0,0]
   private lastKick = -1
   get lastKicker(){return this.lastKick}
   private call = 0
@@ -385,6 +391,12 @@ export class Match {
   update(dt: number, input: Input = defaultInput, second: Input = defaultInput) {
     this.events.length = 0
     if (!Number.isFinite(dt) || dt < 0 || this.phase === 'end') return
+    for(const [from,to] of [[input,this.pending],[second,this.secondKeys]]){
+      if(from.gesture)to.gesture=from.gesture
+      if(from.flick)to.flick=from.flick
+      if(from.keeper)to.keeper=true
+      if(from.pick!==undefined)to.pick=from.pick
+    }
     if(this.penaltyActive){
       for(const [from,to] of [[input,this.pending],[second,this.secondKeys]]){
         if(from.shot)to.shot={...from.shot}
@@ -440,7 +452,10 @@ export class Match {
       const at=this.events.length
       this.step(keys)
       if(!this.training)this.report.record(this,at,STEP)
-      keys.skipEntry=this.secondKeys.skipEntry=false
+      for(const cmd of [keys,this.secondKeys]){
+        cmd.flick=cmd.gesture=cmd.pick=undefined
+        cmd.keeper=cmd.skipEntry=false
+      }
       if(keys.shot||keys.dive||keys.feint){keys.shot=keys.dive=undefined;keys.feint=false}
       const other=this.secondKeys
       if(other.shot||other.dive||other.feint){other.shot=other.dive=undefined;other.feint=false}
@@ -511,7 +526,7 @@ export class Match {
       // Ni le sprint seul, ni un changement de vue, ni une dérive du stick
       // ne lancent la partie. La première commande est jouée sur ce même pas.
       const starter = this.owner === this.secondActive ? this.secondKeys : keys
-      if (this.awaitingKickoff && !starter.pass && !starter.shoot && norm(starter.x, starter.z) < 0.2) return
+      if (this.awaitingKickoff && !starter.pass && !starter.shoot && !starter.gesture && !starter.flick && norm(starter.x, starter.z) < 0.2) return
       this.kickoffPending = false
     }
     this.boostCooldown = this.boostCooldown <= STEP + 1e-9 ? 0 : this.boostCooldown - STEP
@@ -521,6 +536,7 @@ export class Match {
     this.cornerTime = Math.max(0, this.cornerTime - STEP)
     if (!this.cornerTime) this.cornerTaker = -1
     this.elapsed++
+    this.playTick++
     if (!this.training) this.time = this.elapsed * STEP
     this.age += STEP
     this.switchLock -= STEP
@@ -547,6 +563,7 @@ export class Match {
     }
     if(this.preparation)this.finishCharge()
     this.tickMoves()
+    this.tickTrick()
     for (const p of this.players) this.move(p)
     this.checkTackles()
     this.separate()
@@ -658,6 +675,8 @@ export class Match {
     this.active = 0
     this.secondActive = this.versus ? 3 : this.options.duo ? 1 : -1
     this.secondBuffer = this.secondLock = 0
+    this.trick=null
+    for(const state of this.switches){state.manual=state.auto=state.carry=-500;state.order=[]}
     this.owner = team * 3
     this.receiver = this.lastKick = -1
     this.thrower = -1
@@ -1197,23 +1216,124 @@ export class Match {
     return best
   }
 
+  // Le classement vise la première rencontre possible, avec le temps
+  // d’inertie et la hauteur de la balle. À l'arrêt, seule la distance compte.
+  defensiveOrder(seat:Side=0){
+    const team=seat&&this.versus?1:0,other=seat?this.active:this.secondActive,b=this.ball
+    const moving=this.owner<0&&norm(b.vx,b.vz)>.55
+    const score=(p:Player)=>{
+      if(!moving)return distance(p,b)
+      const cover=(p.x-b.x)*direction(team)<0?-.08:.14
+      let best=Infinity
+      for(let i=0;i<=24;i++){
+        const t=i/20,lead=Math.min(.17,t)
+        const x=b.x+b.vx*t,z=b.z+b.vz*t
+        if(Math.abs(x)>this.X||Math.abs(z)>this.Z)break
+        if(b.y+b.vy*t-4.905*t*t>1.25)continue
+        const remain=Math.max(0,norm(x-p.x-p.vx*lead,z-p.z-p.vz*lead)-.76)
+        const eta=remain/5.55+Math.min(.26,p.recovery*.45)
+        best=Math.min(best,Math.max(t,eta)+Math.max(0,eta-t)*.48)
+        if(eta<=t)break
+      }
+      return (Number.isFinite(best)?best:distance(p,b)/5.55)+cover
+    }
+    return this.players.filter(p=>p.team===team&&!this.isKeeper(p.id)&&p.id!==other)
+      .map(p=>({id:p.id,cost:score(p)})).sort((a,b)=>a.cost-b.cost||a.id-b.id).map(r=>r.id)
+  }
+
+  nextDefender(seat:Side=0){
+    const st=this.switches[seat]
+    const next=st.order[(st.index+1)%st.order.length]
+    if(this.playTick-st.manual<=72&&next!==undefined&&!this.isKeeper(next)&&next!==(seat?this.active:this.secondActive))return next
+    return this.defensiveOrder(seat)[0]??-1
+  }
+
+  private chooseDefender(seat:Side,k:Input){
+    const st=this.switches[seat],now=this.playTick
+    const current=seat?this.secondActive:this.active,p=this.players[current]
+    const manual=!!(k.swap||k.keeper||k.flick||k.pick!==undefined)
+    if(!manual){
+      if(this.owner>=0||now-st.manual<60||now-st.auto<30||now%8||
+         this.receiver>=0&&side(this.receiver)===p.team||this.isKeeper(current)&&st.order[0]===current)return
+      if((seat?this.secondLock:this.switchLock)>0)return
+    }
+    let order=this.defensiveOrder(seat)
+    if(!order.length)return
+    let target=order[0]
+    if(k.keeper&&this.hasKeepers){
+      target=keeperId(p.team)
+      order=[target]
+    }else if(k.pick!==undefined){
+      if(!order.includes(k.pick))return
+      target=k.pick
+    }else if(k.flick){
+      const f=k.flick
+      let best=.25
+      for(const id of order){
+        const q=this.players[id],d=distance(p,q)
+        if(d<.01)continue
+        const alignment=((q.x-p.x)*f.x+(q.z-p.z)*f.z)/d
+        if(alignment>best){best=alignment;target=id}
+      }
+      if(best===.25)return
+    }else if(k.swap&&now-st.manual<=72&&st.order.length>1&&st.order.every(id=>order.includes(id))){
+      order=st.order
+      target=order[(st.index+1)%order.length]
+    }
+    if(manual){
+      st.manual=now;st.order=order;st.index=order.indexOf(target)
+    }else{
+      if(current===target||distance(this.players[target],this.ball)>distance(p,this.ball)+6)return
+      st.auto=now
+    }
+    const q=this.players[target]
+    if(current!==target){
+      st.carry=now+24;st.dx=q.vx;st.dz=q.vz
+    }
+    if(seat)this.selectSecond(target,manual?.5:.25)
+    else this.select(target,manual?.5:.25)
+  }
+
+  private trickInput(p:Player,keys:Input,ai=false){
+    if(this.isKeeper(p.id)||this.moves[p.team]||this.caught)return false
+    if(this.trick?.actor===p.id)return true
+    if(keys.pass||keys.shoot||keys.swap||this.playTick<this.availableTrick[p.team])return false
+    const f=keys.flick
+    const kind=keys.gesture??(f?interpret(p,f):undefined)
+    if(!kind)return false
+    const q=this.players[this.nearest(p.team?0:1,p)]
+    const d=distance(p,q),front=((q.x-p.x)*p.fx+(q.z-p.z)*p.fz)/Math.max(.01,d)
+    if(kind==='bridge'&&(d>=2||front<.8||this.isKeeper(q.id)))return false
+    const hand=Math.sign(f?p.fx*f.z-p.fz*f.x:0)||Math.sign((q.z-p.z)*p.fx-(q.x-p.x)*p.fz)||1
+    const length=kind==='spin'?68:kind==='bridge'?53:kind==='fake'?41:46
+    const placed=d<=2.1&&front>-.24&&q.lunge<.11
+    const won=placed&&this.rand()<.68
+    if(won){
+      q.stumble=q.recovery=.42
+      q.press=q.lunge=0
+      q.vx-=p.fz*hand*2;q.vz+=p.fx*hand*2
+    }else if(d<2.3)q.press=.42
+    this.trick={actor:p.id,kind,length,ticks:0,hand,angle:Math.atan2(p.fz,p.fx),won,rival:q.id}
+    this.availableTrick[p.team]=this.playTick+120
+    this.events.push('trick')
+    if(ai)p.think=length*STEP
+    return true
+  }
+
+  private tickTrick(){
+    const t=this.trick
+    if(!t)return
+    if(this.owner!==t.actor||++t.ticks>t.length){this.trick=null;return}
+    const p=this.players[t.actor],f=trickFrame(t)
+    p.dx=f.dx;p.dz=f.dz;p.fx=f.fx;p.fz=f.fz
+  }
+
   private controls(keys: Input) {
     const b = this.ball
     if (this.options.control === 'team') {
       if (green(this.owner)) {
         if (this.active !== this.owner) this.select(this.owner, 0)
-      } else if (keys.swap) {
-        const p = this.players[this.active]
-        const target = norm(keys.x, keys.z) > 0.2
-          ? { x: p.x + 16 * keys.x, z: p.z + 16 * keys.z }
-          : b
-        this.select(this.nearest(0, target, this.active, true, this.secondActive), 1.75)
-      } else if (this.isKeeper(this.active) && this.receiver !== this.active) {
-        this.select(this.nearest(0, b, -1, true, this.secondActive), 0.35)
-      } else if (this.switchLock <= 0 && !green(this.receiver)) {
-        const best = this.nearest(0, b, -1, true)
-        if (distance(this.players[best], b) + 1.45 < distance(this.players[this.active], b)) this.select(best, 0.65)
-      }
+      } else this.chooseDefender(0,keys)
     }
 
     const p = this.players[this.active]
@@ -1221,6 +1341,7 @@ export class Match {
     const hasBall = this.owner === p.id
     const ally = green(this.owner)
     const incoming = this.owner === -1 && (this.receiver === p.id || distance(b, p) < 1.6)
+    if(hasBall&&this.trickInput(p,keys))return
     if (hasBall && !this.caught) this.evadeInput(p,keys)
     if (hasBall && this.buffer <= 0 && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
@@ -1277,16 +1398,13 @@ export class Match {
     const current = this.players[this.secondActive]
     const strength = norm(keys.x, keys.z)
     if (chooses >= 0 && this.secondActive !== chooses) this.selectSecond(chooses)
-    else if (this.owner !== this.secondActive && this.receiver !== this.secondActive) {
-      const target = keys.swap && strength > 0.2
-        ? { x: current.x + 16 * keys.x, z: current.z + 16 * keys.z } : b
-      const best = this.nearest(team, target, keys.swap ? current.id : -1, true, this.active)
-      if (best >= 0 && (keys.swap || this.isKeeper(current.id) || (this.versus && this.secondLock <= 0 &&
-        distance(this.players[best], b) + 1.45 < distance(current, b)))) this.selectSecond(best, keys.swap ? 1.75 : 0.65)
-    }
+    else if(!ally)this.chooseDefender(1,keys)
+    else if(!this.versus&&keys.swap&&this.owner!==this.secondActive)
+      this.selectSecond(this.nearest(team,b,current.id,true,this.active),.5)
     const p = this.players[this.secondActive]
     const hasBall = p.id === this.owner
     const incoming = this.owner < 0 && (this.receiver === p.id || distance(b, p) < 1.6)
+    if(hasBall&&this.trickInput(p,keys))return
     if (hasBall && !this.caught) this.evadeInput(p,keys)
     if (hasBall && !keys.pass && !keys.shoot) this.tryExit(p, keys)
     if (keys.pass || keys.shoot) {
@@ -1468,6 +1586,15 @@ export class Match {
         line = clamp(-dir * b.x + 0.35, this.X - 1.95, this.X - 0.58)
         target = clamp(b.z, -this.goalHalfWidth - 0.05, this.goalHalfWidth + 0.05)
       }
+      if(p.id===this.active||p.id===this.secondActive){
+        const at=p.id===this.active?0:1
+        if(this.switches[at].order[0]===p.id){
+          p.dx=clamp(p.x+p.dx*STEP,-dir*this.keeperHome-3,-dir*this.keeperHome+3)===p.x+p.dx*STEP?p.dx:0
+          if(p.x*dir>=-this.boxX&&p.dx*dir>0)p.dx=0
+          if(Math.abs(p.z)>=this.pitch.boxHalfWidth&&p.dz*p.z>0)p.dz=0
+          return
+        }
+      }
       this.runTo(p, -dir * line, target, skill.speed)
     }
     const current = this.dives[team]
@@ -1622,6 +1749,10 @@ export class Match {
       return
     }
     const owns = this.owner === p.id
+    if(!owns&&(p.id===this.active||p.id===this.secondActive)){
+      const hold=this.switches[p.id===this.active?0:1]
+      if(hold.carry>this.playTick&&!p.press){p.dx=hold.dx;p.dz=hold.dz}
+    }
     let speed = owns ? 0.90 : 1
     if (p.recovery > 0) speed *= 0.28
     if (p.slide && p.lunge <= 0 && !owns) {
@@ -1698,7 +1829,13 @@ export class Match {
     this.reprise=-1
     this.caught = saved
     const old = this.owner
+    if(old!==p.id)this.trick=null
     this.boosted = false
+    // Une perte du gardien volant met fin à la commande de relance.
+    if(old>=0&&this.isKeeper(old)&&p.team!==side(old)){
+      if(old===this.active)this.select(this.defensiveOrder(0)[0],.5)
+      else if(old===this.secondActive)this.selectSecond(this.defensiveOrder(1)[0],.5)
+    }
     if (old !== -1 && old !== p.id) {
       this.players[old].recovery = 0.52
       this.events.push('tackle')
@@ -1763,7 +1900,10 @@ export class Match {
     const lateral = step * effort * 0.085 * (1 - bend)
     const target={x:p.x + p.fx * stride - p.fz * lateral,z:p.z + p.fz * stride + p.fx * lateral}
     const move=this.moves[p.team]
-    if(move?.actor===p.id)carryOffset(move,target,p)
+    if(this.trick?.actor===p.id){
+      const frame=trickFrame(this.trick)
+      target.x=p.x+frame.x;target.z=p.z+frame.z
+    }else if(move?.actor===p.id)carryOffset(move,target,p)
     else if(p.dodge && !p.jump){
       const shift=.38*Math.sin(Math.PI*p.dodge/.36)
       target.x-=p.fz*shift
@@ -2360,6 +2500,10 @@ export class Match {
     const chase = this.nearest(p.team, b, -1, true)
 
     if (p.id === this.owner) {
+      if(this.trick?.actor===p.id)return
+      if(p.team===1&&!this.versus&&this.playTick>=this.availableTrick[1]&&this.age>.35&&
+         distance(p,this.players[this.nearest(0,p)])<1.95&&this.seed%49===0&&
+         this.trickInput(p,{...defaultInput,gesture:this.seed%2?'step':'cut'},true))return
       this.attack(p, skill)
     } else if (p.id === this.receiver) {
       this.followPass(p, skill.run)

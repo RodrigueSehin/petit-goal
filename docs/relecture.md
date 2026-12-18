@@ -106,3 +106,7 @@ Validé. Contact 4, timing 4, intérêt du choix 5, équilibre 4. Les 148 arrêt
 ### 0.9 · Étape 4
 
 Validé sur les dix penalties. Sensation d'arrêt 4, visée 4, rythme 4, ambiance visuelle 5. La jauge a été jugée sur la capture dédiée. L'instant du contact est parfois difficile à lire sur le film à 10 images par seconde.
+
+### 0.9 · Étape 5
+
+Validé sur pièces. Lisibilité 4, utilité 4, clavier 4, manette 5, tactile 4. Le passement reste discret. Pour les dix phases par support, sélection et repère jugés cohérents 10/10, aucune surprise relevée. Confort estimé sans appareil physique. Les schémas et le chevron ont encore été agrandis et les prises renouvelées.

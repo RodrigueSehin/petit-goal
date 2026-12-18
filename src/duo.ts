@@ -112,7 +112,7 @@ export class Duo {
     const pad=document.createElement('div')
     pad.id='duoTouch'
     pad.innerHTML='<div id="duoStick"><div id="duoNub"></div></div><div class="duoActions">'+
-      ['through','lob','swap','sprint','pass','shoot'].map((a,i)=>'<button data-second="'+a+'">'+['Percée','Lob','Changer','Sprint','Passe','Tir'][i]+'</button>').join('')+'</div>'
+      ['through','lob','swap','sprint','pass','shoot','gesture'].map((a,i)=>'<button data-second="'+a+'">'+['Percée','Lob','Changer','Sprint','Passe','Tir','Geste'][i]+'</button>').join('')+'</div>'
     el('hud').append(this.badge,pad)
     this.dialog.addEventListener('keydown',e=>{
       if(e.target instanceof HTMLInputElement||!e.key.startsWith('Arrow'))return
@@ -443,7 +443,7 @@ export class Duo {
     if(!stop)this.message('')
     return true
   }
-  read(input:ControlsState){
+  read(input:ControlsState,match?:Match){
     if(this.dialog.open){
       if(this.lastRead++%15===0)this.touchPads()
       if(input.back||input.pause)this.cancel()
@@ -455,7 +455,7 @@ export class Duo {
       return true
     }
     if(this.second){
-      this.keys=this.second.read()
+      this.keys=this.second.read(match)
       const tooFew=this.lastPad&&!this.second.pad||this.screenPads>pads().length
       if(this.keys.pause||tooFew)input.pause=true
       this.lastPad=this.second.pad??''
@@ -517,6 +517,7 @@ export class Duo {
     if(this.badge.textContent!==text)this.badge.textContent=text
     this.badge.hidden=game.phase!=='play'||second<0
     if(document.body.classList.contains('twoSticks')){
+      document.querySelector<HTMLElement>('[data-second=gesture]')!.hidden=game.owner!==second||game.isKeeper(second)
       for(const [id,title] of [['pass',defending?'Presser':'Passe'],['shoot',defending?'Tacle':'Tir'],
         ['swap',game.owner===second?(game.catchPose?'Poser':'Esquive'):'Changer']]){
         const node=document.querySelector('[data-second='+id+']')!

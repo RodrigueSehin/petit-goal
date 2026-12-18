@@ -29,8 +29,9 @@ test('or et cyan engagent à tour de rôle, l’autre joueur attend',()=>{
 
 test('J2 peut changer de joueur, passer, armer sa spéciale et tirer un penalty',()=>{
   const m=game()
+  m.secondActive=4
   m.update(.02,keys({x:1}),keys({swap:true}))
-  assert.notEqual(m.secondActive,3)
+  assert.equal(m.secondActive,3)
   m.restart(1)
   const target=m.passPreview(-1,0,true)
   assert.ok(m.players[target].team===1)

@@ -1,9 +1,10 @@
-import type { Input } from './match'
+import {Stroke,type Flick} from './gestes.ts'
+import type { Input,Match } from './match'
 
 type Axis = -1 | 0 | 1
 type Vector = { x: number; z: number }
-type Trigger = 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | 'swap' | 'pause'
-type Touch = { element: HTMLElement; action: 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
+type Trigger = 'keeper' | 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | 'swap' | 'pause'
+type Touch = { element: HTMLElement; action: 'gesture' | 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
 type Pad = 'ps' | 'xbox'
 
 export type PadAim={x:number;z:number;rx:number;rz:number;down:boolean;power:boolean;chip:boolean;fake:boolean}
@@ -12,19 +13,20 @@ export type ControlsState = Input & {
   camera: boolean; timeOfDay: boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
-const trigger: Partial<Record<string, Trigger>> = {
-  KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
+export const trigger: Partial<Record<string, Trigger>> = {
+  KeyP:'keeper', KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
 }
-const secondTrigger: Partial<Record<string,Trigger>> = {
-  KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
+export const secondTrigger: Partial<Record<string,Trigger>> = {
+  KeyB:'keeper', KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
 }
 const motion = new Set([
+  'KeyE','KeyY',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'KeyW', 'KeyA', 'KeyZ', 'KeyQ', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight',
 ])
 const neutral = { x: 0, z: 0 }
 const strength = (v: Vector) => Math.hypot(v.x, v.z)
-const emptyEdges = () => ({ through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
+const emptyEdges = () => ({ keeper:false, through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
 
 function vector(x: number, z: number, dead = 0): Vector {
   const length = Math.hypot(x, z)
@@ -66,9 +68,10 @@ function sample(g: Gamepad) {
   const camera = button(5)
   const swap = button(4)
   const sprint = button(7, 0.27)
+  const keeper=button(11)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
     engaged: !!(pass || shoot || through || lob || camera || swap || sprint || pause || strength(stick) > 0),
   }
 }
@@ -80,6 +83,13 @@ export class Controls {
   private edges = emptyEdges()
   private pointers = new Map<number, Touch>()
   private touch = neutral
+  private stroke=new Stroke()
+  private origin?:Vector
+  private flick?:Flick
+  private shotTime=-Infinity
+  private heldAttack=false
+  private quick=false
+  private get skillKey(){return this.second?'KeyY':'KeyE'}
   private nub: HTMLElement | null
   private second: boolean
   shared = false
@@ -105,8 +115,15 @@ export class Controls {
       if (e.repeat || this.buttons.has(e.code)) return
       this.buttons.add(e.code)
       if (action) this.edges[action] = true
+      if(this.buttons.has(this.skillKey)){
+        const d=this.keyDirection()
+        this.stroke.push(d.x,d.z)
+      }
     }, opt)
-    window.addEventListener('keyup', e => { this.buttons.delete(e.code) }, opt)
+    window.addEventListener('keyup', e => {
+      if(e.code===this.skillKey)this.flick=this.stroke.end(true)
+      this.buttons.delete(e.code)
+    }, opt)
     window.addEventListener('blur', () => this.clear(), opt)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear() }, opt)
 
@@ -114,15 +131,22 @@ export class Controls {
     if (stick) this.bind({ element: stick, action: 'stick' })
     for (const element of document.querySelectorAll<HTMLElement>(second ? '[data-second]' : '[data-action]')) {
       const action = second ? element.dataset.second : element.dataset.action
-      if (action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
+      if (action === 'gesture' || action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
         this.bind({ element, action })
       }
     }
     window.addEventListener('pointermove', e => {
       const held = this.pointers.get(e.pointerId)
+      if (held?.action==='gesture'&&this.origin)this.stroke.push((e.clientX-this.origin.x)/34,(e.clientY-this.origin.z)/34)
       if (held?.action === 'stick') this.aim(e, held.element)
     }, opt)
-    window.addEventListener('pointerup', e => this.release(e.pointerId), opt)
+    window.addEventListener('pointerup', e => {
+      if(this.pointers.get(e.pointerId)?.action==='gesture'&&this.origin){
+        this.stroke.push((e.clientX-this.origin.x)/34,(e.clientY-this.origin.z)/34)
+        this.flick=this.stroke.end()
+      }
+      this.release(e.pointerId)
+    }, opt)
     window.addEventListener('pointercancel', e => this.release(e.pointerId), opt)
   }
 
@@ -139,7 +163,8 @@ export class Controls {
       element.classList.add('pressed')
       // Les événements remontent aussi à window si la capture n’est plus disponible.
       try { element.setPointerCapture(e.pointerId) } catch { /* contact déjà terminé */ }
-      if (action === 'stick') this.aim(e, element)
+      if(action==='gesture'){this.origin={x:e.clientX,z:e.clientY};this.stroke.end()}
+      else if (action === 'stick') this.aim(e, element)
       else if (action !== 'sprint') this.edges[action] = true
     }, opt)
     element.addEventListener('lostpointercapture', e => this.release(e.pointerId), opt)
@@ -168,6 +193,7 @@ export class Controls {
     if (!held) return
     this.pointers.delete(id)
     if (!this.held(held.action)) held.element.classList.remove('pressed')
+    if(held.action==='gesture'){this.origin=undefined;this.stroke.end()}
     if (held.action === 'stick') {
       this.touch = neutral
       if (this.nub) this.nub.style.translate = '0px 0px'
@@ -202,7 +228,12 @@ export class Controls {
     }
   }
 
-  read(): ControlsState {
+  private keyDirection(){
+    const key=(s:string)=>this.buttons.has(s)&&(this.second?s.startsWith('Key'):!this.shared||s.startsWith('Arrow'))
+    return vector(+!!(key('ArrowRight')||key('KeyD'))-+!!(key('ArrowLeft')||key('KeyQ')||key('KeyA')),
+      +!!(key('ArrowDown')||key('KeyS'))-+!!(key('ArrowUp')||key('KeyZ')||key('KeyW')))
+  }
+  read(game?:Match,now=performance.now()): ControlsState {
     const down = (code: string) => {
       if (!this.buttons.has(code)) return false
       if (!this.second && !this.shared) return true
@@ -226,14 +257,27 @@ export class Controls {
     const edges = this.edges
     this.edges = emptyEdges()
 
+    const stickR=activePad?.aimPad
+    if(stickR&&Math.hypot(stickR.rx,stickR.rz)>.42)this.stroke.push(stickR.rx,stickR.rz)
+    else if(!this.origin&&!this.buttons.has(this.skillKey)&&this.stroke.started)this.flick=this.stroke.end()
+    const shoot=edges.shoot||back,pass=edges.pass||confirm
+    const owns=!!game&&game.owner===(this.second?game.secondActive:game.active)&&game.owner>=0&&!game.restartKind&&!game.isKeeper(game.owner)
+    const held=down('KeyK')||down('KeyG')||down('Space')||this.held('shoot')||!!activePad?.shoot
+    if(shoot){this.shotTime=now;this.heldAttack=owns;this.quick=false}
+    const fake=pass&&!shoot&&now-this.shotTime<=145&&this.heldAttack&&owns&&!this.quick
+    if(fake||!owns||pass)this.heldAttack=false
+    const shootHeld=held||this.heldAttack&&now-this.shotTime<145
+    if(!shootHeld)this.quick=true
+    const flick=this.flick;this.flick=undefined
     const priorX = this.navX
     const priorY = this.navY
     this.navigate(stick)
     return {
       x: axis.x, z: axis.z,
       aimPad:strength(keys)>0?undefined:activePad?.aimPad,chipKey:this.buttons.has(this.second?'ControlLeft':'ControlRight')||!this.shared&&!this.second&&this.buttons.has('ControlLeft'),
-      shootHeld: down('KeyK') || down('KeyG') || down('Space') || this.held('shoot') || !!activePad?.shoot,
-      pass: edges.pass || confirm, shoot: edges.shoot || back,
+      shootHeld,flick:shoot||pass?undefined:flick,gesture:fake?'fake':undefined,
+      keeper:edges.keeper||!!activePad?.keeper&&!old?.keeper,
+      pass:pass&&!fake,shoot,
       through: edges.through || (!!activePad?.through && !old?.through),
       lob: edges.lob || (!!activePad?.lob && !old?.lob),
       camera: edges.camera || (!!activePad?.camera && !old?.camera),
@@ -248,6 +292,7 @@ export class Controls {
   }
 
   clear() {
+    this.stroke.end();this.flick=undefined;this.heldAttack=false;this.shotTime=-Infinity
     this.buttons.clear()
     this.edges = emptyEdges()
     for (const id of this.pointers.keys()) this.release(id)
