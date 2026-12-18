@@ -384,7 +384,7 @@ Lecture de `scripts/patron.py`, `scripts/couture.py`, `scripts/transfert.py`, `s
 | Poitrine (y 1,297) | 31 mm | 30 mm | tour du maillot 1,21 m, tour de peau 1,03 m : 18,7 cm d'aisance |
 | Sous le bras (y 1,207) | **6 mm** | 31 mm | tour du maillot 1,08 m : le maillot se resserre de 11 % |
 | Taille (y 0,999) | 79 mm | 60 mm | tour du maillot 1,31 m : il s'évase de 21 % |
-| Ourlet sur le short (y 0,938) | 66 mm | 52 mm | 55 mm mesurés par le test |
+| Ourlet sur le short (y 0,938) | 66 mm | 52 mm | tour du maillot 1,38 m ; 55 mm mesurés par le test |
 | Revers de manche | 46,7 mm | | anneaux concentriques au bras |
 | Ouverture du short | 54 mm | | anneaux concentriques à la cuisse |
 
@@ -420,7 +420,7 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 - On garde : pas fixe de 1/120 s (2 sous-pas à 60 images/s, déjà celui de `tailoring.ts`), une itération par sous-pas, capsules évaluées une fois par image avec une marge de 10 mm.
 - On écarte : plus de 2 sous-pas (le graphe a deux niveaux sous des ancres cinématiques).
 
-**5. « The secret of cloth simulation », Matthias Müller, Ten Minute Physics n° 14, 2022 (diapositives).** https://matthias-research.github.io/pages/tenMinutePhysics/14-cloth.pdf
+**5. « The secret of cloth simulation », Matthias Müller, Ten Minute Physics n° 14 (diapositives, date non relevée).** https://matthias-research.github.io/pages/tenMinutePhysics/14-cloth.pdf
 - Apport : étirement à souplesse nulle sur les arêtes, et flexion par une simple contrainte de distance souple entre les deux sommets opposés de deux triangles voisins. Le tissu ne s'étire que de 0 à 5 %. Un seul paramètre à régler, la flexion.
 - On garde : flexion par distance souple (entre l'ancre et l'ourlet, et entre voisins de rang 2 sur un anneau).
 - On écarte : rien. La page lue ne détaille ni les sous-pas ni la démonstration sur téléphone annoncée dans le sommaire.
@@ -432,12 +432,12 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 
 #### B. Chaînes d'os à ressorts
 
-**7. Spécification VRMC_springBone 1.0, consortium VRM, 2022.** https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md
+**7. Spécification VRMC_springBone 1.0, consortium VRM (version 1.0).** https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md
 - Apport : algorithme de référence d'un os à ressort. Inertie de Verlet multipliée par (1 − traînée), rappel vers la direction de repos, gravité, remise à la longueur de l'os, collision sphère ou capsule en repoussant l'extrémité puis en remettant la longueur, rotation « de l'axe vers l'extrémité ». L'inertie se mesure dans un repère de référence choisi (« center »), pas dans le monde.
 - On garde : simulation dans le repère du joueur plutôt que dans le monde, conversion particule vers rotation d'os, collision suivie d'une remise à longueur.
 - On écarte : le pseudo-code tel quel, dont l'inertie n'est pas mise à l'échelle du pas de temps.
 
-**8. KawaiiPhysics, Kazuya Okada (pafuhana1213), greffon Unreal sous licence MIT, 2019 à 2026.** https://github.com/pafuhana1213/KawaiiPhysics et https://pafuhana1213.github.io/KawaiiPhysics-Portal/en/docs/internals/simulation
+**8. KawaiiPhysics, pafuhana1213, greffon Unreal sous licence MIT (README et pages « Internals » du portail, lus en décembre 2026).** https://github.com/pafuhana1213/KawaiiPhysics et https://pafuhana1213.github.io/KawaiiPhysics-Portal/en/docs/internals/simulation
 - Apport : pseudo-physique par os avec amortissement, rappel vers la pose animée, amortissement du déplacement du personnage, limite d'angle en cône ou par axe. Pas fixe à 60 Hz par défaut, 4 sous-pas au plus, le temps en trop est jeté. Les jupes tiennent grâce à des contraintes de distance XPBD entre os de chaînes voisines, une itération avant et une après collision par défaut. La longueur des os est restaurée en dernier, parents d'abord.
 - On garde : contraintes de distance entre chaînes voisines (anneau d'ourlet), plafond de sous-pas avec temps jeté, limite d'angle, restauration de longueur en dernier.
 - On écarte : le code (Unreal, tiers) et les collisions avec le décor.
@@ -474,7 +474,7 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 - On garde : la séparation dynamique grossière et plis par pose, et la somme des contributions par articulation.
 - On écarte : la base de données (50 à 100 Mo).
 
-**15. « Swish: Neural Network Cloth Simulation on Madden NFL 21 », Lewin (EA SEED), exposé SIGGRAPH 2021.** https://media.contentapi.ea.com/content/dam/ea/seed/presentations/seed-swish-cloth-simulation-madden-nfl.pdf
+**15. « Swish: Neural Network Cloth Simulation on Madden NFL 21 », EA SEED, exposé SIGGRAPH 2021 (noms des auteurs non relevés sur la page lue).** https://media.contentapi.ea.com/content/dam/ea/seed/presentations/seed-swish-cloth-simulation-madden-nfl.pdf
 - Apport : maillots sans dynamique. Un petit réseau prédit, à partir des rotations de la colonne, des poids de formes et un choix de carte de normales. Par instance sur console : 20 µs de réseau, 115 µs de déformation GPU, 5 µs de normales. Environ 3 Mo par vêtement.
 - On garde : la preuve qu'un maillot de sport crédible peut ne dépendre que de la pose du tronc. Clés de pose d'abord, dynamique en appoint.
 - On écarte : le réseau, les 3 Mo, les données simulées par un outil tiers.
@@ -486,7 +486,7 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 - On garde : l'ombre de contact comme décalage de seuil par sommet (bord net, cohérent avec `ink.ts`) plutôt que comme assombrissement doux de l'albédo.
 - On écarte : 500 os et l'animation image par image.
 
-**17. « Guilty Gear Toon Line Control Techniques », ASW Academy (Arc System Works).** https://docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng
+**17. « Guilty Gear Toon Line Control Techniques », ASW Academy (Arc System Works), date non relevée.** https://docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng
 - Apport : alpha de sommet pour l'épaisseur de trait (0 : pas de trait ; 0,5 : normal ; 1 : double). Un autre canal recule la coque pour cacher les traits intérieurs. Dans les creux de plis le trait « flotte » : on y réduit l'épaisseur (0,5 à 0,1). Près de l'ouverture des manches et des gants, la valeur est mise à 0 pour que le bord dessine un trait stable. Tissu replié : on corrige la coque de la face intérieure. Largeur compensée par la distance et l'angle de champ.
 - On garde : coque d'encre réduite à 0 sur la doublure et sur les 15 derniers millimètres avant un bord, pleine sur l'arête extérieure du bord.
 - On écarte : le second jeu de normales.
@@ -502,7 +502,7 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 
 #### E. Coupe
 
-**20. « Ease: Getting it in the Right Place », Threads Magazine n° 221 (PDF de membre).** https://www.threadsmagazine.com/membership/pdf/260641/T221-FT-Ease-Place.pdf
+**20. Article sur l'aisance, Threads Magazine n° 221 (fichier `T221-FT-Ease-Place.pdf` ; titre exact et auteur non relevés).** https://www.threadsmagazine.com/membership/pdf/260641/T221-FT-Ease-Place.pdf
 - Apport : aisance minimale de 2,5 à 3 pouces à la poitrine, 2 à 3 aux hanches. Classes d'aisance totale à la poitrine : ajusté 3 à 4 pouces, semi-ajusté 4 à 5, ample 5 à 8, très ample 8 et plus. L'aisance se place là où le corps en a besoin.
 - On garde : la classe « ample », 13 à 20 cm de tour, soit 20 à 32 mm d'écart radial moyen. Le maillot actuel a 18,7 cm à la poitrine : dans la classe. C'est la répartition qu'il faut corriger.
 - On écarte : rien. La page n'explique pas le tombé depuis les épaules.
@@ -519,7 +519,7 @@ Lecture : l'aisance totale est déjà celle d'un vêtement ample, mais elle est 
 
 **23. « Robust Skin Weights Transfer via Weight Inpainting », Abdrashitov, Raichstat, Monsen, Hill (Epic Games), SIGGRAPH Asia 2023.** https://www.dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer/preprint.pdf
 - Apport : le transfert au plus proche échoue hors du moulant (manche qui prend le torse, jambe qui prend l'autre jambe). Deux étapes : ne copier que si la distance est sous 5 % de la diagonale de la boîte englobante et l'écart de normales sous 35°, puis propager aux autres sommets par un problème de lissage sous contraintes (somme à 1, poids positifs). Lissage final à l'aisselle et à l'entrejambe.
-- On garde : les deux seuils comme garde-fou dans `transfert.py`. Diagonale du maillot d'environ 0,86 m, donc seuil de 43 mm : la taille, l'ourlet et les revers le dépassent et ne doivent pas copier la peau.
+- On garde : les deux seuils comme garde-fou dans `transfert.py`. Diagonale du maillot d'environ 0,95 m manches comprises (estimation), donc seuil d'environ 48 mm : la taille et l'ourlet le dépassent, les revers sont à la limite ; ces sommets ne doivent pas copier la peau la plus proche.
 - On écarte : le solveur creux (les zones du patron jouent déjà ce rôle).
 
 **24. « Smooth Skinning Decomposition with Rigid Bones », Le et Deng, SIGGRAPH Asia 2012.** https://graphics.cs.uh.edu/wp-content/uploads/papers/2012/2012_SA_SSDR_preprint.pdf
@@ -586,7 +586,7 @@ Elle remplace les 22 charnières indépendantes par des particules liées, sans 
 | Jambe de short (× 2) | 4 sur la ligne de hanche (bassin) | 4 sur l'ouverture : devant, derrière, dehors, dedans | `Short` (devant), `Rear` (derrière), écartement existant |
 | **Total par joueur** | **22** | **30** | 24 os existants |
 
-Contraintes, environ 150 par joueur :
+Contraintes, environ 170 par joueur :
 - distance à souplesse nulle sur les arêtes verticales (16 + 6 + 8) et sur les anneaux (16 + 6 + 8) [sources 3 et 5] ;
 - cisaillement en diagonale, α = 1,4 × 10⁻⁴ (corrige la moitié de l'écart par sous-pas, masses unité, h = 1/120 s ; estimation) : 32 + 6 + 8 ;
 - flexion par distance souple, α = 1,2 × 10⁻³ (10 % par sous-pas ; estimation) : ancre vers ourlet (8) et voisins de rang 2 sur chaque anneau (16 + 8) [source 5] ;
@@ -621,7 +621,7 @@ Capsules, rayon avec 10 mm de marge, dans le repère de leur os (estimation d'ap
 | Sous l'aisselle | 30 mm | 25 à 30 mm | |
 | Flanc sous le bras (y 1,21) | **6 mm** | **35 à 40 mm** | Supprimer le sablier : rayons (0,226 ; 0,150) au lieu de (0,193 ; 0,148). |
 | Ventre et reins (y 1,11) | 42 à 47 mm | 45 à 55 devant, 60 à 70 côtés, 50 à 60 dos | Rayons (0,236 ; 0,158). |
-| Taille (y 1,00) | 60 à 79 mm | inchangé à ±5 mm, rayons (0,248 ; 0,168) | |
+| Taille (y 1,00) | 60 à 79 mm | inchangé, rayons (0,244 ; 0,166) | |
 | Ourlet sur le short | 52 à 66 mm | inchangé (0,256 ; 0,176) | Silhouette du bas conservée. |
 | Manche, dessus du bras | 47 mm | 5 à 8 mm | La manche repose sur le bras. |
 | Manche, dessous du bras | 47 mm | 70 à 85 mm | Tout l'excès pend dessous : décaler les anneaux de 30 à 35 mm vers le bas et le corps. |
@@ -629,7 +629,7 @@ Capsules, rayon avec 10 mm de marge, dans le repère de leur os (estimation d'ap
 | Short, ouverture | 54 mm partout | devant 25, dehors 45, derrière 75, dedans 35 | Le short pend des hanches et des fesses. |
 | Chaussette | contact | contact, revers en relief de 5 mm | Inchangé. |
 
-Le tour du maillot passe de 1,21 m (poitrine) à 1,08 puis 1,31 m aujourd'hui ; la cible est 1,21, 1,21, 1,25, 1,31 m, une ligne en A douce (+8 %). Silhouette de l'ourlet et tour de poitrine inchangés.
+Le tour du maillot vaut aujourd'hui 1,21 m à la poitrine, 1,08 m sous le bras, 1,16 m au ventre, 1,31 m à la taille et 1,38 m à l'ourlet. La cible est 1,21, 1,21, 1,26, 1,31 et 1,38 m : une ligne en A régulière (+14 %) au lieu d'un sablier. Tour de poitrine, taille et ourlet inchangés.
 
 **Épaules.** Pente de couture de 18 à 22° du point de col (0,105 ; 1,40) au point d'épaule (0,215 ; 1,36), et tête de manche sous le prolongement de cette ligne : son sommet passe de (0,29 ; 1,36) à (0,29 ; 1,325 au plus), soit 30 à 35 mm plus bas (estimation). Dessiner la couture en raglan (diagonale du col à l'aisselle, environ 18 cm, soit 11 à 13 px) par deux traits d'encre de type `stroke` devant et deux derrière. Une couture de manche montée se confond avec le bord de la silhouette et ne se lit pas. `kits.ts` n'est pas touché.
 
