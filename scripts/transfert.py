@@ -6,6 +6,10 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from patron import clamp
 
+def smooth(x):
+    x=clamp(x)
+    return x*x*(3-2*x)
+
 def object_from(name,mesh):
     data=bpy.data.meshes.new(name)
     data.from_pydata([v['p'] for v in mesh.v],[],mesh.faces)
@@ -77,17 +81,46 @@ def distribute(v):
         ankle=clamp((.195-y)/.1)
         v['w']={'Shin'+s:1-ankle,'Foot'+s:ankle}
     if zone=='chest':
-        amount=.56*clamp((1.19-y)/.235)
+        # Os de tissu du haut (recherche tissu § 3.1). Le bas du maillot pend
+        # de Drape et non du bassin ; le poids du buste se partage entre le
+        # col, l'empiècement d'épaule, le panneau du dos et le plastron.
+        w=v['w']
+        if 'Body' in w:w['Drape']=w.pop('Body')
+        chest=w.pop('Chest',0)
+        side='L' if x>=0 else 'R'
+        # Empiècement : même champ que la part de clavicule de la peau
+        # (`girdle` de patron.py, sans sa retombée vers le cou), pour que
+        # l'épaule du maillot suive la peau qu'elle couvre.
+        yoke=smooth((abs(x)-.07)/.11)*smooth((y-1.24)/.08)
+        rest=1-yoke
+        collar=rest*(.62 if j>=10 else .2 if j==9 else 0)
+        back=rest*.4*smooth(-z/.07)*smooth((y-1.19)/.06)*(1-smooth((y-1.33)/.05)) if j<10 else 0
+        bib=rest*.42*smooth(z/.08)*smooth((y-1.1)/.08)*(1-smooth((y-1.29)/.05)) if j<10 else 0
+        left=smooth((x+.05)/.1)
+        for bone,share in [('Collar',collar),('Yoke'+side,yoke),('BackL',back*left),('BackR',back*(1-left)),('Bib',bib)]:
+            if share*chest>0:w[bone]=share*chest
+        w['Chest']=chest*(1-collar-yoke-back-bib)
+        # Les particules de l'ourlet (src/drape.ts) donnent leur direction à
+        # Hem et HemTip : le bas du maillot leur appartient à 80 %.
+        amount=.8*clamp((1.2-y)/.2)
         sector=(a%(2*pi))*4/pi
         previous=int(sector)
-        for k,w in [(previous,1-(sector-previous)),(previous+1,sector-previous)]:
-            secondary['Hem'+str(k%8)+('Tip' if y<1.06 else '')]=w
-    elif zone.startswith('arm'):
-        amount=.53*clamp((j-.7)/4)
-        secondary={'Sleeve'+s:1}
-    elif zone.startswith('long'):
-        amount=.48*clamp((j-4)/3)
-        secondary={'Cuff'+s:1}
+        for k,share in [(previous,1-(sector-previous)),(previous+1,sector-previous)]:
+            secondary['Hem'+str(k%8)+('Tip' if y<1.06 else '')]=share
+    elif zone.startswith('arm') or zone.startswith('long'):
+        # Un tube de tissu ne tourne pas avec l'humérus : la manche tient à
+        # Sleeve (le repère du bras sans sa torsion) et sa tête à l'empiècement.
+        w=v['w']
+        arm=w.pop('Arm'+s,0);chest=w.pop('Chest',0)
+        head=max(chest,[.5,.2][j]*(arm+chest)) if j<2 else chest
+        w['Yoke'+s]=head;w['Sleeve'+s]=arm+chest-head
+        if zone.startswith('long'):
+            # Du coude au poignet, la manche longue plie exactement comme la
+            # peau qu'elle couvre : pas de poids transféré puis lissé.
+            if v.get('bend') is not None:
+                v['w']=w={'Sleeve'+s:1-v['bend'],'Forearm'+s:v['bend']}
+            amount=.48*clamp((j-8)/2)
+            secondary={'Cuff'+s:1}
     elif zone.startswith('leg'):
         if j<3:
             thigh=[.73,.89,.983][j]

@@ -20,7 +20,8 @@ function player(id,lod){
  const targets=parts.slice(0,6).map(k=>meshes[k].morph)
  const shirt=(id===2||id===5?'Keeper':'Jersey')+lod
  const visible=[meshes[shirt],meshes['Shorts'+lod],meshes['Socks'+lod]]
- return {r,visible,move:tailoring(r.entity,targets),p:{id,x:0,z:0,vx:0,vz:0}}
+ // Niveau lointain : pas de particules, comme dans le jeu au-delà de 26 m.
+ return {r,visible,move:tailoring(r.entity,targets,{leger:lod==='Low',gardien:id===2||id===5}),p:{id,x:0,z:0,vx:0,vz:0}}
 }
 
 // Hors chronomètre. Les huit joueurs ont des phases décalées, et chacun
@@ -100,7 +101,7 @@ function run(lod){
   }
  }
  assert.ok(Number.isFinite(checksum)&&Math.abs(checksum)>1)
- assert.deepEqual([...active].sort(),['KickL','KickR','Lean','Overhead'])
+ for(const key of ['KickL','KickR','Lean','Overhead'])assert.ok(active.has(key),key)
  return {vertices,checksum:Math.round(checksum),cpuMs:cpu.result(),elapsedMs:wall.result()}
 }
 console.log(JSON.stringify({

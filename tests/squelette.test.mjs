@@ -52,7 +52,7 @@ test('Squelette • 66 os par personnage, hiérarchie cible et positions de repo
  }
 })
 
-test('Poids • aucun sur les os de tissu neufs, ni clavicule ni torsion dans les tenues, short sur le bassin',()=>{
+test('Poids • os de tissu pour les seuls maillots, ni clavicule ni torsion dans les tenues, short sur le bassin',()=>{
  for(let id=0;id<8;id++){
   const list=names(id),r=sample(id),used={}
   for(const part of ['Skin','Surface','Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow','Socks','SocksLow']){
@@ -60,7 +60,11 @@ test('Poids • aucun sur les os de tissu neufs, ni clavicule ni torsion dans le
    for(let i=0;i<m.weights.length;i++)if(m.weights[i])set.add(list[m.bones[i]])
   }
   const all=new Set(Object.values(used).flatMap(s=>[...s]))
-  for(const n of ['Drape','YokeL','YokeR','BackL','BackR','Collar','Bib'])assert.ok(!all.has(n),n)
+  // Os de tissu du haut : pondérés par le chantier « tenues », pour le
+  // maillot et le maillot de gardien seulement (bas sur Drape, plus sur Body).
+  for(const n of ['Drape','YokeL','YokeR','BackL','BackR','Collar','Bib'])
+   for(const part of Object.keys(used))assert.equal(used[part].has(n),/^(Jersey|Keeper)/.test(part),part+' '+n)
+  for(const part of ['Jersey','JerseyLow','Keeper','KeeperLow'])for(const n of used[part])assert.ok(!/^(Body|Arm[LR])$/.test(n),part+' '+n)
   for(const part of ['Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow','Socks','SocksLow'])
    for(const n of used[part])assert.ok(!/Clavicle|Twist/.test(n),part+' '+n)
   for(const part of ['Shorts','ShortsLow']){assert.ok(used[part].has('Pelvis'));assert.ok(!used[part].has('Body'))}
@@ -311,10 +315,11 @@ test('Pente des épaules au repos • 20° sur la ligne du maillot, carrure et h
    assert.ok(Math.abs(point(m,'torse10',6).y-1.3832)<.0005&&Math.abs(point(m,'torse12',6).y-1.3971)<.0005)
    // Carrure et hauteur : demi-largeur et sommet du vêtement. Le chantier
    // « tenues » a resserré la cloche de la manche courte (0,3933 m → 0,3752 m,
-   // trait d'encre compris) ; gardien 0,4165 m, sommet du col 1,4111 m.
+   // trait d'encre compris) et refait l'avant-bras et le poignet du gardien
+   // (0,4165 m → 0,4159 m) ; sommet du col 1,4111 m.
    let large=0,haut=0
    for(let i=0;i<m.points.length;i+=3){large=Math.max(large,Math.abs(m.points[i]));haut=Math.max(haut,m.points[i+1])}
-   assert.ok(Math.abs(large-(part==='Jersey'?.3752:.4165))<3e-4&&Math.abs(haut-1.4111)<3e-4,part+' '+large+' '+haut)
+   assert.ok(Math.abs(large-(part==='Jersey'?.3752:.4159))<3e-4&&Math.abs(haut-1.4111)<3e-4,part+' '+large+' '+haut)
   }
  }
  // Peau, mesurée par patron.py sur le patron complet (le deltoïde est sous le maillot).

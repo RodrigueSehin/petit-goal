@@ -105,12 +105,20 @@ export function corrections(part,v){
  const front=clamp(z/.112)
  const arm=/^(arm|long)/.test(v.zone??'')
  const chest=v.zone==='chest'
+ // Creux du coude de la manche longue : quand l'avant-bras se replie, le
+ // tissu bourre vers l'avant en trois plis au lieu de s'écraser dans le bras.
+ const elbow=side=>{
+  if(v.zone!=='long'+side)return [0,0,0]
+  const bump=[0,0,0,.3,.8,1,.7,.2][v.row]??0,ahead=Math.max(0,Math.cos(v.a??0))**2
+  return [0,.004*bump*ahead*Math.sin(2.4*v.row),(.01+.005*Math.cos(2.4*v.row))*bump*ahead]
+ }
  if(part==='Jersey'||part==='Keeper')return {
   Overhead:chest?[Math.sign(x)*.009*edge,.052*ramp+.023*edge,-.008*edge*front]
    :arm?[0,.018*edge,Math.sign(z)*.008*edge]:[0,0,0],
   Lean:chest?[0,.01*ramp,.03*front*ramp]:[0,0,0],
   KickL:chest?[0,.125*ramp*front*clamp((x+.09)/.16),.018*ramp*front]:[0,0,0],
-  KickR:chest?[0,.125*ramp*front*clamp((.09-x)/.16),.018*ramp*front]:[0,0,0]
+  KickR:chest?[0,.125*ramp*front*clamp((.09-x)/.16),.018*ramp*front]:[0,0,0],
+  ...(part==='Keeper'?{ElbowL:elbow('L'),ElbowR:elbow('R')}:{})
  }
  if(part==='Shorts'){
   const leg=clamp((.858-y)/.225)

@@ -30,8 +30,8 @@ def brush(m,rows,x,y,dx,dy,width):
 def seam(m,rows,x,y,dx,dy,width):
     # Couture : un trait d'encre de largeur constante le long d'une ligne du patron.
     prev=None
-    for k in range(7):
-        t=k/6
+    for k in range(5):
+        t=k/4
         segment=[]
         for side in [-1,1]:
             u=x+t*dx+width*side;v=y+t*dy
@@ -83,8 +83,9 @@ def jersey(long=False):
         # l'ampleur sur les diagonales, là où ni le bras ni le sternum ne le
         # retiennent. Rien sur les côtés : le bras y laisse 13 mm.
         full=1+.07*sin(2*a)**2*clamp((y-.9)/.1)*clamp((1.31-y)/.08)
-        # Le V reste à 17 mm du sternum au lieu de 40.
-        depth=(rz+fold)*z*full+.012*max(0,z)**2*clamp((j-8)/2)
+        # Le devant du col avance de 28 mm (43 avant) : assez pour passer à
+        # 15 mm des clavicules sur les côtés du V, 32 mm du sternum à sa pointe.
+        depth=(rz+fold)*z*full+.028*max(0,z)**2*clamp((j-8)/2)
         # Ombre propre sous l'aisselle et sous le bord-côte.
         shade=.92+fold*16-.16*abs(x)**6*clamp((y-1.02)/.1)*clamp((1.26-y)/.05)
         if j==10:shade=.8
@@ -109,8 +110,16 @@ def jersey(long=False):
               (1.216,.263,.067,.093,1),(1.176,.278,.0705,.095,1),(1.1635,.2825,.0725,.097,1),
               (1.163,.283,.0755,.1,1),(1.137,.2895,.0765,.1005,1)]
         if long:
-            sleeve=sleeve[:2]+[(1.145,.28,.08,.085,1),(1.055,.305,.076,.081,1),
-                (.984,.322,.074,.078,1),(.876,.341,.066,.067,1),(.854,.342,.062,.065,1),(.817,.347,.058,.061,1)]
+            # Les trois premiers anneaux sont ceux de la manche courte : la
+            # tête de manche a la même aisance (45 mm devant et derrière) et
+            # le bras en mouvement reste dedans. Du biceps au coude, six anneaux
+            # aux hauteurs de ceux de la peau, à 30 mm d'elle (36 au creux du
+            # coude, que le pli écrase), avec les mêmes
+            # poids : la manche plie comme le bras. Un seul tronçon sur l'avant-bras,
+            # puis le poignet en relief de 3 mm comme le revers de la manche courte.
+            sleeve=sleeve[:3]+[(1.121,.281,.082,.086,1),(1.079,.295,.078,.084,1),(1.049,.303,.076,.083,1),
+                (1.026,.309,.077,.08,1),(1.006,.315,.076,.076,1),(.979,.323,.074,.075,1),
+                (.858,.3415,.0625,.0655,1),(.857,.3418,.0655,.0685,1),(.817,.347,.061,.064,1)]
         for j,(y,x,r,d,t) in enumerate(sleeve):
             def cover(a,i):
                 fold=.004*cos(3*a+6*j)*sin(pi*j/6)
@@ -118,17 +127,19 @@ def jersey(long=False):
                 # Tête de manche sous le prolongement de la ligne col → épaule
                 # (20°), puis arrondi du deltoïde. La moitié tournée vers le
                 # corps garde l'inclinaison d'origine : l'aisselle ne change pas.
-                tilt=(.25 if side>0 else .81) if j==0 else (.22 if side>0 else .43) if j==1 else .28 if long else .28+.03*j
+                # Manche longue : même inclinaison d'anneau que la peau (0,24 puis 0).
+                tilt=(.25 if side>0 else .81) if j==0 else (.22 if side>0 else .43) if j==1 else (.24 if y>1.07 else 0) if long and j>2 else .28+.03*j
                 h=y+side*r*tilt+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
                 shift=0
                 joint={'Arm'+label:t,'Chest':1-t}
-                if long and j>=2:
-                    shift=[0,0,0,.001,.017,.064,.07,.085][j]
-                    bend=clamp((1.116-y)/.142)
+                if long and j>=3:
+                    shift=[0,0,0,.002,.001,.001,.003,.008,.017,.069,.07,.085][j]
+                    # Même pli que la peau du coude (patron.py), anneau par anneau.
+                    bend=clamp((1.097-y)/.101)
                     joint={'Arm'+label:1-bend,'Forearm'+label:bend}
-                cuff=j>=(6 if long else 5)
+                cuff=j>=(10 if long else 5)
                 return m.point(s*x+sin(a)*(r+fold),h,shift+(d+fold)*cos(a),joint,
-                               (.89+side*.11+fold*16)*(.84 if not long and j==4 else 1),('trim' if cuff else 'main'),zone=('long' if long else 'arm')+label,a=a,row=j)
+                               (.89+side*.11+fold*16)*(.84 if j==(9 if long else 4) else 1),('trim' if cuff else 'main'),zone=('long' if long else 'arm')+label,a=a,row=j,bend=joint.get('Forearm'+label))
             ring=m.ring('manche'+label+str(j),16,cover)
             m.sew(ring,arm);arm=ring
         m.loops['revers'+label]=arm
@@ -191,6 +202,66 @@ def socks():
     m.check(4)
     return m,None
 
+def distance(p,a,b,c):
+    """Distance d'un point à un triangle."""
+    sub=lambda u,v:[u[i]-v[i] for i in range(3)]
+    dot=lambda u,v:u[0]*v[0]+u[1]*v[1]+u[2]*v[2]
+    ab,ac,ap=sub(b,a),sub(c,a),sub(p,a)
+    d1,d2=dot(ab,ap),dot(ac,ap)
+    if d1<=0 and d2<=0:return sqrt(dot(ap,ap))
+    bp=sub(p,b);d3,d4=dot(ab,bp),dot(ac,bp)
+    if d3>=0 and d4<=d3:return sqrt(dot(bp,bp))
+    cp=sub(p,c);d5,d6=dot(ab,cp),dot(ac,cp)
+    if d6>=0 and d5<=d6:return sqrt(dot(cp,cp))
+    vc=d1*d4-d3*d2
+    if vc<=0 and d1>=0 and d3<=0:
+        t=d1/(d1-d3);q=[a[i]+t*ab[i] for i in range(3)]
+    else:
+        vb=d5*d2-d1*d6
+        if vb<=0 and d2>=0 and d6<=0:
+            t=d2/(d2-d6);q=[a[i]+t*ac[i] for i in range(3)]
+        else:
+            va=d3*d6-d5*d4
+            if va<=0 and d4-d3>=0 and d5-d6>=0:
+                t=(d4-d3)/((d4-d3)+(d5-d6));q=[b[i]+t*(c[i]-b[i]) for i in range(3)]
+            else:
+                k=1/(va+vb+vc);q=[a[i]+ab[i]*vb*k+ac[i]*vc*k for i in range(3)]
+    return sqrt(sum((p[i]-q[i])**2 for i in range(3)))
+
+def ease(pieces,body):
+    """Aisance au repos, en millimètres : distance de points du vêtement à la
+    surface du corps entier (parties cachées comprises) ou du short, et tours
+    du maillot. Rangée dans le modèle, relue par tests/tenues.test.mjs."""
+    def gap(p,m,near=.16):
+        best=9
+        for f in m.faces:
+            a,b,c=(m.v[i]['p'] for i in f)
+            if min(abs(a[1]-p[1]),abs(b[1]-p[1]),abs(c[1]-p[1]))>near:continue
+            if min(abs(a[0]-p[0]),abs(b[0]-p[0]),abs(c[0]-p[0]))>near:continue
+            best=min(best,distance(p,a,b,c))
+        return round(1000*best,1)
+    shirt,short=pieces['Jersey'][0],pieces['Shorts'][0]
+    at=lambda m,loop,i:m.v[m.loops[loop][i]]['p']
+    def girth(m,loop):
+        row=[m.v[i]['p'] for i in m.loops[loop]]
+        return round(sum(sqrt(sum((p[k]-q[k])**2 for k in range(3))) for p,q in zip(row,row[1:]+row[:1])),4)
+    # Anneaux du tronc : 24 points, 0 devant, 6 côté gauche, 12 dos. Anneaux
+    # des membres : 16 points, 0 devant, 4 dehors (gauche), 8 derrière, 12 dedans.
+    out=dict(
+        epaule=gap(at(shirt,'torse9',6),body),
+        poitrine=gap(at(shirt,'torse7',0),body),omoplates=gap(at(shirt,'torse7',12),body),
+        flanc=gap(at(shirt,'torse5',6),body),flanc_diagonale=gap(at(shirt,'torse5',3),body),
+        ventre=gap(at(shirt,'torse4',0),body),reins=gap(at(shirt,'torse4',12),body),cotes=gap(at(shirt,'torse4',6),body),
+        taille=gap(at(shirt,'torse3',0),body),
+        col_cote=gap(at(shirt,'torse13',6),body),col_nuque=gap(at(shirt,'torse13',12),body),col_v=gap(at(shirt,'torse13',0),body),
+        manche_dehors=gap(at(shirt,'mancheL6',4),body),manche_dedans=gap(at(shirt,'mancheL6',12),body),
+        manche_devant=gap(at(shirt,'mancheL6',0),body),manche_derriere=gap(at(shirt,'mancheL6',8),body),
+        short_devant=gap(at(short,'shortL6',0),body),short_dehors=gap(at(short,'shortL6',4),body),
+        short_derriere=gap(at(short,'shortL6',8),body),short_dedans=gap(at(short,'shortL6',12),body),
+        ourlet_devant=gap(at(shirt,'torse0',0),short),ourlet_cote=gap(at(shirt,'torse0',6),short),ourlet_dos=gap(at(shirt,'torse0',12),short),
+        tours={name:girth(shirt,'torse'+str(j)) for name,j in [('ourlet',0),('taille',3),('ventre',4),('flanc',5)]})
+    return out
+
 def outfits(body):
     out={}
     from transfert import weights
@@ -201,4 +272,5 @@ def outfits(body):
         garment['shell']=len(m.faces)
         if stroke:stroke()
         out[part]=garment
+    out['Jersey']['aisance']=ease(pieces,body)
     return out

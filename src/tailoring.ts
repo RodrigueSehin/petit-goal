@@ -1,6 +1,7 @@
 import {AppBase,Quat,Vec3,type GraphNode,type Entity,type MorphInstance,type MeshInstance} from 'playcanvas'
 import {corpsDe} from './corps/index.ts'
 import {BORDS,PARAMETRE} from './encre/tissu.ts'
+import {drape,type Etat} from './drape.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -68,7 +69,9 @@ function contacts(root:GraphNode){
   a:new Vec3(-.46*s,1,0).normalize(),x:new Vec3(0,0,1),r:.088,l:.085,pli:0}))
  const jambes=[1,-1].map((s,i):Bord=>({os:node('Thigh'+'LR'[i]),e:new Vec3(.031*s,-.3035,-.006),
   a:new Vec3(0,1,.218).normalize(),x:new Vec3(1,0,0),r:.108,l:.095,pli:0}))
- const col:Bord={os:node('Chest'),e:new Vec3(0,.0828,0),a:new Vec3(0,-1,-.309).normalize(),x:new Vec3(1,0,0),r:.17,l:.03,pli:.2}
+ // Collar est à (0 ; 1,392 ; 0,012) au repos, ou Chest (0 ; 1,29 ; 0) sur un ancien modèle.
+ const anneau=root.findByName('Collar')
+ const col:Bord={os:anneau??node('Chest'),e:anneau?new Vec3(0,-.0192,-.012):new Vec3(0,.0828,0),a:new Vec3(0,-1,-.309).normalize(),x:new Vec3(1,0,0),r:.17,l:.03,pli:.2}
  const pointes=Array.from({length:8},(_,k)=>{
   const a=k*Math.PI/4
   return {os:node('Hem'+k+'Tip'),p:new Vec3(.016*Math.sin(a),-.153,.013*Math.cos(a)),w:new Vec3()}
@@ -91,6 +94,7 @@ function contacts(root:GraphNode){
    m.setParameter(PARAMETRE,receveurs.get(m)??vide)
   }
  }
+ const etat={ourlet:0}
  const calculer=()=>{
   if(age--<=0){distribuer();age=90}
   // Les manches longues du gardien couvrent le bras : pas d'ombre de revers.
@@ -106,6 +110,8 @@ function contacts(root:GraphNode){
   if(pN.lengthSq()<1e-12)pN.copy(pU)
   pN.normalize()
   if(pN.dot(pU)<0)pN.mulScalar(-1)
+  // Les clés correctives remontent l'ourlet sans passer par les os.
+  pC.addScaled(pN,etat.ourlet)
   short[0]=pC.x;short[1]=pC.y;short[2]=pC.z;short[3]=.34
   short[4]=pN.x;short[5]=pN.y;short[6]=pN.z;short[7]=.13
   short[8]=1;short[9]=0;short[10]=0;short[11]=0
@@ -115,9 +121,14 @@ function contacts(root:GraphNode){
  // Sans application (tests, banc), ils le sont à la fin du tissu.
  const app=(root as Entity).findComponents?AppBase.getApplication():undefined
  app?.on('prerender',()=>{if((root as Entity).enabled)calculer()})
- return Object.assign(()=>{if(!app)calculer()},{peau,short})
+ return Object.assign(()=>{if(!app)calculer()},{peau,short,etat})
 }
-export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
+/** Part de l'angle des ressorts de manche appliquée à l'os : la manche lui
+ * appartient en entier depuis qu'elle ne suit plus la torsion du bras. */
+const MANCHE=.55
+/** Même chose pour les charnières de l'ourlet au niveau léger (80 % du poids contre 56). */
+const OURLET=.7
+export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leger?:boolean,gardien?:boolean}={}){
  const node=(key:string)=>root.findByName(key)!
  const body=node('Body')
  // Après la couche corps, la rotation locale de Arm est exprimée dans le
@@ -133,14 +144,24 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
     spring:new Hinge(tip?3:3.25,tip?.4:.42,25)}
  })
  const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
+  lower:node('Forearm'+s),axis:node('Forearm'+s).getLocalPosition().clone().normalize(),home:node('Sleeve'+s).getLocalPosition().clone(),
   shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,18),c:new Hinge(2.65,.47,18)}))
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
- const correct={Overhead:0,Lean:0,KickL:0,KickR:0}
+ const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
  const thighLimit=barrier(clearance(0,-.321,.1165,-.4,0,.084),.22,18)
- let vx=0,vz=0,acc=0,clock=0,active=false,lastCycle=0
+ let vx=0,vz=0,acc=0,clock=0,active=false,lastCycle=0,cap=0
  const ombres=contacts(root)
- return (p:Motion,dt:number,cycle:number,playing:boolean)=>{
+ // Os de tissu du haut et particules du bas du maillot. Niveau léger (plus de
+ // 26 m ou téléphone à quatre cœurs) : le maillage léger est affiché, les
+ // particules s'arrêtent et les charnières d'avant reprennent l'ourlet.
+ const tissu=drape(root)
+ const bas=root.findByName(root.name+'_JerseyLow') as Entity|null
+ const leger=()=>options.leger??(!!bas?.render&&bas.enabled)
+ const etat:Etat={run:0,phase:0,ax:0,az:0,vent:0,claque:0,horloge:0,virage:0,penche:0}
+ const long=(root.findByName(root.name+'_Keeper') as Entity|null)?.render??null
+ const slide=new Vec3()
+ return Object.assign((p:Motion,dt:number,cycle:number,playing:boolean)=>{
   if(dt===0&&active&&playing){ombres();return}
   const skip=dt<=0||dt>.12||!active||!playing
   if(skip){
@@ -158,17 +179,28 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   const breeze=clamp((p.vx*forward.x+p.vz*forward.z)/5.8,-1,1)
   const flap=3.2*clamp((run*5.8-4)/1.8)
   const delta=span(lastCycle,cycle)
+  correct.Lean=clamp((body.getLocalEulerAngles().x-8)/14)
+  const heading=Math.atan2(forward.x,forward.z)
+  etat.run=run;etat.phase=cycle;etat.vent=breeze;etat.claque=flap/3.2;etat.penche=correct.Lean
+  etat.ax=ax*forward.z-az*forward.x;etat.az=ax*forward.x+az*forward.z
+  etat.virage=skip?0:span(cap,heading);etat.horloge=clock+(skip?0:dt)
+  cap=heading
+  const keeper=options.gardien??!!long?.enabled
+  const light=leger()
+  const particles=tissu?.avancer(dt,etat,light,skip)??false
+  const twist=tissu?.lacet??0,co=Math.cos(twist),si=Math.sin(twist)
   if(!skip)acc+=dt
   while(acc+1e-9>=step){
    acc-=step;clock+=step
    const phase=cycle-delta*acc/h
-   for(let i=0;i<16;i+=2){
+   if(!particles)for(let i=0;i<16;i+=2){
     const hem=hems[i],tip=hems[i+1]
     const gust=flap*Math.sin(clock*45.24+i)
     const swing=run*(4.5+15*Math.sin(phase+.42*i))
     const gravity=run*(-2.6*hem.cos)
     const goal=swing+gravity-(drive+7*breeze)*hem.cos-turn*hem.sin
-    const x=.256*hem.sin,z=.176*hem.cos
+    // L'ourlet tourne avec Drape : sa position face aux capsules du bassin aussi.
+    const x0=.256*hem.sin,z0=.176*hem.cos,x=x0*co+z0*si,z=z0*co-x0*si
     const gap=Math.min(clearance(x,.938,z,.893,1.04,.14),clearance(x,.938,z,1.08,1.08,.137))
     const minimum=barrier(gap,.43,25)
     const base=hem.spring.solve(goal,minimum)
@@ -181,10 +213,10 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
     arm.c.solve(-14*wave-.09*drive,thighLimit)
    }
   }
-  for(let i=0;i<16;i++){
+  if(!particles)for(let i=0;i<16;i++){
    const hem=hems[i]
    const flutter=i%2?flap*Math.sin(clock*45.24+i):0
-   const a=clamp(hem.spring.angle+flutter,-25,25)*(1-.91*Math.abs(hem.sin)**4)
+   const a=OURLET*clamp(hem.spring.angle+flutter,-25,25)*(1-.91*Math.abs(hem.sin)**4)
    hem.node.setLocalEulerAngles(-a*hem.cos,0,a*hem.sin)
   }
   // À 32 cm sous la hanche, les deux bas du short s’écartent légèrement
@@ -194,8 +226,17 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   const spread=clamp((.155-leftHem.distance(rightHem))/.2*deg,0,8)
   for(let i=0;i<2;i++){
    const arm=arms[i],side=i?-1:1
-   arm.sleeve.setLocalEulerAngles(clamp(arm.a.angle,armLimit,-armLimit),0,side*run*2)
+   // La manche longue du gardien est près du bras : elle bat quatre fois moins.
+   const play=keeper?.25*MANCHE:MANCHE
+   arm.sleeve.setLocalEulerAngles(play*clamp(arm.a.angle,armLimit,-armLimit),0,play*side*run*2)
    if(pose&&pose.torsion>0)arm.sleeve.setLocalRotation(twisted.mul2(pose.detorsion[i],arm.sleeve.getLocalRotation()))
+   // Bras levé au-dessus de l'épaule : la manche courte glisse vers l'épaule
+   // (60 mm à 130°) au lieu d'aller toucher l'oreille.
+   if(tissu&&!keeper){
+    const up=clamp((tissu.elevation(i)*deg-75)/55)
+    if(up>0)arm.sleeve.setLocalPosition(slide.copy(arm.axis).mulScalar(-.06*up).add(arm.sleeve.getLocalPosition()))
+    else if(!pose)arm.sleeve.setLocalPosition(arm.home)
+   }
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*spread)
    arm.rear.setLocalEulerAngles(arm.c.angle,0,side*spread)
@@ -205,17 +246,24 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   // correction de frappe saturée. Partager la remontée avec les bras levés.
   const lift=clamp((Math.max(left,right)-94)/12)
   correct.Overhead=Math.max(lift,clamp((Math.max(tilt(arms[0].upper,pose?.ecrit.bras[0].q),tilt(arms[1].upper,pose?.ecrit.bras[1].q))-90)/33))
-  correct.Lean=clamp((body.getLocalEulerAngles().x-8)/14)
   correct.KickL=clamp((left-57)/32)
   correct.KickR=clamp((right-57)/32)
+  // Pli du coude de la manche longue, de 40 à 110° de flexion.
+  correct.ElbowL=clamp((tilt(arms[0].lower)-40)/70)
+  correct.ElbowR=clamp((tilt(arms[1].lower)-40)/70)
   const folded=1-.63*Math.min(correct.KickL,correct.KickR)
   for(const s of shapes){
-   const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length===4?folded:1
+   const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length>=4?folded:1
    s.face.setWeight(s.i,correct[s.key]*weight)
   }
   lastCycle=cycle;vx=p.vx;vz=p.vz
+  // Remontée de l'ourlet par les clés Overhead (52 mm) et Lean (10 mm).
+  ombres.etat.ourlet=.052*correct.Overhead+.01*correct.Lean
   ombres()
- }
+ },{
+  /** Bords d'ombre envoyés au shader : BORDS × 12 nombres pour la peau, autant pour le short. */
+  bords:{peau:ombres.peau,short:ombres.short}
+ })
 }
 export function clothTargets(root:Entity){
  const types=['Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow']

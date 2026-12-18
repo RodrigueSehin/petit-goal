@@ -329,7 +329,7 @@ for(let id=0;id<8;id++){
     for(const i of selected)indices.push(index(i))
    }
    const total=counts.slice(0,-1).reduce((a,b)=>a+b)
-   if(total>({Jersey:2500,Keeper:2500,Shorts:1500,Socks:600})[part])throw Error(part+' '+total)
+   if(total>({Jersey:2500,Keeper:2900,Shorts:1500,Socks:600})[part])throw Error(part+' '+total)
    if(!id)console.log(target.name,counts,total)
    const attributes={POSITION:attr(new Float32Array(positions),'VEC3',false,'ATTRIBUTES',true),
     NORMAL:attr(new Float32Array(normals),'VEC3'),COLOR_0:attr(new Uint8Array(colors),'VEC4',true),
@@ -344,6 +344,8 @@ for(let id=0;id<8;id++){
     extras.targetNames=Object.keys(morphs)
     p.targets=Object.values(morphs).map(d=>({POSITION:attr(new Float32Array(d),'VEC3',false,'ATTRIBUTES',true)}))
    }
+   // Aisance au repos mesurée par couture.py sur le corps entier.
+   if(!low&&!id&&patterns[id][part].aisance)extras.aisance=patterns[id][part].aisance
    if(!low)extras.loops=Object.fromEntries(Object.entries(loops).filter(([,row])=>row.every(i=>seen.has(i))).map(([k,row])=>[k,row.map(i=>seen.get(i))]))
    target.mesh=add(gltf.meshes,{primitives:[p],name:target.name,extras})
    triangles+=indices.length/3

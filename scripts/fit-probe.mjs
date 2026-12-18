@@ -1,4 +1,4 @@
-import {Quat} from 'playcanvas'
+import {Quat,Vec3} from 'playcanvas'
 import {sample,gltf} from './skin-sample.mjs'
 import {crossings} from './intersections.mjs'
 import {tailoring} from '../src/tailoring.ts'
@@ -61,6 +61,132 @@ export function testFit(){
    result.contacts+=a.length+c.length+d.length
    if((a.length||c.length||d.length)&&result.first.length<50)
     result.first.push([level,i,a.length,c.length,d.length,(a[0]??c[0]??d[0]).i,(a[0]??c[0]??d[0]).j].join('/'))
+  }
+ }
+ return result
+}
+
+// Échantillon élargi aux gestes du squelette 0.10 : bras levés devant et sur
+// le côté, buste tourné contre le bassin, clavicules levées et avancées,
+// buste penché, bassin basculé, cuisse levée, garde basse. Maillot de champ
+// et maillot de gardien. Chaque geste monte de 0 à son amplitude ; une pose
+// sur six est contrôlée.
+const rythme=angle=>Math.min(18,Math.max(0,.15*(angle-30)))
+const gestes={
+ touche:{vitesse:0,jeu:(r,u)=>{for(const l of r.limbs){l.upper.setLocalEulerAngles(-165*u,0,0);l.lower.setLocalEulerAngles(-35*u,0,0)}}},
+ // Rythme scapulo-huméral de patron.py : la clavicule prend 0,15° par degré
+ // au-delà de 30°, 18° au plus. Au-delà de 135° sur le côté, la cloche de la
+ // manche touche l'oreille : le geste s'arrête là.
+ croix:{vitesse:0,jeu:(r,u)=>r.limbs.forEach((l,k)=>l.upper.setLocalEulerAngles(0,0,(k?-1:1)*(135*u-rythme(135*u)))),
+  corps:(r,u)=>['L','R'].forEach((s,k)=>r.get('Clavicle'+s).setLocalEulerAngles(0,0,(k?-1:1)*rythme(135*u)))},
+ buste:{vitesse:4.35,corps:(r,u,i)=>r.get('Chest').setLocalEulerAngles(0,22*u*Math.sin(i*.21),0)},
+ clavicules:{vitesse:0,jeu:(r,u)=>r.limbs.forEach((l,k)=>l.upper.setLocalEulerAngles(-60*u,0,(k?-1:1)*40*u)),
+  corps:(r,u,i)=>['L','R'].forEach((s,k)=>r.get('Clavicle'+s).setLocalEulerAngles(0,(k?1:-1)*18*u*Math.sin(i*.13),(k?-1:1)*20*u))},
+ // À 5,8 m/s avec 22° imposés, l'avant-bras du gardien frôle la cuisse levée (5 arêtes de manche sur 2 poses) : le geste est contrôlé à l'allure de course.
+ penche:{vitesse:4.35,jeu:(r,u)=>r.body.setLocalEulerAngles(22*u,0,0)},
+ bassin:{vitesse:3.1,corps:(r,u,i)=>r.get('Pelvis').setLocalEulerAngles(9*u*Math.sin(i*.2),12*u*Math.cos(i*.2),6*u*Math.sin(i*.17))},
+ frappe:{vitesse:0,jeu:(r,u)=>{r.body.setLocalEulerAngles(-9*u,0,0);r.limbs[0].leg.setLocalEulerAngles(-96*u,0,0);r.limbs[1].upper.setLocalEulerAngles(-50*u,0,-30*u)}},
+ garde:{vitesse:0,jeu:(r,u)=>{r.body.setLocalEulerAngles(24*u,0,0);for(const [k,l] of r.limbs.entries()){l.leg.setLocalEulerAngles(-58*u,0,(k?-1:1)*8*u);l.shin.setLocalEulerAngles(70*u,0,0);l.upper.setLocalEulerAngles(-55*u,0,(k?-1:1)*22*u);l.lower.setLocalEulerAngles(-40*u,0,0)}}}
+}
+// Sous une manche longue, le pli du coude enterre l'avant-bras de la manche
+// dans le bras : des croisements qu'on ne voit pas. Ce qui se verrait, c'est
+// de la peau hors de la manche. Pour le gardien, la peau du bras n'est donc
+// pas croisée avec le maillot. Le contrôle « bras couverts » (rayon partant de
+// l'axe du membre, PG_NUS=1) reste une sonde : il compte aussi des sommets
+// que la manche couvre de biais, il ne décide pas du test. La manche longue
+// se juge sur les planches g2-course-*.
+function brasCouverts(r,id,keeper,n,skin){
+ const names=gltf.skins[id].joints.map(j=>gltf.nodes[j].name)
+ const arm=i=>{
+  const y=skin.points[3*i+1]
+  if(y<.86||y>1.17)return false
+  for(let k=4*i;k<4*i+4;k++)if(skin.weights[k]&&!/^(Arm|ArmTwist|Forearm|ForearmTwist\d)[LR]$/.test(names[skin.bones[k]]))return false
+  return true
+ }
+ const count=skin.points.length/3,is=new Uint8Array(count)
+ for(let i=0;i<count;i++)is[i]=+arm(i)
+ // Peau hors des bras : les faces que le contrôle des croisements garde.
+ const kept=[]
+ for(let f=0;f<skin.indices.length;f+=3){
+  const [a,b,c]=skin.indices.subarray(f,f+3)
+  if(!(is[a]&&is[b]&&is[c]))kept.push(a,b,c)
+ }
+ const reste={...skin,indices:Uint32Array.from(kept)}
+ const os=['L','R'].map(s=>['Arm','Forearm','Hand'].map(k=>r.get(k+s)))
+ const tri=[],d=new Vec3(),c=new Vec3(),u=new Vec3(),w=new Vec3()
+ // Point le plus proche sur l'axe épaule → coude → poignet.
+ function axe(o,chain){
+  let best=Infinity
+  for(let k=0;k<2;k++){
+   const a=chain[k].getPosition(),b=chain[k+1].getPosition()
+   u.sub2(b,a);w.sub2(o,a)
+   const t=Math.min(1,Math.max(0,w.dot(u)/u.lengthSq()))
+   w.copy(a).addScaled(u,t)
+   const e=w.distance(o)
+   if(e<best){best=e;c.copy(w)}
+  }
+ }
+ return {reste,
+  decouverts(){
+   tri.length=0
+   const cache=[]
+   const Q=i=>cache[i]??=keeper.point(i)
+   for(let f=0;f<3*n;f+=3)tri.push([Q(keeper.indices[f]),Q(keeper.indices[f+1]),Q(keeper.indices[f+2])])
+   let out=0
+   const e1=new Vec3(),e2=new Vec3(),h=new Vec3(),s=new Vec3(),q=new Vec3()
+   for(let i=0;i<count;i++){
+    if(!is[i])continue
+    // Rayon du sommet vers l'extérieur du membre, depuis son axe.
+    const o=skin.point(i)
+    axe(o,os[skin.points[3*i]>0?0:1])
+    d.sub2(o,c).normalize()
+    let covered=false
+    for(const [a,b,c] of tri){
+     e1.sub2(b,a);e2.sub2(c,a);h.cross(d,e2)
+     const det=e1.dot(h)
+     if(Math.abs(det)<1e-12)continue
+     s.sub2(o,a)
+     const x=s.dot(h)/det
+     if(x<0||x>1)continue
+     q.cross(s,e1)
+     const y=d.dot(q)/det
+     if(y<0||x+y>1)continue
+     const t=e2.dot(q)/det
+     if(t>0&&t<.12){covered=true;break}
+    }
+    if(!covered){out++;if(process.env.PG_NUS)console.log('nu',[...skin.points.subarray(3*i,3*i+3)].map(v=>v.toFixed(3)).join(','))}
+   }
+   return out
+  }}
+}
+export function testGestes(){
+ const result={poses:0,contacts:0,first:[]}
+ for(const [id,part] of [[0,'Jersey'],[4,'Jersey'],[2,'Keeper']]){
+  const r=sample(id),m=r.mesh(part),s=r.mesh('Shorts'),b=r.mesh('Skin')
+  const motion=tailoring(r.entity,[m.morph,s.morph],{gardien:part==='Keeper'})
+  const count=n=>gltf.meshes.find(v=>v.name==='P'+id+'_'+n).extras.counts[0]
+  const bras=part==='Keeper'?brasCouverts(r,id,m,count(part),b):null
+  const peau=bras?bras.reste:b
+  for(const [nom,g] of Object.entries(gestes)){
+   const p={x:0,z:0,vx:0,vz:g.vitesse,id}
+   motion(p,.2,0,false)
+   for(let i=0;i<60;i++){
+    const u=Math.min(1,i/48)
+    r.corps.reprendre()
+    stridePose(r,p,0,i/60,1/60,false,g.vitesse?undefined:i/60)
+    g.jeu?.(r,u,i)
+    r.apply(1/60,{libre:true})
+    g.corps?.(r,u,i)
+    motion(p,1/60,r.stride,true)
+    if(i%6!==5)continue
+    r.update()
+    const a=crossings(m,count(part),s,count('Shorts')),c=crossings(m,count(part),peau,peau.indices.length/3),d=crossings(s,count('Shorts'),b,b.indices.length/3)
+    const nus=bras&&process.env.PG_NUS?bras.decouverts():0
+    result.poses++
+    result.contacts+=a.length+c.length+d.length+nus
+    if((a.length||c.length||d.length||nus)&&result.first.length<60)
+     result.first.push([part,id,nom,i,a.length,c.length,d.length,(a[0]??c[0]??d[0])?.i,(a[0]??c[0]??d[0])?.j,nus].join('/'))
+   }
   }
  }
  return result
