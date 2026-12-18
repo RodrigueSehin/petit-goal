@@ -45,7 +45,7 @@ const tilt=(bone:GraphNode)=>{
 export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
  const node=(key:string)=>root.findByName(key)!
  const body=node('Body')
- const forward=new Vec3()
+ const forward=new Vec3(),leftHem=new Vec3(),rightHem=new Vec3()
  const hems:Station[]=Array.from({length:16},(_,i)=>{
   const k=i>>1,tip=i%2===1,a=k*Math.PI/4
   return {node:node('Hem'+k+(tip?'Tip':'')),sin:Math.sin(a),cos:Math.cos(a),
@@ -105,12 +105,17 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
    const a=clamp(hem.spring.angle+flutter,-25,25)*(1-.91*Math.abs(hem.sin)**4)
    hem.node.setLocalEulerAngles(-a*hem.cos,0,a*hem.sin)
   }
+  // À 32 cm sous la hanche, les deux bas du short s’écartent légèrement
+  // quand les cuisses se rapprochent dans un changement de direction.
+  arms[0].leg.getLocalRotation().transformVector(Vec3.DOWN,leftHem).mulScalar(.32).add(arms[0].leg.getLocalPosition())
+  arms[1].leg.getLocalRotation().transformVector(Vec3.DOWN,rightHem).mulScalar(.32).add(arms[1].leg.getLocalPosition())
+  const spread=clamp((.155-leftHem.distance(rightHem))/.2*deg,0,8)
   for(let i=0;i<2;i++){
    const arm=arms[i],side=i?-1:1
    arm.sleeve.setLocalEulerAngles(clamp(arm.a.angle,armLimit,-armLimit),0,side*run*2)
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
-   arm.shorts.setLocalEulerAngles(-arm.b.angle,0,0)
-   arm.rear.setLocalEulerAngles(arm.c.angle,0,0)
+   arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*spread)
+   arm.rear.setLocalEulerAngles(arm.c.angle,0,side*spread)
   }
   const left=tilt(arms[0].leg),right=tilt(arms[1].leg)
   // En pleine flexion, la cuisse soulève encore l’ourlet une fois la

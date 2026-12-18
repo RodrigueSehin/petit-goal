@@ -126,3 +126,23 @@ Validé. Kit sur planche, cohérence 5, lisibilité 4, détourage 4, orthographe
 ### 0.9 · Étape 9
 
 Validé. Lisibilité 4, envie de rejouer 4, différences 4, équité 4 et gardien absent des célébrations 5. Les 26 actions et 12 leçons filmées ont été examinées. Sur les cinq buts, 35 images montrent le filet avec l’adversaire, 140 le trio seul. Des pictogrammes passent devant certains arrêts. Une réserve sur les commandes en portrait a révélé une collision CSS entre la navigation de l’aide et celle de la pause. Correction et nouvelle capture en 390 px.
+
+### 0.9 · Étape 10
+
+**Validé sur pièces** par une relecture indépendante. Chaque rubrique atteint au moins 4/5. La comparaison de la caméra et des combos se fonde sur le jeu initial, ces deux séries dédiées n’existant qu’après modification. Les cartes des réseaux sont des simulations.
+
+| Rubrique | Progression | Lisibilité | Cohérence |
+|---|---:|---:|---:|
+| Buts | 5 | 5 | 5 |
+| Passants | 4 | 4 | 5 |
+| Penalties | 5 | 5 | 5 |
+| Ramassage | 5 | 4 | 5 |
+| Changement de joueur | 5 | 4 | 5 |
+| Pause | 5 | 4 | 5 |
+| Caméra | 4 | 4 | 5 |
+| Commandes | 4 | 4 | 4 |
+| Célébrations | 4 | 5 | 5 |
+| Combos | 4 | 4 | 5 |
+| Partage | 5 | 5 | 5 |
+
+Le premier passage a relevé une ligne de commandes coupée et des passants discrets en match. Le second confirme que Pause et Jour/nuit sont désormais visibles ensemble. Les 336 paires de même nom du dossier de rendus, anciennes séries comprises, partagent résolution et cadence. La durée change pour les nouvelles entrées en penalty, les sorties et les deux célébrations de plus. Le visuel de partage, hors de ces paires, conserve sa largeur et passe de 890 à 909 px de haut.

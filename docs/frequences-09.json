@@ -1,0 +1,222 @@
+[
+  {
+    "mobile": false,
+    "stadium": "biyem",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 120.03,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "douala",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 119.99,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "dschang",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 119.98,
+    "median": 8.3,
+    "p95": 9,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "kribi",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "paris",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "rio",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 119.99,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "naples",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 119.99,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "buenos",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 120,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "london",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": false,
+    "stadium": "tokyo",
+    "width": 1440,
+    "height": 900,
+    "n": 600,
+    "fps": 119.98,
+    "median": 8.3,
+    "p95": 8.9,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "biyem",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.03,
+    "median": 8.3,
+    "p95": 8.9,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "douala",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "dschang",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.03,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "kribi",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "paris",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "rio",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 119.99,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "naples",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "buenos",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "london",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120.01,
+    "median": 8.3,
+    "p95": 9.1,
+    "over25": 0
+  },
+  {
+    "mobile": true,
+    "stadium": "tokyo",
+    "width": 1198,
+    "height": 553,
+    "n": 600,
+    "fps": 120,
+    "median": 8.3,
+    "p95": 9.2,
+    "over25": 0
+  }
+]

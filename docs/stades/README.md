@@ -1,4 +1,10 @@
-# Les dix quartiers de la version 0.8
+# Les dix quartiers de Petit Goal
+
+## Version 0.9
+
+Les [dimensions des cages et les dégagements](../buts.md) couvrent les deux extrémités des dix terrains. Les [films de rue](../renders/passants) distinguent la vue en match et la desserte des véhicules. Les fiches par ville décrivent les trajets retenus. On retrouve aussi dans chaque quartier [les répliques du public](../sons.md) et [les remises en jeu](../ramassage.md).
+
+## Inventaire de la version 0.8
 
 Les fiches présentent les choix visuels et sonores. Les planches associent trois photographies publiques de chaque lieu à un croquis de masses original. Les aperçus sont distants et facultatifs. Les scènes restent autonomes hors ligne.
 

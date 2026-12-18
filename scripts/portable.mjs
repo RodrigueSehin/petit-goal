@@ -1,5 +1,5 @@
 // Fabrique une copie jouable par double-clic. Aucun appel CDN ni serveur requis.
-import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,17 +12,14 @@ let html=read('index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>/g,'')
   .replace('</head>', '<link rel="icon" href="data:image/svg+xml;base64,'+read('favicon.svg','base64')+'"></head>')
 const files={}
-for(const dir of ['models','illustrations']){
-  for(const name of list(dir)){
-    if(name==='players.glb'||name==='neighborhood.glb')continue // comparaison A/B servie par le site de développement
-    const id=dir+'/'+name
-    files[id]=read(id,'base64')
-  }
+// Les anciennes scènes et les fonds de pause de réserve restent hors du jeu.
+for(const name of ['motion.glb','town.glb','anims.glb']){
+  const id='models/'+name
+  files[id]=read(id,'base64')
 }
-if(Object.keys(files).length!==5) throw new Error('Inventaire audiovisuel à vérifier')
-if(existsSync(join(root,'dist/tribunes'))){
-  for(const file of list('tribunes'))if(file.endsWith('.mp3'))files['tribunes/'+file]=read('tribunes/'+file,'base64')
-}
+const voices=list('tribunes').filter(name=>name.endsWith('.mp3'))
+if(voices.length!==150)throw new Error('Inventaire des 150 répliques à vérifier')
+for(const name of voices)files['tribunes/'+name]=read('tribunes/'+name,'base64')
 const bootstrap=`window.__pg={};
 for(const [name,raw] of Object.entries(${JSON.stringify(files)})){
  const data=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));

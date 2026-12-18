@@ -188,6 +188,8 @@ try{
      console.log('Pause',width)
    }
  }
+ // Le format de référence reste identique lorsqu’on enchaîne les séries.
+ if(has('buts'))await resize(1280,720)
  if(has('buts'))for(const city of cities){
    for(const angle of ['derriere','profil','jeu','penalty']){
      write(path('buts/'+city,angle+'.webp'),await page.evaluate(draw,{kind:'buts',angle,n:0,i:0,city,rate:60,view:0}))
@@ -211,6 +213,7 @@ try{
    await resize(1280,720)
    await page.evaluate(draw,{kind:'reticule',n:0,i:0,rate:60,view:0,city:'biyem'})
    await sharp(await page.screenshot()).webp({quality:90}).toFile(path('penalty','visee.webp'))
+   await resize(640,360)
  }
  if(has('sorties'))for(const k of ['proches','loin'])await film('biyem',k,10,tag==='avant'?2.5:3.125,8,'ramassage')
  if(has('defense'))await film('biyem','defense',10,1.5,8,'changement')

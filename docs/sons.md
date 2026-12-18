@@ -26,7 +26,7 @@ Le [répertoire des tribunes](../src/stadiumAudio.ts) contient 150 textes origin
 | Londres | Anglais britannique | Get in! |
 | Tokyo | Japonais | 東京、オー！ |
 
-**Avant la version 0.9.** Les textes sont disponibles et les sons provisoires sont jouables. Le [synthétiseur local](../src/terrace.ts) crée des chœurs sans mots, dont un « oh » descendant pour le raté. Il conserve les tampons du stade courant en mémoire. Aucun appel au service vocal, aucune voix système et aucun MP3 de joueur. Les prises régionales parlées restent à générer et à valider à l’écoute avec des locuteurs. La sélection de voix standard privilégie les langues et accents disponibles. Elle ne garantit pas l’accent d’un quartier, ni le rendu du napolitain ou du camfranglais.
+**Avant la version 0.9.** Les textes sont disponibles et les sons provisoires sont jouables. Le [synthétiseur local](../src/terrace.ts) crée des chœurs sans mots, dont un « oh » descendant pour le raté. Il conserve les tampons du stade courant en mémoire. Aucun appel au service vocal, aucune voix système et aucun MP3 de joueur. Les prises régionales ont depuis été ajoutées en 0.9. Leur validation à l’écoute par des locuteurs locaux reste à faire. La sélection de voix standard privilégie les langues et accents disponibles. Elle ne garantit pas l’accent d’un quartier, ni le rendu du napolitain ou du camfranglais.
 
 ## Génération facultative et cache
 

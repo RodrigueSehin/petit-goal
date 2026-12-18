@@ -2,17 +2,17 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.8.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Version 0.9.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
 **[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
 ![Petit Goal](src/logo.svg)
 
-[Les 15 étapes de la 0.8.0](docs/revision-08.md) · [Avant et après](docs/renders/README.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
+[Bilan 0.9](docs/revision-09.md) · [Kit de marque](brand/README.md) · [Combos](docs/combos.md) · [Les 15 étapes de la 0.8.0](docs/revision-08.md) · [Avant et après](docs/renders/README.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion.
 
-**Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
+**Entraînement** ouvre les sept exercices de la cour de Mado et les 27 leçons du chapitre **Combos**. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
@@ -23,7 +23,7 @@ Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run
 - Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les scènes, les polices et les sons.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
 - Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
-- Pour les tests automatisés, lancer `npm test`. Sur macOS, `PETIT_GOAL_SOAK=1 npm test` ajoute une campagne de 180 matchs.
+- Pour les tests automatisés, lancer `npm test`. La campagne de 180 matchs est incluse. Pour une vérification rapide sans les trois séries longues, utiliser `PETIT_GOAL_SOAK=0 npm test`.
 
 Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la racine du projet. Le navigateur n’a pas besoin de Node pour jouer à l’édition autonome.
 
@@ -37,7 +37,7 @@ Le chrono et les adversaires attendent ta première action à chaque engagement 
 
 Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Équipes**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles des tribunes restent visibles en silence.
 
-Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. En sortie latérale, la touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en trois quarts. Le bouton caméra passe à la vue large, puis à la vue de côté, puis revient en trois quarts. La main affiche ou masque les commandes tactiles.
+Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. Lors d’une sortie, le relanceur va chercher un ballon proche et accessible. Sinon un ramasseur le rapporte. La touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en vue de dessus. Le bouton caméra passe à la vue de côté, puis en trois quarts et revient à la vue de dessus. Le jeu mémorise le dernier choix explicite. La main affiche ou masque les commandes tactiles.
 
 | Action | Clavier | DualSense PS5 | Xbox |
 | --- | --- | --- | --- |
@@ -45,6 +45,10 @@ Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contr�
 | Passe ou pressing | J | Croix | A |
 | Passe dans la course | I | Triangle | Y |
 | Passe lobée | U | Carré | X |
+| Geste technique | E + direction | Stick droit | Stick droit |
+| Prendre le gardien en défense | P | R3 | Clic du stick droit |
+| Appel | Maintenir C | Maintenir L1 | Maintenir LB |
+| Combo d’équipe | O | L1 + R1 | LB + RB |
 | Caméra | V | R1 | RB |
 | Éclairage du quartier | N | Icône de lune | Icône de lune |
 | Tir ou tacle | K ou Espace | Rond | B |

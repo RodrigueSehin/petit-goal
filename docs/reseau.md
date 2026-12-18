@@ -10,10 +10,14 @@ Choisissez le stade, la règle et le niveau à l’accueil. Sur un même apparei
 | Passe, tir, changement | J, K, L | F, G, H |
 | Lob, percée | U, I | R, T |
 | Sprint | Maj droite | Maj gauche |
+| Geste, prendre le gardien | E, P | Y, B |
+| Appel, combo | C, O | X, M |
 
 Chaque manette doit être réveillée avec un bouton. Avec une manette, elle revient à J2 et J1 utilise le clavier ou le tactile. Avec deux, J1 utilise la première manette standard détectée. Si un clavier bloque des combinaisons simultanées, ajouter une manette. Les deux zones tactiles demandent au moins 900 × 520 pixels CSS. Sur un petit écran sans manette, utiliser deux appareils.
 
 ## Sur le même Wi-Fi
+
+Les deux appareils doivent avoir rechargé la version 0.9.0. Le protocole 5 synchronise notamment le ramassage du ballon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
 1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **2J → Sur le même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.

@@ -1,4 +1,4 @@
-# Décisions de la version 0.8.0
+# Décisions de Petit Goal · 0.8 et 0.9
 
 Les [quinze étapes](revision-08.md) et les [avis sur les rendus](relecture.md) rassemblent les résultats du 18 décembre 2026. Les chapitres des versions précédentes décrivent les règles à leur date.
 
@@ -77,6 +77,8 @@ Le point de départ est le commit `21a1fe6` de la 0.5.2. Le document initial vis
 - **Découverte.** Le service groupe les demandes avec une empreinte HMAC du domaine et de [l’adresse publique observée par Vercel](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for), ou du préfixe IPv6 /64. Ce regroupement peut inclure des inconnus derrière une même sortie publique. Il peut aussi séparer des voisins derrière un VPN ou des sorties différentes. La liste contient au maximum les 24 dernières invitations du groupe. Le service limite chaque groupe à 12 créations et 240 requêtes par minute.
 - **Transport.** Le créateur simule le match. Les deux canaux de données WebRTC fonctionnent directement entre appareils. [STUN de Cloudflare](https://developers.cloudflare.com/realtime/turn/#service-address-and-ports) aide à découvrir les adresses utilisables. Aucun relais TURN. Une isolation du Wi-Fi peut empêcher la partie. Le rétablissement automatique attend dix secondes sur le canal existant. Une fermeture définitive de l’onglet exige une nouvelle partie.
 
+## Version 0.9.0
+
 ### 0.9 · Étape 1
 
 Départ au commit 3a6cb64, rapport 0.8 livré. Je garde les éléments hors périmètre en l’état, sauf les voix des tribunes demandées séparément par LN. Captures locales déterministes par PlayCanvas, exports WebM muets, poses des actions pilotées par la simulation, gabarits de partage locaux. Le tournage est un outil Vite à part, absent du jeu publié. La campagne reste activée à chaque étape.
@@ -128,7 +130,7 @@ Le test QR a parfois dépassé 25 s lors de campagnes concurrentes. Utilisation 
 
 Les touches réservées sont C et O, X et M au deuxième poste. En possession, Changer à la manette se décide au relâchement avant 0,2 s. Dès la deuxième commande, l’appel prend le dessus. Une passe tactile attend le relâchement, un glissement de 25 pixels ou les 300 ms de l’appel. Les deux actions ont une mémoire de 250 ms et le receveur conserve sa consigne jusqu’au contact.
 
-Une interception est une passe adverse coupée. Les tacles, les ballons libres et les parades ne donnent pas ces deux points. Les points du petit combo s’ajoutent à ceux des passes qui aboutissent. Le test de disponibilité compte une première occasion jouable par le camp humain, avec possession au-delà de la médiane. En 180 matchs, 132 remplissent les conditions, tous après 60 % du temps. Les 11 enchaînements donnent 118 à 149 buts sur 300, avec 10,33 points d’écart. Les quatre avantages mesurés vont de 12 à 14,27 points. Les conditions et positions sont détaillées dans [Combos](combos.md).
+Une interception est une passe adverse coupée. Les tacles, les ballons libres et les parades ne donnent pas ces deux points. Les points du petit combo s’ajoutent à ceux des passes qui aboutissent. Le test de disponibilité compte une première occasion jouable par le camp humain, avec possession au-delà de la médiane. En 180 matchs, 127 remplissent les conditions, tous après 60 % du temps. Les 11 enchaînements donnent 118 à 149 buts sur 300, avec 10,33 points d’écart. Les quatre avantages mesurés vont de 12 à 14,27 points. Les conditions et positions sont détaillées dans [Combos](combos.md).
 
 Cauê attire les tirs proches pendant trois secondes. La course de feinte de Mati reste dans la surface. La conduite libre du gardien volant demeure accessible sans spéciale. Pour les 11 gardiens, le plus grand écart d’arrêts atteint 12,67 points, en valeur absolue. L’écran de célébration suit les trois joueurs de champ, y compris après un but du gardien volant. Le plan distinct des arrêts décisifs en séance reste inchangé.
 
@@ -137,3 +139,15 @@ La cour conserve les sept exercices et propose 27 leçons supplémentaires. Chaq
 ### 0.9 · Étape 9
 
 Les nouveaux enchaînements de l’IA changent les deux séries de 24 journaux historiques, dont respectivement 20 et 21 scores. Le changement de pose observé à la graine 545 vers 101,5° de flexion provoquait 23 traversées du maillot. Activation progressive de l’ourlet existant au-delà de 94°, sans retouche des silhouettes. Les 324 poses du test passent. Lors d’une perte du premier message de sélection en duo, l’hôte peut le renvoyer en réponse au même salut sans réinitialiser le choix local. Le test reproduit cette perte et vérifie l’idempotence.
+
+### 0.9 · Étape 10
+
+Les données publiées pour les sorties et la jauge correspondent au moteur intégré. Les décisions de course et les retours de balle changent la durée des possessions. La série de 180 matchs donne 749 sorties et 127 occasions de combo. Les premiers chiffres des simulations isolées sont conservés uniquement comme historique.
+
+Le protocole de duo passe à 5, car les paquets incluent les nouvelles données de ramassage. Les deux navigateurs doivent charger la même version. Les ourlets du short s’écartent de 0 à 8° si leur distance passe sous 15,5 cm. Cela évite les croisements observés pendant les changements d’appui. Le contrôle supplémentaire a porté sur 6 252 poses, un joueur par extrait. Il ne couvre pas chaque pose de chaque personnage.
+
+Les captures fixes de but reviennent à 1 280 × 720 après la pause et les films à 640 × 360 après la visée. La fiche des commandes a moins d’espace entre les lignes sur grand écran pour que les cinq lignes restent visibles à 1 440 × 900. En match, le public reste prioritaire sur les détails de la rue. Le défilement du guide reste disponible.
+
+Le fichier autonome embarque explicitement les trois modèles du jeu et les 150 MP3. Les deux anciennes images de pause transférées en réserve invalidaient le comptage précédent. Le contrôle hors connexion vérifie le silence initial, les fiches, la reprise et l’absence de requête HTTP. La mesure de cadence ne compte ni les captures de documentation ni les temps de compilation.
+
+À la demande de LN, envoi des neuf premiers commits dès la réussite des tests puis second envoi avec les contrôles finaux. Les médias de preuve sont versionnés hors de la distribution web.

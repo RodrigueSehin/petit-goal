@@ -22,16 +22,16 @@ Commande sous Node 22.22.2 avec la campagne activée par défaut.
 node --experimental-strip-types --test tests/ramassage.test.mjs
 ```
 
-Les 180 matchs au chrono reprennent les deux modes de contrôle, les trois difficultés, les graines 0 à 29 et les entrées de la campagne de `tests/match.test.mjs`. Le test suit les mêmes six enfants à chaque image à 60 Hz, soit 2 581 506 contrôles de présence et de position sur la campagne mesurée.
+Les 180 matchs au chrono reprennent les deux modes de contrôle, les trois difficultés, les graines 0 à 29 et les entrées de la campagne de `tests/match.test.mjs`. Le test suit les mêmes six enfants à chaque image à 60 Hz, soit 2 611 442 contrôles de présence et de position sur la campagne mesurée.
 
 | Remise | Relanceur | Ramasseur | Total |
 | --- | ---: | ---: | ---: |
-| Touche | 72 | 456 | 528 |
-| Sortie de but | 2 | 140 | 142 |
-| Corner | 0 | 21 | 21 |
-| Ensemble | 74 | 617 | 691 |
+| Touche | 70 | 468 | 538 |
+| Sortie de but | 1 | 193 | 194 |
+| Corner | 0 | 17 | 17 |
+| Ensemble | 71 | 678 | 749 |
 
-Les relanceurs interviennent sur 10,71 % des sorties et les enfants sur 89,29 %. Le seuil de 4,5 m est conservé. Aucun des 21 corners de cette campagne ne réunit toutes les conditions. Les 50 corners proches construits pour le test vérifient donc séparément le contrôle à la semelle.
+Les relanceurs interviennent sur 9,48 % des sorties et les enfants sur 90,52 %. Le seuil de 4,5 m est conservé. Aucun des 17 corners de cette campagne ne réunit toutes les conditions. Les 50 corners proches construits pour le test vérifient donc séparément le contrôle à la semelle.
 
 Les 300 cas dirigés couvrent 50 sorties proches et 50 éloignées par type. À 4,4 m, le tireur rejoint la balle. À 4,5 et 4,6 m, l’enfant la rapporte. La hauteur, la vitesse, la profondeur derrière la ligne et le grillage font aussi l’objet de cas distincts. Les tests comparent le choix à 60, 120 et 144 Hz, le décodage côté invité, la durée et la continuité du dernier pas.
 

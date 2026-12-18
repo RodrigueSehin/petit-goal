@@ -37,3 +37,7 @@ Contrôles du 18 décembre 2026. Les dimensions indiquent la largeur puis la hau
 | [Instagram](https://business-auth.facebook.com/business/ads-guide/update/carousel/instagram-feed/outcome-sales?locale=en_GB) | 1080 × 1080 | Format carré du guide Meta pour les carrousels du fil. |
 | [Story Instagram](https://en-gb.facebook.com/business/ads-guide/update/carousel/instagram-story/outcome-engagement/pixel) | 1080 × 1920 | Format vertical 9/16 retenu pour le kit, conforme au minimum du carrousel Story. Les [publicités à image unique](https://en-gb.facebook.com/business/ads-guide/update/image/instagram-story/traffic?locale=en_GB) ont une recommandation distincte de 1440 × 2560. |
 | [Capsules de boutique](https://partner.steamgames.com/doc/store/assets/standard) | 616 × 353 et 920 × 430 | Les deux formats promotionnels demandés ont leur accroche localisée. Steamworks indique actuellement 1232 × 706 pour sa capsule principale et 920 × 430 pour l’en-tête. Une soumission Steam demanderait aussi d’enlever l’accroche. |
+
+## Contrôle de la version 0.9
+
+La dernière construction produit un JPEG de 253 858 octets à 1 200 × 630. Voir [l’ancien aperçu](renders/partage/avant/partage.png), les nouveaux aperçus [ordinateur](renders/partage/apres/apres.png) et [téléphone](renders/partage/apres/apres-mobile.png) et [la planche du kit](renders/partage/apres/planche.jpg). Les cartes ont été simulées localement. Les services externes peuvent conserver une version en cache.

@@ -39,6 +39,6 @@ Ces mesures portent sur une attaque placée autour de dix mètres du but avec un
 
 Le [banc de tests](../tests/combos.test.mjs) rejoue les entrées réelles et les séquences du moteur. Les 27 démonstrations et les exercices utilisent les mêmes commandes. Les 200 buts alternent les deux camps, deux formats d’écran, cinq animations, le Chrono et le Dimanche. Les gardiens n’apparaissent plus dans le plan du trio.
 
-La campagne longue ajoute 30 graines pour chaque couple de difficulté et de contrôle. Le pilote vert conduit pendant 1,5 s avant de passer et tire dans les douze derniers mètres. La disponibilité est le premier instant où la commande est autorisée pour le camp humain. Le pilote ne la consomme pas. Sur 180 matchs, il a pu la déclencher dans 132 cas (73,33 %), tous après 60 % du temps de jeu.
+La campagne longue ajoute 30 graines pour chaque couple de difficulté et de contrôle. Le pilote vert conduit pendant 1,5 s avant de passer et tire dans les douze derniers mètres. La disponibilité est le premier instant où la commande est autorisée pour le camp humain. Le pilote ne la consomme pas. Sur 180 matchs, il a pu la déclencher dans 127 cas (70,56 %), tous après 60 % du temps de jeu.
 
 `PETIT_GOAL_SOAK=1 node --experimental-strip-types --test tests/combos.test.mjs`

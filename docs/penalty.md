@@ -2,7 +2,7 @@
 
 ## Diagnostic avant correction · 0.8.0
 
-[Journal des 200 tirs](penalty-avant.csv) · `node --experimental-strip-types scripts/diagnostic-penalty.mjs penalty-avant.csv` sur le commit des mesures initiales. La Santé, tireur IA normal, graines et puissance réelles consignées. Le banc fait passer les entrées par PenaltyDesk puis Match à 120 Hz. Il confirme la bonne direction 10 pas avant le tir, au clavier avec Tir, au stick gauche avec A, au doigt par glissement. La gauche et la droite sont celles de la vue du tireur en 0.8.0. La zone centrale couvre le tiers du but. Le haut commence à mi-hauteur.
+[Journal des 200 tirs](penalty-avant.csv) · `node --experimental-strip-types scripts/diagnostic-penalty.mjs penalty-avant.csv` sur le commit des mesures initiales `e803a1c`. La Santé, tireur IA normal, graines et puissance réelles consignées. Le banc fait passer les entrées par PenaltyDesk puis Match à 120 Hz. Il confirme la bonne direction 10 pas avant le tir, au clavier avec Tir, au stick gauche avec A, au doigt par glissement. La gauche et la droite sont celles de la vue du tireur en 0.8.0. La zone centrale couvre le tiers du but. Le haut commence à mi-hauteur.
 
 | Entrée | Tirs | Arrêts | Buts | Ratés sans arrêt |
 |---|---:|---:|---:|---:|

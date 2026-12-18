@@ -225,6 +225,12 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .manual #details nav button{min-height:44px}
 
 #overlay.manual #details svg.controlsMap{width:100%;height:auto;min-height:120px;max-height:210px;aspect-ratio:320/144;stroke:none}
+@media (min-width:1000px) and (min-height:660px){
+  .manual .boardHeading{margin-bottom:.75em}
+  .manual #details>p:first-of-type{margin:.55em 0}
+  .manual #details li{padding-block:.19em}
+  #overlay.manual #details svg.controlsMap{max-height:min(210px,22dvh)}
+}
 #overlay.manual .controlsMap text{font-family:system-ui,sans-serif;letter-spacing:-.3px}
 #overlay::before,#frozenMatch{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #frozenMatch{z-index:-2;object-fit:cover}
