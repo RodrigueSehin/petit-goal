@@ -29,7 +29,7 @@ function launch(m, d, target, speed = 16.5, sign = 1, height = 2.5) {
   const norm = Math.hypot(d, target)
   m.owner = -1
   Object.assign(m.ball, {
-    x: sign * (14 - d), z: 0, vx: sign * speed * d / norm, vz: target * speed / norm, vy: height,
+    x: sign * (PITCH.halfLength - d), z: 0, vx: sign * speed * d / norm, vz: target * speed / norm, vy: height,
   })
 }
 
@@ -47,9 +47,9 @@ function track(m) {
   assert.fail('Aucune issue dans les 200 pas du banc de tir')
 }
 
-test('Petit Goal par défaut, trois dimensions de buts et trois joueurs par camp', () => {
+test('La Santé par défaut, trois dimensions de buts et trois joueurs par camp', () => {
   const standard = new Match()
-  assert.equal(standard.options.rule, 'three')
+  assert.equal(standard.options.rule, 'timed')
   assert.equal(standard.goalHalfWidth, PITCH.goalHalfWidth)
   assert.equal(standard.crossbar, PITCH.crossbar)
   for (const [rule, width, height, keepers] of [
@@ -75,7 +75,7 @@ test('poteaux et barre arrêtent les frappes à la limite de chaque cage', () =>
       const m = create(1, { rule })
       m.owner = -1
       Object.assign(m.ball, {
-        x: 13.81, z: edge * m.goalHalfWidth, y: edge ? 0.3 : m.crossbar, vx: 12,
+        x: 17.81, z: edge * m.goalHalfWidth, y: edge ? 0.3 : m.crossbar, vx: 12,
       })
       tick(m)
       assert.deepEqual(m.events, ['post'])
@@ -93,7 +93,7 @@ test('le pressing et le changement de défenseur laissent les deux gardiens dans
     for (let i = 0; i < 100; i++) {
       tick(m, { x: -1, swap: i % 12 === 0, pass: i === 15 })
       assert.ok(m.active === 0 || m.active === 1)
-      assert.ok(m.players[2].x < -10.7 && m.players[5].x > 10.7)
+      assert.ok(m.players[2].x < -13 && m.players[5].x > 13)
       assert.ok(Math.abs(m.players[2].z) < 2.5 && Math.abs(m.players[5].z) < 2.5)
     }
     assert.ok(m.players[2].z > 0.2)
@@ -129,7 +129,7 @@ test('après un arrêt, la passe relance au pied et le tir dégage sans dépense
     Object.assign(m.players[0], { x: -6, z: 3 })
     Object.assign(m.players[1], { x: -5, z: -4 })
     const expected = m.passPreview(1, 1)
-    tick(m, { x: 1, z: 1, shoot, boost: shoot, pass: !shoot })
+    tick(m, { x: 1, z: 1, shoot, pass: !shoot })
     assert.deepEqual(m.events, ['pass'])
     assert.equal(m.receiver, expected)
     assert.equal(m.active, expected)
@@ -153,7 +153,7 @@ test('un partenaire peut viser son gardien en retrait, sans le solliciter sur un
   }
   assert.equal(m.owner, 2)
   assert.equal(m.active, 2)
-  assert.ok(m.players[2].x < -10.7)
+  assert.ok(m.players[2].x < -13)
   assert.equal(m.keeperRelease, 3)
 })
 
@@ -209,7 +209,7 @@ test('un duel de penalty suspend les rôles permanents sans ajouter de joueur', 
   assert.equal(m.isKeeper(5), false)
   tick(m, { x: 1 })
   assert.ok(m.penaltyAim > 1.8 && m.penaltyAim < 2.22)
-  assert.equal(m.ball.x, 10.7)
+  assert.equal(m.ball.x, PITCH.spot)
   assert.equal(m.keeperRelease, 0)
 })
 
@@ -251,10 +251,10 @@ function sendOut(m, team, edge, lateral = false) {
   m.owner = team * 3
   const p = m.players[m.owner]
   Object.assign(p, {
-    x: lateral ? 2 : edge * 13.66, z: lateral ? edge * 7.66 : 4,
+    x: lateral ? 2 : edge * (PITCH.halfLength - 0.34), z: lateral ? edge * (PITCH.halfWidth - 0.34) : 4,
     fx: lateral ? 0 : edge, fz: lateral ? edge : 0, think: 1,
   })
-  Object.assign(m.ball, { x: lateral ? 2 : edge * 14.17, z: lateral ? edge * 8.17 : 4 })
+  Object.assign(m.ball, { x: lateral ? 2 : edge * (PITCH.halfLength + PITCH.radius - 0.01), z: lateral ? edge * (PITCH.halfWidth + PITCH.radius - 0.01) : 4 })
   tick(m)
   assert.deepEqual(m.events, ['out'])
 }
@@ -275,7 +275,7 @@ test('les sorties de but reviennent aux gardiens, y compris en individuel', () =
       if (human) {
         assert.equal(m.active, 2)
         assert.equal(m.restartTime, 4)
-        tick(m, { shoot: true, boost: true })
+        tick(m, { shoot: true })
         assert.ok(m.ball.vy > 4)
         assert.equal(m.boostCooldown, 0)
       } else {
@@ -314,9 +314,9 @@ test('après une prise, le pressing se replace sans intercepter chaque relance a
   const m = create(2)
   launch(m, 5, 0, 15, -1)
   assert.equal(track(m).event, 'save')
-  Object.assign(m.players[3], { x: -12.22, z: 0, think: 0 })
+  Object.assign(m.players[3], { x: -16.22, z: 0, think: 0 })
   assert.deepEqual(advance(m, 359), [])
-  assert.ok(m.players[3].x > -10.7)
+  assert.ok(m.players[3].x > -13)
   tick(m)
   assert.deepEqual(m.events, ['pass'])
   assert.ok(!advance(m, 14).includes('tackle'))
@@ -340,8 +340,8 @@ test('la commande de tir ouvre les angles et le gardien peut repousser un vérit
   for (const boost of [false, true]) {
     for (const z of [0.19, 1, -1]) {
       const m = create()
-      Object.assign(m.players[0], { x: 6, z: 0 })
-      Object.assign(m.ball, { x: 6.61, z: 0 })
+      Object.assign(m.players[0], { x: 10, z: 0 })
+      Object.assign(m.ball, { x: 10.61, z: 0 })
       for (const id of [3, 4]) Object.assign(m.players[id], { x: 5, z: id === 3 ? 6 : -6, think: 3 })
       tick(m, { shoot: true, boost, z })
       assert.deepEqual(m.events, boost ? ['kick', 'boost'] : ['kick'])
@@ -387,4 +387,85 @@ test('le gardien pose la balle au sol avant la relance et ne saisit pas une pass
   for(let j=0;j<190&&back.owner<0;j++)tick(back)
   assert.equal(back.owner,2)
   assert.equal(back.catchPose,0)
+})
+
+test('les relances à 144 Hz visent le bon couloir et les joueurs rejoignent la balle en courant', () => {
+  let trials = 0
+  for (const difficulty of [0, 1, 2]) {
+    for (const edge of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        for (const gesture of ['pass', 'shoot', 'lob', 'through', 'boost']) {
+          for (let seed = 0; seed < 12; seed++) {
+            const m = create(difficulty, { seed })
+            m.owner = 3
+            Object.assign(m.players[3], { x: -17.66, z: edge * 4, fx: -1, think: 1 })
+            Object.assign(m.ball, { x: -18.17, z: edge * 4 })
+            tick(m)
+            assert.equal(m.restartKind, 'goalKick')
+            const target = m.passPreview(0, z)
+            assert.equal(target, z === edge ? 0 : 1)
+            m.update(1 / 144, {
+              x: 0, z, shoot: gesture === 'shoot' || gesture === 'boost',
+              pass: gesture === 'pass', boost: gesture === 'boost', lob: gesture === 'lob',
+              through: gesture === 'through', swap: false, sprint: false,
+            })
+            assert.equal(m.restartKind, 'goalKick')
+            tick(m)
+            assert.equal(m.receiver, target)
+            assert.equal(m.active, target)
+            assert.equal(m.boosted, gesture === 'boost')
+            const runner = m.players[target]
+            for (let j = 0; j < 240 && m.owner < 0; j++) {
+              const { x, z } = runner
+              const previous = { ...m.ball }
+              tick(m)
+              assert.ok(Math.hypot(runner.x - x, runner.z - z) < 0.075)
+              assert.ok(Math.hypot(m.ball.x - previous.x, m.ball.z - previous.z) < 0.25)
+            }
+            assert.equal(m.owner, target)
+            trials++
+          }
+        }
+      }
+    }
+  }
+  assert.equal(trials, 720)
+})
+
+test('un joueur vraiment placé dans le couloir peut couper Flèche', () => {
+  for (const z of [-1, 1]) {
+    const m = create(2)
+    sendOut(m, 1, -1)
+    const target = m.players[m.passPreview(0, z)]
+    const length = Math.hypot(target.x - m.ball.x, target.z - m.ball.z)
+    const x = target.x + Math.min(3.4, Math.max(1.1, 0.22 * length))
+    Object.assign(m.players[3], { x: (m.ball.x + x) / 2, z: (m.ball.z + target.z) / 2, think: 3 })
+    tick(m, { shoot: true, boost: true, z })
+    assert.equal(m.receiver, target.id)
+    for (let i = 0; i < 130 && m.owner < 0; i++) tick(m)
+    assert.equal(m.owner, 3)
+    assert.equal(m.boosted, false)
+    assert.deepEqual(m.events, ['tackle'])
+  }
+})
+
+test('la prise à la main autorise la visée et le dégagement orienté entre deux pas', () => {
+  for (const z of [-1, 1]) {
+    const m = create()
+    launch(m, 5, 0, 15, -1)
+    assert.equal(track(m).event, 'save')
+    Object.assign(m.players[0], { x: -8, z: 6 })
+    Object.assign(m.players[1], { x: -7, z: -6 })
+    advance(m, 18)
+    assert.ok(m.catchPose > 0 && m.ball.y > 0.9)
+    const target = m.passPreview(0, z)
+    assert.equal(target, z > 0 ? 0 : 1)
+    const before = { ...m.ball }
+    m.update(1 / 144, { x: 0, z, pass: false, shoot: true, swap: false, sprint: false })
+    tick(m)
+    assert.equal(m.receiver, target)
+    assert.ok(m.ball.vz * z > 0)
+    assert.ok(Math.abs(m.ball.y - before.y) < 0.15)
+    assert.equal(m.catchPose, 0)
+  }
 })

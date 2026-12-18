@@ -17,8 +17,8 @@ function advance(m, seconds, keys = {}, fps = 60) {
 // Situation d’entraînement. Le jeu doit ensuite calculer le tir, le but et la remise au centre.
 function shootOnEmptyGoal(m) {
   m.owner = m.active = 0
-  Object.assign(m.players[0], { x: 8, z: 0 })
-  Object.assign(m.ball, { x: 8.6, z: 0 })
+  Object.assign(m.players[0], { x: 12, z: 0 })
+  Object.assign(m.ball, { x: 12.6, z: 0 })
   for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
   m.update(1 / 60, input({ shoot: true }))
   assert.deepEqual(m.events, ['kick'])
@@ -281,11 +281,11 @@ test('premier à trois, 2-0 exact du dimanche et match au chrono sont distincts'
 
 test('les deux poteaux et la barre renvoient la balle', () => {
   for (const side of [-1, 1]) {
-    const post = PITCH.goalHalfWidth - 0.05
-    for (const [z, y] of [[post, PITCH.radius], [-post, PITCH.radius], [0.5, PITCH.crossbar - 0.06]]) {
+    const post = create().goalHalfWidth - 0.05
+    for (const [z, y] of [[post, PITCH.radius], [-post, PITCH.radius], [0.5, create().crossbar - 0.06]]) {
       const m = create()
       m.owner = -1
-      Object.assign(m.ball, { x: 13.81 * side, z, y, vx: 10 * side })
+      Object.assign(m.ball, { x: 17.81 * side, z, y, vx: 10 * side })
       m.update(1 / 60)
       assert.deepEqual(m.events, ['post'])
       assert.deepEqual(m.score, [0, 0])
@@ -297,7 +297,7 @@ test('les deux poteaux et la barre renvoient la balle', () => {
 test('le ballon entier doit franchir la ligne de but', () => {
   const m = create()
   m.owner = -1
-  Object.assign(m.ball, { x: -14.02, vx: -4 })
+  Object.assign(m.ball, { x: -18.02, vx: -4 })
   m.update(1 / 60)
   assert.equal(m.phase, 'play')
   m.update(0.08)
@@ -407,10 +407,24 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
     for (const control of ['team', 'solo']) {
       for (const difficulty of [0, 1, 2]) {
         const goals = [0, 0]
+        let releases = 0, completed = 0
+        const signatures = Array(6).fill(0)
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
+          let awaiting = -1
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
+            const previous = m.owner
             m.update(1 / 60)
+            if (m.events.includes('boost')) signatures[m.boostPlayer]++
+            if (m.events.includes('pass')) {
+              awaiting = previous === 2 && m.hasKeepers ? m.receiver : -1
+              if (awaiting >= 0) releases++
+            }
+            if (m.events.includes('out') || m.events.includes('goal')) awaiting = -1
+            if (awaiting >= 0 && m.owner >= 0) {
+              if (m.owner === awaiting) completed++
+              awaiting = -1
+            }
             assert.ok(m.players.every(p => Number.isFinite(p.x + p.z + p.vx + p.vz + p.fx + p.fz)))
             assert.ok(Number.isFinite(m.ball.x + m.ball.y + m.ball.z))
             assert.ok(m.active >= 0 && m.active < 3)
@@ -420,7 +434,9 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
           goals[0] += m.score[0]
           goals[1] += m.score[1]
         }
-        console.log(control, difficulty, 'buts cumulés', goals)
+        assert.ok(completed > releases * 0.75)
+        assert.ok(signatures[3] > 0 && signatures[4] > 0)
+        console.log(control, difficulty, 'buts cumulés', goals, 'relances vertes', completed, '/', releases, 'spéciales', signatures)
       }
     }
   })
@@ -433,11 +449,11 @@ function sendOut(m, owner, boundary, sign) {
   const lateral = boundary === 'z'
   const p = m.players[owner]
   Object.assign(p, {
-    x: lateral ? 2 : sign * 13.66, z: lateral ? sign * 7.66 : 4,
+    x: lateral ? 2 : sign * (PITCH.halfLength - 0.34), z: lateral ? sign * (PITCH.halfWidth - 0.34) : 4,
     fx: lateral ? 0 : sign, fz: lateral ? sign : 0,
   })
   Object.assign(m.ball, {
-    x: lateral ? 2 : sign * 14.17, z: lateral ? sign * 8.17 : 4,
+    x: lateral ? 2 : sign * (PITCH.halfLength + PITCH.radius - 0.01), z: lateral ? sign * (PITCH.halfWidth + PITCH.radius - 0.01) : 4,
   })
   m.update(1 / 60)
   assert.deepEqual(m.events, ['out'])
@@ -452,7 +468,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
     assert.equal(m.restartKind, 'throw')
     assert.equal(m.restartTeam, 0)
     const thrower = m.restartPlayer
-    assert.ok(m.players[thrower].z * edge > 8)
+    assert.ok(m.players[thrower].z * edge > PITCH.halfWidth)
     assert.equal(m.ball.y, 1.85)
     const time = m.time
     const pos = { ...m.ball }
@@ -492,7 +508,7 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
       m.update(1 / 120)
       assert.ok(Math.abs(m.players[thrower].z - z) < 0.025, 'retour continu sur le terrain')
     }
-    assert.ok(Math.abs(m.players[thrower].z) <= 7.66)
+    assert.ok(Math.abs(m.players[thrower].z) <= 9.66)
     advance(m, 0.6)
     assert.equal(m.owner, receiver)
     assert.equal(m.thrower, -1)
@@ -562,7 +578,7 @@ test('le contrôle de fin au chrono ne peut pas interrompre un lancer déjà eng
 test('une balle encore sur la ligne reste en jeu puis donne une touche sans rebond', () => {
   const m = create()
   m.owner = -1
-  Object.assign(m.ball, { x: 2, z: 8.02, vz: 5 })
+  Object.assign(m.ball, { x: 2, z: 10.02, vz: 5 })
   m.update(1 / 60)
   assert.equal(m.restartKind, null)
   assert.ok(m.ball.vz > 0)
@@ -607,7 +623,7 @@ test('mini, hauteur et largeur réduites, cage libre et victoire au troisième b
     for (const rule of ['three', 'mini']) {
       const m = create({ rule })
       m.owner = -1
-      Object.assign(m.ball, { x: 14.1, z, y, vx: 8 })
+      Object.assign(m.ball, { x: 18.1, z, y, vx: 8 })
       m.update(1 / 60)
       const result = rule === 'three' ? threeResult : miniResult
       if (result === 'goalKick') assert.equal(m.restartKind, 'goalKick')
@@ -643,11 +659,11 @@ test('un tacle grave de dos dans la bonne surface donne un penalty aux Verts com
   for (const team of [0, 1]) {
     for (const rule of ['three', 'mini', 'timed', 'sunday']) {
       const m = create({ rule, difficulty: 2, seed: 0 })
-      assert.deepEqual(challenge(m, team, 11.6, 0), ['penalty'])
+      assert.deepEqual(challenge(m, team, 13.9, 0), ['penalty'])
       assert.equal(m.restartKind, 'penalty')
       assert.equal(m.restartTeam, team)
       assert.equal(m.players[m.keeper].team, 1 - team)
-      assert.equal(Math.abs(m.ball.x), 10.7)
+      assert.equal(Math.abs(m.ball.x), PITCH.spot)
       assert.equal(m.ball.z, 0)
       assert.equal(m.active, team === 0 ? m.restartPlayer : m.keeper)
       assert.ok(m.penaltyActive && !m.shootout)
@@ -657,9 +673,9 @@ test('un tacle grave de dos dans la bonne surface donne un penalty aux Verts com
 
 test('exclure tacles propres, contacts déjà établis, chocs lents et incidents hors de la bonne surface', () => {
   for (const [x, z, options] of [
-    [10.2, 0, {}], [10.85, 0, {}], [11.6, 4, {}], [-11.6, 0, {}],
-    [11.6, 0, { clean: true }], [11.6, 0, { gap: 0.82 }], [11.6, 0, { gap: 0.83 }],
-    [11.6, 0, { gap: 0.88, speed: 0 }],
+    [10.2, 0, {}], [13.15, 0, {}], [13.9, 4.9, {}], [-13.9, 0, {}],
+    [13.9, 0, { clean: true }], [13.9, 0, { gap: 0.82 }], [13.9, 0, { gap: 0.83 }],
+    [13.9, 0, { gap: 0.88, speed: 0 }],
   ]) {
     const m = create({ difficulty: 2 })
     assert.ok(!challenge(m, 1, x, z, options).includes('penalty'))
@@ -671,7 +687,7 @@ test('exclure tacles propres, contacts déjà établis, chocs lents et incidents
 test('un penalty en match crédite le score courant ou donne une sortie de but, sans toucher aux compteurs de séance', () => {
   for (const seed of [0, 1]) {
     const m = create({ rule: 'timed', seed, difficulty: 2 })
-    challenge(m, 0, 11.6, 0)
+    challenge(m, 0, 13.9, 0)
     const before = m.time
     assert.equal(m.startShootoutForTesting(), false)
     m.update(1 / 60, input({ x: 1, shoot: true }))
@@ -705,7 +721,7 @@ test('un penalty peut conclure le 2-0 du dimanche ou égaliser avant une séance
   for (const rule of ['sunday', 'timed']) {
     const m = create({ rule, difficulty: 2, seed: 0 })
     m.score[rule === 'sunday' ? 0 : 1] = 1
-    challenge(m, 0, 11.6, 0)
+    challenge(m, 0, 13.9, 0)
     m.update(1 / 60, input({ x: 1, shoot: true }))
     advance(m, CELEBRATION + 0.5)
     if (rule === 'sunday') {
@@ -793,8 +809,8 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
   assert.equal(m.boostCooldown, 0)
   const strike = () => {
     m.active = m.owner = 0
-    Object.assign(m.players[0], { x: 6, z: 0, vx: 0, vz: 0 })
-    Object.assign(m.ball, { x: 6.6, z: 0 })
+    Object.assign(m.players[0], { x: 10, z: 0, vx: 0, vz: 0 })
+    Object.assign(m.ball, { x: 10.6, z: 0 })
     for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
     m.update(1 / 60, input({ shoot: true, boost: true }))
   }
@@ -826,4 +842,37 @@ test('tir spécial disponible au départ, trajectoire courbe, recharge en temps 
   assert.equal(m.boostCooldown, 0)
   strike()
   assert.ok(m.events.includes('boost'))
+})
+
+test('tous les modes utilisent 36 × 20 m et un point de penalty distinct de la surface', () => {
+  assert.deepEqual([PITCH.halfLength * 2, PITCH.halfWidth * 2], [36, 20])
+  assert.equal(PITCH.halfLength - PITCH.spot, 7)
+  assert.equal(PITCH.boxDepth, 5)
+  assert.equal(PITCH.boxHalfWidth, 4.5)
+  for (const rule of ['timed', 'sunday', 'mini', 'three']) {
+    const m = create({ rule })
+    m.owner = -1
+    Object.assign(m.ball, { x: 14.2, z: 8.2, vz: 4 })
+    m.update(0.1)
+    assert.equal(m.restartKind, null)
+    assert.equal(m.phase, 'play')
+    assert.ok(!challenge(create({ rule, difficulty: 2 }), 1, PITCH.spot, 0).includes('penalty'))
+  }
+})
+
+test('le tireur du corner revient en courant sur les deux côtés', () => {
+  for (const edge of [-1, 1]) {
+    const m = create()
+    sendOut(m, edge === 1 ? 3 : 0, 'x', edge)
+    assert.equal(m.restartKind, 'corner')
+    const p = m.players[m.restartPlayer]
+    for (let i = 0; i < 210 && m.restartKind; i++) m.update(1 / 120, input({ pass: true }))
+    assert.equal(m.restartKind, null)
+    for (let i = 0; i < 35; i++) {
+      const { x, z } = p
+      m.update(1 / 120)
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 0.06)
+    }
+    assert.ok(Math.abs(p.x) < PITCH.halfLength && Math.abs(p.z) < PITCH.halfWidth)
+  }
 })

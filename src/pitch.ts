@@ -1,6 +1,7 @@
 import * as pc from 'playcanvas'
-import { makeGrass, paintField } from './grass'
-import { GoalNet } from './net'
+import { makeGrass, paintField, PX } from './grass'
+import { GoalNet, netDepth } from './net'
+import { PITCH } from './match'
 
 // Toutes les textures sont dessinées localement. Même graine à chaque match.
 function painter(w: number, h = w) {
@@ -43,7 +44,7 @@ export function makePitch(app:pc.Application) {
     return e
   }
   obj('plane',mat('#b57748'),0,-.024,-15,125,1,100)
-  obj('plane',mat('#ffffff',paintField(painter)),0,0,0,2048/48,1,1536/48)
+  obj('plane',mat('#ffffff',paintField(painter)),0,0,0,2048/PX,1,1536/PX)
   const updateGrass=makeGrass(app)
   // Le fond, le toit et les deux côtés emploient une seule texture répétée
   // et un seul maillage dynamique par cage. Les nœuds sont plus clairs.
@@ -52,7 +53,7 @@ export function makePitch(app:pc.Application) {
     net.strokeStyle=stroke;net.lineWidth=width;net.beginPath()
     for(let i=0;i<8;i++){
       const q=16+32*i+bias
-      net.moveTo(q,0);net.lineTo(q,256)
+      net.moveTo(q,0);for(let k=1;k<=8;k++)net.lineTo(q+((k+i)%2?2:-2)*Math.sin(k*Math.PI/8),k*32)
       net.moveTo(0,q);net.lineTo(256,q)
     }
     net.stroke()
@@ -76,7 +77,7 @@ export function makePitch(app:pc.Application) {
   function buildGoal(s:-1|1) {
     const support=new pc.Entity(s<0?'Cage gauche':'Cage droite')
     frames.addChild(support)
-    support.setLocalPosition(s*14,0,0)
+    support.setLocalPosition(s*PITCH.halfLength,0,0)
     const hinge=new pc.Entity('Montants et barre')
     support.addChild(hinge)
     function tube(parent:pc.Entity,material=bar,cast=false){
@@ -86,10 +87,11 @@ export function makePitch(app:pc.Application) {
       return part
     }
     const posts=[-1,1].map(edge=>({
-      edge,front:tube(hinge,bar,true),back:tube(support),
+      edge,front:tube(hinge,bar,true),back:tube(support),base:tube(support,bar,true),
       tape:[tube(hinge,bands),tube(hinge,bands)]
     }))
-    const frontBar=tube(hinge,bar,true),backBar=tube(support)
+    const frontBar=tube(hinge,bar,true),backBar=tube(support),baseBar=tube(support,bar,true)
+    baseBar.setLocalEulerAngles(90,0,0)
     frontBar.setLocalEulerAngles(90,0,0)
     backBar.setLocalEulerAngles(90,0,0)
     const model=new GoalNet(s)
@@ -97,20 +99,32 @@ export function makePitch(app:pc.Application) {
     cloth.clear(true,false)
     cloth.setIndices(model.indices)
     function resize(w:number,h:number){
-      const diameter=w>1?.106:.087
-      for(const {edge,front,back,tape} of posts){
+      const small=w<=1.25, diameter=small?(w>1?.078:.065):.106
+      const top=netDepth(w,1)
+      baseBar.enabled=small
+      baseBar.setLocalPosition(s,diameter*.41,0)
+      baseBar.setLocalScale(.79*diameter,2*w+.79*diameter,.79*diameter)
+      for(const {edge,front,back,tape,base} of posts){
         front.setLocalPosition(0,h*.5,edge*w)
         front.setLocalScale(diameter,h+diameter*.36,diameter)
-        back.setLocalPosition(s,h*.5,edge*w)
-        back.setLocalScale(.043,h,.043)
+        base.enabled=small
+        base.setLocalPosition(s*.5,diameter*.41,edge*w)
+        base.setLocalEulerAngles(0,0,90)
+        base.setLocalScale(.8*diameter,1+diameter*.52,.8*diameter)
+        // Entretoise diagonale fine allant du pied arrière à la traverse.
+        back.setLocalPosition(s*(1+top)*.5,h*.5,edge*w)
+        back.setLocalEulerAngles(0,0,s*Math.atan2(1-top,h)*180/Math.PI)
+        const brace=small?.027:.043
+        back.setLocalScale(brace,Math.hypot(1-top,h),brace)
         tape.forEach((mark,i)=>{
+          mark.enabled=!small
           mark.setLocalPosition(0,h*(i?.84:.12),edge*w)
           mark.setLocalScale(diameter+.004,h*.105,diameter+.004)
         })
       }
       frontBar.setLocalPosition(0,h,0)
       frontBar.setLocalScale(diameter,2*w+diameter,diameter)
-      backBar.setLocalPosition(s,h,0)
+      backBar.setLocalPosition(s*top,h,0)
       backBar.setLocalScale(.023,2*w+.04,.023)
       cloth.setUvs(0,model.uv)
     }
@@ -125,7 +139,7 @@ export function makePitch(app:pc.Application) {
       }
       return wave
     }
-    move(1.25,1.1,0,0,0,0,0,0)
+    move(PITCH.goalHalfWidth,PITCH.crossbar,0,0,0,0,0,0)
     const netEntity=new pc.Entity('Filet')
     netEntity.addComponent('render',{meshInstances:[new pc.MeshInstance(cloth,mesh)],castShadows:false})
     support.addChild(netEntity)

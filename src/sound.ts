@@ -1,4 +1,4 @@
-import type { Match } from './match'
+import { type Match, PITCH } from './match.ts'
 
 // Tous les MP3 sont lus sur place. « pont » reste réservé à la détection du geste.
 const lines = [
@@ -459,7 +459,7 @@ export class Sound {
         this.whistle(false)
       } else if (event === 'kick' || event === 'pass') {
         this.strike(x, event === 'kick' ? 1 : 0.59)
-        this.shotRange = event === 'kick' ? Math.hypot(Math.sign(m.ball.vx) * 14 - m.ball.x, m.ball.z) : 0
+        this.shotRange = event === 'kick' ? Math.hypot(Math.sign(m.ball.vx) * PITCH.halfLength - m.ball.x, m.ball.z) : 0
       } else if (event === 'save') {
         this.shotRange=0
         this.strike(x,.36)

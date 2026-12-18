@@ -1,3 +1,4 @@
+import { blockX, blockZ } from './neighborhood'
 import * as pc from 'playcanvas'
 
 // Panorama continu construit une seule fois. Le bruit est périodique sur l’azimut.
@@ -111,7 +112,7 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   for(const [x,y,z] of [[-17.09,6.36,-10.21],[-2.23,5.53,-10.86],[21.25,6.24,-9.28]]){
     const lamp=new pc.Entity()
     bulbs.addChild(lamp)
-    lamp.setPosition(x,y-.04,z);lamp.setLocalScale(.45,.235,.78)
+    lamp.setPosition(x*blockX,y-.04,z*blockZ);lamp.setLocalScale(.45,.235,.78)
     lamp.addComponent('render',{type:'sphere',material:warm,castShadows:false})
     lamp.addComponent('light',{type:'omni',range:9.6,intensity:1.7,color:new pc.Color(1,.72,.32),castShadows:false})
   }

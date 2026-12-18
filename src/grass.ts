@@ -1,4 +1,8 @@
 import * as pc from 'playcanvas'
+import { PITCH } from './match.ts'
+
+const {halfLength:X,halfWidth:Z,spot,boxDepth,boxHalfWidth}=PITCH
+export const PX=44
 
 const {sin,cos,abs,min,max,sqrt,PI}=Math
 const tau=2*PI
@@ -11,14 +15,14 @@ const sat=(n:number)=>max(0,min(n,1))
 // les bancs et la boutique restent en terre. Les coins sont moins piétinés.
 export function verge(x:number,z:number){
   const a=abs(x),b=abs(z)
-  const side=max(a-14,b-8)
+  const side=max(a-X,b-Z)
   if(side< -2.4||side>4.4)return 0
-  const corner=sat((a-10)*.35)*sat((b-4)*.48)
-  const trail=sat((3.8-b)*.56)*sat((a-11)*.36)
-  const access=sat((3.2-abs(x+.6))*.56)*sat(b-7.5)
+  const corner=sat((a-X+4)*.35)*sat((b-Z+4)*.48)
+  const trail=sat((3.8-b)*.56)*sat((a-X+3)*.36)
+  const access=sat((3.2-abs(x+.6))*.56)*sat(b-Z+.5)
   const irregular=.28*sin(x*1.36+z*1.8)+.16*cos(3.26*x-3*z)+.11*sin(x*6.2+z*7.7)+.18*cos(x*.86+z*.83)
   const edge=side+irregular+corner*1.5-.25
-  return sat(.27+edge*.82)*sat(4.1-side)*sat(3.5-(b-8))*(1-.98*trail)*(1-.91*access)
+  return sat(.27+edge*.82)*sat(4.1-side)*sat(3.5-(b-Z))*(1-.98*trail)*(1-.91*access)
 }
 
 export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D){
@@ -26,7 +30,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
   // Peindre le passage terre / herbe à basse résolution, puis ajouter le grain.
   const base=painter(512,384), d=base.createImageData(512,384)
   for(let i=0;i<512*384;i++){
-    const x=(i%512-256)/12,z=((i>>9)-192)/12
+    const x=(i%512-256)*4/PX,z=((i>>9)-192)*4/PX
     const edge=verge(x,z)
     const green=sat(edge+(rand()-.5)*min(.6,edge*2))
     const dry=sat(.3+.27*cos(x*.85-z*.66)+.18*sin(z*1.61)+rand()*.29)
@@ -50,7 +54,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     canvas.putImageData(data,0,0)
     c.drawImage(canvas.canvas,0,0,2048,1536)
   }
-  c.translate(1024,768);c.scale(48,48)
+  c.translate(1024,768);c.scale(PX,PX)
   const oval=(x:number,z:number,a:number,b:number,r:number,color:string)=>{
     c.fillStyle=color;c.beginPath();c.ellipse(x,z,a,b,r,0,tau);c.fill()
   }
@@ -60,7 +64,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     c.fillStyle=g;c.fillRect(x-r,z-r,r*2,r*2)
   }
   // Surfaces de réparation usées et zones de pivot au milieu.
-  for(const x of [-13,13,-10.7,10.7,0]){
+  for(const x of [1-X,X-1,-spot,spot,0]){
     haze(x,0,3.1,'#ffd1816b')
     for(let k=0;k<125;k++){
       const a=x+(rand()-rand())*3,b=(rand()-rand())*4
@@ -69,7 +73,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
   }
   // Semelles en deux parties, bords d'appui et traces du ballon dans la poussière.
   for(let i=0;i<185;i++){
-    const x=rand()*29-14.5,z=rand()*17-8.5,a=rand()*tau
+    const x=(rand()-.5)*(2*X+1),z=(rand()-.5)*(2*Z+1),a=rand()*tau
     c.save();c.translate(x,z);c.rotate(a)
     for(let j=0;j<4;j++){
       const u=j*(.5+rand()*.1),v=(j%2?1:-1)*.105
@@ -89,7 +93,7 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
   // Éclats minéraux, tiges couchées et portées courtes des touffes.
   const blades=['#37592eac','#c2bf59a6','#8b9b34ba','#5e892ebd','#dbbe6c70']
   for(let i=0;i<29500;i++){
-    const x=rand()*36-18,z=rand()*22-11
+    const x=(rand()-.5)*(2*X+8),z=(rand()-.5)*(2*Z+6)
     if(rand()<verge(x,z)){
       oval(x,z,.075+rand()*.13,.032+rand()*.05,.2,'#2e502774')
       c.strokeStyle=blades[i%5];c.lineWidth=.022;c.beginPath()
@@ -104,24 +108,24 @@ export function paintField(painter:(w:number,h:number)=>CanvasRenderingContext2D
     }
   }
   c.lineWidth=.082;c.strokeStyle='#fff0ccde'
-  c.strokeRect(-14,-8,28,16); c.beginPath();c.moveTo(0,-8);c.lineTo(0,8);c.stroke()
-  for (const [x,r] of [[0,2.5],[0,.1],[10.7,.07],[-10.7,.07]]){
+  c.strokeRect(-X,-Z,X*2,Z*2); c.beginPath();c.moveTo(0,-Z);c.lineTo(0,Z);c.stroke()
+  for (const [x,r] of [[0,2.9],[0,.1],[spot,.09],[-spot,.09]]){
     c.beginPath();c.arc(x,0,r,0,Math.PI*2);c.stroke()
   }
   for(const sign of [-1,1]){
-    c.strokeRect(sign*14,-3.7,-sign*3.3,7.4)
-    c.beginPath();c.arc(sign*10.7,0,1.42,sign<0?-Math.PI/2:Math.PI/2,sign<0?Math.PI/2:Math.PI*1.5);c.stroke()
-    for (const z of [-8,8]) {
-      const a=Math.atan2(-z/8,-sign)
-      c.beginPath();c.arc(sign*14,z,.55,a-Math.PI/4,a+Math.PI/4);c.stroke()
+    c.strokeRect(sign*X,-boxHalfWidth,-sign*boxDepth,2*boxHalfWidth)
+    c.beginPath();c.arc(sign*(X-boxDepth),0,1.48,sign<0?-Math.PI/2:Math.PI/2,sign<0?Math.PI/2:Math.PI*1.5);c.stroke()
+    for (const z of [-Z,Z]) {
+      const a=Math.atan2(-z/Z,-sign)
+      c.beginPath();c.arc(sign*X,z,.55,a-Math.PI/4,a+Math.PI/4);c.stroke()
     }
   }
   for(let i=0;i<12000;i++){
-    c.fillStyle='#ba663f63';c.fillRect(rand()*29-14.5,rand()*17-8.5,rand()*.04,.02)
+    c.fillStyle='#ba663f63';c.fillRect((rand()-.5)*(2*X+1),(rand()-.5)*(2*Z+1),rand()*.04,.02)
   }
   // Ombres plus larges sous les manguiers, trouées de lumière sur les bords.
-  for(const [x,z,r] of [[-14,-7.6,3.7],[-6.3,-9,3.3],[14.7,-6.9,3.8],
-    [-15,2,3.6],[-10,8.9,4.3],[5.5,9.4,3.6],[14.8,7,3.1]]){
+  for(const [x,z,r] of [[-18,-9.4,4.5],[-8.2,-11,4],[18.7,-8.9,4.5],
+    [-19,2,4.2],[-12,10.9,5.6],[6.8,11.4,4.5],[18.8,9,4.1]]){
     haze(x,z,r*1.3,'#251c4264')
     for(let j=0;j<42;j++){
       const a=rand()*tau,d=sqrt(rand())*r*.88,u=x+cos(a)*d,v=z+sin(a)*d*.71
@@ -156,14 +160,14 @@ export function makeGrass(app:pc.Application){
   const green=[0x819832,0x649039,0xa5ad39,0x60954b,0x95ae46,0xb79948]
   const flowers=[0xffd755,0xff845b,0xfff5be,0xf06356]
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
-  for(let i=0;i<(mobile?8000:13000);i++){
+  for(let i=0;i<(mobile?8000:12100);i++){
     const end=i%3===0
-    const x=end?(14.2+rand()*3.6)*(rand()<.5?-1:1):rand()*30-15
-    const z=end?rand()*16-8:(8.17+rand()*2.92)*(rand()<.5?-1:1)
+    const x=end?(X+.2+rand()*3.6)*(rand()<.5?-1:1):(rand()-.5)*(2*X+2)
+    const z=end?(rand()-.5)*2*Z:(Z+.17+rand()*2.92)*(rand()<.5?-1:1)
     const density=verge(x,z)
-    if(rand()>density*.69 || (z< -9.68&&abs(x)<15.4))continue
+    if(rand()>density*.69 || (z< -Z-1.68&&abs(x)<X+1.4))continue
     const {p,n,colors,indices}=patches[Math.floor(abs(x*.8+z*.43+rand()*.8))%4]
-    const scale=sat((max(abs(x)-14,abs(z)-8)-.12)*1.18)
+    const scale=sat((max(abs(x)-X,abs(z)-Z)-.12)*1.18)
     const h=(.052+scale*(.071+rand()**2*.178))*(.66+.41*density)
     const color=green[Math.floor(rand()*green.length)]
     const point=(u:number,y:number,v:number,rgb:number,b:number)=>{

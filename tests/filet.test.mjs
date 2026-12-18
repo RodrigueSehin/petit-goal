@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GoalNet, contact } from '../src/net.ts'
+import { GoalNet, contact, netDepth, ballDepth } from '../src/net.ts'
 
 const near=(value,target)=>assert.ok(Math.abs(value-target)<1e-5,`${value} ≠ ${target}`)
 const sizes=[[2.4,1.9],[1.25,1.1],[.825,.85]]
@@ -36,9 +36,9 @@ for(const [w,h] of sizes) {
       const contactZ=Math.min(w-.26,Math.max(.26-w,z))
       let far=0,center=0
       for(let i=0;i<net.positions.length;i+=3){
-        if(base[i]!==side)continue
+        if(Math.abs(side*base[i]-netDepth(w,base[i+1]/h))>1e-5)continue
         const r=Math.hypot(base[i+1]-contactY,base[i+2]-contactZ)
-        const offset=side*net.positions[i]-1
+        const offset=side*(net.positions[i]-base[i])
         if(r<.09)center=Math.max(center,offset)
         if(r>Math.min(.85,w*.93))far=Math.max(far,offset)
       }
@@ -60,8 +60,8 @@ for(const [w,h] of sizes) {
       // Reproduit la trajectoire visuelle de scene.ts, distincte de la physique du match.
       for(const t of [.065,.09,.12,.185,.215,.24,.27,.32,.38,.46,.59,.68]){
         const pulse=net.step(w,h,t,y,z,1/60,false)
-        const bx=.78+pulse-Math.max(0,t-.23)*.75
         const by=Math.min(h-.26,Math.max(.222,y-2.1*Math.max(0,t-.15)**2))
+        const bx=ballDepth(w,h,by,t,pulse)
         const bz=Math.min(w-.26,Math.max(.26-w,z))
         const p=net.positions
         for(let i=0;i<p.length;i+=3){
@@ -105,7 +105,7 @@ for(const [w,h] of sizes) {
       seams(base,p)
       for(let j=0;j<5;j++)rest(net,w,h)
       let back=0
-      for(let i=0;i<p.length;i+=3)if(base[i]===side)back=Math.max(back,p[i]*side-1)
+      for(let i=0;i<p.length;i+=3)if(Math.abs(side*base[i]-netDepth(w,base[i+1]/h))<1e-5)back=Math.max(back,side*(p[i]-base[i]))
       assert.ok(back>.09)
       for(let j=0;j<50;j++)rest(net,w,h)
       assert.deepEqual(p,base)
@@ -124,7 +124,9 @@ for(const [w,h] of sizes) {
       seams(base,net.positions)
       let lift=0
       for(let i=1;i<base.length;i+=3)lift=Math.max(lift,net.positions[i]-base[i])
-      assert.ok(lift>.14&&lift<.27)
+      // La casquette triangulaire fait 14 cm, le toit rectangulaire 1 m.
+      const depth=netDepth(w,1)
+      assert.ok(lift>.14*depth&&lift<.27*depth)
       results.push(lift)
     }
     near(results[0],results[1])
@@ -143,4 +145,20 @@ test('filet • un changement de taille annule les vibrations et recalcule les m
   assert.deepEqual(net.positions,mini.positions)
   assert.ok(net.indices.every(index=>index<net.positions.length/3))
   assert.ok(net.positions.every(Number.isFinite))
+})
+
+test('les petites cages ont un fond oblique, une base profonde et un sommet court',()=>{
+  for(const [w,h] of sizes){
+    const net=new GoalNet(1)
+    rest(net,w,h)
+    const depths=[0,0,0]
+    for(let i=0;i<net.positions.length;i+=3){
+      const y=net.positions[i+1]/h
+      for(const j of [0,1,2])if(Math.abs(y-j/2)<1e-5)
+        depths[j]=Math.max(depths[j],net.positions[i])
+    }
+    near(depths[0],1)
+    near(depths[1],w<2?.57:1)
+    near(depths[2],w<2?.14:1)
+  }
 })

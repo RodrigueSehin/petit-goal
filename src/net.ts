@@ -9,6 +9,15 @@ const smooth=(x:number)=>{
 }
 // Le temps de trajet et le rayon doivent rester cohérents avec la cinématique.
 export const contact = .065
+// Les petites cages sont pliantes. Leur diagonale rejoint le cadre au sol.
+// La très courte casquette garde un raccord souple derrière la barre.
+export function netDepth(half:number,heightFraction:number){
+  return half>1.25 ? 1 : 1-.86*heightFraction
+}
+export function ballDepth(half:number,h:number,y:number,t:number,pulse:number){
+  const touch=netDepth(half,y/h)-(half>1.25?.22:.325)
+  return touch*(.54+.46*min(1,t/contact))+pulse-max(0,t-.23)*.75
+}
 const goalDuration=1.12
 const postDuration=.84
 
@@ -79,10 +88,12 @@ export class GoalNet {
     // 8 mailles par répétition de la texture. La taille des mailles reste
     // voisine de 14 cm dans les petites cages comme dans les grandes.
     const width=Math.round(2*w/.143), height=Math.round(h/.143)
+    const top=netDepth(w,1)
+    const slope=Math.round(Math.hypot(1-top,h)/.143)
     for(let i=0;i<this.patch.length;i++){
       const d=this.rest[3*i], v=this.rest[3*i+1], u=(1+this.rest[3*i+2])*.5
-      this.uv[2*i]=(.5+(this.patch[i]<2 ? u*width : d*7))/8
-      this.uv[2*i+1]=(.5+(this.patch[i]===1 ? d*7 : v*height))/8
+      this.uv[2*i]=(.5+(this.patch[i]<2 ? u*width : d*netDepth(w,v)*7))/8
+      this.uv[2*i+1]=(.5+(this.patch[i]===1 ? d*top*7 : v*(this.patch[i]===0?slope:height)))/8
     }
   }
 
@@ -131,7 +142,7 @@ export class GoalNet {
       const d=this.rest[i], v=this.rest[i+1], u=this.rest[i+2]
       const py=h*v, pz=w*u
       const edge=d===0||d===1 ? 0 : sin(PI*d)
-      let dx=0,dy=-.023*edge*(1-u*u)*v*v,dz=0
+      let dx=0,dy=-.023*netDepth(w,1)*edge*(1-u*u)*v*v,dz=0
       if(struck&&d>0&&(v>0||goal&&d===1)){
         // Le choc gagne le tissu depuis le fond pour un but, depuis la
         // ligne avant pour un montant. Il reste localisé en hauteur et largeur.
@@ -155,10 +166,10 @@ export class GoalNet {
           const wave=(rim?.31:ripple>0?.255:.06)*ripple*size*(.22+.78*weight)*edge
           // Coutures communes au toit et aux flancs. Le pied reste au sol.
           dz=wave*u*u*u*smooth(py/.20)
-          dy+=wave*v*v*v
+          dy+=wave*v*v*v*netDepth(w,1)
         }
       }
-      positions[i]=this.side*(d+dx)-py*tilt*(1-d)
+      positions[i]=this.side*(d*netDepth(w,v)+dx)-py*tilt*(1-d*netDepth(w,v))
       positions[i+1]=py+dy+py*lift*(1-d)
       positions[i+2]=pz+dz
     }

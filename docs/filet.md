@@ -2,7 +2,7 @@
 
 ## Comportement attendu
 
-Les cages mesurent 4,80 × 1,90 m pour les modes chronométrés, 2,50 × 1,10 m en Petit Goal et 1,65 × 0,85 m en mini. Leur profondeur est de 1 m. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
+Les cages mesurent 4,80 × 1,90 m pour les modes chronométrés, 2,50 × 1,10 m en Petit Goal et 1,65 × 0,85 m en mini. Au sol, la profondeur est de 1 m. Sur les deux petites cages, des tubes blancs relient les pieds et remontent en diagonale. La profondeur à la traverse se réduit à 14 cm. La longueur du panneau incliné détermine le nombre de mailles. Le déplacement vertical du toit décroît avec sa profondeur pour éviter une boucle au-dessus du cadre. Le centre du ballon recule en fonction de la hauteur sur la pente et de la déformation locale du tissu. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
 
 | Événement | Mouvement visible |
 | --- | --- |

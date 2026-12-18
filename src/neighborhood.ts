@@ -1,5 +1,9 @@
-import type { Match } from './match'
 import type { Entity } from 'playcanvas'
+import { PITCH, type Match } from './match.ts'
+
+// Le décor d’origine entoure une aire de 28 × 16. Les figurants ont
+// leur propre repère pour conserver leurs proportions et leurs gestes.
+export const blockX=PITCH.halfLength/14, blockZ=PITCH.halfWidth/8
 
 // Les indices suivent les appels fan() de scripts/neighborhood.py, de gauche à droite.
 // Ce tableau reste stable. Chaque image actualise les coordonnées monde des bulles.
@@ -14,6 +18,7 @@ const gestures = ['clap','wave','arms','phone','hips','cup','clap','goal','arms'
 const { sin, cos, max, min } = Math
 
 export function animateNeighborhood(root: Entity) {
+  root.setLocalScale(blockX,1,blockZ)
   const find = (name: string) => root.findByName(name) as Entity | null
   const fans = gestures.map((pose,i) => {
     const name='Fan'+i, feet=find(name)
@@ -89,7 +94,7 @@ export function animateNeighborhood(root: Entity) {
       // Le bassin descend légèrement à la reprise d’appui. La taille du buste
       // ne varie pas, le mouvement du haut et celui des appuis sont dissociés.
       const flex=1-energy*.05*max(0,sin(((cycle%1)-.72)*11.22))*(u>=1?1:0)
-      feet.setLocalScale(1,flex,1)
+      feet.setLocalScale(1/blockX,flex,1/blockZ)
       body.setLocalScale(1,1/flex,1)
       body.setLocalEulerAngles(-1.4+breathe*2.3-6*energy-7*gasp,turn*5+.24*gaze[i],3.0*cos(p*.73)+energy*4*sin(p*3))
       head.setLocalEulerAngles(4.8+sin(p*1.17)*4.2-energy*10,12*turn+sin(p*1.05)*4,3*cos(p*.82))

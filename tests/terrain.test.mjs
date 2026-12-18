@@ -18,8 +18,8 @@ test('terrain • la brise incline les brins sans déplacer les racines',()=>{
 test('terrain • les angles verdissent et la bouche des buts reste dégagée',()=>{
   assert.equal(verge(0,0),0)
   for(const side of [-1,1]){
-    assert.ok(verge(14*side,8)>.6)
-    assert.ok(verge(15*side,0)<.05)
+    assert.ok(verge(18*side,10)>.6)
+    assert.ok(verge(19*side,0)<.05)
   }
 })
 
@@ -41,7 +41,7 @@ for(const mobile of [true,false])test('terrain • quatre groupes hors jeu '+(mo
       assert.ok(mesh.getPositions(p)<65535)
       for(let i=0;i<p.length;i+=3){
         // Marge conservatrice à l'inclinaison maximale du vent.
-        assert.ok(Math.abs(p[i])-Math.abs(p[i+1])*.15>14.08||Math.abs(p[i+2])>8.08)
+        assert.ok(Math.abs(p[i])-Math.abs(p[i+1])*.15>18.08||Math.abs(p[i+2])>10.08)
       }
     }
     assert.ok(total>20000&&total<(mobile?30000:65000))
