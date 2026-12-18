@@ -1,4 +1,4 @@
-# Effets spéciaux : audit de la 0.9.0
+# Effets spéciaux : audit de la 0.9.0 et direction
 
 Audit du code du commit `c0f33eb`, lu dans la copie propre `../pg-avant`. Les numéros de ligne renvoient à ce commit. Les preuves viennent du [banc de tournage](renders/effets/README.md) : 93 moments, rendus avec les vraies commandes du jeu, hasard à graine et temps simulé.
 
@@ -163,3 +163,86 @@ node scripts/filme-effets.mjs --tag avant --seul frappe-puissante --images kick,
 Plan réduit : palier A, les 93 moments une fois en 960 × 540 vue de dessus, sur six stades et deux heures en rotation ; palier B, douze moments clés en vue trois quarts et en 390 × 844 ; palier C, quatre moments en 1920 × 1080 de jour et de nuit ; vingt images de l’éclatement de but dans les dix stades. Le rendu logiciel du conteneur (0,35 s par image en 540p) interdit la matrice complète.
 
 ## Direction
+
+Ces règles sont fixées avant toute retouche d'effet et tenues partout. Elles viennent de l'audit ci-dessus et de la [recherche](recherche-effets.md). Les chiffres sont des plafonds : une famille peut faire moins, jamais plus.
+
+### 1. Le ballon et les joueurs restent visibles
+
+- Aucun effet ne cache le ballon, le porteur, le receveur ni le gardien pendant que le jeu continue (`m.phase==='play'`).
+- Les effets du ballon vivent **derrière lui** (à l'opposé de sa vitesse), **au sol** (hauteur ≤ 6 cm) ou **autour** (anneau de rayon ≥ 0,5 m). Rien n'est émis entre le ballon et la caméra.
+- Mesure sur les clips (`--couverture`) : dans le disque du ballon à l'écran, la part de pixels modifiés par les effets reste **≤ 15 % en moyenne et ≤ 35 % en pointe** sur un clip de jeu. Même règle pour la boîte tête-pieds du porteur.
+- Un effet qui remplit l'écran n'existe que quand le jeu est arrêté (après un but, fin de match, séance de tirs entre deux tirs).
+- Les effets du terrain sont dessinés en 3D avec la profondeur : un joueur placé devant un effet le cache.
+
+### 2. Un seul style
+
+- Formes nettes et dessinées, cernées du **trait d'encre des personnages** (`ink.ts`), épaisseur unique (`TRAIT` de l'atlas).
+- **Deux valeurs plus un rehaut** par effet : la teinte, son ombre, un rehaut clair. Jamais de dégradé flou ni de fumée réaliste. La case `halo` (seule forme douce) est réservée au mélange additif : cœur d'un impact de spéciale ou de but pendant 0,1 s au plus, flashs de téléphone en tribune.
+- **Peu de formes, grosses** : 10 formes au plus par effet de jeu, 14 pour une spéciale, hors semis au sol.
+- Cadence dessinée : les fumées et poussières changent de pose 12 fois par seconde, les éclats 24 fois ; les positions restent fluides.
+- Toutes les formes viennent de l'atlas (`formes.ts` et cases déclarées par les familles). Pas d'image importée.
+
+### 3. Un minutage commun
+
+À 60 images par seconde :
+
+| Temps | Durée | Règle |
+|---|---|---|
+| Anticipation | 80 à 200 ms (la charge dure tant qu'elle est tenue) | Petite, près du joueur, lisible avant l'impact. Le son d'élan part avec elle. |
+| Impact | sommet en 2 à 4 images (33 à 67 ms) | La plus grande taille et le seul rehaut presque blanc. Forme d'impact tenue 6 images au plus. |
+| Suite | sillage tant que le vol dure | Tête contrastée sur le ballon, queue qui s'affine. |
+| Retombée | ≤ 0,4 s en jeu, ≤ 0,6 s tout compris | Plus terne, rétrécit au lieu de fondre. Rien de mou. |
+| Jeu arrêté (but) | jusqu'à 3,55 s, durée de la célébration | Seul moment des effets longs. |
+
+Un effet qui gêne est d'abord raccourci de moitié, ensuite seulement réduit.
+
+### 4. Une hiérarchie à paliers fermés
+
+Plus le moment compte, plus l'effet est fort. Chaque palier a un **marqueur que les paliers inférieurs n'ont jamais**.
+
+| Palier | Moments | Taille au plus | Marqueur réservé | Caméra et temps |
+|---|---|---|---|---|
+| 0 · Ordinaire | passe, contrôle, course, ballon qui sort | 0,6 m | aucun : poussière du sol, anneau du receveur | rien |
+| 1 · Appuyé | frappe puissante, tacle réussi, interception, duel gagné, geste réussi, poteau, transversale, arrêt | 1,2 m | **étoile d'impact** et sillage court sans motif (frappe : 0,15 s) | secousse légère ; poteau, barre et arrêt : arrêt sur image léger |
+| 2 · Petit combo | une-deux, passe et frappe, profondeur et reprise, talonnade et frappe | 1,4 m | **lien** dessiné entre les deux joueurs | resserrement léger à la réussite |
+| 3 · Spéciale | les 44 signatures | 2,5 m | **sillage à motif propre et marque du joueur** | resserrement moyen au départ, arrêt sur image moyen, secousse moyenne à l'arrivée |
+| 4 · Combo d'équipe | les 11 séquences de club | 3 m | **bandeau `#teamAction` et motif du club** sur les trois relais | resserrement fort ; le ralenti à 0,6 existant |
+| 5 · But | ordinaire < sur spéciale < sur combo d'équipe < décisif | plein cadre, jeu arrêté | **confettis, tribune, bandeau `#goalFlash`** | arrêt sur image fort, secousse forte, une seule fois |
+
+Un geste ordinaire ne ressemble jamais à une spéciale : pas de sillage à motif, pas de marque, pas de resserrement sous le palier 3. Une spéciale de gardien est défensive : elle vit autour des mains et de la cage (mur, filet, aimant, envergure) et n'emprunte rien aux frappes (ni sillage, ni étoile de départ).
+
+### 5. Des couleurs qui disent qui agit
+
+- Gestes ordinaires et collectifs : couleurs du club (`club(team).primary` et `accent`). Spéciales : couleur de la signature (`catalog.ts`). Impacts neutres (poteau, barre) : blanc cassé `#fff7e0`.
+- Pas de rouge saturé en éclair. Les deux camps restent distincts par la clarté autant que par la teinte.
+- **Chaque spéciale se reconnaît sans la couleur** par trois canaux : le motif de son sillage (ruban), sa marque (glyphe de `mark.ts`) et son rythme (cadence des éclats). Contrôle en niveaux de gris sur les planches.
+
+### 6. Le son va avec l'image
+
+- Il part à la même image que l'effet, jamais avant. Un son par famille, synthétisé par Web Audio (`sons.ts`), sur le bus « effets » existant.
+- Il reste sous le public et la musique et ne fait aucun pic : niveaux mesurés et consignés dans [mixage.md](mixage.md). Légère variation de hauteur pour éviter la répétition.
+- Aucune nouvelle voix générée.
+
+### 7. Le confort
+
+- **Deux éclairs par seconde au plus** (`feel.flash`), aucun éclair plein écran pendant le jeu.
+- Secousse courte et rare : décalage ≤ 0,16 m à 24 m de la caméra, roulis ≤ 1,1°, éteinte en 0,3 s, deux déclenchements par seconde au plus. **La vue de dessus reste stable** : secousse à 35 %, sans roulis.
+- Arrêt sur image : 2, 3 ou 5 images, un par seconde au plus, au rendu seulement.
+- **« Réduire les effets »** coupe secousses, éclairs, arrêts sur image, ralentis des effets et resserrements du champ. Les particules, les sillages et les sons restent : le jeu se lit pareil.
+
+### 8. Dans l'espace du terrain
+
+- Ce qui appartient au terrain (sillage, impact, poussière, onde au sol, repères de passe, lien de combo, confettis, tribune) est dessiné en 3D par `src/vfx`.
+- Le calque 2D (`#effects`) ne garde que ce qui appartient à l'écran : bulles du public, consignes d'entraînement, numéros. Les bandeaux restent en HTML et CSS.
+
+### 9. Budgets
+
+| | Élevée | Économie |
+|---|---:|---:|
+| Particules vivantes | 640 | 224 |
+| Rubans × points | 4 × 28 | 2 × 16 |
+| Surface additive à l'écran | 20 % | 9 % |
+| Appels de dessin des effets | 2 | 2 |
+| Objets créés en jeu | 0 | 0 |
+
+Poids ajouté au jeu : sous 600 Ko (l'atlas est peint au chargement et ne pèse rien).
