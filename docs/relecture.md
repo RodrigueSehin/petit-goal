@@ -118,3 +118,7 @@ Deux passages. À la première projection le flanc des bus de Buenos Aires et de
 ### 0.9 · Étape 7
 
 Après deux tours, validé. En 390, 844 et 1280 px, jeu 4/4/5, geste 4,5/4/5, touche 4/4,5/5 et enfant 4,5/4/4,5. Le destinataire frôle le bord en portrait. Match visible 4, menu 5, style 5. Fiches et style 4,5. Place des joueurs avec et sans gardien, en 375, 390, 768, 844, 1280 et 1920 px respectivement 4/4, 4/4, 5/5, 4/4, 4/5 et 5/5. Avec gardien, les anciennes notes de 3,5 en 844 et 1920 remontent après ajout d’un indicateur de défilement et réduction des espaces en hauteur. La suite en paysage s’atteint par défilement du panneau.
+
+### 0.9 · Étape 8
+
+Validé. Kit sur planche, cohérence 5, lisibilité 4, détourage 4, orthographe française 4 et anglaise 5. Accent corrigé sur la légende « icône ». Pour lisibilité, fidélité et envie de cliquer, WhatsApp et Facebook 4/4/5, X 4/4/4, LinkedIn 5/4/4. Simulations locales, description tronquée sur les petits écrans par certaines cartes.

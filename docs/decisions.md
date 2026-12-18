@@ -114,3 +114,12 @@ LN a demandé d’utiliser la session ElevenLabs. Les 150 prises du public ont �
 L'ancien angle 1, avec la caméra la plus haute, devient « Vue de dessus ». La vue trois quarts reste 0 et la vue de côté 2. La pente de 47° laisse les appuis visibles. Le cadrage s’élargit selon la profondeur réelle du ballon, des joueurs dirigés et du porteur de la remise. Le stockage distingue un choix explicite d’une ancienne valeur par défaut.
 
 Au passage en pause, un rendu immobile de la dernière pose est nécessaire pour lire le tampon WebGL avant sa libération. Sa copie à mi-résolution reste en fond sous un voile noir à 55 %. Le rendu automatique et le contexte audio sont suspendus. La liste est reconstruite depuis les six ou huit identifiants du match avec leurs portraits, commandes et temps de recharge. La tablette garde les deux panneaux. Les téléphones en portrait ouvrent le menu, avec un onglet pour les joueurs. Les anciennes illustrations sont conservées dans la réserve.
+## 0.9 · Référencement et kit de marque
+
+- Une seule adresse canonique et une seule carte française servent les dix terrains. Le menu sélectionne le stade sans modifier l’URL. Les invitations et les outils locaux restent hors du plan de site.
+- Les affiches reprennent le lettrage, les éclairs et les couleurs du menu. Le duel devant Chez Mado situe l’action à Biyem-Assi. Un cadrage plus large conserve le ballon dans la zone centrale de YouTube. « Le quartier t’attend ! » devient « Your street. Your game. » pour retrouver le ton d’une invitation en anglais.
+- Le générateur sépare la prise de vues locale de la composition du JPEG à chaque build pour que Vercel fonctionne sans Chromium. Le fichier autonome conserve une icône intégrée. Les capsules restent aux dimensions promotionnelles demandées. Les écarts avec les spécifications actuelles des boutiques et des réseaux figurent dans [le guide de partage](seo.md).
+
+### 0.9 · Étape 8
+
+Le test QR a parfois dépassé 25 s lors de campagnes concurrentes. Utilisation du moteur graphique Metal sur macOS pour les deux navigateurs et ajout du mode d’invitation et du côté en cas d’échec. Conservation du seuil d’attente et des trois scénarios.

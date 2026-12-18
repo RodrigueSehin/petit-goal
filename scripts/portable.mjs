@@ -7,7 +7,10 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const output=join(root,'portable')
 const read=(file,encoding='utf8')=>readFileSync(join(root,'dist',file),encoding)
 const list=dir=>readdirSync(join(root,'dist',dir)).filter(f=>!f.startsWith('.')).sort()
+// Ne déclencher aucune requête externe par double-clic.
 let html=read('index.html')
+  .replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>/g,'')
+  .replace('</head>', '<link rel="icon" href="data:image/svg+xml;base64,'+read('favicon.svg','base64')+'"></head>')
 const files={}
 for(const dir of ['models','illustrations']){
   for(const name of list(dir)){

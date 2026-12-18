@@ -74,7 +74,7 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
   t.after(()=>server.close())
   await server.listen()
   const url=server.resolvedUrls.local[0]
-  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--enable-unsafe-swiftshader']})
+  const browser=await chromium.launch({executablePath:chrome,headless:true,args:[...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())
   const a=await browser.newPage({viewport:{width:1120,height:740}})
   const b=await browser.newPage({viewport:{width:850,height:390},hasTouch:true})
@@ -151,7 +151,10 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
       }
     }
     await Promise.all([a,b].map(async page=>{
-      await page.locator('#duoTeams').waitFor()
+      try{await page.locator('#duoTeams').waitFor()}catch(error){
+        console.error(method,page===a?'hôte':'invité',await page.locator('#duoMessage').innerText(),errors)
+        throw error
+      }
       assert.equal(await page.locator('#duoClubs button').count(),11)
       await inspect(page)
     }))
