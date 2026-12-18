@@ -72,3 +72,18 @@ test('Balayage des deux mains et bras mobiles à 31 m/s, côtés inversés et ta
     }
   }
 })
+
+test('Pose, recul, échange de regards et élan occupent quatre à six secondes, entrée facultative dès le deuxième tir',()=>{
+  for(const team of [0,1])for(const skip of [false,true]){
+    const g=make(11)
+    g.shootout=true
+    if(skip)g.series.history.push({team:1-team,result:'goal',player:team?0:3,keeper:team?5:2})
+    g.penalty(team)
+    const s=g.spot
+    let n=0
+    while(!g.events.includes('kick')&&n<730){
+      g.update(1/120,n++===0?{...idle,skipEntry:true,shot:{u:.5,v:.6,power:.65,type:'placed',delayAfterWhistle:1}}:idle)
+    }
+    assert.ok(skip?n<380:n>=480&&n<=720)
+  }
+})

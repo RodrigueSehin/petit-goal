@@ -22,7 +22,7 @@ export function situation(g:Match,delivered?:Spot){
     history:t.history.map(h=>[h.team,h.player,h.keeper,h.result]),
     report:g.phase==='end'||t.intro?g.report.data:undefined,
     kick:s?{team:s.team,player:s.player,keeper:s.keeper,tick:s.tick,strike:s.strike,
-      shot:action?s.shot:undefined,human:s.human,dive:s.dive,line:s.line,feint:s.feint,feintTick:s.feintTick,cue:s.cue,
+      entry:s.entry,skipped:s.skipped,shot:action?s.shot:undefined,human:s.human,dive:s.dive,line:s.line,feint:s.feint,feintTick:s.feintTick,cue:s.cue,
       post:s.post,contact:s.contact,result:s.result,spin:s.spin,committed:s.committed,
       seed:s.strike>=0&&s.tick>=s.strike?g.strikeSeed:undefined}:null,
   }
@@ -36,8 +36,8 @@ export function applySituation(g:Match,d:Packet){
       typeof a[1]==='number'&&typeof a[2]==='number'&&player(a[2],1-a[0])&&['miss','goal','save'].includes(String(a[3]))))return false
   const k=d.kick
   if(k&&(!int(k.team,1)||!player(k.player,k.team)||!player(k.keeper,1-k.team)||
-    !int(k.tick,4096)||!int(k.strike+1,1500)||!Number.isFinite(k.line)||Math.abs(k.line)>2||
-    (k.feintTick!==undefined&&!int(k.feintTick,k.tick))||!Number.isFinite(k.cue)||!Number.isFinite(k.spin)||![null,'miss','goal','save'].includes(k.result)||
+    !int(k.entry??0,300)||!int(k.tick,4096)||!int(k.strike+1,1500)||!Number.isFinite(k.line)||Math.abs(k.line)>2||
+    (k.feintTick!==undefined&&!int(k.feintTick+300,k.tick+300))||!Number.isFinite(k.cue)||!Number.isFinite(k.spin)||![null,'miss','goal','save'].includes(k.result)||
     k.contact&&(!point(k.contact)||!int(k.contact.tick,4096)||!['catch','tip','brush','parry'].includes(k.contact.kind)||
       !['left','right'].includes(k.contact.hand))))return false
   if(d.report)g.report.data=d.report
@@ -63,6 +63,7 @@ export function applySituation(g:Match,d:Packet){
 export function kickCommand(g:Match,side:Side,i:Input){
   const s=g.spot
   if(!s||s.result||g.series.intro||g.options.duo!=='versus')return {}
+  if(i.skipEntry&&s.entry&&g.series.history.length)return {skipEntry:true}
   if(side===s.team)return i.shot&&s.strike<0?{shot:cleanShot(i.shot)}:{}
   return {dive:i.dive?cleanDive(i.dive,s.tick):undefined,feint:i.feint===true}
 }

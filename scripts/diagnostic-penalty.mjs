@@ -20,7 +20,7 @@ for(let i=0;i<200;i++){
   g.penalty(1)
   const desk=new PenaltyDesk()
   const s=g.spot
-  const {u,v,power}=s.shot,dx=Math.abs(u)<1/3?0:Math.sign(u),dy=v>=.5?1:-1
+  const {u,v,power}=s.shot,dx=Math.abs(u)<1/3?0:-Math.sign(u),dy=v>=.5?1:-1
   const device=['keyboard','xbox','touch'][i%3]
   let shortest=Infinity,cross,tap,when
   const ms=t=>Math.round(1000*t/120)

@@ -102,3 +102,7 @@ Deux passages. Grillage de Tokyo à 3 en décor et figurant dans l’axe au prem
 ### 0.9 · Étape 3
 
 Validé. Contact 4, timing 4, intérêt du choix 5, équilibre 4. Les 148 arrêts sur 200 ont un contact enregistré. Le troisième tir paraît repoussé du torse. Les lignes de taux données à la relecture ne séparent pas les fréquences. Le test automatisé compare les verdicts à 60, 120 et 144 Hz.
+
+### 0.9 · Étape 4
+
+Validé sur les dix penalties. Sensation d'arrêt 4, visée 4, rythme 4, ambiance visuelle 5. La jauge a été jugée sur la capture dédiée. L'instant du contact est parfois difficile à lire sur le film à 10 images par seconde.

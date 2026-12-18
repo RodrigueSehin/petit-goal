@@ -7,7 +7,7 @@ export type Dive = {u:number;v:number;tick?:number;feint?:boolean;line?:number}
 type Vec={x:number;y:number;z:number}
 type Ball=Vec&{vx:number;vy:number;vz:number}
 type Random=()=>number
-export const RUNUP=72
+export const ENTRY=300, RUNUP=72
 export const BALL_RADIUS=.11
 const STEP=1/120,G=9.81,R=BALL_RADIUS
 const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x))
@@ -23,7 +23,7 @@ type Hand='left'|'right'
 export type Impact=Vec&{tick:number;kind:'catch'|'parry'|'tip'|'brush';hand:Hand;part:Hand|'arm'|'body'|'legs'}
 export type Spot={
   team:Side;player:number;keeper:number;tick:number;strike:number;shot:PenaltyShot;dive:Dive|null
-  human?:boolean; choice?:Dive; line:number;feint:boolean;feintTick?:number;cue:number;left:Vec;right:Vec;contact:Impact|null
+  entry?:number; ready?:PenaltyShot; skipped?:boolean; human?:boolean; choice?:Dive; line:number;feint:boolean;feintTick?:number;cue:number;left:Vec;right:Vec;contact:Impact|null
   result:null|'goal'|'save'|'miss';post:number
   spin:number;committed:boolean;fake:boolean
 }
@@ -135,7 +135,7 @@ export function keeperAt(s:Spot,pitch:Pitch,tick=s.tick){
   const flex=catchCenter*clamp((s.shot.v-.46)*1.5,-.8,.64)
   function palm(side:number){
     const close=s.human&&!u&&s.shot.type!=='chip'?1:1-Math.max(catchCenter,reach*(1-Math.abs(u)))
-    const since=tick-(s.feintTick??0)
+    const since=tick-(s.entry??0)-(s.feintTick??0)
     const raise=s.feint&&since>=0&&since<60?.38*Math.sin(Math.PI*since/60):0
     return world(.18,Math.max(.13,handY+reach*u*side*.167+flex+raise),drive+slide+side*(.105+.152*close))
   }

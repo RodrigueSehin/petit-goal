@@ -450,6 +450,12 @@ export class Sound {
         this.hiss(x,0,1300,.18,.42)
       } else if (event==='penalty'||event==='out') {
         this.whistle(false)
+        if(event==='penalty'&&m.spot){
+          this.reaction(m,{team:m.spot.team,cue:'chance'})
+          const stand=m.spot.team?-0.65:.65
+          for(let i=0;i<3;i++)
+            this.tone(stand,.47+.18*i,1540+i*98,1780+i*135,.016*this.mix.crowd,.26)
+        }
       } else if (event === 'kick' || event === 'pass') {
         this.strike(x, event === 'kick' ? 1 : 0.59)
         if(event==='kick')this.effort(m,'strike')

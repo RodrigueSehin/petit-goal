@@ -88,3 +88,7 @@ Profondeurs de 0,8 et 0,44 hauteur, bordure spécifique à chaque ville et coulo
 ### 3 · Le gardien humain
 
 La direction prépare le geste et ne déclenche plus un plongeon prématuré. Le décalage devient volontaire avec Maj ou la gâchette. Le tireur IA réagit à ce déplacement visible, jamais au choix secret. Les premiers 150 ms raccourcissent l'extension restante pour respecter le même temps d'arrivée sans téléporter le corps. J'ai gardé les trois sous-pas et la réaction du public du stade. La marge de 18,9 cm au gant et le déploiement en 285 ms donnent 71 % d'arrêts sur une bonne lecture. Les gardiens IA gardent leur propre détente et 18,6 % d'arrêts contre les visées uniformes.
+
+### 4 · La séance
+
+Une horloge d'entrée indépendante de celle du vol permet de remplacer l'attente par un geste de pose et un recul tout en gardant les mesures et les relectures des frappes. L'hôte synchronise les deux clients. En réseau, chaque joueur voit son propre axe. En local sur l'unique écran partagé, j'ai conservé l'axe du tireur et masqué le choix du gardien pour ne pas trahir sa décision. Le filet devient translucide depuis l'arrière. Le plan de la cage et le point de penalty restent visibles.

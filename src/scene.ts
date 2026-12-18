@@ -26,13 +26,13 @@ import type { Caption } from './sound'
 import { protectPlay } from './visibility'
 import { shoulderNumbers } from './shirtPrint'
 import { makeInk } from './ink'
-import { penaltyLens, penaltyRun } from './penalty'
+import { guardLens, penaltyEntry, penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
 import { movementGraph,readClips } from './locomotion'
 import { neckMotion } from './neck'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
-import { stridePose } from './stride'
+import { stridePose, placeShoe } from './stride'
 import { makePitch } from './pitch'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
@@ -142,6 +142,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
   const metrics=new URLSearchParams(location.search).has('appuis')?measurements(app,cam.camera!):null
   const cyan=document.getElementById('cyan')!
+  const mesh=(frames.findByName('Filet') as pc.Entity).render!.meshInstances[0].material as pc.StandardMaterial
   const tip=document.querySelector<HTMLElement>('#pointer')!
   const offer=document.querySelector<HTMLElement>('#offer')!
   let outletMix=0,outletX=0,outletZ=0,spreadX=0,spreadZ=0
@@ -156,7 +157,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const shout=document.getElementById('shout')!,scoreFlash=document.getElementById('scoreFlash')!
   const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
-    age?:number;take?:Take;quiet?:boolean
+    guardView?:boolean;age?:number;take?:Take;quiet?:boolean
     menu?:boolean; view?:number; speech?:Caption|null; charge?:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
@@ -244,6 +245,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     else if(penalty)spotClock+=dt
     else {taker=-1;spotClock=0}
     const inSpot=penalty&&!goal
+    const behind=(options.guardView??s?.team===1)&&!take?.replay
+    const opacity=behind&&(inSpot||transition>0)?.11:1
+    if(mesh.opacity!==opacity){mesh.opacity=opacity;mesh.update()}
+    const ceremony=penaltyEntry(s?.entry??0)
     const guard=s?.keeper??m.keeper
     const atGoal=(id:number)=>inSpot?guard===id:m.isKeeper(id)
     const keeper=inSpot?m.players[guard]:undefined
@@ -314,11 +319,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     const end=intro?(m.series.first?-1:1):s?(s.team?-1:1):Math.sign(b.x)||1
     if(inSpot||transition>0){
-      const lens=penaltyLens(ratio)
+      const lens=behind?guardLens(ratio):penaltyLens(ratio)
       const lensFrom=cam.camera!.fov,eyeFrom=cam.getPosition().clone(),angleFrom=cam.getRotation().clone()
       cam.camera!.fov=lens.fov*(1-(take?.zoom??0))
-      cam.setPosition(end*(X-lens.distance),lens.eye,0)
-      cam.lookAt(end*X,lens.target,0)
+      const swing=quiet?0:ceremony.look
+      cam.setPosition(end*(X-lens.distance),lens.eye-.19*swing,end*.44*swing)
+      cam.lookAt(end*(X-(behind?1.8:0)),lens.target,0)
       if(transition){
         cam.camera!.fov=follow(lensFrom,lens.fov,transition)
         cam.setPosition(eyeFrom.lerp(eyeFrom,cam.getPosition(),transition))
@@ -403,6 +409,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const shooting=inSpot&&i===taker
       const waiting=shooting&&m.restartKind==='penalty'
       const entry=waiting?penaltyRun(approach,ratio):null
+      if(entry&&s?.entry){
+        entry.back=follow(.5,entry.back,ceremony.retreat)
+        entry.z=follow(.08,entry.z,ceremony.retreat)
+        entry.step=ceremony.step
+        entry.yaw*=ceremony.retreat
+      }
       const wind=entry?.bank??0
       const followShot=shooting&&!waiting?Math.exp(-8*spotClock):0
       const px=entry?end*(m.pitch.spot-entry.back):p.x+.03*end*followShot
@@ -522,13 +534,34 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(!legacy&&(dueling||keep||caught||hold||penalty||toss>0)){
         for(const wrist of r.wrists)wrist?.setLocalEulerAngles(0,0,0)
       }
-      if(s&&shooting&&!s.result)plant(r,m)
+      if(s&&shooting&&!s.result){
+        plant(r,m)
+        if(s.entry){
+          const w=ceremony.bend
+          r.body.rotateLocal(64*w,-8*w,0)
+          r.head.rotateLocal(-18*w,-12*ceremony.look,0)
+          r.entity.translateLocal(0,-.355*w,0)
+          for(const [index,l] of r.limbs.entries()){
+            const side=index?-1:1
+            placeShoe(r.body,l,.91+r.entity.getPosition().y,.17*side,.03*side-.21*bounce*side,Math.max(0,side*bounce)*.11)
+            const hold=1-fade((225-s.entry)/25)
+            if(!hold)continue
+            const a=l.upper.getLocalRotation().clone(),bRot=l.lower.getLocalRotation().clone()
+            grip(l.upper,l.lower,side,pos.set(b.x,.265+ceremony.ball,b.z),r.entity.getRotation())
+            for(const [part,rot] of [[l.upper,a],[l.lower,bRot]] as const){
+              part.setLocalRotation(new pc.Quat().slerp(rot,part.getLocalRotation(),hold))
+              part.setLocalScale(1,follow(1,part.getLocalScale().y,hold),1)
+            }
+          }
+        }
+      }
       signaturePose(r,m,i,strain)
       if(age>.4&&!m.shootout){
         const score=m.score
         emotion(r,score[p.team]>score[1-p.team],age-.4,i)
       }
-      if(s?.result&&s.result!=='goal'&&i===taker)emotion(r,false,Math.max(0,(s.tick-s.strike)/120-.42),i)
+      if(s?.result&&i===taker)emotion(r,s.result==='goal',Math.max(0,(s.tick-s.strike)/120-.42),i)
+      if(s?.result==='goal'&&i===guard)emotion(r,false,Math.max(0,(s.tick-s.strike)/120-1.1),i)
       if(rally){
         const u=fade(((take?.age??0)-.1)/.78),k=m.players[guard]
         const x=follow(p.x,k.x-end*(1+i%3*.5),u),z=follow(p.z,k.z+((i%3)-1)*1.35,u)
@@ -549,7 +582,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const bx=netTime?sign*(X+ballDepth(m.goalHalfWidth,m.crossbar,by,netTime,wave)):b.x
     const bz=netTime?clamp(b.z,.26-m.goalHalfWidth,m.goalHalfWidth-.26):b.z
     if(transition)ball.setPosition(follow(b.x,end*m.pitch.spot,transition),.11,follow(b.z,0,transition))
-    else if(s)ball.setPosition(b.x,Math.max(.11,b.y),b.z)
+    else if(s)ball.setPosition(b.x,Math.max(.11,b.y)+ceremony.ball,b.z)
     else if(holdId>=0 && (!delivery||delivery.flight>=1))ball.setPosition(heldBall)
     else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
     else if(hit)ball.setPosition(hit.x,hit.y,hit.z)

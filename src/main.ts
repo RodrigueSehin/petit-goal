@@ -606,7 +606,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       const take=film.show(game,dt,preferences.motion)
       replay.hidden=!take.replay
       const age=game.series.intro?game.series.clock:game.phase==='end'?finishAge:-1
-      scene.frame(take.match,age>=0&&age<.4?0:take.dt,{view,speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
+      scene.frame(take.match,age>=0&&age<.4?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
     }else{
       if(state==='home'&&input.timeOfDay)el('dusk').click()
       if(input.back||input.pause){

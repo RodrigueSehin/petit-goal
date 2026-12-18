@@ -35,3 +35,8 @@ body.spotInput #hud :is(#restart,#activeCard,#touch,#duoTouch,#duoBadge),body.pe
 #rules{position:relative}
 #rules:after{content:"AUTRES MODES";pointer-events:none;position:absolute;top:3%;right:.5em;font:700 .65em var(--bold);letter-spacing:.06em;color:#07544f}
 @media(max-height:550px){#rules:after{font-size:.55em}}
+#spotDesk button.spotSkip{top:max(22%,72px);right:max(3vw,env(safe-area-inset-right));bottom:auto;min-height:44px;border-radius:.35em;background:#06252def;color:#fff6d4;font:700 1em var(--bold);width:auto;aspect-ratio:auto;padding:.5em 1em;box-shadow:inset 0 0 0 1px #8ef3c5}
+.spotMeter{height:.84em;border-radius:.16em}
+.spotTarget{outline:2px solid #04282b;box-shadow:0 0 0 4px #ffdd5240,inset 0 0 0 1px #06252d}
+.spotTarget i{width:6px;height:6px}
+@media(max-height:500px){.spotHelp{max-width:46%;white-space:normal;bottom:3%}.spotPad{bottom:4%}}

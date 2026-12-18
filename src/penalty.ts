@@ -34,3 +34,18 @@ export function penaltyCaption(w:number,h:number,barY:number,width:number,height
   // Le texte reste côté gauche, entre la cage et le ballon.
   return {x:Math.max(width*.5+10,w*.31),y:h*(w<=h?.557:.61)}
 }
+
+// La tribune est à plus de 6,5 m. Rester entre elle et la cage, assez haut
+// pour que le point de penalty soit visible au-dessus de la transversale.
+export function guardLens(aspect:number){
+  return {distance:-5.45,eye:5.5,target:1.08,
+    fov:2*Math.atan(Math.max(.44,.55/aspect))*180/Math.PI}
+}
+export function penaltyEntry(ticks:number){
+  const elapsed=(300-ticks)/120
+  const ease=(u:number)=>{const f=clamp(u,0,1);return f*f*(3-2*f)}
+  const retreat=ease((elapsed-.68)/1.22)
+  return {retreat,step:Math.sin(retreat*Math.PI*4)*Math.sin(Math.PI*retreat),
+    bend:ease(elapsed/.48)*(1-ease((elapsed-.51)/.45)),
+    ball:.81*(1-ease(elapsed/.56)),look:ease((elapsed-1.37)/.53)*(1-ease((elapsed-2.08)/.42))}
+}

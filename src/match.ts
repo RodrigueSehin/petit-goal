@@ -6,7 +6,7 @@ import { SIGNATURES } from './signatures.ts'
 import { type Flight,passFlight,shotFlight,bendFlight,bounceFlight } from './specials/flight.ts'
 import { type Move,begin,carry,carryOffset } from './specials/play.ts'
 import { MatchReport } from './ui/report.ts'
-import { BALL_RADIUS, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fly, keeperAt, newSpot, trajectory,
+import { BALL_RADIUS, ENTRY, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fly, keeperAt, newSpot, trajectory,
   type Dive, type PenaltyShot, type Spot } from './shootout/physics.ts'
 import { composure } from './shootout/series.ts'
 import { Series, timedModes, verdict } from './shootout/series.ts'
@@ -26,7 +26,7 @@ export type MatchOptions = {
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean
   boost?: boolean; through?: boolean; lob?: boolean
-  shot?:PenaltyShot; dive?:Dive; line?:number; feint?:boolean
+  skipEntry?:boolean; shot?:PenaltyShot; dive?:Dive; line?:number; feint?:boolean
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
@@ -392,6 +392,7 @@ export class Match {
         to.sight=from.sight
         to.line=from.line
         to.feint ||= from.feint
+        to.skipEntry ||= from.skipEntry
       }
     }
     if (this.options.duo) {
@@ -439,6 +440,7 @@ export class Match {
       const at=this.events.length
       this.step(keys)
       if(!this.training)this.report.record(this,at,STEP)
+      keys.skipEntry=this.secondKeys.skipEntry=false
       if(keys.shot||keys.dive||keys.feint){keys.shot=keys.dive=undefined;keys.feint=false}
       const other=this.secondKeys
       if(other.shot||other.dive||other.feint){other.shot=other.dive=undefined;other.feint=false}
@@ -900,7 +902,8 @@ export class Match {
     const id=team===0&&solo?0:order[this.penaltyShots[team]%order.length]
     const spot=this.spot=newSpot(team,id,team===0?5:solo?0:2)
     spot.human=team===1||this.versus
-    this.prepare('penalty',team,id,6)
+    spot.entry=this.shootout?ENTRY:0
+    this.prepare('penalty',team,id,this.shootout?2.8:6)
     this.penaltyTeam=team
     this.keeper=spot.keeper
     // La séance fait tourner les tireurs via spot.player. La sélection
@@ -959,10 +962,15 @@ export class Match {
     const manual=team===0||this.versus,defending=team===1||this.versus
     const attack=team===0?keys:this.secondKeys,defense=team===0?this.secondKeys:keys
     const rng=()=>this.rand()
-    s.tick++
+    if(s.entry&&this.series.history.length&&(keys.skipEntry||this.secondKeys.skipEntry)){
+      s.entry=0;s.skipped=true
+    }
+    // L'entrée et le chrono du duel partagent le pas de 120 Hz. On peut déjà
+    // viser ou choisir son côté, même sur le client distant.
+    if(!s.entry)s.tick++
     if(defending&&!s.dive){
       if(!this.penaltyFlight){
-        if(defense.feint&&!s.feint){s.feint=true;s.feintTick=s.tick}
+        if(defense.feint&&!s.feint){s.feint=true;s.feintTick=s.tick-(s.entry??0)}
         const limit=.55*this.goalHalfWidth
         const target=Number.isFinite(defense.line)?limit*defense.line!*dir:s.line+defense.x*dir*5.4*STEP
         s.line=clamp(s.line+clamp(target-s.line,-5.4*STEP,5.4*STEP),-limit,limit)
@@ -976,14 +984,22 @@ export class Match {
         const immediate=manual&&attack.shoot&&!attack.shot&&!attack.sight
         if(manual){
           const aim=attack.sight
-          s.shot=cleanShot(attack.shot??{
+          s.shot=cleanShot(s.ready??attack.shot??{
             u:aim?.u??.80*attack.x,v:aim?.v??.5,power:aim?.power??.65,
             type:aim?.type??'placed',delayAfterWhistle:s.tick*STEP
           })
           this.penaltyAim=s.shot.u*dir*this.goalHalfWidth
         }
-        if(immediate||manual&&attack.shot||this.restartTime<=1e-8){
-          s.strike=s.tick+(immediate?0:RUNUP)
+        if(this.shootout&&manual&&(attack.shot||immediate))s.ready=s.shot
+        if(s.entry){
+          --s.entry
+          this.restartTime+=STEP
+          this.penaltyPose(s)
+          return
+        }
+        if(this.shootout&&!s.skipped&&s.tick<114)return
+        if(s.ready||immediate||manual&&attack.shot||this.restartTime<=1e-8){
+          s.strike=s.tick+(immediate&&!this.shootout?0:RUNUP)
           if(!defending)s.dive=autoDive(rng,[.2,.35,.5][this.options.difficulty],s.shot,s.strike,this.penaltyBook[team])
         }
       }

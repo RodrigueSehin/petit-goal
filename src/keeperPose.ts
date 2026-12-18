@@ -208,6 +208,7 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
   r.entity.setRotation(yaw)
   r.body.setLocalEulerAngles(f.tilt,14*f.pump+f.u*13*f.ground,f.roll)
   r.head.setLocalEulerAngles(-.58*f.tilt,10*f.u*f.side-17*f.pump,-.32*f.roll)
+  if(s.entry)r.head.rotateLocal(Math.sin(s.entry*.05)*3,-dir*10*ramp((180-s.entry)/90),0)
   const point=hit&&!caught?vec(hit.x,hit.y,hit.z):vec(b.x,b.y,b.z)
   if(caught)held.copy(point)
   // Préparer les bras d'après la balle en vol, sans consulter la cible secrète.

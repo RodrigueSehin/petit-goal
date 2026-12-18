@@ -70,11 +70,13 @@ export class PenaltyDesk {
   private meter:HTMLElement
   private value:HTMLElement
   private timer:HTMLElement
+  private skip:HTMLButtonElement
+  private skipRequested=false
   private alt:HTMLButtonElement
   constructor(){
     const root=this.root
     root.id='spotDesk';root.hidden=true
-    root.innerHTML='<div class="spotTarget" aria-hidden="true"><i></i></div><div class="spotPad"><b></b><em></em><strong></strong><div class="spotMeter"><i></i></div></div><div class="spotHelp"></div><button class="spotFire">Tir</button><button class="spotAlt">Feinte</button>'
+    root.innerHTML='<div class="spotTarget" aria-hidden="true"><i></i></div><div class="spotPad"><b></b><em></em><strong></strong><div class="spotMeter"><i></i></div></div><div class="spotHelp"></div><button class="spotFire">Tir</button><button class="spotAlt">Feinte</button><button class="spotSkip">Passer l’entrée ›</button>'
     this.target=root.querySelector('.spotTarget')!
     this.control=root.querySelector('.spotPad')!
     this.badge=this.control.querySelector('b')!
@@ -84,9 +86,11 @@ export class PenaltyDesk {
     this.note=root.querySelector('.spotHelp')!
     this.button=root.querySelector('.spotFire')!
     this.alt=root.querySelector('.spotAlt')!
+    this.skip=root.querySelector('.spotSkip')!
     document.body.append(root)
     root.oncontextmenu=e=>e.preventDefault()
     root.onpointerdown=e=>{
+      if(e.target===this.skip){this.skipRequested=true;return}
       if(e.button!==0||this.gesture||!this.game?.spot||this.fired&&!this.shared)return
       const x=e.clientX,y=e.clientY
       const mode=e.pointerType==='mouse'
@@ -148,6 +152,7 @@ export class PenaltyDesk {
     this.pending=this.gesture=this.choice=this.selected=undefined
     this.fired=this.fake=this.held=this.mouse=this.queued=false
     this.line=this.seconds=this.power=0
+    this.skipRequested=false
     this.aim={u:0,v:.5}
     this.kind='placed'
     this.tapped=-1000
@@ -178,11 +183,16 @@ export class PenaltyDesk {
     this.root.style.pointerEvents=(!this.attack||shared||s.strike<0)?'auto':'none'
     this.button.hidden=d!=='touch'||!preferences.aim||!this.attack
     this.alt.hidden=d!=='touch'||(this.attack&&!shared)
+    this.skip.hidden=!s.entry||!m.series.history.length
     this.note.textContent=help(this.attack,d,shared)
   }
   read(m:Match,side:Side,k:Pad,dt:number){
     const s=m.spot
     if(!s||m.series.intro||this.root.hidden||s.result)return k
+    if(s.entry&&m.series.history.length&&(k.pass||this.skipRequested)){
+      this.skipRequested=false
+      return {...k,pass:false,shoot:false,skipEntry:true}
+    }
     const pad=k.aimPad
     const press=k.shoot||k.confirm||this.queued
     const held=k.shootHeld||!!pad?.down||this.mouse
@@ -201,7 +211,10 @@ export class PenaltyDesk {
       }
       const feint=k.swap||k.lob||this.fake
       this.fake=false;this.choice=undefined
-      return {...input,x:this.line,line:this.line,feint,dive}
+      // L'axe du monde reste celui du tireur. Retourner une seule fois
+      // les entrées vues de derrière le gardien.
+      const axis=this.shared?1:-1
+      return {...input,x:axis*this.line,line:axis*this.line,feint,dive:dive?{...dive,u:axis*dive.u}:undefined}
     }
     if(s.strike>=0||this.fired)return input
     if(pad&&!this.mouse&&!this.gesture)this.aim=stickAim(pad)
@@ -228,10 +241,10 @@ export class PenaltyDesk {
     const {x,y,scale}=this.projection.screen(aim)
     this.target.hidden=!this.attack||locked&&(m.options.difficulty===2||s.tick>=s.strike)||this.shared&&locked
     this.target.style.left=x+'px';this.target.style.top=y+'px'
-    this.target.style.width=Math.max(16,2*scale*dispersion({...aim,power:p,type,delayAfterWhistle:s.tick/120},composure(s.player)))+'px'
+    this.target.style.width=Math.max(23,2*scale*dispersion({...aim,power:p,type,delayAfterWhistle:s.tick/120},composure(s.player)))+'px'
     this.target.classList.toggle('out',Math.abs(aim.u)>1||aim.v>1||p>.85)
     this.badge.textContent=names[this.attack?s.player:s.keeper]
-    this.timer.textContent=locked?(s.tick<s.strike?'Élan':''):(Math.max(0,m.restartTime).toFixed(1)+' s')
+    this.timer.textContent=s.entry?s.entry>210?'Pose':s.entry>70?'Recul':'Regard':locked?(s.tick<s.strike?'Élan':''):(Math.max(0,m.restartTime).toFixed(1)+' s')
     const chosen=this.selected
     const hint=chosen?['Gauche','Centre','Droite'][chosen.u+1]+(chosen.v>0?' ↑ Haut':' ↓ Bas'):'Gardien'
     this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+' %':hint

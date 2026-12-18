@@ -306,8 +306,8 @@ export class Room {
   show(dt:number,keys:PeerInput,who:1|2,now:number){
     if(!this.game||!this.viewer)return
     const g=this.game
-    if(g.spot&&(keys.shot||keys.dive||keys.feint))
-      this.send('decision',{round:this.round,n:g.series.history.length,player:g.spot.player,shot:keys.shot,dive:keys.dive,feint:!!keys.feint})
+    if(g.spot&&(keys.shot||keys.dive||keys.feint||keys.skipEntry))
+      this.send('decision',{round:this.round,n:g.series.history.length,player:g.spot.player,skipEntry:keys.skipEntry,shot:keys.shot,dive:keys.dive,feint:!!keys.feint})
     if(g.spot)keys={...keys,shoot:false,pass:false,x:keys.line??0,z:0}
     this.accumulator+=dt*120
     let first=true
