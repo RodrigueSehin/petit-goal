@@ -1,4 +1,4 @@
-# Recette de Petit Goal 0.5.1
+# Recette de Petit Goal 0.5.2
 
 Édition du 18 décembre 2026. Les contrôles ci-dessous portent sur la version installée dans le dossier du Bureau. Les réglages de présentation ont aussi été examinés au fil de la réalisation sur une copie de travail. Le [plan comparatif](references.md) relie les changements aux deux jeux observés.
 
@@ -6,8 +6,8 @@
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm run portable` sous Node 22.22.2 | Vérification TypeScript et compilation Vite réussies. Un HTML autonome de 20,42 Mo, deux GLB, vingt extraits MP3 dont dix-neuf utilisés et les notices de licences. |
-| `PETIT_GOAL_SOAK=1 npm test` | 192 tests réussis, aucun échec, aucune omission. Un de ces tests exécute 180 matchs simulés de trois minutes avec une impulsion à chaque engagement des Verts et une demande de passe 0,8 s après les prises en main du gardien humain. |
+| `npm run portable` sous Node 22.22.2 | Vérification TypeScript et compilation Vite réussies. Un HTML autonome de 21,73 Mo, deux illustrations WebP, deux GLB, vingt extraits MP3 dont dix-neuf utilisés et les notices de licences. |
+| `PETIT_GOAL_SOAK=1 npm test` | 200 tests réussis, aucun échec, aucune omission. Un de ces tests exécute 180 matchs simulés de trois minutes avec une impulsion à chaque engagement des Verts et une demande de passe 0,8 s après les prises en main du gardien humain. |
 | Match | Trois niveaux, passes et interceptions, contrôle orienté, accélération, changement de joueur, trois formats de cage, frappes chargées, sorties, règles de victoire, séances et penalties isolés. [Mesures du moteur](simulation.md). |
 | Tacles | Vérification des deux camps, de l’ordre des contacts et de 360 orientations. Un défenseur qui joue la balle garde le bénéfice d’un choc quasi simultané. La décision reste une règle du jeu à ajuster sur des situations contestées. |
 | Bras et jambes | 121 instants de préparation de touche sur chaque ligne pour les deux paumes, avec une tolérance de 1 cm au bord du ballon. Tests sur les semelles du GLB, les virages et la reprise de course. L’élan du penalty est testé à 30, 60, 120 et 144 images par seconde simulées. |
@@ -19,8 +19,14 @@
 La compilation sur le Bureau et celle de préparation ont donné la même empreinte SHA-256 pour le HTML autonome.
 
 ```text
-bc1dc0e86ada26a7ea2f5cadb5529bb15957050ff62c3c3bebaafacb8ae02812
+add082dd3b927554995957efee3c3bd6cd20745183eaeabceff146503a4bda03
 ```
+
+## Contrôles de la révision 0.5.2
+
+- Les [tests du panneau](../tests/signboard.test.mjs) couvrent le chrono, le score, la cible des petits buts, les tirs au but, la liste des exercices et le chargement des illustrations. Les [tests de publication](../tests/publication.test.mjs) contrôlent les liens, le soutien GitHub et la concordance des licences.
+- En navigateur, après une seconde de jeu, ouvrir Pause, puis Commandes et PS5. Échap a rendu la pause à 2:59. Recommencer a replacé les joueurs à 3:00. Le panneau a été observé de jour et de nuit. Le changement d’onglet PS5 vérifie le guide visuel, sans manette physique.
+- Vérifications de l’interface dans des fenêtres de navigateur sur ordinateur, en portrait et en paysage, de 320 × 568 à 1 280 × 720. L’essai de l’entraînement a notamment utilisé 932 × 430. Les marges du menu d’exercice et la place du bouton GitHub sur petit écran ont été ajustées.
 
 ## Contrôles de la révision 0.5.1
 

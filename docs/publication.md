@@ -1,6 +1,10 @@
 # Site et statistiques
 
-Le site indiqué par LN est [petitgoal.lndev.me](https://petitgoal.lndev.me/). Le 18 décembre 2026, le domaine HTTP redirigeait vers HTTPS. Le projet Vite existant était relié à la branche principale du [dépôt](https://github.com/ln-dev7/petit-goal). La précédente publication portait le commit `e19b1f5`. Les parties se jouent dans le navigateur contre l’IA.
+Le site indiqué par LN est [petitgoal.lndev.me](https://petitgoal.lndev.me/). Le 18 décembre 2026, le domaine HTTP redirigeait vers HTTPS. Le projet Vite existant était relié à la branche principale du [dépôt](https://github.com/ln-dev7/petit-goal). La précédente publication portait le commit `a3fbe9d`. Les parties se jouent dans le navigateur contre l’IA.
+
+## Dépôt public et soutien
+
+Le pied de l’accueil propose un accès discret au dépôt officiel, près de la signature de LN. Les deux liens ouvrent un nouvel onglet sans interrompre le jeu. Le [fichier de soutien](../.github/FUNDING.yml) indique à GitHub la [page Chariow de LN](https://lndev.mychariow.shop/prd_3cu1s0). GitHub gère l’affichage du [bouton de soutien](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository). Aucun paiement ne passe par le jeu. Le soutien ne modifie pas les [droits accordés](droits.md).
 
 ## Intégration
 

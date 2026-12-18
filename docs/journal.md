@@ -36,7 +36,7 @@ Ce document retrace les décisions et les vérifications de la première livrais
 
 ### 4. Outils, autorisations et coûts
 
-Sur le Mac, la source de travail livrée se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`. Une copie de préparation a servi à fabriquer et contrôler le jeu avant synchronisation dans ce dossier. Le travail de création a été exécuté par Blender 5.3.1 en arrière-plan, avec des scripts Python et des scènes séparées. Le module MCP visible dans la capture n’était pas nécessaire. Aucune extension supplémentaire n’a été installée, aucune scène ouverte par le créateur n’a été modifiée.
+Sur le Mac, la source de travail livrée se trouve dans `~/Desktop/LN/Perso/petit-goal`. Une copie de préparation a servi à fabriquer et contrôler le jeu avant synchronisation dans ce dossier. Le travail de création a été exécuté par Blender 5.3.1 en arrière-plan, avec des scripts Python et des scènes séparées. Le module MCP visible dans la capture n’était pas nécessaire. Aucune extension supplémentaire n’a été installée, aucune scène ouverte par le créateur n’a été modifiée.
 
 Les outils de ce projet sont installés localement par npm. Le terminal proposait selon la session Node 20.15 ou 22.22.2. La version retenue est 22.22.2, enregistrée dans `.nvmrc`. Aucune version globale de Node n’a été remplacée.
 
@@ -72,7 +72,7 @@ Ces décisions complètent ou remplacent celles de la première passe.
 - Le son démarre coupé, le public est atténué. Les appels restent lisibles en silence. Le public, les arbres, les fanions et des martinets sont animés. Ces modifications n’ont nécessité aucune génération de voix supplémentaire.
 - Les commandes tactiles utilisent le même protocole que le clavier et les manettes. Détection de la manette chaque image, pause à la perte de connexion et isolation des onglets sans focus.
 - Le lanceur Wi-Fi sur demande génère le QR sur le Mac avec qrcode 1.5.4. Aucun démarrage automatique. Le lanceur de développement écoute sur le Mac seulement. Voir [téléphone](telephone.md).
-- Dépôt privé [ln-dev7/petit-goal](https://github.com/ln-dev7/petit-goal). La convention demandée est de créer des commits courts en anglais et de faire un seul envoi groupé pour chaque grande évolution. Les sources, les scènes, les voix montées et les tests sont versionnés. Les dépendances installées et les copies compilées sont reproductibles et exclues de Git. Le dépôt ne sert pas le jeu sur Internet.
+- Dépôt alors privé [ln-dev7/petit-goal](https://github.com/ln-dev7/petit-goal). La convention demandée est de créer des commits courts en anglais et de faire un seul envoi groupé pour chaque grande évolution. Les sources, les scènes, les voix montées et les tests sont versionnés. Les dépendances installées et les copies compilées sont reproductibles et exclues de Git. Le dépôt ne sert pas le jeu sur Internet.
 
 
 ## 18 décembre 2026 · Ajustements après les deux essais interactifs
@@ -133,3 +133,11 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 2. Les deux nouveaux [modèles](personnages.md) partagent le fichier Blender et le matériau d’origine. La Rasante rase le sol et la Vrille s’enroule dans le sens opposé à la Banane. L’interface, les ombres, la galerie, l’entraînement et la caméra des [célébrations](celebrations.md) suivent le nombre de joueurs. Le fichier autonome passe de 17,80 à 20,42 Mo. Même les petits buts chargent les huit modèles.
 3. Pour éviter la coupure lors du changement de lumière, le [ciel](eclairage.md), les ombres, la brume, les lampes et les lucioles suivent une progression commune et réversible. Le réglage reste manuel. Le fondu complet dure 3,2 s et se réduit à 0,5 s sur demande du système.
 4. La [recette](recette.md) comprend 192 tests avec la campagne de 180 matchs. Les contrôles du matériel physique et la mesure de la fluidité sur téléphone restent à faire. Aucun nouvel appel de synthèse vocale pour cette mise à jour.
+
+## 18 décembre 2026 · Version 0.5.2 · Sous le manguier
+
+1. Le premier panneau de pause manquait de personnalité. Une piste de cahier rappelait trop la référence. L’enseigne peinte du quartier a donné une autre direction, avec son émail vert, ses filets or et menthe, ses rivets et sa frise de losanges. Cette finition se retrouve dans la pause, le résultat, le guide, le score et les outils du match.
+2. Le duel d’Aïcha et Loïc a servi de modèle à deux illustrations fixes assistées par ImageGen. Le temps d’une pause, ils partagent un moment sous un manguier. Les deux fichiers WebP sont dans `public/illustrations`. L’édition autonome les embarque avec les notices des nouvelles polices. Aucun nouvel enregistrement vocal.
+3. Le guide connaît l’écran depuis lequel il a été ouvert. Le fermer en cours de partie ramène à la pause. Le bouton Recommencer rendait une référence à la fonction de lancement du match, sans l’appeler. Le test en navigateur a permis de vérifier le retour au coup d’envoi. La [recette](recette.md) décrit les vérifications du score, de la navigation, des ateliers et de la mise en page.
+4. LN a ouvert le dépôt au public. Le lien GitHub reste près du crédit de développement sur l’accueil. Le premier essai en 320 × 568 a révélé un chevauchement de 7 pixels avec Entraînement. Le panneau réserve maintenant un espace minimum au pied de page. Le fichier `.github/FUNDING.yml` référence la page de soutien Chariow fournie par LN.
+5. La [licence de consultation et d’usage personnel](../LICENSE) remplace la licence privée de préversion pour cette édition. La demande explicite de restreindre la redistribution exclut une licence open source. Les droits des composants tiers et les forks permis par GitHub restent préservés. Voir [la provenance des éléments et les justificatifs à vérifier](droits.md).

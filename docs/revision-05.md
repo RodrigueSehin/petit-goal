@@ -1,6 +1,14 @@
-# Petit Goal 0.5.1 · La cour de Mado
+# Petit Goal 0.5.2 · La cour de Mado
 
 18 décembre 2026. Développé par [LN](https://lndev.me/). Cette édition conserve trois joueurs de champ par équipe, les trois niveaux d’IA, le style animé et le son coupé à l’ouverture. [Jouer](../README.md) démarre sur La Santé. Le bouton Entraînement lance un parcours indépendant.
+
+## La pause sous le manguier · 0.5.2
+
+En match, ouvre **Pause**. L’enseigne de Chez Mado indique le score et le temps restant ou la cible de trois buts. En séance de tirs au but, elle distingue le résultat de la séance du score de la rencontre. Le décor montre Aïcha et Loïc au bord du terrain, de jour ou de nuit.
+
+Ouvre **Commandes** pour retrouver les gestes, ferme le guide puis choisis **Reprendre**. Le jeu reste en pause pendant la lecture. **Recommencer** remet le match à zéro. À l’entraînement, tu peux refaire un défi ou en choisir un autre.
+
+Depuis le bas de l’accueil, le bouton GitHub mène au [dépôt public](https://github.com/ln-dev7/petit-goal). Consulter les [droits et conditions de redistribution](droits.md).
 
 ## Les deux changements de la version 0.5.1
 

@@ -2,7 +2,7 @@
 
 ## Du navigateur jusqu’au match
 
-1. [index.html](../index.html) contient le terrain WebGL, les contrôles, la galerie, le score et les panneaux de pause et de fin. [style.css](../src/style.css) adapte la disposition à la hauteur et à l’orientation. Les polices Anton, Barlow et Barlow Condensed sont intégrées à la compilation.
+1. [index.html](../index.html) contient le terrain WebGL, les contrôles, la galerie, le score et les panneaux de pause et de fin. [style.css](../src/style.css) adapte la disposition à la hauteur et à l’orientation. Les polices Anton, Barlow, Barlow Condensed, Kalam et Permanent Marker sont intégrées à la compilation.
 2. [main.ts](../src/main.ts) relie le menu aux options de Match, limite les transitions d’écran, déclenche le décompte de départ, gère la pause et actualise le score. Les préférences persistantes concernent la difficulté, l’heure du décor, la taille des boutons et le côté du stick. Une indisponibilité du stockage local ne bloque pas le jeu.
 3. [controls.ts](../src/controls.ts) fusionne clavier, Gamepad API et contacts tactiles. Le jeu lit les commandes à chaque image. Les événements brefs sont mémorisés par la simulation. L’interface affiche une seule personne aux commandes de toute l’équipe.
 4. [match.ts](../src/match.ts) simule les joueurs et le ballon à 120 pas par seconde simulée, indépendamment des images. Il possède la règle du score et produit des événements. Voir [les paramètres](simulation.md). La phase de but dure 3,55 secondes. La boucle de présentation limite le temps traité par image à 80 ms pour éviter les bonds après un gel. Sur un appareil très lent, le temps simulé peut donc avancer plus lentement que le temps réel.
@@ -12,6 +12,8 @@
 
 8. [training.ts](../src/training.ts) réutilise le match sur pelouse. Les ateliers guidés mettent en attente la simulation avant la première commande utile et observent après chaque mise à jour les événements, la possession et le score. Le jeu libre utilise directement Match sans limite de temps.
 9. [street.css](../src/street.css) règle les proportions de la cour, du guide, des objectifs et de l’annonce de but. [guide.ts](../src/guide.ts) partage les actions entre les quatre onglets de commandes. [glyphs.ts](../src/glyphs.ts) fournit le même SVG au guide, aux rappels et aux défis.
+
+10. [signboard.ts](../src/signboard.ts) prépare le score et les actions du panneau. Le chrono du match et la pause utilisent le même calcul. [signboard.css](../src/signboard.css) habille la pause, la fin de partie et le guide avec [l’enseigne](../src/mado.svg). [matchday.css](../src/matchday.css) reprend ces couleurs sur le terrain. Le navigateur charge d’abord la vue du manguier correspondant à la lumière choisie et réutilise chaque image après son chargement.
 
 ## Animation
 
@@ -47,7 +49,7 @@ Dans **Équipes**, parcourir LN, Aïcha, Yvan, Loïc, Mélissa et Brice. Ces pr�
 - Les pages [personnages](personnages.md) et [quartier](quartier.md) décrivent les scripts et les coordonnées. Après une modification des pivots, vérifier les neuf contacts du ballon dans le menu et les reprises de course.
 - [Voix](voix.md) donne les empreintes de référence et la commande de montage sans connexion. En cas de nouvelle voix, modifier aussi la liste de lecture, les cas de déclenchement et les notices de droits.
 - Lancer `npm test`, puis `npm run portable`. Vérifier ensuite le bouton Jouer dans le navigateur, la galerie, un changement de mode, la pause et la revanche.
-- Le [générateur autonome](../scripts/portable.mjs) lit la sortie de Vite, transforme les ressources binaires en URL locales de type Blob et incorpore les notices. Il attend 22 fichiers de modèles et de sons, soit deux modèles et vingt prises courtes. Actualiser son contrôle si l’inventaire change.
+- Le [générateur autonome](../scripts/portable.mjs) lit la sortie de Vite, transforme les ressources binaires en URL locales de type Blob et incorpore les notices. Il attend 24 fichiers, deux modèles, vingt prises courtes et deux illustrations WebP. Actualiser son contrôle si l’inventaire change.
 - Le projet Vercel existant publie la compilation Vite. Pour les contrôles de domaine et la mesure des visites, voir [Site et statistiques](publication.md).
 
 ## Compatibilité et repères

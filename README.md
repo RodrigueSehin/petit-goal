@@ -2,24 +2,28 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.5.1 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Tu diriges les Verts contre les Rouges contrôlés par l’ordinateur. Le 3 contre 3 compte uniquement les joueurs de champ. Le moteur tourne entièrement sur l’appareil.
+**Version 0.5.2 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Tu diriges les Verts contre les Rouges contrôlés par l’ordinateur. Le 3 contre 3 compte uniquement les joueurs de champ. Le moteur tourne entièrement sur l’appareil.
+
+**[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
 ![Petit Goal](src/logo.svg)
 
-[Les nouveautés 0.5.1](docs/revision-05.md) présentent la cour animée, le gardien volant, la course et les six défis. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien supplémentaire dans chaque équipe.
+[Les nouveautés 0.5.2](docs/revision-05.md) présentent le nouveau panneau de pause, la cour animée, le gardien volant et les six défis. En cours de partie, essaie **Pause → Commandes** pour consulter les touches sans perdre le fil du match. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien supplémentaire dans chaque équipe.
 
 **Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
+Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome utilisée par le lanceur Wi-Fi.
+
 - Pour tester sur téléphone en réseau local, double-cliquer sur **Jouer-sur-telephone.command** et scanner le QR depuis le même Wi-Fi privé. Le lien expire après 15 minutes. Voir [le guide téléphone](docs/telephone.md).
 - Pour les pénos en développement sur le Mac, ouvrir **Dev-Petit-Goal.command** et choisir **Test pénos · Dev** en avançant de deux crans depuis La Santé. On peut aussi ajouter `?penos=1` à l’URL locale de Vite. Pour une touche de face, utiliser `?touche=face` puis Jouer. Pour inspecter les mouvements, ajouter `?atelier=1` et choisir une pose ou lancer la course et les célébrations au ralenti. Ces raccourcis sont réservés à Vite sur la boucle locale.
 - Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les deux scènes, les polices et les voix.
-- Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Les paquets sont installés dans la copie de travail sur le Mac. Depuis une copie neuve, lancer `npm ci` une fois, puis `npm run dev` et ouvrir l’adresse locale affichée.
+- Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
 - Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
 - Pour les tests automatisés, lancer `npm test`. Sur macOS, `PETIT_GOAL_SOAK=1 npm test` ajoute une campagne de 180 matchs.
 
-Sur ce Mac, le projet se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`. Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la racine du projet. Le navigateur n’a pas besoin de Node pour jouer à l’édition autonome.
+Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la racine du projet. Le navigateur n’a pas besoin de Node pour jouer à l’édition autonome.
 
 ## Jouer
 
@@ -92,8 +96,8 @@ Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, d
 | [Quartier](docs/quartier.md) | Construction de la place, public, export GLB |
 | [Voix](docs/voix.md) et [mixage](docs/mixage.md) | Prises, montage, effets, déclencheurs et crédits |
 | [Recette](docs/recette.md) | Vérifications effectuées et essais à mener sur matériel réel |
-| [Droits](docs/droits.md) | Licence privée, composants tiers et points à confirmer avant diffusion |
+| [Droits](docs/droits.md) | Conditions de redistribution, composants tiers et provenance des voix |
 
 Voix de synthèse réalisées avec ElevenLabs. Voir les [prises et le relevé des crédits](docs/voix.md).
 
-Voir la [licence de préversion](LICENSE) pour le code, les scènes et les sons. Le site de LN donne accès au jeu contre l’IA. Aucun compte joueur ni serveur multijoueur n’est nécessaire.
+Voir la [licence du jeu](LICENSE) et les [notices des composants tiers](public/licenses). Le site de LN donne accès au jeu contre l’IA. Aucun compte joueur ni serveur multijoueur n’est nécessaire.
