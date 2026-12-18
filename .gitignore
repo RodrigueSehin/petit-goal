@@ -9,3 +9,4 @@ portable/
 .voices.lock
 public/tribunes/*.tmp
 src/recordings.ts.tmp
+docs/renders/personnages/apercus/

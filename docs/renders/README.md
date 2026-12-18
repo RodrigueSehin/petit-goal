@@ -42,3 +42,35 @@ PG_FRAMES=600 node scripts/rythme.mjs
 ```
 
 Pour les prises antérieures, utiliser le studio de la révision `e803a1c` dans une copie séparée avec le paramètre `avant`. Ne pas remplacer les preuves de référence par des prises du moteur actuel.
+
+## Personnages (prompt 6)
+
+`npm run personnages` (`scripts/personnages.mjs`) produit les prises qui servent à juger les personnages. La référence est le commit `2075ba7`, avant tout changement du corps. Les séries sont dans `personnages/planches/<tag>/` et `personnages/films/<tag>/`.
+
+- **Planches** : 178 images WebP, en 1 920 × 1 080 et 390 × 844 (suffixe `-mobile`). Cinq personnages des Mboms et des Têtus (`j0`, `j1`, `j4`, `j6` et le gardien `g2`, maillot à manches longues) : face, dos, profil, trois quarts, puis gros plans des épaules de face et de dos, du col, des manches et du visage au repos, et les épaules, le col et les manches en course (`course-…`). Les douze familles de coupes ont chacune un profil et un dos (`cheveux-<coupe>-…`), prises chez un joueur de champ quand la coupe en a un.
+- **Films** : quinze films de 5 s en WebM VP9, 30 images par seconde, 960 × 540. Repos, marche, course, sprint, freinage, demi-tour, conduite, passe, frappe, tacle, touche, célébration, gardien en attente, plongeon, relance. Deux ralentis à 0,25 (`ralenti-epaules-face`, `ralenti-epaules-dos`).
+- **Méthode** : une `Match` réelle avance à 120 Hz avec des entrées écrites à l'avance, graine 73, Biyem-Assi de jour, puis `frame` pose les personnages à 60 Hz. Le rendu se fait image par image, donc la vitesse de la machine ne change rien. Chaque prise part d'une page neuve : refaire un seul film avec `--seulement` donne le même fichier, à l'octet près, que la série complète.
+- **Mise en scène, à connaître avant de juger** : le quartier et le public sont masqués (`--decor` les garde, le rendu logiciel est alors trois fois plus lent). Les joueurs hors du plan sont figés par le mode entraînement de `Match` et masqués. Un ballon libre qui s'éloigne est arrêté avant la ligne, sauf pour le but de la célébration. Dans les films sans ballon, il attend à huit mètres devant le joueur, masqué. Le tireur adverse des films de gardien et le partenaire de la passe et de la frappe rejouent hors champ, ballon rendu. Les planches tournent le personnage devant une caméra fixe placée du côté de la vue de jeu. Les films au format 390 × 844 n'existent pas.
+
+```sh
+# après, avec le code courant
+npm run personnages -- --tag apres
+# avant, depuis le commit de référence
+git worktree add ../pg-avant 2075ba7 && ln -s "$PWD/node_modules" ../pg-avant/node_modules
+npm run personnages -- --root ../pg-avant --tag avant
+# côte à côte étiqueté, pour chaque fichier présent sous les deux tags
+npm run personnages -- --lot cote-a-cote
+# planches-contact JPEG dans personnages/apercus/<tag>/ (non commitées)
+npm run personnages -- --lot apercu --tag apres
+npm run personnages -- --lot apercu --tag cote-a-cote
+# un seul film, une seule planche, un instant précis d'un film
+npm run personnages -- --tag apres --seulement gardien-plongeon
+npm run personnages -- --tag apres --lot planches --seulement 'j0-col*'
+npm run personnages -- --tag apres --lot apercu --seulement gardien-plongeon --fenetre 0.9,1.7
+```
+
+`--lot planches,films,ralentis,apercu,cote-a-cote` choisit les lots, `--suite` garde les fichiers présents, `--images` conserve les images d'un film, `--journal` écrit l'état de `Match` image par image, `--cam az,d,h,y` déplace la caméra d'un film, `--aide` liste le reste.
+
+Mesures de la série `avant` en rendu logiciel sur deux cœurs : 178 planches en 212 à 275 s, quinze films en 618 s (41 s par film, 0,21 à 0,29 s par image), deux ralentis en 85 à 140 s, 29 planches-contact en 25 s. Planches 12,5 Mo, films 11,0 Mo, soit 23,6 Mo par tag. Les films sont encodés en qualité constante 32 plafonnée à 950 kbit/s : le sol texturé qui défile coûterait sinon 1,7 à 3,2 Mo par film. Un film côte à côte pèse environ 1,2 Mo.
+
+Limites de la série `avant` : le plongeon du jeu actuel dure 0,3 s, il se lit avec `--fenetre 0.9,1.7` plutôt que sur la planche-contact entière. Le second arrêt du film de plongeon est une prise basse sur le côté, pas une extension. Dans le film de tacle, le porteur adverse avance en ligne droite sur une vitesse imposée. La célébration filmée est la glissade, une variante sur cinq. Les planches en course figent un seul instant de la foulée, après 0,7 s de course.

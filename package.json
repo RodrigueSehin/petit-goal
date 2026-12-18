@@ -18,6 +18,7 @@
   "voices": "node --experimental-strip-types scripts/voices.mjs",
   "silhouettes": "node scripts/silhouettes.mjs",
   "planches": "node scripts/planches.mjs",
+  "personnages": "node scripts/personnages.mjs",
   "bench-cloth": "node --experimental-strip-types scripts/bench-cloth.mjs"
  },
  "dependencies": {
