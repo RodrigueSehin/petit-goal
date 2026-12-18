@@ -159,114 +159,208 @@ class Part:
             self.obj.empty_display_size=.25
         return self
 
-# Each player wears a borrowed everyday tee. The numbers index GLB roots, not jerseys.
+# Heights in metres in the rest pose. The hip pivots sit at 0.91.
 WARDROBE = [
-  # tee,     shorts,   sneakers,  laces,    low socks, hems (tee, sleeves, shorts)
-  ('078D94','B08454','EDD7AB','F5E9CE','E6D7C0',.869,1.087,.584),
-  ('10B9AE','344668','C96438','FFE9BC','F9DBAB',.93,1.173,.65),
-  ('0BA6BA','536565','282940','ECDABE','3F3841',.853,1.109,.537),
-  ('EB4842','354165','F5D9AB','2E474E','E7CAB3',.863,1.139,.59),
-  ('DB3557','BD7F40','254B52','EFD4B9','E5CCAE',.931,1.155,.635),
-  ('FE5D47','637589','B14C39','FFDEB1','6D656A',.891,1.091,.555),
+  # tee, shorts, sneakers, laces, low socks, torso hem, sleeves, shorts
+  ('078D94','986D44','EDD7AB','F5E9CE','E6D7C0',1.021,1.143,.625),
+  ('10B9AE','324567','C96438','FFE9BC','F9DBAB',1.027,1.182,.667),
+  ('0BA6BA','435860','282940','ECDABE','3F3841',1.018,1.134,.616),
+  ('EB4842','313C61','F5D9AB','2E474E','E7CAB3',1.019,1.165,.623),
+  ('DB3557','A97037','254B52','EFD4B9','E5CCAE',1.029,1.176,.66),
+  ('FE5D47','596D85','B14C39','FFDEB1','6D656A',1.022,1.139,.62),
 ]
+# Tone-on-tone cotton, an inner shadow and a fine contrast stitch.
+RIBBING = [
+    ('065960','9AD9B8'), ('04685E','FFDC72'), ('034F63','BCE8DD'),
+    ('A42E3B','FFAC73'), ('952443','FFC790'), ('943A39','FFE5B8')
+]
+
+# Temporary boundaries for geometric checks. No extra nodes or materials.
+cuts={}
+def mark(part,item):
+    cuts[(part.name,item)]=len(part.v)
 
 def torso(root):
     b=Part(prefix+'Body',(0,0,.91),root)
-    b.lathe([(.837,.126,.055,0,0),(.871,.168,.096,0,.002),(.899,.172,.103,0,.002),(.963,.157,.115,0,.002),
-             (1.018,.136,.096,0,.004,shade(shorts,.61))],shorts,14)
-    b.lathe([(1.33,.092,.083,0,0),(1.41,.074,.076,0,-.006,shade(skin,.88)),
-             (1.56,.082,.079,0,-.018,shade(skin,.63))],skin)
-    # Gradual sags, uneven edge and asymmetrical folds, cut separately for each shirt.
     hem=WARDROBE[idx][5]
-    sw=(.998,.94,.977,1.052,.94,.977)[idx]
-    seam_color=shade(shirt,.62)
+    rib,thread=RIBBING[idx]
+    # One stationary yoke across both hips. All moving leg panels terminate
+    # inside this yoke. The waistband and jersey keep their common horizontal
+    # line even when a knee is raised.
+    belt=mix(shorts,'151425',.42)
+    width=(1.,.965,1.,1.034,.968,.986)[idx]
+    def tailored(j,a,x,y,z):
+        return x*width,y,z+.002*sin(a*2+idx)-.003*cos(a)
+    b.lathe([(.815,.066,.043,0,.002,shade(shorts,.81)),
+             (.837,.113,.058,0,.002,shade(shorts,1.04)),
+             (.861,.157,.071,0,.001,shade(shorts,1.075)),(.899,.174,.092,0,.001,shade(shorts,1.064)),
+             (.933,.184,.114,0,.001),(.961,.181,.118,0,.002),
+             (hem-.038,.18,.118,0,.003,shade(shorts,.87)),
+             (hem-.034,.181,.119,0,.003,belt),
+             (hem-.03,.185,.123,0,.003,shade(belt,1.27)),
+             (hem-.022,.184,.123,0,.003,belt),
+             (hem-.018,.184,.122,0,.003,shade(belt,1.27)),
+             (hem+.008,.182,.12,0,.003,shade(belt,.82)),
+             (hem+.03,.156,.095,0,.003,shade(belt,.7))],shorts,22,tailored,ink=.0014)
+    # Short placket and set-in front pockets are sewn onto the yoke.
+    b.line([(.017,-.12,hem-.023),(.018,-.118,.965),(.017,-.113,.931),
+            (.009,-.113,.925),(-.003,-.112,.924)],
+           (.0012,.002,.0024,.002,.0007),shade(shorts,.59),4)
+    if idx in (1,3,5):
+        b.orb((.004,-.122,hem-.019),(.008,.004,.008),mix(thread,'715849',.34),7,4)
+        for s in (-1,1):
+            b.line([(.101*s,-.095,hem-.034),(.124*s,-.091,.964),
+                    (.156*s,-.061,.944),(.169*s,-.048,.934)],
+                   (.0007,.0024,.002,.001),shade(shorts,1.32),4)
+    else:
+        # Cotton drawstring and two worn aglets in the colour of the shoe laces.
+        cord=mix(WARDROBE[idx][3],shorts,.44)
+        for s in (-1,1):
+            x=s*.012
+            low=hem-.077+.006*s
+            b.line([(x,-.116,hem-.022),(x,-.127,hem-.024),(x*1.5,-.131,hem-.042),
+                    (x*1.3,-.135,low+.012),(x*1.56,-.134,low)],(.003,.004,.003,.003,.0025),
+                   [belt,cord,cord,cord,belt],5)
+    # A closed neck tucked under the ribbing. Its base stays inside the collar.
+    b.lathe([(1.338,.073,.068,0,-.003,shade(skin,.58)),
+             (1.392,.075,.071,0,-.006,shade(skin,.83)),
+             (1.444,.071,.069,0,-.009,shade(skin,.9)),
+             (1.546,.075,.069,0,-.016,shade(skin,.65))],skin,16)
+    mark(b,'top')
+    sw=(1.01,.95,.995,1.045,.954,.985)[idx]
     def cloth_fold(j,a,x,y,z):
-        wave=max(0,min(1,(1.24-z)/.28))
-        side=1 if idx in (1,3,5) else -1
-        periodic=sin(4*a+idx)*.010+.008*sin(7*a+idx*.31)+.009*sin(3*a+idx*.77)
-        # Wind catching the bottom of one side.
-        flare=wave*(periodic+.011*sin(3*a+1.3*z*idx))
-        gather=wave*max(0,side*sin(a))**2
-        turn=max(0,min(1,(z-1.33)/.043))
-        hang=turn*max(0,cos(a))**3
-        return (x*sw+sin(a)*(flare*.64+.013*wave)-.008*side*wave,
-                y-cos(a)*(flare*.76+.018*wave)-.036*hang+wave*.003,
-                z+periodic*wave+.017*sin(2*a+idx)*wave+gather*(.047 if idx in (1,4) else .022)-.041*hang)
-    collar=shade(shirt,.63 if idx in (0,2,4) else .78)
-    b.lathe([(hem,.216,.156,0,.004,shade(shirt,.37)),
-             (hem+.008,.221,.161,0,.004,seam_color),(hem+.017,.217,.16,0,.004,shirt),
-             (hem+.069,.201,.149,0,0,shade(shirt,.95)),
-             (hem+.087,.208,.148,0,0,shade(shirt,1.022)),
-             (hem+.105,.198,.142,0,0,shade(shirt,.86)),
-             (1.097,.183,.134,0,.004),(1.146,.19,.141,0,.002),
-             (1.20,.204,.147,0,-.002),(1.248,.218,.153,0,-.004),(1.307,.233,.142,0,.002),
-             (1.353,.211,.134,0,.005),(1.378,.155,.108,0,.004),
-             (1.387,.115,.101,0,.003),(1.389,.111,.104,0,.002,shade(collar,.88)),
-             (1.405,.089,.089,0,.002,collar),(1.41,.077,.079,0,0,shade(collar,.86))],shirt,24,cloth_fold,ink=.0036)
-    # Follow the hems with a very fine contrasting seam.
-    for side in (-1,1):
-        trace=[]
-        for j in range(13):
-            a=side*TAU*j/24
-            trace.append(cloth_fold(2,a,.217*sin(a),-.16*cos(a)+.004,hem+.018))
-        b.line(trace,.0019,mix(shirt,'FFDCA0',.16),4)
-    # Draw loose fabric creases in a tint of the shirt, thinner at either end.
-    for side in (-1,1):
-        for k in range(2):
-            a0=side*(1.034-.25*k+.048*idx)
-            path=[]
-            for m in range(5):
-                t=m/4; a=a0-side*t*.69
-                z=hem+.075-.013*t+.032*k+.02*sin(pi*t)
-                path.append(cloth_fold(4,a,.205*sin(a),-.148*cos(a),z))
-            b.line(path,(.0003,.0016,.0021,.0013,.0003),shade(shirt,.69),4)
+        # All creases vanish at the stitched hem. Keep the collar in a
+        # separate plane that descends over the chest, not through the neck.
+        t=max(0.,min(1.,(z-hem)/.245))
+        hem_wave=.0023*sin(2*a+idx)+.0017*sin(5*a+.3*idx)-.004*cos(a)
+        fold=sin(4*a+idx+t*2.3)+.63*sin(7*a-t*4+.4*idx)+.52*cos(3*a+idx*.31)
+        puff=(.0018+.0058*sin(pi*t))*fold
+        tuck=idx==4 and a>pi
+        if tuck:puff+=.004*sin(6*a)*sin(pi*t)
+        # Let the fold fan out diagonally between the waist and side seam.
+        offset=(.017*sin(2*a+1.3*idx)+.008*cos(3*a+idx*.63))*sin(pi*t)**2
+        puff+=.004*cos(3.8*pi*t+a*(1 if idx%2 else -1)+idx*.61)*sin(pi*t)
+        return (x*sw+puff*sin(a),y-puff*cos(a),z+(1-t)*hem_wave+offset)
+    shadow=shade(rib,.58)
+    trim=mix(shirt,thread,.31)
+    b.lathe([(hem,.164,.107,0,.002,shadow),
+             (hem+.001,.201,.136,0,.002,shadow),
+             (hem+.004,.206,.142,0,.002,rib),
+             (hem+.009,.207,.143,0,.002,rib),
+             (hem+.011,.207,.143,0,.002,shade(shirt,.87)),
+             (hem+.018,.206,.142,0,.002,shirt),
+             (hem+.020,.206,.142,0,.002,trim),
+             (hem+.022,.206,.142,0,.002,shirt),
+             (hem+.025,.204,.14,0,.002,shade(shirt,.86)),
+             (hem+.043,.207,.144,0,.001,shade(shirt,1.035)),
+             (hem+.066,.197,.139,0,.002),
+             (hem+.083,.199,.14,0,.003,shade(shirt,.936)),
+             (hem+.095,.197,.139,0,.003,shade(shirt,1.034)),
+             (1.134,.191,.137,0,.001),(1.185,.199,.143,0,0),
+             (1.235,.215,.149,0,-.002),(1.286,.227,.147,0,.001),
+             (1.323,.229,.14,0,.004),(1.351,.212,.126,0,.005),
+             (1.372,.165,.106,0,.005),(1.387,.109,.093,0,.001),
+             (1.389,.075,.068,0,-.005,shade(rib,.85))],shirt,24,cloth_fold,ink=.0023)
+    def neckline(j,a,x,y,z):
+        front=max(0.,cos(a))
+        low=(.032 if idx in (1,4) else .024)
+        notch=max(0.,1-abs(sin(a))*1.65)*front if idx in (2,5) else 0
+        return x,y-.027*front-.008*notch,z-low*front**2-.019*notch
+    b.lathe([(1.378,.125,.096,0,-.001,shadow),(1.382,.125,.097,0,-.001,rib),
+             (1.386,.121,.096,0,-.001,shade(rib,1.13)),
+             (1.390,.114,.092,0,-.001,mix(rib,thread,.62)),
+             (1.393,.111,.091,0,-.001,rib),(1.398,.099,.087,0,-.001,rib),
+             (1.403,.091,.082,0,-.001,shade(rib,1.26)),(1.405,.082,.075,0,-.001,rib),
+             (1.4,.072,.066,0,-.002,shadow),(1.381,.069,.065,0,-.002,shadow)],
+             rib,22,neckline,False)
+    # Tiny woven tab. The thread follows the actual stitched hem.
+    if idx in (0,1,3,5):
+        sign=1 if idx in (0,5) else -1
+        tab=[]
+        for a,z in [(1.048,.012),(.871,.012),(.871,.036),(1.048,.036)]:
+            tab.append(cloth_fold(8,sign*a,.212*sin(sign*a),.001-.148*cos(a),hem+z))
+        b.patch(tab,shade(rib,.85),(sign,-1,0))
+        for k in (0,1):
+            t=.021+.006*k
+            b.line([cloth_fold(8,sign*a,.213*sin(sign*a),.001-.15*cos(a),hem+t)
+                    for a in (.91,.956,1.005)],(.0006,.0013,.0006),thread,3)
+    # Turn a portion of the hem under on the left side of P4.
     if idx==4:
-        # A tucked corner at the hip.
-        b.orb((-.186,-.058,.975),(.042,.043,.04),shirt)
-        b.line([(-.183,-.05,.968),(-.219,-.093,.957),(-.239,-.084,.915)],
-               (.018,.033,.003),shade(shirt,.89))
+        b.orb((-.182,-.056,hem+.047),(.032,.031,.023),shirt,9,5)
+        b.line([(-.176,-.056,hem+.048),(-.204,-.086,hem+.041),(-.218,-.081,hem+.014)],
+               (.012,.021,.003),shade(shirt,.89))
     return b.finish()
 
 def leg(body,s,label):
     x=s*.092
     thigh=Part(prefix+'Thigh'+label,(x,0,.91),body)
     hem=WARDROBE[idx][7]
+    # Cut off the hidden thigh a few millimetres inside the opening. There
+    # is no underlying upper leg waiting to punch through a cargo pocket.
+    mark(thigh,'skin')
+    def back_of_knee(j,a,x,y,z):
+        heel=max(0.,-cos(a))
+        # Higher at the back so the cuff clears a bent knee. Close the
+        # underside with the inner thigh, following the same crease.
+        pull=min(1.,max(0.,(z-.525)/(hem-.525)))
+        offset=max(.021,.738-hem)*heel**2*pull
+        return x,y-.029*heel*pull,z+offset
     thigh.lathe([(.434,.022,.025,x*1.33,-.012),(.457,.043,.044,x*1.33,-.017),
                  (.492,.054,.063,x*1.33,-.017),(.524,.061,.068,x*1.31,-.02),
-                 (.582,.069,.079,x*1.29,-.015,shade(skin,.93)),
-                 (.64,.079,.09,x*1.23,-.011,shade(skin,.82)),
-                 (.72,.082,.096,x*1.21,-.008,shade(skin,.69)),
-                 (.81,.084,.095,x,0,shade(skin,.63))],skin,14,ink=.0021)
+                 ((.524+hem)*.5,.066,.073,x*1.30,-.017),
+                 (hem-.019,.069,.075,x*1.29,-.014,shade(skin,.9)),
+                 (hem+.008,.068,.073,x*1.26,-.012,shade(skin,.72)),
+                 (hem+.031,.059,.067,x*1.22,-.01,shade(skin,.58))],
+                 skin,14,back_of_knee,ink=.0016)
+    mark(thigh,'panel')
     def fit(j,a,x,y,z):
-        k=min(1.,(.91-z)/.24)
-        z+=k*(.014*sin(3*a+.421*idx)+.02*sin(a)*s+.006*sin(5*a))
-        return (x+.008*k*sin(a)*sin(4*a+idx),y-.01*k*cos(a)*sin(4*a+idx),z)
-    seam=mix(shorts,'261A30',.3)
-    light=mix(shorts,'FFE2B1',.13)
-    thigh.lathe([(hem,.104,.114,x*1.217,-.009,shade(seam,.62)),
-                 (hem+.008,.11,.118,x*1.217,-.009,seam),
-                 (hem+.026,.107,.116,x*1.217,-.009,light),
-                 (hem+.035,.101,.11,x*1.217,-.009,shade(shorts,.91)),
-                 (hem+.086,.105,.114,x*1.209,-.005),
-                 (.791,.104,.111,x*1.086,.004),
-                 (.87,.099,.089,x,.004,shade(shorts,.83)),
-                 (.932,.073,.068,x*.94,.003,shade(shorts,.51))],shorts,16,fit,ink=.0038)
-    thigh.line([(s*.212,.005,hem+.037),(s*.221,.003,hem+.099),
-                (s*.207,.006,.815),(s*.19,.003,.898)],
-               (.0024,.004,.003,.001),seam,5)
+        k=max(0.,min(1.,(.81-z)/.12))
+        sag=.005*sin(3*a+.421*idx)+.006*sin(a)*s+.004*sin(5*a)
+        wrinkle=.0036*sin(4*a+idx+z*6.1)*k
+        heel=max(0.,-cos(a))
+        u=max(0.,min(1.,(.805-z)/(.805-hem)))
+        scoop=max(.021,.738-hem)*heel**2*u
+        return (x+wrinkle*sin(a),y-wrinkle*cos(a)-.033*heel**2*k,z+k*sag+scoop)
+    seam=mix(shorts,'261A30',.38)
+    light=mix(shorts,'FFE2B1',.14)
+    # A separate leg opening with its own inset, raised hem and topstitch.
+    # The taper near the hip is entirely inside the fixed waistband.
+    thigh.lathe([(hem+.013,.084,.087,x*1.25,-.01,shade(seam,.46)),
+                 (hem,.093,.096,x*1.24,-.009,shade(seam,.53)),
+                 (hem+.001,.101,.107,x*1.23,-.008,seam),
+                 (hem+.005,.103,.108,x*1.23,-.008,shade(shorts,1.05)),
+                 (hem+.018,.103,.108,x*1.23,-.008,shorts),
+                 (hem+.020,.103,.108,x*1.23,-.008,light),
+                 (hem+.023,.102,.107,x*1.23,-.008,shade(shorts,.83)),
+                 (hem+.032,.101,.105,x*1.226,-.008),
+                 (hem+.053,.1,.104,x*1.206,-.006),
+                 (.737,.1,.092,x*1.166,.001),
+                 (.775,.095,.08,x*1.126,.005),
+                 (.808,.095,.077,x*1.077,.005),
+                 (.849,.096,.083,x*1.029,.005,shade(shorts,.951)),
+                 (.892,.09,.082,x,.002,shade(shorts,.91)),
+                 (.921,.068,.063,x,.002,shade(shorts,.91)),
+                 (.94,.038,.034,x,.002,shade(shorts,.64))],shorts,16,fit,ink=.0017)
+    mark(thigh,'cap')
+    thigh.line([(s*.214,.003,hem+.023),(s*.212,.001,hem+.052),
+                (s*.208,.002,.738),(s*.196,.005,.775),(s*.187,.004,.817)],
+               (.001,.0026,.0028,.002,.001),seam,4)
     if idx in (0,2,4):
-        # Cargo side pocket with a folded flap.
-        thigh.lathe([(.68,.019,.065,.205*s,.009,seam),(.7,.027,.076,.205*s,.009),
-                    (.794,.023,.074,.2*s,.009)],shorts,8,ink=.0024)
-        thigh.lathe([(.763,.029,.083,.202*s,.009,seam),(.77,.03,.083,.202*s,.009,light),
-                     (.805,.026,.081,.201*s,.009)],shorts,8)
-        thigh.orb((.231*s,.009,.777),(.005,.01,.01),seam,6,4)
+        # Keep the flap inside the leg's sagittal envelope during flexion.
+        base=max(.671,hem+.038)
+        thigh.lathe([(base,.017,.052,.203*s,.01,seam),
+                     (base+.007,.024,.064,.204*s,.01),
+                     (.776,.021,.063,.195*s,.009)],shorts,8,ink=.0012)
+        thigh.lathe([(.747,.029,.069,.198*s,.009,seam),
+                     (.755,.03,.072,.198*s,.009,light),
+                     (.784,.024,.067,.192*s,.009)],shorts,8)
+        thigh.orb((.225*s,.009,.761),(.004,.008,.008),seam,6,4)
     else:
-        # Diagonal denim pocket and topstitching.
-        thigh.line([(.13*s,-.106,.883),(.16*s,-.092,.845),
-                    (.193*s,-.061,.82),(.206*s,-.033,.81)],(.002,.004,.004,.001),shade(shorts,.69),5)
-        thigh.line([(.073*s,-.109,.707),(.126*s,-.119,.71),(.185*s,-.097,.678)],
-                   (.0006,.003,.0008),shade(shorts,1.19),4)
+        # A pair of faint wear marks in the denim just above the hem.
+        for k in (0,1):
+            z=hem+.046+.013*k
+            thigh.line([(.083*s,-.107,z+.002),(.115*s,-.112,z),
+                        (.151*s,-.104,z-.005)],(.0004,.0016-.0006*k,.0004),shade(shorts,1.35),4)
     thigh.finish()
     x*=1.33
     tib=Part(prefix+'Shin'+label,(x,-.016,.475),thigh)
@@ -338,48 +432,48 @@ def leg(body,s,label):
 
 def arm(body,s,label):
     a=Part(prefix+'Arm'+label,(s*.205,0,1.314),body)
-    a.lathe([(1.008,.02,.02,s*.305,.0),(1.035,.043,.042,s*.305,.001),
-             (1.069,.048,.05,s*.299,.002),(1.113,.057,.061,s*.287,.001),
-             (1.151,.063,.063,s*.272,.002,shade(skin,.82)),
-             (1.252,.06,.062,s*.241,.01,shade(skin,.68))],skin,12,ink=.0018)
-    # A shallow sleeve cap tapers into the lower shoulder. The inside of the
-    # sleeve extends across the armhole and stays closed when reaching up.
     h=WARDROBE[idx][6]
     rolled=idx in (1,3,4)
+    rib,thread=RIBBING[idx]
+    # Follow the turned-back seam rather than modelling skin hidden in the
+    # sleeve. The last skin ring sits inside the cotton liner on every side.
+    end=.286-(h-1.09)*.36
+    mark(a,'skin')
+    a.lathe([(1.008,.02,.02,s*.305,.0),(1.035,.043,.042,s*.305,.001),
+             (1.069,.048,.05,s*.299,.002),(1.096,.053,.055,s*.292,.002),
+             (h-.024,.056,.058,s*(end+.009),.002,shade(skin,.95)),
+             (h+.009,.056,.057,s*(end-.003),.002,shade(skin,.78)),
+             (h+.038,.049,.051,s*(end-.012),.002,shade(skin,.65))],skin,12,ink=.0014)
+    mark(a,'panel')
     def seam(j,angle,x,y,z):
-        cuff=max(0.,min(1.,(1.35-z)/.128))
-        wave=.0034*sin(angle*5+idx+15*(z-h))+.0027*sin(angle*3+s+idx)
-        crease=(wave-.006*max(0.,cos(3*angle-8*(z-h)+idx))**6)*cuff
+        cuff=max(0.,min(1.,(1.35-z)/.118))
+        wave=.0024*sin(angle*5+idx+15*(z-h))+.0017*sin(angle*3+s+idx)
+        crease=(wave-.003*max(0.,cos(3*angle-8*(z-h)+idx))**6)*cuff
         return (x+sin(angle)*crease,y-cos(angle)*crease,
-                z+cuff*(s*(x-s*.262)*.265+.009*sin(angle*3+s+idx))
+                z+cuff*(s*(x-s*end)*.244+.004*sin(angle*3+s+idx))
                 -(1-cuff)*s*(x-.189*s)*.29)
-    end=.287-(h-1.09)*.3
-    edge=mix(shirt,'FFE0BA',.095 if rolled else .031)
-    a.lathe([(h,.072,.074,s*end,0,shade(shirt,.42)),
-             (h+.005,.079,.084,s*end,0,shade(shirt,.74)),
-             (h+.013,.081,.085,s*(end-.002),0,edge),
-             (h+.025,.079,.084,s*(end-.006),0,edge),
-             (h+.029,.077,.081,s*(end-.008),0,shade(shirt,.83)),
-             (h+.041,.075,.078,s*(end-.013),0,shade(shirt,.94)),
-             ((h+.041+1.281)*.5,.076,.081,s*(end*.5+.106),0,shade(shirt,1.043)),
-             (1.281,.076,.086,s*.223,0),
-             (1.312,.074,.085,s*.214,0),
-             (1.338,.065,.075,s*.205,.001),
-             (1.356,.052,.059,s*.196,.001),
-             (1.365,.038,.038,s*.184,.002),
-             (1.367,.024,.021,s*.177,.003)],shirt,18,seam,ink=.001)
+    shade_cuff=mix(rib,shirt,.105)
+    cotton=mix(shirt,thread,(.14,.31,.09,.27,.28,.74)[idx])
+    top=mix(shirt,rib,(.04,.08,.47,.08,.17,.1)[idx])
+    a.lathe([(h+.011,.064,.066,s*end,0,shade(rib,.51)),
+             (h,.071,.073,s*end,0,shade(rib,.69)),
+             (h+.003,.078,.083,s*end,0,shade_cuff),
+             (h+.009,.081,.085,s*(end-.002),0,shade_cuff),
+             (h+.012,.081,.085,s*(end-.002),0,mix(cotton,thread,.35)),
+             (h+.016,.081,.085,s*(end-.003),0,cotton),
+             (h+.025,.08,.084,s*(end-.006),0,cotton),
+             (h+.029,.078,.082,s*(end-.008),0,shade(shirt,.82)),
+             (h+.039,.075,.08,s*(end-.012),0,top),
+             ((h+.039+1.281)*.5,.076,.081,s*(end*.5+.106),0,shade(top,1.036)),
+             (1.281,.076,.086,s*.223,0),(1.312,.074,.085,s*.214,0),
+             (1.338,.065,.075,s*.205,.001),(1.356,.052,.059,s*.196,.001),
+             (1.365,.038,.038,s*.184,.002),(1.367,.024,.021,s*.177,.003)],top,16,seam,ink=.0012)
+    mark(a,'cap')
     if rolled:
-        a.lathe([(h+.02,.079,.087,s*(end-.005),0,shade(shirt,.69)),
-                 (h+.025,.082,.088,s*(end-.007),0,edge),
-                 (h+.037,.082,.087,s*(end-.011),0,edge),
-                 (h+.043,.075,.08,s*(end-.013),0,shade(shirt,.78))],shirt,18,seam)
-    # A small double line follows the seams on the turned-back cuff.
-    for z,colour in [(h+.014,shade(shirt,.76)),(h+.018,mix(edge,'FFDAA0',.11))]:
-        trace=[]
-        for j in range(19):
-            angle=j*TAU/18
-            trace.append(seam(1,angle,s*(end-.003)+.081*sin(angle),-.085*cos(angle),z))
-        a.line(trace,.0011,colour,3)
+        a.lathe([(h+.022,.075,.080,s*(end-.005),0,shade(shirt,.69)),
+                 (h+.028,.082,.088,s*(end-.007),0,cotton),
+                 (h+.038,.082,.087,s*(end-.011),0,cotton),
+                 (h+.043,.07,.076,s*(end-.013),0,shade(shirt,.78))],shirt,16,seam,caps=False)
     a.finish()
     f=Part(prefix+'Forearm'+label,(s*.304,-.001,1.045),a)
     f.lathe([(.787,.029,.033,s*.346,-.096),(.83,.033,.036,s*.343,-.083),
@@ -883,6 +977,63 @@ def player(i):
     root.obj.location.x=(i-2.5)*1.14
 
 
+def check_fit(ids,posed=False):
+    """Read triangles after construction. Hidden lining and inside joins
+    overlap deliberately. Test exposed panels and the clearance at the waist."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Euler, Matrix
+    def part(key,lo=0,hi=None,wall=False):
+        data=bpy.data.objects[key].data
+        data.calc_loop_triangles()
+        hi=hi if hi is not None else len(data.vertices)
+        coords=[v.co.copy() for v in data.vertices[lo:hi]]
+        faces=[]
+        # Both cuff profiles start at the inner facing, then the lip,
+        # followed by the exterior from ring 2 onwards. The second half
+        # contains the same profile with its normals reversed for the ink.
+        for tri in data.loop_triangles:
+            verts=[v-lo for v in tri.vertices]
+            if min(verts)<0 or max(verts)>=hi-lo:continue
+            if wall and any(i%((hi-lo)//2)<32 for i in verts):continue
+            faces.append(tuple(verts))
+        return coords,faces
+    def tree(mesh,mat=None):
+        pts,faces=mesh
+        if mat is not None:pts=[mat@p for p in pts]
+        return BVHTree.FromPolygons(pts,faces,all_triangles=True)
+    def affine(key,x,y=0,z=0):
+        q=Euler(tuple(a*pi/180 for a in (x,y,z)))
+        return Matrix.Translation(bpy.data.objects[key].location)@q.to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    for i in ids:
+        key=f'P{i}_'
+        torso=key+'Body'
+        top=tree(part(torso,cuts[(torso,'top')]))
+        for side,s in (('L',1),('R',-1)):
+            leg=key+'Thigh'+side
+            thigh=part(leg)
+            poses=[bpy.data.objects[leg].matrix_local] if posed else [
+                affine(leg,x,-4*s,z) for x in (-96,-86,-65,-40,-20,0,35) for z in (-16,0,16)]
+            for transform in poses:
+                assert not top.overlap(tree(thigh,transform)),(leg,'shorts crossing T-shirt')
+            for segment,lower,angles in (('Thigh','Shin',range(0,141,5)),
+                                         ('Arm','Forearm',range(-95,1,5))):
+                a=key+segment+side
+                b=key+lower+side
+                start=cuts[(a,'panel')]
+                end=cuts[(a,'cap')]
+                skin_surface=tree(part(a,cuts[(a,'skin')],start))
+                exterior=tree(part(a,start,end,True))
+                assert not skin_surface.overlap(exterior),(a,'skin outside clothing')
+                cuff=tree(part(a,start))
+                limb=part(b)
+                if posed:
+                    assert not cuff.overlap(tree(limb,bpy.data.objects[b].matrix_local)),(b,'cuff')
+                else:
+                    for x in angles:
+                        assert not cuff.overlap(tree(limb,affine(b,x))),(b,'cuff',x)
+    print('Clothing clearance OK:',list(ids),'posed' if posed else 'joint sweep')
+
 def export():
     output=BASE/'public/models/players.glb'
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -1008,8 +1159,8 @@ def photo(i,running):
         lift=(.028,.067,.016,.055,.025,.004)[i]
         mood,closed,attentive=(0.,0.,1.)
     else:
-        yaw=(24,-14,20,-22,15,-24)[i]
-        bend=(6,-7,4,11,-5,4)[i]
+        yaw=(16,-12,25,-18,9,-22)[i]
+        bend=(5,-4,3,8,-4,3)[i]
         joint('Body',bend,(4,7,-6,4,-6,-4)[i],(-7,7,-5,4,5,-3)[i])
         joint('Head',-bend*.6,(2,-8,-6,2,3,-3)[i],-yaw*.61)
         joint('Hair',4.,3,3)
@@ -1020,7 +1171,7 @@ def photo(i,running):
                ((-36,26,-10,-31),(4,21,-31,-73)),
                ((-3,12,17,-64),(-22,35,5,-12)),
                ((-19,24,-21,-47),(-5,11,20,-69))][i]
-        spreads=((11,10),(148,142),(19,14),(20,15),(19,144),(6,24))
+        spreads=((11,10),(136,124),(19,14),(20,15),(17,153),(6,24))
         for j,(label,s) in enumerate([('L',1),('R',-1)]):
             leg,shin,arm,elbow=limbs[j]
             joint('Thigh'+label,leg,-s*(4+j),s*5)
@@ -1028,7 +1179,7 @@ def photo(i,running):
             joint('Arm'+label,arm,-s*spreads[i][j],s*3)
             joint('Forearm'+label,elbow,0,-s*12)
         lift=0
-        mood,closed,attentive=[(.36,0,0),(1,0,0),(.2,0,0),(0,0,.82),(.92,1,0),(.58,0,0)][i]
+        mood,closed,attentive=[(.36,0,0),(1,0,0),(.2,0,0),(0,0,.82),(.84,0,0),(.58,0,0)][i]
     for key,value in zip(['Smile','Blink','Focus'],(mood,closed,attentive)):
         keys[key].value=value
     rotate(root,0,0,yaw)
@@ -1066,7 +1217,7 @@ def preview(path,sprint=None):
     cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.camera=cam
     scene.render.engine='CYCLES'
-    scene.cycles.samples=13; scene.cycles.max_bounces=2
+    scene.cycles.samples=15; scene.cycles.max_bounces=2
     scene.render.resolution_x=2160
     scene.render.resolution_y=790
     scene.render.resolution_percentage=100
@@ -1074,6 +1225,7 @@ def preview(path,sprint=None):
         if not target:continue
         for i in range(6):
             photo(i,running)
+        check_fit(range(6),posed=True)
         if running:
             data.ortho_scale=10.72
             scene.render.resolution_x=2770
@@ -1082,5 +1234,6 @@ def preview(path,sprint=None):
         bpy.ops.render.render(write_still=True)
 if __name__=='__main__':
     for i in range(6): player(i)
+    check_fit(range(6))
     export()
     if '--' in sys.argv: preview(*sys.argv[sys.argv.index('--')+1:])

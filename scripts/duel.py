@@ -115,6 +115,7 @@ def panelball():
     ball.obj.scale=(.178,.178,.178)
     ball.obj.rotation_euler=(.07,-.2,.22)
 panelball()
+players.check_fit((1,3),posed=True)
 world=bpy.data.worlds.new('Studio')
 scene.world=world
 world.color=(.32,.41,.52)
