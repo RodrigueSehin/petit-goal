@@ -1,0 +1,390 @@
+{
+  "conforme": true,
+  "erreurs": [],
+  "videos": {
+    "16x9": {
+      "nom": "petit-goal-presentation-16x9.mp4",
+      "duree": 29,
+      "octets": 41954538,
+      "faststart": true,
+      "largeur": 1920,
+      "hauteur": 1080,
+      "codec": "h264",
+      "profil": "High",
+      "pixels": "yuv420p",
+      "cadence": 60,
+      "audio": "aac",
+      "hz": 48000,
+      "lufs": -14.04,
+      "dbtp": -1.97,
+      "images": 1740,
+      "noirs": [],
+      "gels": [],
+      "coupes": {
+        "seuil": 0.15,
+        "tolerance": 6,
+        "prevues": 24,
+        "detectees": 25,
+        "releve": [
+          {
+            "attendue": 72,
+            "image": 72,
+            "score": 0.637121
+          },
+          {
+            "attendue": 192,
+            "image": 192,
+            "score": 0.473143
+          },
+          {
+            "attendue": 372,
+            "image": 372,
+            "score": 0.407503
+          },
+          {
+            "attendue": 432,
+            "image": 432,
+            "score": 0.397322
+          },
+          {
+            "attendue": 489,
+            "image": 489,
+            "score": 0.20081
+          },
+          {
+            "attendue": 546,
+            "image": 546,
+            "score": 0.217578
+          },
+          {
+            "attendue": 603,
+            "image": 603,
+            "score": 0.297981
+          },
+          {
+            "attendue": 660,
+            "image": 656,
+            "score": 0.24255
+          },
+          {
+            "attendue": 747,
+            "image": 747,
+            "score": 0.640631
+          },
+          {
+            "attendue": 840,
+            "image": 834,
+            "score": 0.30311
+          },
+          {
+            "attendue": 906,
+            "image": 906,
+            "score": 0.406402
+          },
+          {
+            "attendue": 978,
+            "image": 974,
+            "score": 0.182396
+          },
+          {
+            "attendue": 1022,
+            "image": 1022,
+            "score": 0.243068
+          },
+          {
+            "attendue": 1066,
+            "image": 1066,
+            "score": 0.259494
+          },
+          {
+            "attendue": 1110,
+            "image": 1110,
+            "score": 0.360109
+          },
+          {
+            "attendue": 1200,
+            "image": 1200,
+            "score": 0.330017
+          },
+          {
+            "attendue": 1308,
+            "image": 1308,
+            "score": 0.212541
+          },
+          {
+            "attendue": 1337,
+            "image": 1337,
+            "score": 0.232206
+          },
+          {
+            "attendue": 1368,
+            "image": 1368,
+            "score": 1
+          },
+          {
+            "attendue": 1380,
+            "image": 1380,
+            "score": 0.404584
+          },
+          {
+            "attendue": 1395,
+            "image": 1398,
+            "score": 0.188877
+          },
+          {
+            "attendue": 1410,
+            "image": 1410,
+            "score": 0.389952
+          },
+          {
+            "attendue": 1488,
+            "image": 1488,
+            "score": 0.429991
+          },
+          {
+            "attendue": 1572,
+            "image": 1573,
+            "score": 0.718483
+          }
+        ],
+        "absentes": [],
+        "supplementaires": [
+          {
+            "image": 730,
+            "score": 0.261867
+          }
+        ],
+        "navigation": [
+          {
+            "image": 168,
+            "score": 0.475967
+          },
+          {
+            "image": 142,
+            "score": 0.461648
+          }
+        ]
+      },
+      "affiche": 1450,
+      "vignettes": [
+        36,
+        132,
+        282,
+        402,
+        460,
+        517,
+        574,
+        631,
+        703,
+        793,
+        873,
+        942,
+        1000,
+        1044,
+        1088,
+        1155,
+        1254,
+        1322,
+        1352,
+        1374,
+        1387,
+        1402,
+        1450,
+        1530,
+        1698
+      ]
+    },
+    "9x16": {
+      "nom": "petit-goal-presentation-9x16.mp4",
+      "duree": 29,
+      "octets": 41260740,
+      "faststart": true,
+      "largeur": 1080,
+      "hauteur": 1920,
+      "codec": "h264",
+      "profil": "High",
+      "pixels": "yuv420p",
+      "cadence": 60,
+      "audio": "aac",
+      "hz": 48000,
+      "lufs": -14.04,
+      "dbtp": -1.97,
+      "images": 1740,
+      "noirs": [],
+      "gels": [],
+      "coupes": {
+        "seuil": 0.15,
+        "tolerance": 6,
+        "prevues": 24,
+        "detectees": 25,
+        "releve": [
+          {
+            "attendue": 72,
+            "image": 72,
+            "score": 0.757303
+          },
+          {
+            "attendue": 192,
+            "image": 192,
+            "score": 0.336676
+          },
+          {
+            "attendue": 372,
+            "image": 372,
+            "score": 0.624954
+          },
+          {
+            "attendue": 432,
+            "image": 432,
+            "score": 0.358362
+          },
+          {
+            "attendue": 489,
+            "image": 489,
+            "score": 0.220928
+          },
+          {
+            "attendue": 546,
+            "image": 546,
+            "score": 0.200052
+          },
+          {
+            "attendue": 603,
+            "image": 603,
+            "score": 0.278008
+          },
+          {
+            "attendue": 660,
+            "image": 656,
+            "score": 0.239593
+          },
+          {
+            "attendue": 747,
+            "image": 747,
+            "score": 0.488687
+          },
+          {
+            "attendue": 840,
+            "image": 834,
+            "score": 0.331035
+          },
+          {
+            "attendue": 906,
+            "image": 906,
+            "score": 0.350121
+          },
+          {
+            "attendue": 978,
+            "image": 974,
+            "score": 0.213753
+          },
+          {
+            "attendue": 1022,
+            "image": 1022,
+            "score": 0.228601
+          },
+          {
+            "attendue": 1066,
+            "image": 1066,
+            "score": 0.262022
+          },
+          {
+            "attendue": 1110,
+            "image": 1110,
+            "score": 0.336168
+          },
+          {
+            "attendue": 1200,
+            "image": 1200,
+            "score": 0.364593
+          },
+          {
+            "attendue": 1308,
+            "image": 1308,
+            "score": 0.22413
+          },
+          {
+            "attendue": 1337,
+            "image": 1337,
+            "score": 0.227172
+          },
+          {
+            "attendue": 1368,
+            "image": 1368,
+            "score": 1
+          },
+          {
+            "attendue": 1380,
+            "image": 1380,
+            "score": 0.3967
+          },
+          {
+            "attendue": 1395,
+            "image": 1398,
+            "score": 0.202841
+          },
+          {
+            "attendue": 1410,
+            "image": 1410,
+            "score": 0.293869
+          },
+          {
+            "attendue": 1488,
+            "image": 1488,
+            "score": 0.289567
+          },
+          {
+            "attendue": 1572,
+            "image": 1573,
+            "score": 0.581579
+          }
+        ],
+        "absentes": [],
+        "supplementaires": [
+          {
+            "image": 730,
+            "score": 0.230365
+          }
+        ],
+        "navigation": [
+          {
+            "image": 168,
+            "score": 0.349106
+          },
+          {
+            "image": 142,
+            "score": 0.340608
+          }
+        ]
+      },
+      "affiche": 1450,
+      "vignettes": [
+        36,
+        132,
+        282,
+        402,
+        460,
+        517,
+        574,
+        631,
+        703,
+        793,
+        873,
+        942,
+        1000,
+        1044,
+        1088,
+        1155,
+        1254,
+        1322,
+        1352,
+        1374,
+        1387,
+        1402,
+        1450,
+        1530,
+        1698
+      ]
+    }
+  }
+}
