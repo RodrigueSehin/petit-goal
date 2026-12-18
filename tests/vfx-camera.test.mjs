@@ -244,7 +244,8 @@ function partie({reduced=false,force=false,engineOn=true,seed=23,frames=60*120}=
 test('la simulation ne dépend pas des arrêts sur image : mêmes états avec, sans, et sans effets du tout',()=>{
   const bare=partie({engineOn:false}),plain=partie(),forced=partie({force:true})
   assert.ok(forced.stops>=60,'arrêts : '+forced.stops)
-  assert.equal(forced.held,forced.stops*5,'cinq images tenues par arrêt fort')
+  // Cinq images par arrêt fort demandé ici ; les familles en demandent d'autres, plus courts.
+  assert.ok(forced.held>=forced.stops*5&&forced.held<=forced.stops*5+60*5,'images tenues : '+forced.held+' pour '+forced.stops+' arrêts')
   assert.ok(bare.states.length>=60*100)
   // Ce que le Wi-Fi transporte vient de ces états : identiques, l'invité reste synchrone.
   assert.deepEqual(plain.states,bare.states)

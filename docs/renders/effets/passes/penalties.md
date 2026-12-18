@@ -37,3 +37,17 @@ Restent pour la passe 2 :
 - rien n'a été regardé en vue du gardien, en 390 × 844 ni avec « Réduire les effets ».
 
 Mesures du palier A (copie isolée) : particules en pointe 27 (`penalty-marque`), 22 (`penalty-arrete`), 18 (`penalty-poteau`) ; ballon couvert au plus 0,4 %, 11 % et 69 % ; boîte du tireur 6 %, 9 %, 7 %.
+
+## Passe 2 · corriger ce que les images montrent
+
+Regardé : `penalty-gardien` (nouveau moment, vue du gardien, Douala de jour, six instants), `penalty-arrete` du palier B en vue trois quarts et en 390 × 844 (Naples), `camera-poteau` et `camera-but` du palier B image par image, et une séance entière sous Node avec toutes les familles enregistrées (liste de chaque effet joué).
+
+- **Étoile de la frappe** : relevée à 0,92 m, sa pointe basse touche le ballon sans le couvrir. Vue du gardien : 19 % du ballon sur l'image de la frappe, 0 % ensuite.
+- **But joué deux fois** : la famille « buts » éclate aussi les buts de penalty vus en direct (éclat, arrêt fort, secousse forte, son). Plutôt que de doubler, `penalties.but` attend 0,075 s et se tait si le son du but a été demandé entre-temps. Il reste seul pour les buts que « buts » ne peut pas voir : ballon effleuré par le gant (le cinéma montre sa copie, sans événement) et but décisif rejoué par la reprise. Vérifié sur une séance : un seul éclat par but, en direct comme en reprise.
+- **Vue du gardien** : la couronne se lit de loin sur la terre de Douala, l'éclat naît devant le gardien vu de dos et son corps le cache en partie, comme tout objet de la scène. Rien à changer.
+- **390 × 844** : couronne, onde de frappe, rayons et cercles se lisent ; la cage fait la moitié de la largeur et l'éclat d'arrêt 45 px. Ballon couvert à 11 % au contact, 0 % ensuite.
+- **Arrêt sur image en jeu** (`camera-poteau`, trois vues) : l'image du choc est tenue un pas de film, la reprise ne saute pas plus qu'une image perdue. Le pointeur HTML du joueur actif glisse de 6 px sur l'image tenue : défaut de `scene.ts`, décrit dans [effets.md](../../../effets.md).
+- **Arrêt sur image au but** (`camera-but`) : l'image tenue est la dernière du plan large, le mot « BUT ! » monte dessus, puis la caméra de filet coupe. La secousse forte se joue sur le plan de filet, après l'arrêt.
+- **Tests** : avec les familles des autres agents, trois de mes tests comparaient des comptes qui ne dépendent pas de moi (images tenues, particules des tribunes). Ils comptent maintenant les particules nées de mes effets seulement.
+
+Restent pour la passe 3 : filmer depuis le dépôt (les clips ci-dessus viennent de la copie isolée), régler le minutage au vu des clips complets, vérifier la nuit en vue du gardien et le 1920 × 1080.

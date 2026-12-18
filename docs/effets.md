@@ -246,3 +246,52 @@ Un geste ordinaire ne ressemble jamais à une spéciale : pas de sillage à moti
 | Objets créés en jeu | 0 | 0 |
 
 Poids ajouté au jeu : sous 600 Ko (l'atlas est peint au chargement et ne pèse rien).
+
+## Caméra et temps
+
+Un seul module secoue, resserre, fige ou ralentit pour les effets : [src/vfx/feel.ts](../src/vfx/feel.ts). Les familles demandent une intensité nommée, le module applique les limites. La règle : **le ralenti et l'arrêt des effets ne touchent que le rendu et le son, jamais l'horloge de la simulation, sauf là où le code du jeu le faisait déjà** (combo d'équipe, démonstrations).
+
+### Intensités et limites
+
+| | Légère | Moyenne | Forte | Limite |
+|---|---:|---:|---:|---|
+| Secousse (`shake`), trauma ajouté | 0,44 | 0,60 | 0,78 | amplitude = trauma² × 0,16 m, roulis ≤ 0,7°, éteinte en 0,28 s, **2 départs par seconde** |
+| Resserrement (`punch`), part du champ | 1,4 % | 2,6 % | 4 % | 0,3 s ; un second resserrement reprend la valeur du premier, sans saut |
+| Arrêt sur image (`stop`) | 2 images | 3 images | 5 images | à 60 Hz ; **1 par seconde** ; au rendu seulement |
+| Éclair (`flash`) | — | — | — | 2 par seconde, à demander avant tout éclair additif large |
+
+- **Vue de dessus** : secousse à 35 %, sans roulis. En 960 × 540, d'après le champ et la distance de chaque vue : une secousse forte déplace l'image d'un pixel en vue de dessus, de quatre en vue trois quarts (2,5 pour une moyenne, 1,4 pour une légère). Le décalage est une translation de la caméra : au plan de filet du but, à 3 m du ballon, la même secousse forte pèse une dizaine de pixels. C'est le sommet du jeu, et le seul plan rapproché.
+- **Secousse dirigée** : `shake(force,droite,haut)` pousse la caméra une fois dans l'axe du choc (plan de l'image), puis la ramène en 0,24 s. Sans direction, bruit continu.
+- **Secousse pilotée** : `drive(niveau,horloge)` suit une enveloppe venue d'ailleurs. Seule la réalisation des tirs au but s'en sert ; le départ compte dans la limite des deux par seconde.
+- **Arrêt sur image** : l'image de la demande est rendue (c'est l'impact), les suivantes sont tenues. Pendant l'arrêt les effets attendent (`slow` vaut 0), la secousse et le resserrement aussi : ils se jouent à la reprise. La simulation continue : à la reprise le jeu a avancé de 2 à 5 pas. Un arrêt finit toujours, même si le pas de la scène est nul (13 images au plus).
+- **« Réduire les effets »** : toutes ces demandes rendent faux. Les particules, les sillages et les sons restent.
+
+### Qui secoue, zoome, ralentit ou fige
+
+| Où | Quoi | Par `feel` ? | Pourquoi |
+| --- | --- | --- | --- |
+| Familles d'effets (`src/vfx/familles`) | Secousse, resserrement, arrêt sur image, éclair | **oui** | Seul chemin permis ; `tests/vfx-camera.test.mjs` vérifie qu'aucune famille ne touche la caméra, le rendu ni une horloge. |
+| [vfx/index.ts](../src/vfx/index.ts) | Applique `feel.offset` à la caméra après le cadrage de la scène, rend « image à tenir » | **oui** | [scene.ts](../src/scene.ts) coupe alors `app.autoRender` pour cette image. |
+| Arrêt d'un penalty, secousse | Enveloppe `(0,4 − 1,5 t)²` de [cinema.ts](../src/shootout/cinema.ts) pendant 0,27 s | **oui**, depuis cette refonte (`drive`) | L'ancienne `shake` de `direction.ts` écrivait dans la caméra sans limite ni vue stable, et valait 1,3 px au plus. Durée et enchaînement inchangés. |
+| Arrêt d'un penalty, gel | Scène à pas nul pendant 60 à 75 ms | non | Mise en scène de la séance : le cinéma rejoue une **copie** du match, la simulation n'attend pas (`tests/shootout.test.mjs` P14). Les effets nés au contact restent dessinés pendant ce gel. |
+| Arrêt d'un penalty, ralenti | Copie rejouée à 0,3 pendant 0,6 s, puis rattrapage | non | Idem. Les effets suivent ce pas : la famille « penalties » compte ses formes d'impact en temps réel. |
+| Arrêt d'un penalty, zoom | Champ réduit de 8 % sur 0,66 s (`take.zoom`, scene.ts) | non | Idem. `feel.punch` s'ajoute par-dessus sans le remplacer. |
+| Reprise au ralenti | Copie rejouée à 0,5 pendant 2 s, caméra latérale | non | Idem. Les effets rejouent, sans caméra, sans éclair, sans son. |
+| Combo d'équipe | `dt × 0,6` pour la simulation, le son et la scène ([main.ts](../src/main.ts) 646) | non | Règle de jeu existante : c'est le seul endroit où le temps simulé ralentit. Les durées de `feel` s'y étirent d'autant (un arrêt fort y tient 8 images). |
+| Frappe d'une spéciale | Resserrement de 2,3 % pendant 0,32 s (`specials/rays.ts`, 0.9.0) | **oui** après la refonte | Repris par la famille « spéciales » avec `punch`. |
+| But | Caméra de filet, champ 39° → 33° en 0,69 s (scene.ts) | non | Plan de la mise en scène du but, pas un choc. L'arrêt sur image fort du but tient la dernière image d'avant ce plan, puis coupe. |
+| Célébration | Caméra basse en orbite, champ fixe ([celebration.ts](../src/celebration.ts)) | non | Plan de caméra. La simulation n'y est pas ralentie : elle décompte 3,55 s au pas normal. |
+| Relance, touche, ramasseur, vue de dessus | Zooms de cadrage (scene.ts, `returnCamera.ts`, `camera.ts`) | non | Cadrage du jeu. La secousse s'applique après eux. |
+| Galerie « Voir le geste » | Match de démonstration avancé à 0,29, 0,35 ou 0,52 ([showcase.ts](../src/showcase.ts)) | non | Ralenti d'une simulation à part, hors match. |
+| Entrée de séance et fin de match | Scène à pas nul pendant 0,4 s (main.ts 719) | non | Tenue du plan. Les effets n'avancent pas pendant ce temps. |
+| Pause | Image copiée sur un canevas, rendu coupé ([pause.ts](../src/pause.ts)) | non | Interface. |
+| Wi-Fi sur écran tactile | Rendu plafonné à 60 images par seconde (main.ts 636) | non | Débit, pas un effet. |
+
+### Vérifié, et ce qui reste à corriger hors de ce module
+
+- La suite d'états d'un match de deux minutes est identique avec des arrêts sur image forcés chaque seconde, sans arrêt, et sans effets du tout (`tests/vfx-camera.test.mjs`). L'invité du Wi-Fi reste donc synchrone : rien de ce qui part sur le réseau ne dépend d'un arrêt.
+- Sur le banc (`camera-poteau`, `camera-but`), l'image de l'impact est rendue puis tenue 2 et 5 pas, et la reprise est nette. Le banc rend chaque image filmée ; ces deux moments refont la boucle du jeu.
+- **À corriger dans scene.ts** : pendant une image tenue, la scène continue d'écrire le calque 2D et les repères HTML (pointeur, prochain défenseur, offre de passe) avec la caméra de l'image non rendue. Mesuré sur `camera-poteau` en vue de dessus : le pointeur du joueur actif glisse de 6 px pendant un arrêt léger (la caméra suit le ballon), soit une quinzaine pour un arrêt fort. Correctif : sortir de `frame` dès que `vfx.frame` rend vrai.
+- **À corriger dans scene.ts** : `vfxOptions.quiet=quiet` reçoit `preferences.motion` (main.ts 719). L'option « Réduire les effets » du jeu coupe donc **tous** les effets, alors que la direction garde particules, sillages et sons. `index.ts` lit déjà l'option pour `reduced` : il suffit de ne plus la passer comme `quiet`.
+
+<!-- fin caméra et temps -->
