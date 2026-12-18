@@ -1,5 +1,13 @@
 # Journal du projet
 
+## 19 décembre 2026 · Bande-annonce « Le quartier s’allume »
+
+LN a demandé deux montages de 29 secondes pour présenter Petit Goal. Le [découpage](../brand/video/decoupage.md) suit une frappe de quartier jusqu’au but du soir. Les deux [films](../brand/video/) ont 1 740 images chacun. Le cadrage vertical a ses propres prises et reprend le vrai HUD du téléphone.
+
+- Le [studio](../scripts/tournage.mjs) lit les entrées de [plans.json](../brand/video/plans.json) et filme à pas fixe, sans modification du gameplay. Les écrans du duo Wi-Fi utilisent un registre de salles simulé et local. Aucun essai réseau sur deux téléphones physiques dans ce tournage.
+- Le montage Remotion et ses deux compositions sont dans le dossier petit-goal du dépôt de vidéos de lancement. La musique originale et les bruits du jeu sont assemblés avec le [mixeur local](../brand/video/audio/mixage.mjs). Aucun achat, service de génération ou réseau social utilisé.
+- La première relecture a conduit à reprendre le cadrage de la volée et les coutures du ballon. La [grille](../brand/video/relecture.md), les [mesures](../brand/video/controle.json) et le [carnet de tournage](../brand/video/notes.md) documentent les reprises et les limites. Les commandes de contrôle sont `npm run build`, `npm test` et `node scripts/verif-video.mjs`.
+
 ## 18 décembre 2026 · 0.8.0
 
 La [revue des quinze étapes](revision-08.md) précise les réalisations, les corrections de la relecture, les mesures et ce qui reste à valider sur matériel. Les [décisions](decisions.md) expliquent les changements de règles. Les jalons précédents restent ici pour l'historique.

@@ -12,13 +12,13 @@ Durée 29 secondes. Chaque numéro désigne une image à 60 i/s, à partir de z�
 | 8.150 – 9.100 | 489–545 | Tacle latéral | depuis la ligne opposée |
 | 9.100 – 10.050 | 546–602 | Triangle du Bloc | déplacement vers la cage |
 | 10.050 – 11.000 | 603–659 | Tonnerre de LN | poursuite latérale |
-| 11.000 – 12.450 | 660–746 | Entraînement · Combos | exercice du jeu |
+| 11.000 – 12.450 | 660–746 | Entraînement · Combos | démonstration du jeu, caméra de but à 12,167 s |
 | 12.450 – 14.000 | 747–839 | Sur le même Wi-Fi | deux écrans réels |
 | 14.000 – 15.100 | 840–905 | Sortie du Wouri | accompagner Thierry |
 | 15.100 – 16.300 | 906–977 | Brice arrête le penalty | axe du tireur |
 | 16.300 – 17.033 | 978–1021 | Camp TSF | panoramique sur le quartier |
 | 17.033 – 17.767 | 1022–1065 | Dupleix | panoramique sur le viaduc |
-| 17.767 – 18.500 | 1066–1109 | Cantagalo | panoramique sur les gradins |
+| 17.767 – 18.500 | 1066–1109 | Cantagalo | plongée sur le béton et la rue |
 | 18.500 – 20.000 | 1110–1199 | Dernier soleil | tir de côté |
 | 20.000 – 21.800 | 1200–1307 | Les lumières de Chez Mado | derrière le public |
 | 21.800 – 22.283 | 1308–1336 | La frappe décisive | derrière LN |
