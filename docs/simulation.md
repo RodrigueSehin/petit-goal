@@ -1,5 +1,17 @@
 # Simulation de Petit Goal
 
+## Arbitrage de la version 0.6.0
+
+Le moteur distingue les pressings, les petits tacles debout et la glissade accessible à partir de 4,8 m/s. Les joueurs accélèrent vers la balle pendant 220 ou 320 ms. Le glissé prévoit une seconde pour le geste entier. La mesure à 120 Hz précède la séparation des joueurs. Elle enregistre l’angle, le chemin, le premier contact, le retard après une passe, la vitesse, la zone estimée et le lieu. La faute grave historique dans la surface reste immédiate. Les autres fautes sont suivies d’un court temps de réaction puis d’un coup franc direct, ou d’un penalty dans la surface.
+
+Un avantage peut différer le carton jusqu’au prochain arrêt de jeu. Le panneau de pause montre les joueurs sanctionnés. Voir la [règle d’exclusion](decisions.md). Pour le jeu solo historique à personnage imposé, le contrôle reste assigné à LN. Dans le mode équipe proposé par défaut, un autre joueur prend le relais en cas d’exclusion.
+
+Les seules autres extensions sont les paramètres des [sols](stades.md), les entrées et instantanés du [duo](reseau.md) ainsi que la lecture du dernier frappeur par le rendu. Les trois fichiers de `tests/fixtures` distinguent les matchs initiaux, la comparaison sans commandes de tacle et les événements après changement de l’arbitrage. Les 24 journaux solo avec cet arbitrage sont identiques avant et après ajout des terrains et du second joueur.
+
+Sur 500 décisions IA, 13 sur 13 arrivées de dos avec chemin bloqué ont été sanctionnées et aucune des 412 interventions bien timées de face ou de côté n’a été sifflée. Les 100 poses de tacle testées dépassent le seuil de 90 % de contacts au rayon du ballon. Cette mesure porte sur des poses reconstruites. Les remarques ci-dessous décrivent aussi le comportement avant les changements de 0.6.
+
+## Notes antérieures et détails de construction
+
 Révision 0.5.1 du 18 décembre 2026. Le moteur de match se trouve dans [src/match.ts](../src/match.ts). Les règles décrites ici sont celles du moteur. L’interface peut n’en proposer qu’une partie. Le match se déroule dans le navigateur contre des adversaires simulés localement. La connexion à un serveur de matchs n’est pas requise.
 
 ## Jouer
@@ -99,7 +111,9 @@ La sortie place le lanceur 27 cm derrière la ligne, tourné vers l’intérieur
 
 Dès cette validation, le destinataire et la puissance restent fixés pendant les 480 ms de l’élan à deux mains. Changer de direction, demander un autre geste ou changer de joueur ne peut plus modifier ce lancer. Le ballon simulé reste immobile pendant que le rendu le place dans les mains du joueur. Au lâcher, le centre du ballon se trouve à 1,94 m de haut et 12 cm à l’intérieur du terrain, devant le lanceur. Le chrono repart et le ballon suit sa trajectoire balistique. Le lanceur accompagne son geste en revenant sur le terrain en 340 ms.
 
-## Comment l’arbitre distingue une faute grave
+## Référence avant extension de l’arbitrage en 0.5.2
+
+Mesure initiale prise avec 24 graines de 1000 à 1023 dans `tests/fixtures/biyem-052.json`. Le contrôle à 120 Hz précède la séparation des corps. Le rayon de jeu vaut 1,13 m et la tolérance historique du premier contact vaut 18 ms. La fonction `seriousFoul` reste le seuil des pénalties immédiats.
 
 Ces critères sont des choix de jeu à ajuster après des essais humains. La décision utilise les mêmes mesures pour chaque camp et chaque niveau de difficulté. [src/match.ts](../src/match.ts) repère le premier contact et [src/foul.ts](../src/foul.ts) calcule la gravité avant que le moteur écarte les joueurs.
 

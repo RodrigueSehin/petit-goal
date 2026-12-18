@@ -42,3 +42,40 @@ export function seriousFoul(d:Player,p:Player,b:Match['ball']):boolean{
   const gap=Math.hypot(bx+(b.vx-d.vx)*hit,bz+(b.vz-d.vz)*hit)
   return gap>REACH+.045
 }
+
+export type Tackle = {
+  angle:number, first:'ball'|'player', blocked:boolean, late:number, speed:number,
+  slide:boolean, both:boolean, zone:'foot'|'ankle'|'knee', inside:boolean, clearChance:boolean
+}
+export function assessTackle(t:Tackle){
+  const behind=t.angle>135&&t.blocked
+  const violent=t.both||t.slide&&t.speed>=6.7&&t.zone==='ankle'
+  const late=t.late>.15
+  const heavy=t.slide&&t.speed>=6.2
+  const foul=violent||behind||late||t.first==='player'||heavy
+  let card=0
+  if(foul){
+    if(violent||t.inside&&t.clearChance&&t.blocked)card=2
+    else if(t.inside&&t.clearChance||t.slide&&(behind||late)||t.first==='player'&&t.speed>=4.95)card=1
+  }
+  const reason=!foul?'Ballon joué':behind?'Tacle par derrière':late?'Tacle en retard':
+    violent?'Geste dangereux':t.first==='player'?'Joueur touché en premier':'Glissade dangereuse'
+  return {...t,reason,card,foul,penalty:foul&&t.inside}
+}
+export type Challenge = ReturnType<typeof assessTackle> & {attacker:number,defender:number,x:number,z:number,advantage:boolean}
+
+export function measureTackle(d:Player,p:Player,b:Match['ball'],inside:boolean,late:number,clearChance:boolean,ballOnly=false){
+  const x=d.x-p.x,z=d.z-p.z,s=Math.hypot(p.vx,p.vz)
+  const facing=s>.55?(p.vx*x+p.vz*z)/s:p.fx*x+p.fz*z
+  const angle=Math.acos(Math.max(-1,Math.min(1,facing/Math.max(.001,Math.hypot(x,z)))))*180/Math.PI
+  const dx=b.x-d.x,dz=b.z-d.z
+  const u=Math.max(0,Math.min(1,-(x*dx+z*dz)/Math.max(.001,dx*dx+dz*dz)))
+  const blocked=Math.hypot(x+dx*u,z+dz*u)<.32
+  const speed=Math.hypot(d.vx,d.vz)
+  const touch=entry(dx+b.vx*STEP,dz+b.vz*STEP,b.vx-d.vx,b.vz-d.vz,REACH)
+  const body=entry(x,z,d.vx-p.vx,d.vz-p.vz,CONTACT)
+  const first=!blocked&&!late&&(ballOnly||Number.isFinite(touch)&&touch+STEP<=body+1e-6)?'ball':'player'
+  const slide=!!d.slide
+  return assessTackle({angle,blocked,speed,first,inside,late,clearChance,slide,both:false,
+    zone:slide&&blocked&&angle>135?'ankle':slide&&first==='player'?'knee':'foot'})
+}
