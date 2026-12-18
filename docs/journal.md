@@ -93,7 +93,7 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 2. [Les personnages](personnages.md) ont été réexportés sous Blender. La bande du short suit le bassin et la cuisse pivote sous l’ourlet. Le rendu classique a été refait. La couverture Animé a été produite avec un outil de génération d’image à partir du duel du projet. Chaque [portrait SVG](portraits.md) possède ses propres tracés.
 3. Le matériau animé par défaut sépare les valeurs d’ombre et de lumière. Les deux styles partagent les mouvements et les expressions. L’affiche, le mode de jeu, les boutons de difficulté, les fiches, le score, le boost, la galerie et la pause utilisent une nouvelle présentation. Les deux images WebP sont intégrées dans le fichier autonome.
 4. La caméra cadre le ballon au centre et le tireur à droite. Le mouvement de frappe prolonge le dernier appui sur le même pied. Une perte de la visée au-dessus de 120 Hz, un saut de rotation au départ de la frappe et un mouvement inversé du buste du gardien ont été corrigés.
-5. Le mode Petit Goal revient à chaque ouverture. La Santé et le 2-0 incluent deux joueurs de champ et un gardien dans chaque trio. Les [essais de gardien](simulation.md) ont conduit à corriger le placement du pressing après une prise, puis le choix du partenaire quand une commande est plus brève que le pas de calcul. La course des grands montants a été plafonnée après un échec du test de vibration.
+5. La version 0.3 proposait Petit Goal à l’ouverture. Depuis les révisions suivantes, La Santé est proposée avec trois joueurs de champ et un gardien par camp, comme le 2-0 pour les effectifs. Les [essais de gardien](simulation.md) ont conduit à corriger le placement du pressing après une prise, puis le choix du partenaire quand une commande est plus brève que le pas de calcul. La course des grands montants a été plafonnée après un échec du test de vibration.
 6. L’atelier présente désormais douze instants, dont deux vrais arrêts simulés. Les essais en portrait et en paysage ont conduit à espacer le portrait et le chrono, ainsi qu’à compacter les boutons de pause. Le [guide de la révision](revision-03.md) explique les réglages. La [recette](recette.md) distingue les simulations, les essais en navigateur et le travail matériel restant.
 7. Cette révision n’a demandé aucune nouvelle génération de voix. Elle reprend les extraits existants. Le serveur Wi-Fi reste à démarrer sur demande. Le code, les deux scènes Blender de personnages et la documentation sont regroupés en plusieurs commits en anglais pour un seul envoi vers le dépôt privé.
 
@@ -146,3 +146,12 @@ Les observations détaillées des deux jeux et le plan suivi sont dans [l’étu
 ## 18 décembre 2026 · 0.6.0
 
 Les [étapes](revision-06.md), les [décisions](decisions.md) et les [mesures des appuis](mesure-appuis.md) consignent les changements depuis 0.5.2. Après l’intégration du réseau et du chargement, les clubs ont reçu des surnoms, puis le sélecteur a été relié à la caméra du terrain. Tous les prénoms sont conservés.
+
+## 18 décembre 2026 · Révision 0.7.0
+
+1. Reprise de la version 0.6.0, référence 8617ee8. Préservation des archives pour comparer les deux moteurs de penalty.
+2. Création du bilan, du tirage et des pastilles, puis intégration aux fins de match, aux commandes, à la revanche et au jeu à deux.
+3. Ajout de la visée dans les deux axes, du dosage, des plongeons et des contacts. Vérification des paumes et des chaussures sur la géométrie distribuée.
+4. Relecture du moment décisif sur une copie de la simulation. Contrôle en paysage, correction du cri de faute intempestif au début de chaque essai et du maillot du gardien sur son portrait.
+5. Contrôle du mode par défaut, de la migration et de la séance directe. Distinguer la sélection individuelle du joueur appelé à tirer a corrigé une régression repérée pendant la campagne longue.
+6. Catalogue de 44 gestes, mesures d’équilibre, transmission de la charge et voix locales. Comparaison des références, mise en place du compteur de fluidité et rédaction du [bilan des 24 contrôles](revision-07.md).

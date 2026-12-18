@@ -1,6 +1,6 @@
 # Archive 0.3.0 · Du menu à la relance
 
-Cette page décrit la version précédente. La version actuelle est détaillée dans [les nouveautés 0.4](revision-04.md).
+Cette page décrit le prototype 0.3. Pour les règles actuelles, consulter [la version 0.7](revision-07.md).
 
 Sur la place de Biyem-Assi, le premier match se joue à trois sans gardien attitré. Le jeu démarre en style **Animé**, avec le son coupé. Appuyer sur **Jouer** suffit. Une flèche vers la droite conduit au **2-0 du dimanche**, avec un gardien dans chaque équipe.
 
@@ -9,8 +9,8 @@ Sur la place de Biyem-Assi, le premier match se joue à trois sans gardien attit
 | Choix | Largeur × hauteur | Par équipe | Victoire |
 | --- | --- | --- | --- |
 | Petit Goal | 2,50 × 1,10 m | 3 de champ | Premier à 3 |
-| 2-0 du dimanche | 4,80 × 1,90 m | 2 de champ et 1 gardien | 2-0 ou 0-2, sinon au score après 3 minutes |
-| La Santé | 4,80 × 1,90 m | 2 de champ et 1 gardien | Au score après 3 minutes |
+| 2-0 du dimanche | 4,80 × 1,90 m | 3 de champ et 1 gardien (effectif actuel) | 2-0 ou 0-2, sinon au score après 3 minutes |
+| La Santé | 4,80 × 1,90 m | 3 de champ et 1 gardien (effectif actuel) | Au score après 3 minutes |
 | Mini Goal | 1,65 × 0,85 m | 3 de champ | Premier à 3 |
 
 Les deux règles au chrono départagent un nul par une séance de tirs au but. Un tacle grave dans la surface peut toujours donner un penalty isolé dans les quatre modes. Un coéquipier prend provisoirement la cage si le mode se joue sans gardien. Les petites cages gardent leurs dimensions.

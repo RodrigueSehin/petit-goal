@@ -4,7 +4,7 @@
 
 ## Sélection et galerie
 
-Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. Dans **Équipes**, choisir un portrait, parcourir les huit joueurs sur grand terrain ou les six sur petits buts avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
+Le jeu démarre sur La Santé avec gardiens. Jouer lance La Santé. Pour une autre règle, utiliser les flèches, choisir la difficulté puis lancer le mode indiqué. Dans **Équipes**, choisir un portrait, parcourir les huit joueurs sur grand terrain ou les six sur petits buts avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
 
 **Commandes** propose les onglets Clavier, PS5, Xbox et Tactile. Les pictogrammes sont construits sur une grille de 36 × 36 unités. Leur taille varie selon le panneau, mais reste identique pour les touches du clavier et de la manette dans une même vue. Les noms accessibles complètent chaque dessin. Les flèches horizontales ou le stick changent de périphérique. Les flèches verticales font défiler les explications. Le bouton de lumière et la touche N agissent dès l’accueil. La [transition](eclairage.md) dure 3,2 s. Un nouvel appui inverse son sens.
 
@@ -62,10 +62,24 @@ En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le 
 
 L’interface s’active automatiquement avec un pointeur tactile, un appareil sans survol ou un écran de 640 pixels de large au plus. La main permet d’en forcer l’affichage. En paysage, les pouces ont davantage de place. Dans **Commandes → Tactile** à l’accueil, choisir le stick à gauche ou à droite et la taille normale ou grande. Une manette détectée prend la priorité sur l’activation automatique du tactile. Le bouton représentant une main permet de forcer le tactile. Les boutons s’inversent aussi et leur texte reste lisible. Les deux préférences sont locales. Si un joueur ou le ballon passe sous une commande, celle-ci devient translucide pendant le passage. Sa zone sensible reste identique. Percée et Lob apparaissent en possession. Les boutons Passe et Tir deviennent Presser et Tacle en défense. Le stick, le sprint et un bouton d’action acceptent des contacts simultanés.
 
-- Maintenir Tir durant 0,58 seconde en possession pour déclencher le boost, puis attendre 12 secondes de jeu effectif pour la recharge. Un appui bref déclenche le tir au relâchement.
+- Maintenir Tir durant 0,58 seconde en possession pour déclencher la spéciale (0,25 seconde pour Bico), puis attendre 12 secondes de jeu effectif pour la recharge. Un appui bref déclenche le tir au relâchement.
 - En touche, viser et passer. Au corner ou en sortie de but, le tir donne une remise plus aérienne.
-- Pendant les penalties, le stick horizontal vise ou déplace le gardien selon le tour. Le seul bouton d’action nécessaire au tireur est Tir. La direction reste verrouillée pendant les 640 ms d’élan. En défense, l’arrêt est automatique si le gardien se trouve au bon endroit. La vue de dos conserve la même gauche pour les deux camps.
-- Sur le serveur de développement local, choisir Test pénos · Dev ou ajouter `?penos=1` à l’adresse de Vite. La séance emprunte la logique de fin de match chronométré.
+## Le duel du point de penalty
+
+[Essayer directement la séance](https://petitgoal.lndev.me/?penos=1). La première présentation de la session est complète. Aux suivantes, Entrée, Croix, A ou Passer permettent de l’écourter. Le glisser des noms ajuste l’ordre de passage.
+
+| Support | Tireur | Gardien |
+| --- | --- | --- |
+| Clavier | Viser avec les flèches ou ZQSD/WASD. Maintenir Espace et relâcher. Maj pour frapper fort, Ctrl pour piquer. | Se décaler, puis direction et Espace au dernier appui. L pour feinter. |
+| Souris | Pointer le cadre. Maintenir le clic puis relâcher. | Déplacer sur la partie gauche puis glisser sur la droite. |
+| PS5 | Stick gauche et Croix. R1 pour la puissance, L1 pour piquer. | Stick gauche sur la ligne, stick droit et Croix pour plonger. |
+| Xbox | Stick gauche et A. RB pour la puissance, LB pour piquer. | Stick gauche sur la ligne, stick droit et A pour plonger. |
+| Téléphone | Glisser depuis la balle. La vitesse dose la frappe. Double toucher pour piquer. Autre option dans Commandes, toucher la cible puis maintenir Tir. | Glisser à gauche pour bouger sur la ligne, à droite pour plonger. Le bouton Feinte gêne le tireur IA. |
+
+Six secondes pour se décider. La jauge fait un aller en 0,9 s puis redescend. Essayer de relâcher entre 55 et 75 %. Les quatre coins sont accessibles. Le gardien peut rester au centre en validant sans direction. Les spéciales sont indisponibles. Dans Commandes, **Effets réduits** coupe la secousse et le zoom de contact.
+
+Après le résultat, Entrée, Croix ou A valident le bouton sélectionné. Échap, Cercle ou B ramènent au menu. En face-à-face local, J1 valide la revanche avec Entrée et J2 avec F ou sa manette. Sur écran partagé, chacun peut aussi toucher le bouton à son tour.
+Le menu de développement conserve **Test pénos · Dev**. Le lien direct fonctionne aussi sur le site.
 
 ## Détecter une manette
 

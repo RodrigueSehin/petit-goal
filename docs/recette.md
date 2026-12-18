@@ -1,4 +1,8 @@
-# Recette de Petit Goal 0.5.2
+# Recette de Petit Goal 0.7.0
+
+## Campagne 0.7.0 du 18 décembre 2026
+
+La [grille des 24 contrôles](revision-07.md) rassemble les protocoles, les taux et les limites. Pour la comparaison avec la 0.6.0, voir [les trois écarts de score](regression-07.md). La mesure sur téléphone nécessite le matériel de référence.
 
 ## Campagne 0.6.0 du 18 décembre 2026
 

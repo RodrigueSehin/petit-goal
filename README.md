@@ -2,13 +2,13 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.6.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Version 0.7.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
 **[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
 ![Petit Goal](src/logo.svg)
 
-[Nouveautés et essais de la 0.6.0](docs/revision-06.md) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
+[Les 24 contrôles de la 0.7.0](docs/revision-07.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, choisis de jouer sur le même appareil ou de créer un salon privé.
 
@@ -19,7 +19,7 @@ Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque éq
 Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome utilisée par le lanceur Wi-Fi.
 
 - Pour tester sur téléphone en réseau local, double-cliquer sur **Jouer-sur-telephone.command** et scanner le QR depuis le même Wi-Fi privé. Le lien expire après 15 minutes. Voir [le guide téléphone](docs/telephone.md).
-- Pour les pénos en développement sur le Mac, ouvrir **Dev-Petit-Goal.command** et choisir **Test pénos · Dev** en avançant de deux crans depuis La Santé. On peut aussi ajouter `?penos=1` à l’URL locale de Vite. Pour une touche de face, utiliser `?touche=face` puis Jouer. Pour inspecter les mouvements, ajouter `?atelier=1` et choisir une pose ou lancer la course et les célébrations au ralenti. Ces raccourcis sont réservés à Vite sur la boucle locale.
+- Pour tester [les pénos](https://petitgoal.lndev.me/?penos=1), ajouter `?penos=1` à l’adresse du jeu. La présentation du nul reste visible. Avec **Dev-Petit-Goal.command** sur le Mac, le sélecteur propose aussi **Test pénos · Dev**. Les raccourcis de mise au point `?touche=face` et `?atelier=1` restent réservés à Vite en local.
 - Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les deux scènes, les polices et les voix.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
 - Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
@@ -74,11 +74,11 @@ Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardie
 
 **Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
 
-Les six frappes et les deux passes spéciales se déclenchent après 0,58 s et demandent ensuite 12 secondes de jeu pour se recharger.
+Chaque joueur a sa spéciale. Le maintien dure 0,58 s, ou 0,25 s pour Bico. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](docs/specials.md).
 
-**Séance**. À égalité au bout des trois minutes dans les deux modes chronométrés, chaque équipe tire trois fois. Ensuite, la mort subite se joue par paires, avec une limite de dix tirs par équipe. Les scores de séance et de match restent distincts.
+**Séance.** À égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Trois essais par camp, avec arrêt anticipé dès que la victoire est acquise. Si besoin, mort subite par paires jusqu’à dix essais chacun. La [feuille de match](docs/fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix.
 
-**Faute grave**. Dans chacun des quatre modes, un tacle violent dans la surface peut donner un seul penalty au joueur touché. Le moteur tient compte du premier impact, du mouvement des deux joueurs et de l’accès au ballon. Voir [les critères détaillés](docs/simulation.md). Pour les deux types de pénos, la caméra se place derrière le tireur. Le ballon est à 7 m des cages. Oriente puis tire. La direction est figée pendant l’élan. En défense, déplace le gardien latéralement. Il tente seul l’arrêt.
+**Faute grave**. Dans chacun des quatre modes, un tacle violent dans la surface peut donner un seul penalty au joueur touché. Le moteur tient compte du premier impact, du mouvement des deux joueurs et de l’accès au ballon. Voir [les critères détaillés](docs/simulation.md). Pour les deux types de pénos, la caméra se place derrière le tireur. Le ballon est à 7 m des cages. Vise en largeur et en hauteur puis relâche entre 55 et 75 % de puissance. En défense, choisis la direction et le moment de ton plongeon. Voir les [commandes détaillées](docs/commandes.md).
 
 Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, de précision et de prise de décision. L’équipe humaine conserve les mêmes capacités.
 

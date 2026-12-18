@@ -1,6 +1,6 @@
 # Petit Goal 0.4 · Les gestes du quartier
 
-**18 décembre 2026 · Développé par [LN](https://lndev.me/).** Le bouton **Jouer** lance La Santé à Biyem-Assi. On joue trois minutes à trois contre trois, avec deux joueurs de champ et un gardien dans chaque équipe. Les Verts attaquent vers la droite. Pour retrouver les petites cages sans gardien, utiliser les flèches du menu et choisir Petit Goal ou Mini Goal. Le son reste coupé à chaque ouverture.
+**18 décembre 2026 · Développé par [LN](https://lndev.me/).** Le bouton **Jouer** lance La Santé à Biyem-Assi. On joue trois minutes à trois contre trois, avec désormais trois joueurs de champ et un gardien dans chaque équipe. Les Verts attaquent vers la droite. Pour retrouver les petites cages sans gardien, utiliser les flèches du menu et choisir Petit Goal ou Mini Goal. Le son reste coupé à chaque ouverture.
 
 ## Essayer les nouveautés en deux minutes
 

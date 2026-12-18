@@ -1,15 +1,15 @@
 # Suite de Petit Goal
 
-## Priorités après 0.6.0
+## Priorités après 0.7.0
 
-1. Mesurer deux minutes sur un Android de milieu de gamme, en 3 contre 3 puis avec les deux gardiens. Archiver les temps de trame et la chauffe. Comparer la coupe à 90° et les reprises de volée entre les deux modèles.
+1. Commencer par les [deux mesures graphiques du contrôle 24](revision-07.md), puis mesurer deux minutes sur un Android de milieu de gamme, en 3 contre 3 puis avec les deux gardiens. Archiver les temps de trame et la chauffe. Comparer la coupe à 90° et les reprises de volée entre les deux modèles.
 2. Compléter la [grille matérielle](reseau.md) sur iPhone, Android, Windows et Mac. Tester refus caméra, second plan et reprise à 29 secondes. Tester deux manettes physiques.
 3. Reprendre la réception du gardien sur le flanc, les chutes, les torsades et les plis aux hanches, puis ajouter les captations avec l’accord des joueurs. L’étape 8 attend les vidéos de LN.
 4. Après vérification de l’accès et du solde ElevenLabs, enregistrer les dix ambiances régionales dans l’ordre de la [liste des stades](stades.md) et documenter chaque prise dans le [journal](sons.md).
 
 ## Historique des propositions
 
-Les [résultats de la 0.6.0](revision-06.md) précisent ce qui est désormais disponible. Aucune de ces étapes ne lance de service ni de dépense.
+Les [résultats de la 0.7.0](revision-07.md) précisent ce qui est désormais disponible. Aucune de ces étapes ne lance de service ni de dépense.
 
 ## 1. Valider les sensations sur le matériel visé
 
