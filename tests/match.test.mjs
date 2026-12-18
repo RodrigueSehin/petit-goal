@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DURATION, EXTRA_TIME, Match, PITCH } from '../src/match.ts'
+import { BOOST_COOLDOWN, CELEBRATION, DURATION, Match, PITCH } from '../src/match.ts'
 
 const create = (options = {}) => new Match({ difficulty: 1, control: 'team', rule: 'three', seed: 7, ...options })
 const input = (keys = {}) => ({ x: 0, z: 0, pass: false, shoot: false, sprint: false, swap: false, ...keys })
@@ -108,10 +108,10 @@ test('un but est compté une seule fois, puis les adversaires engagent', () => {
   const m = create()
   shootOnEmptyGoal(m)
   const time = m.time
-  advance(m, 1)
+  advance(m, 2.46)
   assert.equal(m.time, time)
   assert.deepEqual(m.score, [1, 0])
-  assert.deepEqual(advance(m, 0.8), [])
+  assert.deepEqual(advance(m, 0.35), [])
   assert.equal(m.phase, 'play')
   assert.equal(m.owner, 3)
   assert.equal(m.active, 0)
@@ -127,7 +127,7 @@ test('premier à trois, 2-0 exact du dimanche et match au chrono sont distincts'
     const m = create({ rule })
     m.score.splice(0, 2, ...initial)
     shootOnEmptyGoal(m)
-    const actions = advance(m, 1.9)
+    const actions = advance(m, CELEBRATION)
     assert.equal(m.phase, expected, rule)
     if (expected === 'end') {
       assert.deepEqual(actions, ['end'])
@@ -138,7 +138,7 @@ test('premier à trois, 2-0 exact du dimanche et match au chrono sont distincts'
   }
 })
 
-test('les deux poteaux, la barre et les limites du terrain renvoient la balle', () => {
+test('les deux poteaux et la barre renvoient la balle', () => {
   for (const side of [-1, 1]) {
     for (const [z, y] of [[1.75, 0.18], [-1.75, 0.18], [0.5, 1.39]]) {
       const m = create()
@@ -149,11 +149,6 @@ test('les deux poteaux, la barre et les limites du terrain renvoient la balle', 
       assert.deepEqual(m.score, [0, 0])
       assert.ok(m.ball.vx * side < 0)
     }
-    const m = create()
-    m.owner = -1
-    Object.assign(m.ball, { x: 2, z: 7.81 * side, vz: 6 * side })
-    m.update(1 / 60)
-    assert.ok(m.ball.vz * side < 0)
   }
 })
 
@@ -169,31 +164,48 @@ test('le ballon entier doit franchir la ligne de but', () => {
   assert.equal(m.scorer, 1)
 })
 
-test('la prolongation au but en or peut aussi se terminer par un nul', () => {
-  for (const sudden of [false, true]) {
-    const m = create({ rule: 'timed' })
-    // Avancer le chronomètre sur une situation stable en maintenant la balle au milieu.
-    for (let i = 0; i < DURATION * 4; i++) {
-      for (const p of m.players.slice(3)) Object.assign(p, { x: 9 + p.id * 0.8, z: 0 })
-      m.update(0.25)
-    }
-    assert.equal(m.time, DURATION)
-    assert.equal(m.phase, 'play')
-    if (sudden) {
-      shootOnEmptyGoal(m)
-      advance(m, 2)
-      assert.deepEqual(m.score, [1, 0])
-    } else {
-      for (let i = 0; i < EXTRA_TIME * 4; i++) {
+test('à 180 secondes, seuls les modes chronométrés à égalité ouvrent une séance', () => {
+  for (const rule of ['timed', 'sunday', 'three', 'mini']) {
+    for (const equality of [false, true]) {
+      const m = create({ rule })
+      m.score[0] = 1
+      if (equality) m.score[1] = 1
+      // Garder le ballon au milieu sans raccourci sur le temps de jeu.
+      for (let i = 0; i < DURATION * 4; i++) {
         for (const p of m.players.slice(3)) Object.assign(p, { x: 9 + p.id * 0.8, z: 0 })
         m.update(0.25)
+        if (i < DURATION * 4 - 1) assert.equal(m.shootout, false)
       }
-      assert.deepEqual(m.score, [0, 0])
-      assert.equal(m.time, DURATION + EXTRA_TIME)
+      assert.equal(m.time, DURATION)
+      const timed = rule === 'timed' || rule === 'sunday'
+      assert.equal(m.shootout, timed && equality)
+      assert.equal(m.restartKind, timed && equality ? 'penalty' : null)
+      assert.equal(m.phase, timed && !equality ? 'end' : 'play')
+      assert.deepEqual(m.score, [1, Number(equality)])
     }
-    assert.equal(m.phase, 'end')
   }
 })
+
+test('le raccourci de développement respecte les règles et ne peut pas réinitialiser une séance', () => {
+  for (const rule of ['three', 'mini']) assert.equal(create({ rule }).startShootoutForTesting(), false)
+  const m = create({ rule: 'sunday' })
+  m.score[0] = 1
+  assert.equal(m.startShootoutForTesting(), false)
+  assert.equal(m.time, 0)
+  m.score[1] = 1
+  assert.equal(m.startShootoutForTesting(), true)
+  assert.equal(m.startShootoutForTesting(), false)
+  assert.ok(m.shootout && m.penaltyActive)
+  assert.equal(m.time, 180)
+  assert.deepEqual(m.events, ['penalty'])
+})
+
+function shootout(seed, difficulty = 1) {
+  const m = create({ rule: 'timed', seed, difficulty })
+  m.score[0] = m.score[1] = 1
+  assert.ok(m.startShootoutForTesting())
+  return m
+}
 
 test('les IA pressent à des vitesses différentes, frappent, marquent et terminent un vrai match', () => {
   let previous = 0
@@ -270,3 +282,325 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
     }
   })
 }
+
+// Sortie provoquée en conduite de balle. L’indice du dernier porteur détermine
+// le bénéficiaire de chaque remise, y compris dans le cas d’un corner.
+function sendOut(m, owner, boundary, sign) {
+  m.owner = owner
+  const lateral = boundary === 'z'
+  const p = m.players[owner]
+  Object.assign(p, {
+    x: lateral ? 2 : sign * 13.66, z: lateral ? sign * 7.66 : 4,
+    fx: lateral ? 0 : sign, fz: lateral ? sign : 0,
+  })
+  Object.assign(m.ball, {
+    x: lateral ? 2 : sign * 14.17, z: lateral ? sign * 8.17 : 4,
+  })
+  m.update(1 / 60)
+  assert.deepEqual(m.events, ['out'])
+  assert.equal(m.owner, m.restartPlayer)
+  assert.equal(m.players[m.owner].team, m.restartTeam)
+}
+
+test('deux lignes de touche, horloge arrêtée et lancer à la main vers un partenaire', () => {
+  for (const edge of [-1, 1]) {
+    const m = create({ rule: 'timed' })
+    sendOut(m, 3, 'z', edge)
+    assert.equal(m.restartKind, 'throw')
+    assert.equal(m.restartTeam, 0)
+    const thrower = m.restartPlayer
+    assert.ok(m.players[thrower].z * edge > 8)
+    assert.equal(m.ball.y, 1.85)
+    const time = m.time
+    const pos = { ...m.ball }
+    advance(m, 2, { z: 1 })
+    assert.equal(m.time, time)
+    assert.deepEqual(m.ball, pos)
+    assert.ok(m.restartTime > 1.9 && m.restartTime < 2.1)
+    m.update(1 / 60, input(edge > 0 ? { pass: true } : { shoot: true }))
+    assert.deepEqual(m.events, ['pass'])
+    assert.equal(m.thrower, thrower)
+    assert.ok(m.throwTime > 0 && m.ball.vy > 0 && m.ball.vz * edge < 0)
+    assert.equal(m.restartKind, null)
+    const receiver = m.receiver
+    assert.ok(receiver >= 0 && receiver < 3 && receiver !== thrower)
+    advance(m, 0.94)
+    assert.equal(m.owner, receiver)
+    assert.equal(m.thrower, -1)
+  }
+})
+
+test('touche humaine automatique après 4 s et reprise autonome de l’IA', () => {
+  const m = create()
+  sendOut(m, 5, 'z', 1)
+  advance(m, 3.93)
+  assert.equal(m.restartKind, 'throw')
+  assert.deepEqual(advance(m, 0.1), ['pass'])
+  const other = create()
+  sendOut(other, 0, 'z', -1)
+  assert.equal(other.restartTeam, 1)
+  assert.equal(other.restartKind, 'throw')
+  assert.ok(advance(other, 1.75).includes('pass'))
+  assert.equal(other.restartKind, null)
+})
+
+test('une balle encore sur la ligne reste en jeu puis donne une touche sans rebond', () => {
+  const m = create()
+  m.owner = -1
+  Object.assign(m.ball, { x: 2, z: 8.02, vz: 5 })
+  m.update(1 / 60)
+  assert.equal(m.restartKind, null)
+  assert.ok(m.ball.vz > 0)
+  m.update(0.05)
+  assert.equal(m.restartKind, 'throw')
+})
+
+test('corner ou sortie de but selon le dernier toucher, sur les deux côtés', () => {
+  for (const sign of [-1, 1]) {
+    for (const owner of [0, 3]) {
+      const m = create()
+      sendOut(m, owner, 'x', sign)
+      const defending = sign > 0 ? 1 : 0
+      const corner = m.players[owner].team === defending
+      assert.equal(m.restartKind, corner ? 'corner' : 'goalKick')
+      assert.equal(m.restartTeam, corner ? 1 - defending : defending)
+      assert.equal(m.ball.y, PITCH.radius)
+      assert.ok(m.ball.x * sign > 12)
+      assert.equal(Math.abs(m.ball.z) > 7, corner)
+      if (m.restartTeam === 0) {
+        m.update(1 / 60, input({ shoot: true }))
+        assert.deepEqual(m.events, ['pass'])
+        assert.ok(m.ball.vx * sign < 0 && m.ball.vy > 0)
+      } else assert.ok(advance(m, 1.7).includes('pass'))
+      assert.equal(m.restartKind, null)
+    }
+  }
+})
+
+test('mini, hauteur et largeur réduites, cage libre et victoire au troisième but', () => {
+  const mini = create({ rule: 'mini' })
+  assert.equal(mini.goalHalfWidth * 2, 1.65)
+  assert.equal(mini.crossbar, 0.85)
+  assert.equal(mini.keeper, -1)
+  for (const [z, y] of [[1.2, 0.18], [0.1, 1.18]]) {
+    for (const rule of ['three', 'mini']) {
+      const m = create({ rule })
+      m.owner = -1
+      Object.assign(m.ball, { x: 14.1, z, y, vx: 8 })
+      m.update(1 / 60)
+      if (rule === 'mini') assert.equal(m.restartKind, 'goalKick')
+      else assert.equal(m.phase, 'goal')
+    }
+  }
+  mini.score[0] = 2
+  shootOnEmptyGoal(mini)
+  assert.equal(mini.goalPlayer, 0)
+  advance(mini, CELEBRATION)
+  assert.equal(mini.phase, 'end')
+})
+
+function challenge(m, attacking, x, z, { gap = 1.44, clean = false, speed = 5.8 } = {}) {
+  const dir = attacking === 0 ? 1 : -1
+  const carry = m.players[attacking * 3]
+  const defender = m.players[(1 - attacking) * 3]
+  m.owner = carry.id
+  Object.assign(carry, { x: dir * x, z, fx: dir, fz: 0, think: 0.7 })
+  Object.assign(m.ball, { x: dir * (x + 0.61), z })
+  const approach = clean ? -dir : dir
+  Object.assign(defender, { x: carry.x - approach * gap, z, fx: approach, vx: approach * speed })
+  const events = []
+  for (let i = 0; i < 35 && !m.restartKind; i++) {
+    // Les Verts taclent par la commande. Les Rouges décident seuls.
+    m.update(1 / 120, input({ shoot: attacking === 1 && i === 0 }))
+    events.push(...m.events)
+  }
+  return events
+}
+
+test('un tacle grave de dos dans la bonne surface donne un penalty aux Verts comme aux Rouges', () => {
+  for (const team of [0, 1]) {
+    for (const rule of ['three', 'mini', 'timed', 'sunday']) {
+      const m = create({ rule, difficulty: 2, seed: 0 })
+      assert.deepEqual(challenge(m, team, 11.6, 0), ['penalty'])
+      assert.equal(m.restartKind, 'penalty')
+      assert.equal(m.restartTeam, team)
+      assert.equal(m.players[m.keeper].team, 1 - team)
+      assert.equal(Math.abs(m.ball.x), 10.7)
+      assert.equal(m.ball.z, 0)
+      assert.equal(m.active, team === 0 ? m.restartPlayer : m.keeper)
+      assert.ok(m.penaltyActive && !m.shootout)
+    }
+  }
+})
+
+test('exclure tacles propres, contacts déjà établis, chocs lents et incidents hors de la bonne surface', () => {
+  for (const [x, z, options] of [
+    [10.2, 0, {}], [10.85, 0, {}], [11.6, 4, {}], [-11.6, 0, {}],
+    [11.6, 0, { clean: true }], [11.6, 0, { gap: 0.82 }], [11.6, 0, { gap: 0.83 }],
+    [11.6, 0, { gap: 0.88, speed: 0 }],
+  ]) {
+    const m = create({ difficulty: 2 })
+    assert.ok(!challenge(m, 1, x, z, options).includes('penalty'))
+    assert.equal(m.restartKind, null)
+    assert.ok(!m.shootout && !m.penaltyActive)
+  }
+})
+
+test('un penalty en match crédite le score courant ou donne une sortie de but, sans toucher aux compteurs de séance', () => {
+  for (const seed of [0, 1]) {
+    const m = create({ rule: 'timed', seed, difficulty: 2 })
+    challenge(m, 0, 11.6, 0)
+    const before = m.time
+    assert.equal(m.startShootoutForTesting(), false)
+    m.update(1 / 60, input({ x: 1, shoot: true }))
+    assert.equal(m.startShootoutForTesting(), false)
+    assert.ok(m.penaltyActive)
+    assert.equal(m.restartKind, null)
+    const events = advance(m, 0.5)
+    assert.equal(m.time, before)
+    if (seed === 0) {
+      assert.ok(events.includes('goal'))
+      assert.ok(!m.penaltyActive)
+      assert.deepEqual(m.score, [1, 0])
+      advance(m, CELEBRATION)
+      assert.equal(m.owner, 3)
+    } else {
+      assert.ok(events.includes('miss') && m.penaltyActive)
+      assert.deepEqual(m.score, [0, 0])
+      advance(m, 1.25)
+      assert.equal(m.restartKind, 'goalKick')
+      assert.equal(m.restartTeam, 1)
+    }
+    assert.ok(!m.penaltyActive && !m.shootout)
+    assert.equal(m.phase, 'play')
+    assert.equal(m.keeper, -1)
+    assert.deepEqual(m.penaltyShots, [0, 0])
+    assert.deepEqual(m.penaltyScore, [0, 0])
+  }
+})
+
+test('un penalty peut conclure le 2-0 du dimanche ou égaliser avant une séance indépendante', () => {
+  for (const rule of ['sunday', 'timed']) {
+    const m = create({ rule, difficulty: 2, seed: 0 })
+    m.score[rule === 'sunday' ? 0 : 1] = 1
+    challenge(m, 0, 11.6, 0)
+    m.update(1 / 60, input({ x: 1, shoot: true }))
+    advance(m, CELEBRATION + 0.5)
+    if (rule === 'sunday') {
+      assert.equal(m.phase, 'end')
+      assert.deepEqual(m.score, [2, 0])
+      assert.ok(!m.shootout)
+    } else {
+      assert.equal(m.phase, 'play')
+      assert.deepEqual(m.score, [1, 1])
+      assert.ok(m.startShootoutForTesting())
+      assert.equal(m.restartPlayer, 0)
+      assert.deepEqual(m.penaltyShots, [0, 0])
+      assert.deepEqual(m.penaltyScore, [0, 0])
+    }
+  }
+})
+
+test('séance de 6 tirs alternés, orientation des buts, tireurs et gardiens', () => {
+  const m = shootout(2)
+  const shooters = []
+  const results = []
+  for (let i = 0; i < 60 * 65 && m.phase !== 'end'; i++) {
+    const team = m.restartTeam
+    const shooter = m.restartPlayer
+    if (m.restartKind === 'penalty') {
+      const sign = team === 0 ? 1 : -1
+      assert.ok(m.ball.x * sign > 0)
+      assert.ok(Math.abs((m.ball.x - m.players[shooter].x) * sign - 0.8) < 1e-8)
+      assert.equal(m.players[shooter].z, -0.45 * sign)
+      assert.ok(m.players[m.keeper].x * sign > m.ball.x * sign)
+      assert.equal(m.players[m.keeper].team, 1 - team)
+      assert.equal(m.active, team === 0 ? shooter : m.keeper)
+    }
+    m.update(1 / 60, input(team === 0 ? { x: 1, shoot: true } : {}))
+    if (m.events.includes('kick')) {
+      shooters.push(shooter)
+      assert.equal(m.players[shooter].z, 0)
+      assert.equal(Math.sign(m.ball.vx), team === 0 ? 1 : -1)
+    }
+    for (const e of m.events) if (e === 'goal' || e === 'miss') results.push(e)
+  }
+  assert.deepEqual(shooters, [0, 3, 1, 4, 2, 5])
+  assert.deepEqual(m.penaltyShots, [3, 3])
+  assert.equal(results.length, 6)
+  assert.deepEqual(m.penaltyScore, [3, 2])
+  assert.deepEqual(m.score, [1, 1])
+  assert.ok(m.shootout && !m.penaltyActive)
+  assert.equal(m.phase, 'end')
+})
+
+test('la mort subite attend la réponse adverse, limite à dix paires en cas de nul', () => {
+  for (const [seed, pairs, score] of [[7, 4, [3, 2]], [0, 5, [3, 4]], [404, 10, [8, 8]]]) {
+    const m = shootout(seed)
+    for (let i = 0; i < 4 * 180 && m.phase !== 'end'; i++) {
+      m.update(0.25, input(m.restartTeam === 0 ? { x: 1, shoot: true } : {}))
+    }
+    assert.deepEqual(m.penaltyShots, [pairs, pairs])
+    assert.deepEqual(m.penaltyScore, score)
+    assert.deepEqual(m.score, [1, 1])
+    assert.ok(m.shootout && !m.penaltyActive)
+    assert.equal(m.phase, 'end')
+  }
+})
+
+test('pendant une séance, un gardien humain placé sur le bon côté peut arrêter une frappe', () => {
+  const m = shootout(14, 2)
+  m.update(1 / 60, input({ x: -1, shoot: true }))
+  for (let i = 0; i < 240 && m.restartTeam !== 1; i++) m.update(1 / 60)
+  assert.equal(m.restartTeam, 1)
+  assert.equal(m.active, m.keeper)
+  const keeper = m.players[m.keeper]
+  const events = []
+  for (let i = 0; i < 210 && !m.missTime && m.phase === 'play'; i++) {
+    m.update(1 / 60, input({ x: -Math.sign(m.penaltyAim - keeper.z) }))
+    events.push(...m.events)
+  }
+  assert.ok(Math.abs(keeper.z) > 0.2)
+  assert.deepEqual(events, ['kick', 'tackle', 'miss'])
+  assert.equal(m.penaltyScore[1], 0)
+  assert.deepEqual(m.score, [1, 1])
+})
+
+test('tir spécial disponible au départ, trajectoire courbe, recharge en temps de jeu et tir ordinaire pendant la recharge', () => {
+  const m = create()
+  assert.equal(m.boostCooldown, 0)
+  const strike = () => {
+    m.active = m.owner = 0
+    Object.assign(m.players[0], { x: 6, z: 0, vx: 0, vz: 0 })
+    Object.assign(m.ball, { x: 6.6, z: 0 })
+    for (const p of m.players.slice(3)) Object.assign(p, { x: p.id, z: p.id % 2 ? -6 : 6 })
+    m.update(1 / 60, input({ shoot: true, boost: true }))
+  }
+  strike()
+  assert.deepEqual(m.events, ['kick', 'boost'])
+  assert.ok(m.boosted && m.ball.vx > 23 && m.ball.vy > 4)
+  assert.ok(m.boostCooldown > BOOST_COOLDOWN - 0.02)
+  const vz = m.ball.vz
+  advance(m, 0.15)
+  assert.ok(m.ball.y > 0.6 && Math.abs(m.ball.vz - vz) > 1)
+  advance(m, 0.3)
+  assert.equal(m.phase, 'goal')
+  assert.equal(m.goalPlayer, 0)
+  assert.equal(m.boosted, false)
+  const left = m.boostCooldown
+  advance(m, 2)
+  assert.equal(m.boostCooldown, left)
+  advance(m, 0.9)
+  strike()
+  assert.deepEqual(m.events, ['kick'])
+  assert.ok(!m.boosted && m.ball.vx < 20)
+  advance(m, CELEBRATION + 0.6)
+  for (let i = 0; i < 48; i++) {
+    m.owner = 0
+    for (const p of m.players.slice(3)) Object.assign(p, { x: 12, z: (p.id - 4) * 4 })
+    m.update(0.25)
+  }
+  assert.equal(m.boostCooldown, 0)
+  strike()
+  assert.ok(m.events.includes('boost'))
+})
