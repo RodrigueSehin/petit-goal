@@ -354,14 +354,17 @@ test('Dégagement • 44 implantations : cheveux, col et épaules pendant les ge
           r.head.setLocalEulerAngles(-18*d+20*Math.sin(t*2),30*Math.sin(t),12*d)
         }
       }
+      const hw=new pc.Mat4(),bw=new pc.Mat4()
       for(let k=0;k<180;k++){
         pose(k)
         r.update(1/60,undefined,()=>{
           // Corps en pose finale : la simulation avance, puis on mesure.
           monture.avancer(1/60)
           for(const [i,n] of monture.os.entries())matrices[i].mul2(n.getWorldTransform(),inverses[i])
+          // Repères lus dans la pose appliquée : `update` rend ensuite la phase de jeu, où Spine et Chest
+          // n'ont plus de rotation (le buste tourne de 10° avec la tête depuis que les étages du corps sont actifs).
+          hw.copy(r.hair.getWorldTransform());bw.copy(r.get('Chest').getWorldTransform())
         })
-        const hw=r.hair.getWorldTransform(),bw=r.get('Chest').getWorldTransform()
         for(const [j,i] of haut.entries())jersey.point(i,points[j])
         const top=Math.max(...jersey.loops.col.map(i=>jersey.point(i).y))
         const dehors=horsVolumes(g.volumes,hw,bw)

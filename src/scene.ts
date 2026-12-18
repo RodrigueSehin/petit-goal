@@ -131,17 +131,21 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips)
   ])
   const animate=animateNeighborhood(neighborhood,app)
+  // Inscrit avant l'encre et les rigs : le filet de la couche corps et le regard passent ainsi avant les
+  // ombres de contact du tissu et la simulation des cheveux, inscrites à la création des rigs.
+  let avantRendu=()=>{}
+  app.on('prerender',()=>avantRendu())
   const dress=makeInk(players)
   dress()
   const rigs=names.map((_,i)=>rig(players,i,pitch))
-  app.on('prerender',()=>{
+  avantRendu=()=>{
     const eye=cam.getPosition()
     for(const [i,r] of rigs.entries())if(r.entity.enabled){
       // Filet : un personnage visible resté en phase de jeu est remis en place avant le rendu.
       if(r.corps.jeu)incarner(r,i,idleCloth,0)
       r.gaze.project(eye)
     }
-  })
+  }
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
   const labels=shoulderNumbers(cam.camera!,rigs)
