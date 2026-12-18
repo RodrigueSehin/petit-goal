@@ -1,3 +1,4 @@
+import { steps } from './sole.ts'
 import { squads } from './squads.ts'
 import { cueSpecial } from './specials/sound.ts'
 import { type Match } from './match.ts'
@@ -648,8 +649,8 @@ export class Sound {
       else this.situation(m)
       const runner = m.players[m.active]
       const speed = Math.hypot(runner.vx, runner.vz)
-      if (speed > 1.9 && this.clock >= this.nextStep) {
-        this.nextStep = this.clock + 0.46 - Math.min(6, speed) * 0.043
+      if (steps.delete(runner) && speed > .65 && this.clock >= this.nextStep) {
+        this.nextStep = this.clock + .105
         const pitch=1+(m.stadium.rebound-.46)*1.56
         this.hiss(pan(runner.x), 0, rand(420, 680)*pitch, 0.105, 0.12)
         this.hiss(pan(runner.x), 0.01, 1920, 0.051, 0.088)

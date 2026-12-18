@@ -53,7 +53,7 @@ async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<Array
 }
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v))
 const follow=(v:number,target:number,s:number)=>v+(target-v)*s
-function rig(root:pc.Entity,id:number) {
+function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   const name='P'+id,entity=root.findByName(name) as pc.Entity
   const get=(part:string)=>(entity.findByName(name+part)??entity.findByName(part.slice(1))) as pc.Entity
   const surface=get('_Surface')
@@ -79,7 +79,7 @@ function rig(root:pc.Entity,id:number) {
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
   const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
-  return {lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  return {lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,"On trace les lignes…")
@@ -105,7 +105,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rim=new pc.Entity('Ciel')
   rim.addComponent('light',{type:'directional',color:new pc.Color(.87,.93,1),intensity:.41})
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
-  const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=makePitch(app,names.length)
+  const pitch=makePitch(app,names.length)
+  const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=pitch
   const partnerRing=ring.clone()
   const secondMat=ring.render!.material!.clone() as pc.StandardMaterial
   secondMat.emissive.set(0,.87,1);secondMat.diffuse.set(.1,.73,1);secondMat.update()
@@ -120,7 +121,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const animate=animateNeighborhood(neighborhood,app)
   const dress=makeInk(players)
   dress()
-  const rigs=names.map((_,i)=>rig(players,i))
+  const rigs=names.map((_,i)=>rig(players,i,pitch))
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
   const labels=shoulderNumbers(cam.camera!,rigs)
@@ -513,7 +514,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         stridePose(r,{...p,x,z,vx:end*4.8*(1-u),vz:0},0,clock,dt,false)
         emotion(r,true,Math.max(0,u-.49),i)
       }
-      const soles=r.cloth?.(p,first?.2:dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge)
+      const soles=r.cloth?.(p,first?.2:dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge,hold||toss>0)
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
@@ -598,7 +599,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
     r.neck(dt);r.lod(false)
-    r.cloth?.(idleCloth,dt,r.stride,false,false)
+    r.cloth?.(idleCloth,dt,r.stride,false,false,true)
     wasMenu=true
   }
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la

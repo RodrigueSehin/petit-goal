@@ -1,5 +1,15 @@
 # Marche, course, conduite et frappe
 
+## Appuis sur le modèle habillé
+
+Le modèle de jeu `motion.glb` contient deux os de chaussure par jambe. Au chargement, `src/sole.ts` lit les sommets de la semelle et des crampons, les indices d’os et les poids de la primitive `Surface`. Un point d’appui avant et un point au talon sont choisis dans cette géométrie. La boucle de rendu reconstruit l’altitude de la semelle complète après déformation, avec la rotation supplémentaire de la pointe.
+
+La hauteur est calculée sous chaque pied à partir de l’équation du plan de sol affiché. Les surfaces de jeu actuelles sont horizontales. Le relief des peintures de sable et de terre reste graphique. Le bassin suit la compression de la foulée, jusqu’à 33 mm de demi-amplitude au sprint. La phase d’appui conserve sa cible au sol pendant que le genou se plie par cinématique inverse. Le talon précède la pointe en course et le déroulé s’inverse au freinage. Le défaut résiduel vertical est compensé à la cheville après déformation. Les rattrapages rapides, les plongeons et les bonds gardent une phase libre.
+
+Chaque pied dispose d’une ellipse de contact, sur un quadrilatère de deux triangles. Son opacité passe de 0,47 au sol à zéro à 25 cm, tandis que sa largeur augmente de 21 à 34 cm. Les pas du joueur actif utilisent le signal de contact du rendu. Le sol meuble produit de la poussière et le sable conserve au plus 72 empreintes pendant trois secondes. Ces effets ne modifient aucune donnée du match.
+
+Les contrôles se relancent avec `node --experimental-strip-types --test tests/pieds.test.mjs`. Ils comparent la hauteur calculée par le rendu à une seconde lecture des matrices et des poids distribués dans le fichier compressé. Ils comprennent 960 mesures au repos ou lors d’une flexion de lancer, cinq allures et un extrait d’une seconde sur 24 matchs à graines fixes. Le seuil de 1 mm est la garde demandée à la correction. L’angle de déroulé est plafonné à 3,15°. Les tests des anciens modèles restent disponibles indépendamment. Les personnages du décor et leurs appuis relèvent des contrôles du public.
+
 ## Version 0.6.0
 
 À l’échelle du jeu, un joueur avoisine 1,9 m. Le stick permet la marche à vitesse réduite. Les repères de course et sprint sont 4,35 et 5,8 m/s, réduits de 10 % en conduite. L’accélération varie de 35 à 21 m/s², le freinage de 34 à 44 m/s². Le tacle peut monter à 60 m/s². Une frappe dure 0,32 s. Le rayon de simulation vaut 18 cm et le rayon affiché en match vaut 21,15 cm.

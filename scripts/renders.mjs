@@ -7,6 +7,7 @@ import {mkdirSync,existsSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {join,resolve,dirname} from 'node:path'
 import {tmpdir} from 'node:os'
 import {execFileSync} from 'node:child_process'
+import {reactions} from './reactions.mjs'
 const arg=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1]}
 const root=resolve(arg('root','.')), tag=arg('tag','apres'),out=resolve(arg('out','docs/renders'))
 const want=arg('lot','tout').split(','),has=k=>want.includes('tout')||want.includes(k)
@@ -17,9 +18,9 @@ const plugin={name:'studio',enforce:'pre',transform(src,id){
   if(id.endsWith('/main.ts'))return src.replace(/\.then\(async scene=>\{/,s=>s+`
     if(location.search.includes("studio8")){
       const {setSquads}=await import('/src/squads.ts')
-      const {crowd}=await import('/src/neighborhood.ts')
+      const {crowd,focusFan}=await import('/src/neighborhood.ts')
       scene.app.autoRender=false
-      window.studio8={scene,Match,setSquads,crowd}
+      window.studio8={scene,Match,setSquads,crowd,focusFan}
       return
     }`)
 }}
@@ -30,8 +31,10 @@ const encoded=data=>Buffer.from(data.split(',')[1],'base64')
 const cities=arg('villes','biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo').split(',')
 const desktop={width:1920,height:1080},phone={width:390,height:844}
 async function take({view,pose,actor,team,city,fan,elapsed}){
-  const {scene:s,Match,setSquads,crowd}=window.studio8
+  const {scene:s,Match,setSquads,crowd,focusFan}=window.studio8
   const {app,cam,rigs,shadows}=s
+  focusFan?.(view==='fan'?fan:-1)
+  s.timeOfDay(false)
   setSquads(team,team+1)
   const m=new Match({difficulty:1,control:'team',rule:'timed',seed:73,stadium:city})
   m.series.intro=false
@@ -64,8 +67,8 @@ async function take({view,pose,actor,team,city,fan,elapsed}){
     let {x,y,z}=r.getPosition()
     if(view==='fan'){
       const [a,,c]=crowd[fan]
-      r.setPosition(a+.8,0,c);r.setEulerAngles(0,-10,0)
-      point(a+.4,1.2,c+3.45,a+.4,1,c,38)
+      shadows[actor].setPosition(a+1.04,.01,c);r.setPosition(a+1.04,0,c);r.setEulerAngles(0,-10,0)
+      point(a+.52,1.24,c+4.06,a+.52,1.18,c,38)
     }else{
       const angle=pose==='plongeon'?90:pose==='touche'&&view==='profil'?26:pose==='tacle'?68:({dos:180,profil:90,troisquarts:38})[view]??0
       const [h,d]=({pieds:[.3,1.32],buste:[1.42,1.92],visage:[1.7,1.19]})[view]??[1,3.65]
@@ -75,7 +78,7 @@ async function take({view,pose,actor,team,city,fan,elapsed}){
         const head=rigs[actor].head.getPosition()
         x=head.x;z=head.z;y=head.y
       }
-      const portrait=innerWidth<innerHeight
+
       if(pose==='tacle')z+=.47
       if(pose==='plongeon')z+=.46
       const y0=view==='visage'?y+.05:pose==='touche'&&d>3?1.24:pose==='tacle'?.6:pose==='plongeon'?.71:h
@@ -83,6 +86,15 @@ async function take({view,pose,actor,team,city,fan,elapsed}){
     }
   }
   app.render()
+  if(view==='match'&&innerWidth<innerHeight){
+    const canvas=document.createElement('canvas'),src=app.graphicsDevice.canvas
+    canvas.width=src.width;canvas.height=src.height
+    const c=canvas.getContext('2d')
+    c.drawImage(src,0,0)
+    const fx=document.getElementById('effects')
+    if(fx.width&&fx.height)c.drawImage(fx,0,0,canvas.width,canvas.height)
+    return canvas.toDataURL('image/webp',.88)
+  }
   return app.graphicsDevice.canvas.toDataURL('image/webp',.84)
 }
 try{
@@ -95,7 +107,7 @@ try{
     page.on('pageerror',e=>console.error(e.message.slice(0,180)))
     return page
   }
-  if(['tenues','pieds','visages','stades','public','tacles'].some(has)){
+  if(['tenues','pieds','visages','stades','public','tacles','ramasseurs','supporters'].some(has)){
     const page=await open(desktop)
     await page.goto(url+'?studio8')
     console.log('page prête')
@@ -129,9 +141,29 @@ try{
         }
       }
     }
+    if(has('ramasseurs'))await reactions(page,cities,cache,target,'ramasseurs')
+    if(has('supporters'))await reactions(page,cities,cache,target,'public')
     await page.close()
   }
-  if(has('chargement')||has('deux-joueurs'))for(const size of [desktop,phone]){
+  if(has('film-charge')){
+    const page=await open({width:960,height:540})
+    await page.route('**/*.glb*',route=>route.abort().catch(()=>{}))
+    await page.route('**/src/main.ts*',route=>route.fulfill({contentType:'application/javascript',body:"import '/src/style.css';import '/src/horizon.css';import {stage} from '/src/loading.ts';window.stage=stage"}))
+    await page.goto(url)
+    await page.waitForFunction(()=>typeof window.stage==='function')
+    await page.evaluate(async()=>{await document.fonts.ready;document.getAnimations().forEach(a=>a.pause())})
+    for(let i=0;i<120;i++){
+      await page.evaluate(n=>{
+        document.getAnimations().forEach(a=>a.currentTime=n*1000/24)
+        window.stage(Math.floor(n*100/119),n<45?'On ouvre le terrain…':n<85?'Les équipes arrivent…':n<119?'On installe les cages…':'Le terrain est prêt')
+      },i)
+      await page.screenshot({path:join(cache,i+'.jpg'),type:'jpeg',quality:92})
+    }
+    const dest=dirname(target('chargement','film'))
+    execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','24','-i',join(cache,'%d.jpg'),'-c:v','libvpx-vp9','-deadline','realtime','-cpu-used','6','-b:v','0','-crf','30','-pix_fmt','yuv420p',join(dest,'chargement.webm')])
+    await page.close()
+  }
+  if(has('chargement')||has('deux-joueurs')||has('clubs'))for(const size of [desktop,phone]){
     const page=await open(size),suffix=size===phone?'-mobile':''
     const photo=async(folder,name)=>sharp(await page.screenshot()).webp({quality:88}).toFile(target(folder,name+suffix))
     if(has('chargement'))await page.route('**/*.glb*',async route=>{await new Promise(r=>setTimeout(r,1400));await route.continue()})
@@ -143,7 +175,13 @@ try{
     if(has('deux-joueurs')){
       const click=async id=>page.evaluate(id=>document.getElementById(id)?.click(),id)
       await click('duo');await click('duoWifi');await page.waitForTimeout(400)
-      await photo('deux-joueurs','choix')
+      await photo('deux-joueurs','choix');await click('duoCancel');await page.waitForTimeout(250)
+    }
+    if(has('clubs')){
+      await page.evaluate(()=>document.getElementById('clubs').click())
+      await page.waitForSelector('.pgKit.shown',{timeout:20000})
+      await page.waitForTimeout(900)
+      await photo('tenues','equipes')
     }
     await page.close()
   }

@@ -1,4 +1,5 @@
 import { Quat, Vec3, type GraphNode } from 'playcanvas'
+import {planted} from './sole.ts'
 import type { Player } from './match'
 
 type Limb = {leg: GraphNode, shin: GraphNode, upper: GraphNode, lower: GraphNode}
@@ -240,6 +241,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     }
     foot.yaw=toe+clamp(wrap(foot.yaw-toe),-.34,.34)
     foot.locked=stance
+    planted.set(shin,{x:foot.x,z:foot.z,yaw:foot.yaw,planted:stance,phase:phase/duty,braking:s.drive<-.09})
 
     torso.transformVector(leg.getLocalPosition(),hip)
     const dx=foot.x-(p.x+hip.x*cs+hip.z*sn)

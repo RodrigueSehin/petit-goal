@@ -1,5 +1,6 @@
 import { isBallTrail } from './specials/visual'
 import * as pc from 'playcanvas'
+import { prints } from './sole.ts'
 import { crowd } from './neighborhood'
 import { type Match } from './match'
 import { SIGNATURES } from './signatures'
@@ -18,6 +19,8 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
     cam.worldToScreen(world.set(x,y,z),screen)
     return {x:screen.x,y:screen.y}
   }
+  const tracks:{x:number,z:number,yaw:number,age:number}[]=[]
+  const pace=new Float32Array(8)
   let stroke=-1
   let fan=-1, prior:Caption|null=null, dust:Particle[]=[],trail:Point[]=[], left=0
   return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean,slide?:{x:number,z:number,drop:number,glide:number},contact?:Point,lesson?:number,partner=-1)=>{
@@ -26,7 +29,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       c.canvas.width=Math.floor(w*dpr);c.canvas.height=Math.floor(h*dpr)
     }
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
-    if(reset||m.restartKind){dust=[];trail=[];left=0;stroke=-1}
+    if(reset||m.restartKind){tracks.length=0;dust=[];trail=[];left=0;stroke=-1}
     const b=m.ball, p=m.players[m.active]
     if(!goal && m.restartKind==='throw' && m.throwAim>=0 && !m.throwWindup){
       const from=m.players[m.restartPlayer],to=m.players[m.throwAim]
@@ -130,11 +133,29 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
         c.beginPath();c.arc(at.x,at.y,11*k,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.fillRect(at.x-2,at.y-2,4,4)
         c.restore()
       }
-      for(const q of m.players)if(rigs[q.id].entity.enabled&&Math.hypot(q.vx,q.vz)>3.8&&Math.random()<dt*9)
-        dust.push({at:[q.x,.07,q.z],dx:Math.random()*22-11,dy:Math.random()*23+10,t:0,bright:false})
-      if(['biyem','douala','kribi','buenos'].includes(m.stadium.id)){
-        for(const q of m.players)if((q.slide??0)>.54&&rigs[q.id].entity.enabled){
-          for(let i=0;i<dt*64;i++)dust.push({at:[q.x,.06,q.z],dx:Math.random()*54-27,dy:Math.random()*39+23,t:0,bright:false})
+      const sand=m.stadium.id==='kribi'
+      if(sand||['biyem','douala','buenos','dschang'].includes(m.stadium.id)){
+        for(const q of m.players){
+          const speed=Math.hypot(q.vx,q.vz),change=Math.abs(pace[q.id]-speed)
+          pace[q.id]=speed
+          const print=prints.get(q)
+          if(print)prints.delete(q)
+          if(!rigs[q.id].entity.enabled||(!print&&!(q.slide&&Math.random()<dt*13)))continue
+          const pos=print??q
+          if(sand&&print)tracks.push({...print,age:0})
+          if(change>.12||speed>3.8||q.slide)
+            for(let i=0;i<(q.slide?4:2);i++)dust.push({at:[pos.x,.045,pos.z],dx:Math.random()*22-11,dy:Math.random()*23+10,t:0,bright:false})
+        }
+        if(sand){
+          c.save();c.fillStyle='#774031'
+          for(const t of tracks){
+            const pos=project([t.x,.003,t.z]),end=project([t.x+.14*Math.sin(t.yaw),.003,t.z+.14*Math.cos(t.yaw)])
+            t.age+=dt;c.globalAlpha=.27*clamp(1-t.age/3,0,1)
+            c.beginPath();c.ellipse(pos.x,pos.y,Math.max(1.6,Math.hypot(end.x-pos.x,end.y-pos.y)),1.5*k,
+              Math.atan2(end.y-pos.y,end.x-pos.x),0,2*Math.PI);c.fill()
+          }
+          while(tracks[0]?.age>3||tracks.length>72)tracks.shift()
+          c.restore()
         }
       }
       if(m.events.includes('tackle')||m.events.includes('kick')||m.events.includes('post')){

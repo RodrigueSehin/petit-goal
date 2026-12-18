@@ -63,6 +63,9 @@ def distribute(v):
     s=zone[-1]
     secondary={}
     amount=0
+    if zone.startswith('shin'):
+        ankle=clamp((.195-y)/.1)
+        v['w']={'Shin'+s:1-ankle,'Foot'+s:ankle}
     if zone=='chest':
         amount=.56*clamp((1.19-y)/.235)
         sector=(a%(2*pi))*4/pi

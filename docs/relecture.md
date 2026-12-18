@@ -29,3 +29,7 @@ Tour 1 **à reprendre**. Volumes 4, séparation 4, détails 4, finition 3, natur
 ## 7. Identification
 
 **Validé** sur les [cinq vues](renders/tenues/numeros). Numéros 5, tenues 4, lecture du rappel mobile 4, gardien 5. Sur téléphone, le rappel du 9 est lisible. Il ne démontre pas la hauteur exigée pour le flocage sur le maillot lui-même.
+
+## 8. Appuis
+
+**Validé** sur les poses. Contact, posture, toucher de balle et ombre 4 / 4 / 4 / 4. L’ombre rejoint la semelle en appui et se sépare au plongeon. Ballon visible au tacle, absent de la photo posée de frappe. Le glissement relève de la mesure temporelle, pas de la notation sur une vue fixe.

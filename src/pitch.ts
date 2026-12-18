@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas'
+import {footprint} from './sole'
+import type {Shadow} from './fabric'
 import { paintCourt } from './stadiumFloor'
 import { stadiumById,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
@@ -46,14 +48,14 @@ export function makePitch(app:pc.Application,capacity:number) {
     return e
   }
   const soil=mat('#b57748')
-  obj('plane',soil,0,-.024,-15,125,1,100)
+  const outside=obj('plane',soil,0,-.024,-15,125,1,100)
   // Deux sols construits au premier usage. Les modes de rue gardent la latérite.
   function surface(pitch:Pitch){
     const ground=obj('plane',mat('#ffffff',paintField(painter,pitch)),0,0,0,2048/PX,1,1536/PX)
     const edge=new pc.Entity('Lisière')
     app.root.addChild(edge)
     const wind=makeGrass(app,pitch,edge)
-    return {wind,show(on:boolean){ground.enabled=edge.enabled=on}}
+    return {ground,wind,show(on:boolean){ground.enabled=edge.enabled=on}}
   }
   const stadium=surface(PITCH)
   let street:ReturnType<typeof surface>|undefined
@@ -200,7 +202,40 @@ export function makePitch(app:pc.Application,capacity:number) {
   const blur=mat('#301932',disk,true)
   blur.opacityMap=blur.diffuseMap;blur.opacityMapChannel='a';blur.blendType=pc.BLEND_NORMAL;blur.depthWrite=false;blur.update()
   // L'ombre du ballon reste indépendante du nombre de joueurs sur le terrain.
-  const shadows=Array.from({length:capacity},()=>obj('plane',blur,0,.014,0,1.32,1,.83))
+  const bodyShade=blur.clone()
+  bodyShade.opacity=.53;bodyShade.update()
+  const shadows=Array.from({length:capacity},()=>obj('plane',bodyShade,0,.009,0,1.32,1,.83))
+  // Hauteur du plan de jeu réellement visible, en tenant compte d’un
+  // dénivelé ou d’une translation de la surface dans la scène.
+  function groundAt(x:number,z:number){
+    const base=court.enabled?court:street?.ground.enabled?street.ground:stadium.ground
+    const plane=Math.abs(x)>1024/PX||Math.abs(z)>768/PX?outside:base
+    const point=plane.getPosition(),n=plane.up
+    return point.y-((x-point.x)*n.x+(z-point.z)*n.z)/n.y
+  }
+  const sole=painter(64)
+  const contact=sole.createRadialGradient(32,32,0,32,32,32)
+  contact.addColorStop(0,'#17101fff');contact.addColorStop(.52,'#17101fea');contact.addColorStop(1,'#17101f00')
+  sole.fillStyle=contact;sole.fillRect(0,0,64,64)
+  const touching=mat('#161426',sole,true)
+  touching.opacityMap=touching.diffuseMap;touching.opacityMapChannel='a'
+  touching.blendType=pc.BLEND_NORMAL;touching.depthWrite=false;touching.opacity=.47;touching.update()
+  const quad=pc.Mesh.fromGeometry(app.graphicsDevice,new pc.PlaneGeometry({widthSegments:1,lengthSegments:1}))
+  function pad(owner:pc.Entity):Shadow{
+    const shadow=new pc.Entity('Appui')
+    const mi=new pc.MeshInstance(quad,touching,shadow)
+    shadow.addComponent('render',{meshInstances:[mi],castShadows:false,receiveShadows:false})
+    owner.addChild(shadow)
+    return (pos,height,floor,yaw)=>{
+      const style=footprint(height)
+      shadow.enabled=style.opacity>.0001
+      if(!shadow.enabled)return
+      shadow.setPosition(pos.x,floor+.006,pos.z)
+      shadow.setEulerAngles(0,yaw*180/Math.PI,0)
+      shadow.setLocalScale(style.width,1,style.length)
+      mi.setParameter('material_opacity',style.opacity)
+    }
+  }
   const ballShadow=obj('plane',blur,0,.016,0,.62,1,.55)
   const circle=painter(256)
   for (const [size,col] of [[20,'#413021'],[11,'#ffed45']] as const){
@@ -210,5 +245,5 @@ export function makePitch(app:pc.Application,capacity:number) {
   const marker=mat('#fffcdf',circle,true)
   marker.emissiveMap=marker.diffuseMap;marker.emissive.set(.59,.59,.55);marker.opacityMap=marker.diffuseMap;marker.opacityMapChannel='a';marker.alphaTest=.3;marker.update()
   const ring=obj('plane',marker,0,.028,0,1.58,1,1.58)
-  return {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}
+  return {groundAt,pad,ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}
 }
