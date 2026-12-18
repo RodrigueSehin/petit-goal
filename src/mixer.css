@@ -1,0 +1,7 @@
+.manual .fieldMixer{margin:.8em .1em .3em;border:1px solid #6cd7ae66;border-radius:.45em;padding:.7em .9em;background:#05323bb3}
+.fieldMixer b{font:700 1.04em var(--bold);color:var(--gold);text-transform:uppercase;letter-spacing:.07em}
+.fieldMixer p{margin:.3em 0 .5em;font-size:.94em}
+.fieldMixer label{display:grid;align-items:center;grid-template-columns:4.3em minmax(0,1fr) 3.2em;gap:.65em;font:700 1.05em var(--bold)}
+.fieldMixer output{color:#93ecd3;text-align:right;font-variant-numeric:tabular-nums}
+.fieldMixer input{cursor:pointer;width:100%;height:clamp(32px,2.35em,48px);margin:0;accent-color:var(--gold);touch-action:pan-y}
+.fieldMixer input:focus-visible{outline:2px solid #9de5cd;outline-offset:1px}

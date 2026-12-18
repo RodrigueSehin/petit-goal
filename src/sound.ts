@@ -1,4 +1,8 @@
 import { type Match } from './match.ts'
+import { CHANTS, Highlights, LocalCrowd, phrase, type Reaction } from './stadiumAudio.ts'
+
+export const mixStorageKey='petit-goal.mix.v1'
+export type Mix={music:number;crowd:number;effects:number}
 
 // Tous les MP3 sont lus sur place. « pont » reste réservé à la détection du geste.
 const lines = [
@@ -15,7 +19,7 @@ const words:Record<Line,string>={
   dedans:'C’est dedans !',repart:'On repart !',deux:'Deux-zéro, on sort !',
   attention:'Attention !',frappe:'Quelle frappe !',gagne:'On a gagné !',fini:'C’est fini !'
 }
-export type Caption={text:string; x:number; actor:number; until:number; from:number}
+export type Caption={text:string; x:number; actor:number; until:number; from:number; line?:Line; elapsed?:number}
 
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; until: number }
 const rand = (low: number, high: number) => low + Math.random() * (high - low)
@@ -70,11 +74,35 @@ function motorcycle(ctx: AudioContext) {
 /** Effets, ambiance et répliques locales. Le jeu reste utilisable sans Web Audio. */
 export class Sound {
   caption:Caption|null=null
-  get speech() {return this.caption && this.clock>=this.caption.from && this.clock<this.caption.until ? this.caption : null}
+  private spoken?:{caption:Caption;at:number}
+  get speech(){
+    const cue=this.caption
+    if(!cue||this.clock<cue.from||this.clock>=cue.until)return null
+    // L'horloge du lecteur est la référence sonore, celle de la simulation
+    // prend le relais en mode muet ou si le MP3 n’est pas encore chargé.
+    cue.elapsed=this.spoken?.caption===cue&&this.context&&this.enabled
+      ? this.context.currentTime-this.spoken.at : this.clock-cue.from
+    return cue
+  }
   private current?:Match
 
   private url: (path: string) => string
   private context?: AudioContext
+  private buses?:Record<keyof Mix,GainNode>
+  private highlights=new Highlights()
+  private local=new LocalCrowd()
+  private ownCrowd=false
+  private lastCall=-5
+  readonly mix:Mix={music:0,crowd:1,effects:1}
+  setMix(next:Partial<Mix>){
+    for(const key of ['music','crowd','effects'] as const){
+      const value=next?.[key]
+      if(typeof value!=='number'||!Number.isFinite(value))continue
+      this.mix[key]=Math.min(1,Math.max(0,value))
+      if(this.context&&this.buses)this.buses[key].gain.setTargetAtTime(this.mix[key],this.context.currentTime,.015)
+    }
+    if(!this.mix.crowd)this.local.stop()
+  }
   private unlockEvents?: AbortController
   private output?: GainNode
   private noise?: AudioBuffer
@@ -104,6 +132,10 @@ export class Sound {
 
   constructor(url: (path: string) => string) {
     this.url = url
+    try{
+      const saved=JSON.parse(localStorage.getItem(mixStorageKey)||'null')
+      if(saved)this.setMix(saved)
+    }catch{/* Hors navigateur ou stockage indisponible. */}
   }
 
   // Appeler depuis le geste qui lance le match ou réactive le haut-parleur.
@@ -122,6 +154,11 @@ export class Sound {
         this.output = ctx.createGain()
         this.output.gain.value = 0
         this.output.connect(limiter)
+        this.buses={music:ctx.createGain(),crowd:ctx.createGain(),effects:ctx.createGain()}
+        for(const k of ['music','crowd','effects'] as const){
+          this.buses[k].gain.value=this.mix[k]
+          this.buses[k].connect(this.output)
+        }
         this.noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
         const data = this.noise.getChannelData(0)
         for (let i = 0; i < data.length; i++) data[i] = rand(-1, 1)
@@ -174,6 +211,8 @@ export class Sound {
     this.stop()
     this.current=m
     this.inGame = true
+    this.highlights=new Highlights()
+    this.lastCall=-5
     this.clock = this.held = this.nextVoice = this.nextHit = this.nextStep = 0
     this.nextChirp = rand(3, 7)
     this.previousOwner = m.owner
@@ -185,6 +224,7 @@ export class Sound {
       this.unlock()
       this.ambience()
       this.whistle(false)
+      this.jingle()
     }
     this.intro = !m.shootout && m.options.rule === 'timed' ? 'sante' : 'depart'
     this.opening()
@@ -196,6 +236,7 @@ export class Sound {
 
   pause(paused: boolean) {
     this.paused = paused
+    if(paused)this.local.stop()
     const ctx = this.context
     if (!ctx) return
     if (paused) void ctx.suspend().catch(() => {})
@@ -216,13 +257,15 @@ export class Sound {
     this.unlockEvents?.abort()
     this.unlockEvents = undefined
     this.intro = undefined
+    this.spoken=undefined
     this.speaking = undefined
+    this.local.stop()
     this.bed = undefined
     for (const source of this.sources) source.stop()
     this.sources.clear()
   }
 
-  private route(source: AudioScheduledSourceNode, x: number, effect?: AudioNode, destination = this.output!, crossing = 0) {
+  private route(source: AudioScheduledSourceNode, x: number, effect?: AudioNode, destination = this.buses![this.ownCrowd?'crowd':'effects'], crossing = 0) {
     const ctx = this.context!
     const gain = ctx.createGain()
     const panner = ctx.createStereoPanner()
@@ -252,11 +295,13 @@ export class Sound {
     const bed = ctx.createGain()
     bed.gain.value = 0
     bed.gain.setTargetAtTime(1, ctx.currentTime, 0.24)
-    bed.connect(this.output!)
+    bed.connect(this.buses!.crowd)
     this.bed = bed
     this.nextTraffic = this.clock + rand(15, 27)
+    const place=this.current?.stadium.id??'biyem'
+    const {wind:base}=CHANTS[place]
     // Deux bandes de vent et de voix lointaines très sous le premier plan.
-    for (const [frequency, width, offset, volume] of [[340, 1.06, -0.6, 0.078], [745, 1.3, 0.67, 0.039]]) {
+    for (const [frequency, width, offset, volume] of [[base, 1.06, -0.6, 0.078], [base+405, 1.3, 0.67, 0.039]]) {
       const wind = ctx.createBufferSource()
       wind.buffer = this.noise!
       wind.loop = true
@@ -266,16 +311,52 @@ export class Sound {
       filter.Q.value = width
       const gain = this.route(wind, offset, filter, bed)
       gain.gain.value = volume*.34
+      if(place==='kribi'||place==='london'||place==='douala'){
+        // Ressac sur la plage, bruine ou ruissellement selon le lieu.
+        const swell=ctx.createOscillator(),depth=ctx.createGain()
+        swell.frequency.value=place==='kribi'?.18:place==='douala'?.42:.23
+        filter.frequency.value=place==='kribi'?frequency:frequency*2.2
+        depth.gain.value=volume*(place==='kribi'?.27:.11)
+        swell.connect(depth).connect(gain.gain)
+        this.sources.add(swell)
+        swell.onended=()=>{this.sources.delete(swell);swell.disconnect();depth.disconnect()}
+        swell.start()
+      }
       wind.start(0, rand(0, 3))
+    }
+  }
+
+  private jingle(){
+    if(!this.context||!this.buses||!this.current||this.mix.music===0)return
+    const ctx=this.context,root=CHANTS[this.current.stadium.id].chime
+    for(const [i,pitch] of [1,1.25,1.5,2].entries()){
+      const note=ctx.createOscillator(),start=ctx.currentTime+.31+i*.119
+      note.frequency.value=root*pitch
+      const envelope=this.route(note,0,undefined,this.buses.music).gain
+      envelope.setValueAtTime(0,start)
+      envelope.linearRampToValueAtTime(.066,start+.009)
+      envelope.exponentialRampToValueAtTime(.0001,start+.35)
+      note.start(start);note.stop(start+.36)
     }
   }
 
   private traffic() {
     const ctx = this.context!
+    const id=this.current?.stadium.id??'biyem'
+    const rate=CHANTS[id].traffic
+    if(!rate){this.nextTraffic=Infinity;return}
+    if(id==='paris'||id==='tokyo'){
+      this.ownCrowd=true
+      // Joints de rail en déplacement stéréo et freinage harmonique.
+      for(let k=0;k<24;k++)this.hiss(-.75+k*.06,k*.104,480+(k%2)*260,.029,.179)
+      this.tone(.38,1.04,id==='paris'?487:528,344,.009,1.62,.41)
+      this.ownCrowd=false
+      this.nextTraffic=this.clock+rand(22,34);return
+    }
     const clip = this.engine ??= motorcycle(ctx)
     const bike = ctx.createBufferSource()
     bike.buffer = clip
-    bike.playbackRate.value = rand(0.93, 1.08)
+    bike.playbackRate.value = rate * rand(0.93, 1.08)
     const side = Math.random() < 0.5 ? -0.64 : 0.64
     this.route(bike, side, undefined, this.bed, clip.duration / bike.playbackRate.value).gain.value = 0.014
     bike.start()
@@ -345,6 +426,8 @@ export class Sound {
   }
 
   private crowd() {
+    this.jingle()
+    this.ownCrowd=true
     const cheer = this.context!.createBufferSource()
     cheer.buffer = this.cheer!
     cheer.playbackRate.value = rand(0.94, 1.09)
@@ -362,6 +445,28 @@ export class Sound {
       const delay = rand(0.19, 1.63)
       this.hiss(rand(-0.9, 0.9), delay, rand(980, 1700), 0.09 * (1 - 0.39 * delay), 0.073, 0.002)
     }
+    this.ownCrowd=false
+  }
+
+  private reaction(m:Match,key:Reaction){
+    const goal=key==='goal'
+    // Les buts de Chez Mado et les appels de partenaires gardent les prises
+    // originales. Les actions du public ont un texte local, même son coupé.
+    if(m.stadium.id==='biyem'&&(goal||m.events.includes('post')))return
+    if(!goal&&(this.clock-this.lastCall<1.6||(this.caption&&this.clock<this.caption.until)))return
+    const text=phrase(m.stadium.id,key)
+    const from=this.clock+.04
+    this.caption={text,actor:-1,x:m.ball.x,from,until:from+1.5}
+    this.lastCall=this.clock
+    this.nextVoice=from+rand(3.2,5.4)
+    const ctx=this.context
+    if(!this.enabled||!ctx||ctx.state!=='running')return
+    if(goal&&this.speaking){
+      this.speaking.gain.gain.setTargetAtTime(0,ctx.currentTime,.01)
+      this.speaking.source.stop(ctx.currentTime+.04)
+    }
+    this.local.stop()
+    this.local.say(text,CHANTS[m.stadium.id].locale,this.mix.crowd)
   }
 
   private say(line: Line, x: number, delay = 0, goal = false, actor = -1) {
@@ -375,13 +480,14 @@ export class Sound {
       if(chosen)x=pan(chosen.x)
     }
     const from=this.clock+delay
-    this.caption={text:words[line],x:x*24,actor,from,until:from+(words[line].length>13?1.65:1.22)}
+    const buffer=canPlay?this.buffers.get(line):undefined
+    const at=canPlay?ctx.currentTime+delay:0
+    if(buffer&&this.speaking&&this.speaking.until>at&&!goal)return false
+    this.caption={line,text:words[line],x:x*24,actor,from,until:from+Math.max(buffer?.duration??0,words[line].length>13?1.65:1.22)}
     this.lastVoice=line
     this.nextVoice=from+rand(3.2,5.5)
     if(!canPlay)return true
-    const buffer = this.buffers.get(line)
     if (!buffer) return true
-    const at = ctx.currentTime + delay
     if (this.speaking && this.speaking.until > at) {
       if (!goal) return false
       this.speaking.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.016)
@@ -389,10 +495,12 @@ export class Sound {
     }
     const source = ctx.createBufferSource()
     source.buffer = buffer
-    const gain = this.route(source, x * 0.60)
+    const gain = this.route(source,x*.60,undefined,this.buses![actor<0?'crowd':'effects'])
+    if(actor<0)source.playbackRate.value=rand(.97,1.025)
     gain.gain.value = goal ? 1.08 : 0.93
     source.start(at)
-    this.speaking = { source, gain, until: at + buffer.duration }
+    this.spoken={caption:this.caption,at}
+    this.speaking = { source, gain, until: at + buffer.duration/source.playbackRate.value }
     this.lastVoice = line
     this.nextVoice = this.clock + delay + buffer.duration + rand(3.6, 6.1)
     const bed = this.bed?.gain
@@ -432,10 +540,12 @@ export class Sound {
     if (!this.inGame || this.paused) return
     this.clock += Math.max(0, Math.min(0.25, dt))
     this.current=m
+    const highlight=this.highlights.reaction(m)
+    if(highlight)this.reaction(m,highlight)
     if (!this.enabled || !this.context || this.context.state !== 'running') {
       this.opening()
       this.held=this.previousOwner===m.owner?this.held+dt:0
-      if(m.events.includes('goal')){
+      if(m.events.includes('goal')&&m.stadium.id==='biyem'){
         const two=m.options.rule==='sunday'&&Math.max(...m.score)===2&&Math.min(...m.score)===0
         this.say(two?'deux':this.goals++%2?'dedans':'but',pan(m.ball.x),.04,true)
       }else if (m.events.includes('post'))this.say('poteau',pan(m.ball.x))
@@ -483,7 +593,7 @@ export class Sound {
         const two = m.options.rule === 'sunday' && Math.max(...m.score) === 2 && Math.min(...m.score) === 0
         const line = two ? 'deux' : this.shotRange > 8 && this.lastVoice !== 'frappe'
           ? 'frappe' : this.goals % 2 ? 'but' : 'dedans'
-        this.say(line, x, 0.11, true)
+        if(m.stadium.id==='biyem')this.say(line, x, 0.11, true)
       } else if (event === 'end') {
         this.whistle(true)
         this.inGame = false
@@ -505,7 +615,8 @@ export class Sound {
       const speed = Math.hypot(runner.vx, runner.vz)
       if (speed > 1.9 && this.clock >= this.nextStep) {
         this.nextStep = this.clock + 0.46 - Math.min(6, speed) * 0.043
-        this.hiss(pan(runner.x), 0, rand(420, 680), 0.105, 0.12)
+        const pitch=1+(m.stadium.rebound-.46)*1.56
+        this.hiss(pan(runner.x), 0, rand(420, 680)*pitch, 0.105, 0.12)
         this.hiss(pan(runner.x), 0.01, 1920, 0.051, 0.088)
       }
       if (this.clock >= this.nextChirp) {
