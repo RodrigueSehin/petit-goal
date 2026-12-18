@@ -162,7 +162,7 @@ footer a:hover{text-decoration:underline}
 .preparing{display:flex;align-items:center;justify-content:space-between;font:700 clamp(15px,2.5vh,25px) var(--bold);text-transform:uppercase;letter-spacing:.045em;margin:.55em 0}
 #percent{color:var(--sun)}
 .rail{height:clamp(8px,1.6vh,16px);background:#072827;border-radius:1em;box-shadow:0 0 0 2px #05252c,0 1px 0 3px #fff5}
-#progress{width:0;height:100%;border-radius:1em;background:repeating-linear-gradient(-56deg,#ffd63a 0 14px,#ffec82 14px 18px);transition:width .28s}
+#progress{width:8%;height:100%;border-radius:1em;background:repeating-linear-gradient(-56deg,#ffd63a 0 14px,#ffec82 14px 18px);transition:width .28s}
 #hint{font-size:clamp(13px,2.1vh,18px);color:#f5f2d4;margin:1em 0 0}
 #loader small{position:absolute;bottom:4%}
 .fixture .preparing{justify-content:center;color:#ffe560}
@@ -209,10 +209,10 @@ body.touch #touch{bottom:max(4vh,env(safe-area-inset-bottom));left:max(4.5vw,env
 
 body.penos #touch .actions button:not([data-action=shoot]),body.penos.goalie #touch .actions{display:none}
 body.penos #touch .actions [data-action=shoot]{bottom:1em}
-body.penos #restart{top:auto;bottom:12.5%}
+body.penos #restart{top:auto;bottom:6%}
 body.penos.touch #restart{bottom:4.5%}
 @media(max-aspect-ratio:1/1){body.penos.touch #restart{bottom:25%}}
-@media(max-height:450px){body.penos:not(.touch) #restart{bottom:16%}}
+@media(max-height:450px){body.penos:not(.touch) #restart{bottom:5%}}
 
 
 @media(min-aspect-ratio:1/1){
@@ -222,11 +222,11 @@ body.penos.touch #restart{bottom:4.5%}
   .touch #power{top:calc(max(2.8vh,env(safe-area-inset-top)) + clamp(65px,5vw,91px));bottom:auto}
   #restart{top:3.3vh}
   body.penos #restart,body.penos.touch #restart{top:auto;bottom:4vh}
-  body.penos:not(.touch) #restart{bottom:10.5vh}
+  body.penos:not(.touch) #restart{bottom:5vh}
 }
 @media(max-height:540px) and (orientation:landscape){
  #timer{top:calc(2.8vh + 29px)}
- body.penos:not(.touch) #restart{bottom:14vh}
+ body.penos:not(.touch) #restart{bottom:5vh}
  #power{font-size:10px}
 }
 @media(max-width:880px) and (orientation:landscape){
@@ -246,3 +246,70 @@ body.penos.touch #restart{bottom:4.5%}
  .row button{width:34px;height:34px}
 }
 
+
+body.penos #tips{display:none}
+body.penos #restart{max-width:88vw}
+@media(max-aspect-ratio:1/1){
+  body:not([data-view=home]) #tools,#power{top:calc(max(2.8vh,env(safe-area-inset-top)) + 64px)}
+  #restart{top:calc(max(2.8vh,env(safe-area-inset-top)) + 108px)}
+  .score{margin-top:max(2.8vh,env(safe-area-inset-top))}
+  header,#tools{top:max(2.4vh,env(safe-area-inset-top))}
+  body.penos.touch #restart{bottom:26%}
+}
+@media(max-height:520px) and (orientation:landscape){
+  body.penos.touch #restart{max-width:55vw;bottom:max(3.5vh,env(safe-area-inset-bottom))}
+  footer{left:max(5vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right));bottom:max(1.8vh,env(safe-area-inset-bottom))}
+}
+@media(max-height:360px) and (orientation:landscape){
+  .strap,header{display:none}
+  #setup{transform:translateY(-52%)}
+  .brand{width:49vh}
+  .options{margin:.4em 0 .85em}
+  #desc{font-size:10px}
+}
+
+
+#hud.celebrate #cue{font-size:clamp(34px,5.4vw,82px);opacity:var(--cue-in);bottom:7%;pointer-events:none}
+#hud.celebrate #cue.glory{left:max(4vw,env(safe-area-inset-left));right:auto;bottom:6.8%;width:max-content;text-align:left;font-size:clamp(25px,4.3vw,74px);animation:revealScore .28s cubic-bezier(.2,.71,.32,1.25) both}
+#cue.glory:before{position:absolute;content:'';background:#063637ed;inset:-.13em -.48em -.62em -.42em;z-index:-1;clip-path:polygon(0 17%,14% 14%,4% 6%,82% 1%,97% 5%,88% 11%,100% 12%,92% 82%,97% 87%,61% 88%,89% 91%,1% 100%,6% 82%,0 86%)}
+#cue.glory:after{content:attr(data-scorer);display:block;color:white;font:700 .45em/1.1 var(--bold);letter-spacing:.09em;transform:translateY(.13em)}
+#hud.celebrate:has(.glory){box-shadow:inset 0 0 12vw #36152340}
+@keyframes revealScore{from{translate:-112% 0}to{translate:0 0}}
+@media(max-aspect-ratio:1/1){#hud.celebrate #cue.glory{bottom:9%;left:9%;font-size:8vw}}
+
+
+/* Le repère creux indique le partenaire visé, le triangle plein reste sur l’actif. */
+#offer{position:absolute;top:0;left:0;filter:drop-shadow(0 1px 2px #08242d)}
+#offer:after{content:'';display:block;position:absolute;top:-13px;left:-6px;width:9px;height:9px;border:solid #fffde7;border-width:0 3px 3px 0;transform:rotate(45deg)}
+[data-view=home] #dusk,body:not(.possession) :is([data-action=through],[data-action=lob]){display:none}
+body.stickRight #touch{flex-direction:row-reverse}
+body.stickRight .actions{transform:scaleX(-1)}
+body.stickRight .actions button{scale:-1 1}
+body.stickRight.penos.goalie #stick{margin-left:auto}
+body.largeTouch.touch #touch{font-size:clamp(10.7px,min(3.52vmin,3.32vw),19px)}
+.actions{width:16.35em;height:13.4em}
+.actions [data-action=through],.actions [data-action=lob]{height:4.45em;width:4.45em;border-color:#fffed6b3;background:#06403dcc}
+.actions [data-action=through]{right:11.85em;bottom:.7em}
+.actions [data-action=lob]{right:0;bottom:8.82em}
+.actions [data-action=sprint]{right:4.94em;bottom:8.55em}
+.actions [data-action=swap]{right:10.65em;bottom:5.95em}
+#details div button{font:700 1em var(--bold);margin:0;background:#194c47;border-radius:5px;padding:.45em .9em;color:var(--sun);min-width:89px}
+#details div button:after{content:'⇄';font:600 1em Barlow}
+#details div button:hover{background:#27665a}
+@media(max-width:730px){#tips{font-size:min(1.8vw,11px)}}
+@media(max-width:350px){body.largeTouch.touch #touch{font-size:3.28vw}}
+@media(max-height:460px) and (orientation:landscape){#skill{letter-spacing:.08em}}
+@media(max-height:420px) and (orientation:landscape){.panel{max-height:92dvh}}
+
+
+/* Garder la surface de contact entière même quand une silhouette passe derrière. */
+#touch :is(#stick,button){transition:opacity .12s,background .12s}
+#touch :is(#stick,button).overPlay{opacity:.42}
+#touch :is(#stick,button).overPlay.pressed{opacity:.64}
+#touch button.overPlay{border-color:#fff}
+#touch [data-action=shoot].overPlay{background:#ffdb41b5}
+@media(max-height:450px) and (orientation:landscape){
+  body.touch #touch{left:max(2.6vw,env(safe-area-inset-left));right:max(2.6vw,env(safe-area-inset-right));bottom:max(2.8vh,env(safe-area-inset-bottom))}
+}
+[data-view=home] #overlay:not([hidden]) #continue{position:sticky;bottom:0;box-shadow:0 .16em 0 #bf6d26,0 -.3em 1em #052621}
+@media(prefers-reduced-motion:reduce){#touch :is(#stick,button){transition:none}}

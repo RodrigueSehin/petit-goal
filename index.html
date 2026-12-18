@@ -41,7 +41,7 @@
       </section>
       <p id="desc">La première équipe à 3 buts gagne.</p>
       <section id="levels" class="row">
-        <div><small>Difficulté</small><strong id="level">Confirmé</strong><span class="bars"><i></i><i></i><i></i></span></div>
+        <div><small id="skill">Difficulté</small><strong id="level">Confirmé</strong><span class="bars"><i></i><i></i><i></i></span></div>
         <button data-step="-1" aria-label="Niveau précédent">‹</button><button data-step="1" aria-label="Niveau suivant">›</button>
       </section>
     </div>
@@ -54,6 +54,7 @@
 <button id="guide" aria-label="Commandes"><svg><use href="#pad"/></svg><span>Commandes</span></button>
 <button id="sound" aria-label="Activer le son"><svg><use href="#silent"/></svg></button>
 <button id="fullscreen" aria-label="Plein écran"><svg><use href="#max"/></svg></button>
+<button id="dusk" aria-label="Jouer le soir" title="Jour ou soir · N"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/></svg></button>
 <button id="camera" title="Changer de caméra"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg></button>
 <button id="tactile" title="Commandes tactiles"><svg viewBox="0 0 24 24"><path d="M9 13V4a1.6 1.6 0 0 1 3.2 0v6-2a1.6 1.6 0 0 1 3 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3 0v4c0 4-2.2 7-6 7h-2c-3 0-4-.5-6-3L3 13Q2 10 5 11l4 4Z"/></svg></button>
 <button id="pause" aria-label="Pause"><svg><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
@@ -70,11 +71,11 @@
   <canvas id="effects" aria-hidden="true"></canvas>
   <div id="power"><span id="charge"></span></div><div id="restart"></div>
   <div class="score"><span>VERTS <sup>TOI</sup></span><strong id="us">0</strong><strong id="them">0</strong><span>ROUGES</span></div>
-  <div id="timer"></div><i id="pointer"></i>
+  <div id="timer"></div><i id="offer" hidden aria-hidden="true"></i><i id="pointer"></i>
   <div id="tips"></div>
   <div id="touch">
     <div id="stick"><div id="nub"></div></div>
-    <div class="actions"><button data-action="swap">Changer</button><button data-action="sprint">Sprint</button><button data-action="pass">Passe</button><button data-action="shoot">Tir</button></div>
+    <div class="actions"><button data-action="through" aria-label="Passe en profondeur">Percée</button><button data-action="lob" aria-label="Passe lobée">Lob</button><button data-action="swap">Changer</button><button data-action="sprint">Sprint</button><button data-action="pass">Passe</button><button data-action="shoot">Tir</button></div>
   </div>
   <div id="cue"></div>
 </section>

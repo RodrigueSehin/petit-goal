@@ -14,8 +14,7 @@ export function createEffects(cam:pc.CameraComponent){
     return {x:screen.x,y:screen.y}
   }
   let fan=-1, prior:Caption|null=null, dust:Particle[]=[],trail:Point[]=[], left=0
-  const colors=['#ffcf20','#f55336','#d6ffdd','#1fc8a4']
-  return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean)=>{
+  return (m:Match,dt:number,speech:Caption|null,charge:number,time:number,goal:number,reset:boolean,slide?:{x:number,z:number,drop:number,glide:number})=>{
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,1.5), k=clamp(h/740,.63,1.4)
     if(c.canvas.width!==Math.floor(w*dpr)||c.canvas.height!==Math.floor(h*dpr)){
       c.canvas.width=Math.floor(w*dpr);c.canvas.height=Math.floor(h*dpr)
@@ -70,18 +69,37 @@ export function createEffects(cam:pc.CameraComponent){
       }
       c.globalAlpha=1;dust=dust.filter(d=>d.t<.41)
     }else if(goal>.68){
-      for(let i=0;i<50;i++){
-        c.save()
-        c.translate((w*(i*.387%1)+Math.sin(i+goal*3)*32),h*((goal-.74)*(.45+i%8*.036)-i%9*.074))
-        c.rotate(i+goal*5);c.fillStyle=colors[i%4]
-        c.fillRect(0,0,5*k*Math.cos(goal*5+i),12*k);c.restore()
+      if(slide){
+        const foot=project([slide.x,.06,slide.z])
+        const scale=clamp(h/500,.6,2)
+        if(slide.drop>.1)for(let i=0;i<35;i++){
+          const u=(goal-1.49)-(i%9)*.052
+          if(u<=0||u>1.12)continue
+          const x=foot.x+(i%2?1:-1)*scale*(36+u*(90+i*4))
+          const y=foot.y+scale*(14-Math.sin(u*2.79)*(17+i%7*9))
+          const r=(6+u*(27+i%4*12))*scale
+          const color=c.createRadialGradient(x,y,0,x,y,r)
+          color.addColorStop(0,'rgba(255,207,134,'+(.42*(1-u/1.12))+')')
+          color.addColorStop(1,'#e0995400')
+          c.fillStyle=color;c.fillRect(x-r,y-r,r*2,r*2)
+        }
+        c.save();c.globalCompositeOperation='lighter'
+        for(let i=0;i<47;i++){
+          const x=w*((i*.347+.02*goal)%1)
+          const y=h*((i*.231+1-.052*goal)%1)
+          const radius=k*(1.5+i%6)
+          c.globalAlpha=(.18+.16*Math.sin(i+5*goal))*(Math.abs(x-w/2)<w*.14?.25:1)
+          c.fillStyle=i%3?'#ffed92':'#ffddb9'
+          c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fill()
+        }
+        c.restore()
       }
     }
     if(!speech)return
     const fanLine=speech.actor<0
     let at
     if(fanLine){
-      const visible=goal||m.penaltyActive?[]:crowd.map((v,i)=>({...project(v),i})).filter(o=>o.x>35&&o.x<w-35&&o.y>33&&o.y<h*.84)
+      const visible=(goal>0&&goal<.69)||m.penaltyActive?[]:crowd.map((v,i)=>({...project(v),i})).filter(o=>o.x>35&&o.x<w-35&&o.y>33&&o.y<h*.84)
       const near=visible.sort((a,b)=>Math.abs(crowd[a.i][0]-speech.x)-Math.abs(crowd[b.i][0]-speech.x))[0]
       at=prior===speech?visible.find(o=>o.i===fan)??near:near
       fan=at?.i??-1
@@ -95,9 +113,9 @@ export function createEffects(cam:pc.CameraComponent){
     const size=clamp(h*.023,14,22)
     c.save();c.font='700 '+size+'px "Barlow Condensed",sans-serif'
     const width=c.measureText(label).width+23,height=size*1.65
-    const x=offset?w*.5:clamp(at!.x,width*.5+8,w-width*.5-8)
-    let y=offset?h*.29:Math.max(height+10,at!.y-14)
-    if(y<78+height&&Math.abs(x-w/2)<152)y=82+height
+    const x=offset?(goal&&w>550?w*.24:w*.5):clamp(at!.x,width*.5+8,w-width*.5-8)
+    let y=offset?(goal&&w<=550?h*.2:h*.29):Math.max(height+10,at!.y-14)
+    if(y<78+height&&(w<=h||x<235||x>w-230))y=82+height
     c.translate(x,y);c.rotate(-.045)
     c.fillStyle=fanLine?'#fff1b9':'#fffdf0';c.strokeStyle='#102e2c';c.lineWidth=2
     c.beginPath();c.roundRect(-width/2,-height,width,height,8);c.stroke();c.fill()
