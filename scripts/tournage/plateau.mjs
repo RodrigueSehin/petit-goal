@@ -43,6 +43,10 @@ export async function plateau({shot,secret,portrait}){
     for(let j=0;j<(evening?34:16);j++)app.fire('update',.1)
   }
   s.clockAt(id==='paris'?4.6:['douala','rio'].includes(id)?.6:0)
+  if(['volee','filet'].includes(id)){
+    s.ball.render.meshInstances[0].mesh=pc.Mesh.fromGeometry(app.graphicsDevice,
+      new pc.SphereGeometry({radius:.5,latitudeBands:96,longitudeBands:144}))
+  }
   post=new pc.CameraFrame(app,cam.camera)
   post.rendering.samples=4
   Object.assign(post.dof,{enabled:true,nearBlur:true,focusRange:2,blurRadius:4,highQuality:true})
@@ -101,7 +105,7 @@ export async function plateau({shot,secret,portrait}){
   }
   case 'volee':{
    const l=ease((t-.36+.04*u)/.35)
-   aim([20.42+.35*t,.42,3.25+u*1.15],[mix(15.4,21.78,l),mix(.91,1.35,l),mix(4.41,1.81,l)],53+u*16,3.2,4)
+   aim([20.42+.35*t,.42,3.25+u*1.15],[mix(15.4,21.78,l),mix(.91,1.35,l)+(1-u)*.26*Math.exp(-(((t-.54)/.15)**2)),mix(4.41,1.81,l)],53+u*16,3.2,4)
    break
   }
   case 'tacle':aim([7.3-t*.6+u*2,.75,-1.2-u*.55],[2.77+.5*t,.69,.84-t*1.58],42+u*8,3,4);break
@@ -117,7 +121,7 @@ export async function plateau({shot,secret,portrait}){
     else if(id==='douala')aim([t*3-4,3.1,4.2-u*1.5],[t*4-1,1.33,19],42+u*9,16,2)
     else aim([6-2*t,5.9-t*.96,1.98],[t*3,1.45,15],48+u*6,19,2)
     break
-  case 'soir':aim([x*.6+1.3,2.75+u*.4,-16.6+u*.92],[x+.34,.76,-.8],30+u*6,5,9);break
+  case 'soir':aim(u?[5.8+.32*x,2.55,-17.5]:[x*.6+1.3,2.75,-16.6],[x+.34,.76,-.8],30+u*6,5,9);break
   case 'dos':aim([x-2.75-t,1.49,z-2.54],[x+1.2+3*t,.96,-.72],43+u*15,10,3);break
   case 'trio':{
     const r=s.rigs[0].entity.getPosition()

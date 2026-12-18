@@ -164,6 +164,8 @@ test('Marque • chaque entrée de l’inventaire existe avec son poids et ses d
   const index=readFileSync('brand/README.md','utf8')
   const rows=[...index.matchAll(/^\| \[([^\]]+)\]\(([^)]+)\) \| (\d+) × (\d+) \| (\d+) \| (.+) \|$/gm)]
   const files=readdirSync('brand',{recursive:true}).filter(p=>/\.(svg|png|jpg)$/.test(p)).map(p=>p.replaceAll('\\','/'))
+    // La bande-annonce, ses planches et ses rushes ont un inventaire dédié dans tournage.test.mjs.
+    .filter(path=>!path.startsWith('video/'))
   assert.equal(rows.length,49)
   assert.deepEqual(rows.map(row=>row[1]).sort(),files.sort())
   for(const [,path,link,w,h,size,use] of rows){

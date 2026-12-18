@@ -11,7 +11,8 @@ const root=resolve('brand/video'), plan=JSON.parse(readFileSync(join(root,'plans
 const [format='16x9',selection='all',kind='final']=process.argv.slice(2)
 if(!['16x9','9x16'].includes(format))throw Error('Format')
 const tall=format==='9x16',proof=kind==='essai',cacheDir=mkdtempSync(join(tmpdir(),'pg-studio-'))
-const output=join(root,'rushes',format,proof?'essais':'')
+const compare=kind==='controle'
+const output=compare?join(cacheDir,'controle'):join(root,'rushes',format,proof?'essais':'')
 let folder,limit
 const dest=n=>join(folder,String(n+1).padStart(4,'0')+'.png')
 const secret='/capture/'+randomUUID()+'/'
@@ -28,7 +29,15 @@ const greffon={name:'tournage',enforce:'pre',
  },
  transform(src,id){
   if(id.endsWith('/src/duoLink.ts'))return src.replace("iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]","iceServers:[],iceTransportPolicy:'relay'")
-  if(id.endsWith('/src/effects.ts'))return src.replace('dpr=Math.min(devicePixelRatio,1.5)','dpr=devicePixelRatio')
+  // La matière et le dessin restent ceux du jeu. On échantillonne plus finement
+  // le ballon là où la focale le fait apparaître en très gros plan.
+  if(id.endsWith('/src/pitch.ts'))return src
+    .replace(/function ballPaint\(\)\{[\s\S]*?\n\}/,fn=>fn+'\n'+fn.replace('ballPaint','ballDetail').replaceAll('512','4096').replaceAll('256','2048'))
+    .replace("mat('#ffffff',ballPaint())","mat('#ffffff',location.search.includes('detailBallon')?ballDetail():ballPaint())")
+  // Les particules du tacle doivent garder le même arrondi lors d’une reprise.
+  if(id.endsWith('/src/effects.ts'))return src
+    .replace("getContext('2d')","getContext('2d',location.search.includes('poussiere')?{willReadFrequently:true}:undefined)")
+    .replace('dpr=Math.min(devicePixelRatio,1.5)','dpr=devicePixelRatio')
   if(id.endsWith('/src/scene.ts'))return src.replace('preserveDrawingBuffer:false',"preserveDrawingBuffer:location.search.includes('tournage')")
     .replace('app.graphicsDevice.maxPixelRatio=scale','app.graphicsDevice.maxPixelRatio=devicePixelRatio')
     .replace('shadowResolution:mobile?1024:2048','shadowResolution:4096')
@@ -60,7 +69,7 @@ async function open(shot,portrait=tall){
  },shot.seed)
  const origin=new URL(url).origin
  await page.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()})
- await page.goto(url+'?tournage'+(shot.id==='peno'?'&penos=1':shot.id==='cour'?'&atelierCombo=9':''),{waitUntil:'domcontentloaded'})
+ await page.goto(url+'?tournage'+(shot.id==='peno'?'&penos=1':shot.id==='cour'?'&atelierCombo=9':shot.id==='tacle'?'&poussiere':['filet','volee'].includes(shot.id)?'&detailBallon':''),{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.plateau&&!document.body.classList.contains('boot'),null,{timeout:45000})
  await page.evaluate(async()=>{await document.fonts.ready;document.documentElement.style.cursor='none';document.getElementById('loader').style.setProperty('display','none','important');for(const t of document.getAnimations())if(t.playState==='running'&&isFinite(t.effect.getTiming().iterations))t.finish()})
  return page
@@ -135,7 +144,20 @@ try{
    const start=Date.now()
    if(kind!=='planche'&&(!process.env.REPRISE||!existsSync(dest(limit-1))))await (s.id==='wifi'?wifi(s):film(s))
    if(!proof)for(let i=0;i<limit;i++)if(!existsSync(dest(i)))throw Error(s.id+' image absente '+i)
-   await board(s)
+   if(compare){
+     const source=join(root,'rushes',format,s.id)
+     for(let i=0;i<limit;i++){
+       const expected=join(source,String(i+1).padStart(4,'0')+'.png')
+       if(!readFileSync(expected).equals(readFileSync(dest(i)))){
+         const [a,b]=await Promise.all([expected,dest(i)].map(file=>sharp(file).removeAlpha().raw().toBuffer()))
+         let count=0,max=0
+         for(let j=0;j<a.length;j++)if(a[j]!==b[j]){count++;max=Math.max(max,Math.abs(a[j]-b[j]))}
+         if(count)console.log('Écart',s.id,i+1,count,max)
+         if(count)process.exitCode=1
+       }
+     }
+     console.log('Comparaison',format,s.id,limit)
+   }else await board(s)
    console.log(format,s.id,limit,Math.round((Date.now()-start)/100)/10+' s')
  }
 }finally{await browser?.close();await server.close();rmSync(cacheDir,{recursive:true,force:true})}
