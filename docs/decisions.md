@@ -151,3 +151,45 @@ Les captures fixes de but reviennent à 1 280 × 720 après la pause et les film
 Le fichier autonome embarque explicitement les trois modèles du jeu et les 150 MP3. Les deux anciennes images de pause transférées en réserve invalidaient le comptage précédent. Le contrôle hors connexion vérifie le silence initial, les fiches, la reprise et l’absence de requête HTTP. La mesure de cadence ne compte ni les captures de documentation ni les temps de compilation.
 
 À la demande de LN, envoi des neuf premiers commits dès la réussite des tests puis second envoi avec les contrôles finaux. Les médias de preuve sont versionnés hors de la distribution web.
+
+# Personnages (prompt 6)
+
+18 décembre 2026. Chaque choix que le cahier des charges ne fixait pas, avec sa raison. Les lectures qui les fondent sont dans [recherche-personnages.md](recherche-personnages.md).
+
+## Poste de travail
+
+- Le travail se fait sur une copie du dépôt sous Linux, deux cœurs, sans carte graphique. Blender 5.3.1 y tourne comme module Python `bpy`, appelé par une passerelle nommée `blender`. Contrôle de fidélité avant tout changement : `node scripts/motion-glb.mjs` y reproduit `public/models/motion.glb` à l’octet près (SHA-256 `d6793c58…`), et les 412 tests passent.
+- Les captures passent par Chrome en rendu logiciel. Elles servent à juger les formes et les poses. Elles ne mesurent ni le débit ni le coût GPU : le seuil de 60 images par seconde sur Android reste à mesurer sur un téléphone.
+- `scripts/renders.mjs` ne trouvait plus sa cible dans `scene.ts` depuis la 0.9 (le retour de `createScene` avait changé). Le motif de remplacement est élargi. Les 90 captures « avant » de `docs/renders/personnages/*/avant/` viennent du code 0.9.0 (`c0f33eb`).
+- Chaque chantier a sa branche et son dossier de travail, puis tout est intégré sur `main`. Un seul push à la fin.
+
+## Ordre et découpage
+
+- La forme de repos des épaules (peau et ligne d’épaule du maillot) est fixée à l’étape du squelette, par une seule personne. Les cinq chantiers parallèles en dépendent tous : la régler dans deux chantiers à la fois aurait donné deux épaules différentes.
+- Les os dont les cinq chantiers ont besoin sont créés avant le gel, y compris les os de tissu du haut du corps. Après le gel, seuls les poids et les pilotes changent.
+- Une couche « corps » (`src/corps/`) s’applique après toutes les poses de jeu, depuis un seul appel dans `scene.ts`. Le code de jeu continue d’écrire ses angles dans le repère du bassin ; la couche les ré-exprime dans la nouvelle hiérarchie. Raison : les fichiers partagés avec le prompt 4 (`keeperPose.ts`, `strike.ts`, `throw.ts`, `celebration.ts`) n’ont presque pas à changer.
+- Chaque chantier écrit dans ses propres fichiers de `src/corps/` pour limiter les conflits de fusion.
+
+## Squelette retenu avant le gel
+
+De 50 à 66 os par personnage.
+
+- `Pelvis` sous `Body`, porte les cuisses. Le bassin peut tourner et basculer sans entraîner le buste.
+- `ClavicleL/R` sous `Chest`, pivot près du sternum, puis `Arm`. La rotation du buste passe enfin dans les bras.
+- Chaîne `Body` → `Spine` → `Chest` → `Neck` → `Head`. La jonction cou-tête se règle à la source au lieu de recopier 34 % d’un angle.
+- `ArmTwist` (fraction 0,25, estimation), `ForearmTwist1` (⅓) et `ForearmTwist2` (⅔), `Hand` à 1. Calcul de la perte de rayon à 90° de pronation en skinning linéaire : 29 % sans os de torsion, 3,4 % avec les tiers. PlayCanvas n’a pas de skinning par quaternions doubles ; les os de torsion sont la réponse habituelle.
+- Tissu : `Drape` sous `Body` (les huit `Hem` passent dessous, mêmes positions), `YokeL/R`, `BackL/R`, `Collar` et `Bib` sous `Chest`. `Drape` reste sous `Body` : sous `Chest`, 20° de buste penché enfonceraient l’ourlet avant de 12 cm dans le ventre, et sans pilote (niveau léger) on retrouve le comportement actuel.
+- Le maillot ne prend aucun poids sur les clavicules ni sur les os de torsion : un tube de tissu ne tourne pas avec l’humérus, le bras tourne dedans.
+
+## Nombres de départ tirés de la recherche
+
+Ce sont des points de départ, réglés ensuite sur capture.
+
+- Clavicule : montée de 0,15° par degré d’élévation du bras au-delà de 30°, plafond 18° ; avance 0,20° par degré bras devant ; recul 0,15° par degré bras derrière (conversion vers un seul os depuis les mesures de Ludewig 2009 : estimation).
+- Lacet du thorax et du bassin : marche ±4° et ±4°, trot ±12° et ±3,5°, course ±13° et ±6°, sprint ±14° et ±8° (Pontzer 2009, Preece 2016, Nagahara 2017). Le déphasage diffère selon les études : il se règle sur capture.
+- Buste au sprint stabilisé : environ 10°, contre 19° dans le code. Le reste de l’inclinaison vient de l’accélération.
+- Rotation de la tête répartie le long de la colonne : lacet 5 / 10 / 30 / 55 % sur `Spine`, `Chest`, `Neck`, `Head` (estimation calée sur les mesures cervicales).
+- Yeux : la paupière supérieure couvre 10 à 15 % du diamètre de l’iris au repos (aujourd’hui 0 %, avec du blanc au-dessus : c’est ce qui donne l’air dessiné). Suivi vertical du regard : 0,75 pour la paupière supérieure, 0,5 pour l’inférieure.
+- Cheveux : masse opaque et cartes au bord seulement, en alpha-à-couverture, sans tri de transparence. Tresses, queues et locks sur six chaînes de trois os.
+- Plongeon du gardien : le cahier des charges dit « appel du pied côté balle ». Les mesures lues (Ibrahim 2019 et 2020) montrent que ce pied fait le premier pas et la dernière poussée, mais que la première poussée vient de la jambe opposée. On suit la mesure.
+- Le lissage des bras de `locomotion.ts` dépendait de la fréquence d’affichage (fraction fixe par image). Il est remplacé par `1 − exp(−dt/τ)`.
