@@ -88,3 +88,64 @@ Ce qui appartient à l'écran (HTML, CSS, calque 2D) et les sons des effets. Sou
 **Mesures.** Couverture par film, part du ballon et du porteur modifiée par tous les effets (ceux des autres familles compris) : `but-ordinaire` 0,9 % au plus ; `thunder` 1,0 % ; `bulle-public` 0 % (porteur 6,1 % au plus, 0,3 % en moyenne) ; `triangle` 21,2 % sur une seule image (image 66, arrivée de la frappe finale, effet 3D d'une autre famille), 0,5 % en moyenne. L'habillage d'écran est masqué avec le reste pendant la mesure et n'approche jamais le ballon.
 
 **Reste pour la passe 3.** Le panneau des options. La nuit pour la carte et le bandeau d'équipe. Le 1920 × 1080. Les films en 390 × 844. La hiérarchie entre les trois annonces.
+
+## Passe 3 : minutage, hiérarchie, nuit et petit écran
+
+**Regardé.** Quatre films en 390 × 844 tactile, image par image : [but-ordinaire](../apres/A/interface-portable/but-ordinaire.webm), [thunder](../apres/A/interface-portable/thunder.webm), [triangle](../apres/A/interface-portable/triangle.webm) et [bulle-public](../apres/A/interface-portable/bulle-public.webm). Les films refaits en 960 × 540 : [triangle](../apres/A/interface/triangle.webm), [bulle-public](../apres/A/interface/bulle-public.webm), et les deux moments en effets réduits, [reduit-but](../apres/A/interface/reduit-but.webm) et [reduit-speciale](../apres/A/interface/reduit-speciale.webm). `thunder` en 1920 × 1080 de nuit à Naples (charge, départ, `boost+0.3`). Le panneau des options sur ordinateur et en 390 × 844. La bulle image par image à son entrée et à sa sortie.
+
+**Défauts vus.**
+
+- **Deux annonces l'une sur l'autre en 390 × 844** (`triangle`, images 42 à 66) : à la frappe finale du combo d'équipe, la carte de la spéciale du finisseur (« Banane ») recouvre la moitié gauche de la plaque « Triangle du Bloc ». Sur téléphone les deux tombent à la même hauteur, sous la fiche du porteur. Même sans chevauchement, c'était deux annonces pour un seul geste.
+- **Carte sur le bandeau de remise en jeu** (`triangle` 390 × 844, images 66 à 74) : le ballon sort, le bandeau « Six mètres · Touche pour passer » arrive au centre et la carte est encore là.
+- **Options** : « Réduire les effets » et « Qualité des effets » étaient rangés sous le titre « Tirs au but », à la suite du réglage de visée, alors qu'ils valent pour tout le match.
+
+![Téléphone : la carte de spéciale recouvre la plaque du combo, puis le bandeau de remise en jeu](../apres/images/interface/passe3-telephone-collision.webp)
+
+**Corrigé.**
+
+- **Une annonce à la fois, la plus haute l'emporte.** Pendant un combo d'équipe (palier 4), la carte de spéciale (palier 3) ne s'ouvre pas : le bandeau du combo parle seul. Le sillage et la marque de la spéciale, dessinés sur le terrain par une autre famille, restent.
+- Dès qu'une remise en jeu est sifflée, la carte passe en sortie et disparaît en 0,26 s.
+- Options : un intertitre « Effets » sépare les deux lignes du réglage des tirs au but, par le style seulement (le HTML du panneau n'est pas à cette famille).
+
+![Téléphone, après correction : la plaque du combo parle seule, puis le bandeau de remise en jeu](../apres/images/interface/passe3-telephone-corrige.webp)
+
+Vérifié sur six images fixes de `triangle` en 390 × 844 (`rush+0.4`, `boost`, `boost+0.2`, `boost+0.6`, `out+0.2`, `out+0.6`) : plus de carte pendant le combo ni sur la remise en jeu ; la bulle « Pra cima ! » se range à côté de la plaque sans la toucher.
+
+**Ce qui tient.**
+
+- Hiérarchie : la carte est une étiquette dans la colonne du tableau (palier 3) ; le combo d'équipe a sa plaque au centre et ses deux filets de bord (palier 4) ; le but a le seul bandeau de toute la largeur et le plus gros corps (palier 5). Aucun palier n'emprunte le marqueur du suivant.
+- Minutage, à 30 images par seconde de film : bandeau de but de l'image 42 à l'image 66 (0,82 s), dont 0,38 s de tenue pleine ; carte 26 images pour 0,9 s de jeu ; bulle présente autant que le cri, entrée et sortie comprises.
+- Téléphone : le bandeau de but passe sur deux lignes, 9,5 % de la hauteur, sous les pieds du buteur ; les commandes tactiles sont cachées à ce moment. La bulle reste sous le bandeau de remise en jeu, à droite, sans toucher le gardien ni le ballon (0 % sur 40 mesures).
+- Nuit : plaques sombres sur terrain sombre, mais le trait d'encre, l'ombre dure et le filet de teinte les détachent (Rio, Biyem-Assi, Naples). Le texte crème ou jaune garde son contraste.
+- 1920 × 1080 : la carte fait 6,5 % de la hauteur (7,2 % en 960 × 540), la jauge se lit depuis la fiche du porteur en bas à gauche.
+
+![Téléphone : bandeau de but sur deux lignes, puis carton « BUT ! »](../apres/images/interface/passe3-telephone-but.webp)
+
+![Téléphone : la bulle entre, tient sous le bandeau de remise en jeu, s'aplatit](../apres/images/interface/passe3-telephone-bulle.webp)
+
+![1920 × 1080 de nuit : carte de spéciale dans la colonne du tableau](../apres/images/interface/passe3-1080-nuit.webp)
+
+![Options sur ordinateur](../apres/images/interface/passe3-options.webp) ![Options en 390 × 844](../apres/images/interface/passe3-options-telephone.webp)
+
+**Corrigé ensuite, sur le film de 960 × 540.** À la fin d'un combo conclu par une sortie du ballon, la plaque du combo jouait encore sa sortie sous le bandeau de remise en jeu (0,26 s). Elle s'efface maintenant d'un coup dès que la remise en jeu est sifflée. Vérifié sur le dernier film de `triangle` en 390 × 844, images 58 à 72.
+
+**Films de la famille** (tous dans `apres/A/interface` et `apres/A/interface-portable`, vue de dessus, mesure de couverture une image sur trois) :
+
+| Moment | Format | Stade, heure | Ballon couvert, pire image | Ballon, moyenne | Porteur, pire image | Particules en pointe | Surface additive |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `but-ordinaire` | 960 × 540 | Biyem-Assi, nuit | 0,9 % | 0,0 % | 2,5 % | 98 | 0 % |
+| `thunder` | 960 × 540 | Douala, jour | 1,0 % | 0,0 % | 8,6 % | 37 | 0 % |
+| `triangle` | 960 × 540 | Rio, nuit | 60,2 % | 1,7 % | 9,0 % | 76 | 0 % |
+| `bulle-public` | 960 × 540 | Biyem-Assi, nuit | 0 % | 0 % | 6,2 % | 22 | 0 % |
+| `reduit-but` | 960 × 540 | Kribi, nuit | 0,9 % | 0,1 % | 2,0 % | 133 | 0 % |
+| `reduit-speciale` | 960 × 540 | Tokyo, jour | 2,9 % | 0,3 % | 8,3 % | 33 | 0 % |
+| `but-ordinaire` | 390 × 844 | Biyem-Assi, nuit | 2,0 % | 0,1 % | 2,5 % | 108 | 0 % |
+| `thunder` | 390 × 844 | Douala, jour | 98,0 % | 2,4 % | 9,2 % | 37 | 0 % |
+| `triangle` | 390 × 844 | Rio, nuit | 71,6 % | 1,5 % | 10,0 % | 76 | 0 % |
+| `bulle-public` | 390 × 844 | Biyem-Assi, nuit | 0 % | 0 % | 5,6 % | 22 | 0 % |
+
+La mesure compte tous les effets, ceux des autres familles compris. Les trois pires images au-dessus de 35 % (`triangle` image 42 dans les deux formats, `thunder` image 30 en 390 × 844) sont l'image du départ d'une spéciale : l'étoile et le sillage 3D naissent sur le ballon. C'est hors de cette famille et signalé à l'orchestrateur ; les moyennes restent sous 3 %. Les preuves sont dans `apres/couverture/A/interface` et `interface-portable`. L'habillage d'écran, lui, ne passe sur le ballon ni sur le porteur dans aucune image regardée. Particules et surface additive : la famille « interface » n'en émet aucune.
+
+**Tournage.** La machine partagée a manqué de mémoire pendant cette passe : plusieurs prises se sont bloquées sur une capture d'écran et ont été relancées une par une avec un garde-temps. Tous les films ci-dessus datent d'après les dernières corrections, sauf deux, antérieurs à des retouches qui ne les concernent pas : `but-ordinaire` en 960 × 540 (passe 2 ; le bandeau de but n'a pas changé depuis) et `thunder` en 960 × 540 (avant la fermeture de la carte sur remise en jeu, qui n'intervient pas dans ce film).
+
+**Non vérifié à l'image.** Le bandeau de but adverse (« Ils marquent ! », filets rouges) : seulement par test. Le 1920 × 1080 : la carte et la jauge seulement, pas le bandeau de but ni le bandeau d'équipe. La vue trois quarts : `thunder`, `sortie`, `bulle-public` et `magnet` en images fixes, aucun film. Un écran de téléphone couché (844 × 390) : par le calcul des tests seulement. Les sons : mesurés, jamais écoutés.

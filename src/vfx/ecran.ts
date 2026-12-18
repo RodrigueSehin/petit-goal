@@ -81,11 +81,12 @@ export function annonceEquipe(m:Match){
     box.firstElementChild!.textContent=plays[r.club].name
     teamPhase=1;teamClub=r.club;teamSide=r.team
     state(box,'entre')
-  }else if(teamPhase===1){
+  }else if(teamPhase===1&&!m.restartKind){
     // La sortie se joue après le ralenti du combo : en temps réel.
     teamPhase=2;wait[3]=performance.now()+SORTIE*1000
     state(el('teamAction'),'sort')
-  }else if(teamPhase===2&&performance.now()>=wait[3]){
+  }else if(teamPhase&&(m.restartKind||teamPhase===2&&performance.now()>=wait[3])){
+    // Ballon sorti : le bandeau de remise en jeu arrive au même endroit sur téléphone, la plaque s'efface sans attendre.
     teamPhase=0
     el('teamAction').hidden=true
   }

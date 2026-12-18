@@ -361,6 +361,17 @@ test('ecran.ts : le bandeau de but suit le temps du jeu et n’écrit que lorsqu
     horloge+=10;annonceEquipe(m)
     assert.ok(box.hidden,'cachée après la sortie')
   }finally{performance.now=reel}
+  // Combo fini par une sortie du ballon : la plaque laisse tout de suite la place au bandeau de remise en jeu.
+  m.rush={team:1,club:4,source:3,relay:4,finisher:7,stage:2,since:m.playTick}
+  annonceEquipe(m)
+  assert.ok(!box.hidden);assert.equal(box.firstElementChild.textContent,'Marée haute')
+  m.rush=null;m.restartKind='goalKick'
+  annonceEquipe(m)
+  assert.ok(box.hidden,'pas de sortie animée sous le bandeau de remise en jeu')
+  avant=ecrits.n
+  for(let i=0;i<20;i++)annonceEquipe(m)
+  assert.equal(ecrits.n,avant)
+  m.restartKind=null
 
   // Hors match et mesure du banc : tout est masqué d'une classe, sans rien remettre à zéro.
   const ecran=createEcran()
