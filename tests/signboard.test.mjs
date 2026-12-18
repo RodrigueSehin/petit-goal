@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Match} from '../src/match.ts'
-import {matchBoard, pauseActions, remaining, warmIllustration} from '../src/signboard.ts'
+import {matchBoard, pauseActions, remaining} from '../src/signboard.ts'
 import {drills} from '../src/training.ts'
 
 const match=rule=>new Match({rule,control:'team',difficulty:1,seed:51})
@@ -55,25 +55,4 @@ test('Enseigne • navigation en pause et accès aux sept destinations d’entra
   assert.deepEqual(normal,['continue','retry','matchGuide','leave'])
   for(const id of normal)assert.equal(page.split('id="'+id+'"').length,2)
   assert.deepEqual(pauseActions(true,drills),[...normal,'lesson0','lesson1','lesson2','lesson3','lesson4','lesson5','lesson6'])
-})
-
-test('Manguier • le premier décor est chargé seul et chaque variante réutilise son image',()=>{
-  const imgs={},calls=[]
-  globalThis.document={getElementById:id=>imgs[id]??={hasAttribute:k=>k in imgs[id],removeAttribute:k=>delete imgs[id][k]}}
-  try{
-    const asset=path=>{calls.push(path);return 'local:'+path}
-    warmIllustration(false,asset)
-    assert.equal(calls.length,1)
-    for(const night of [true,false,true])warmIllustration(night,asset)
-    assert.deepEqual(calls,['illustrations/pause-jour.webp','illustrations/pause-nuit.webp'])
-    for(const path of calls){
-      const b=readFileSync(new URL('../public/'+path,import.meta.url))
-      assert.equal(b.toString('ascii',8,12),'WEBP')
-    }
-    assert.match(imgs.breakDay.src,/jour/)
-    assert.match(imgs.breakNight.src,/nuit/)
-    imgs.breakNight.onerror()
-    warmIllustration(true,asset)
-    assert.equal(calls.length,3)
-  }finally{delete globalThis.document}
 })

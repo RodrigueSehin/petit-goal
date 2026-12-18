@@ -1,3 +1,5 @@
+import {TOP,cameraChoice,keepCamera,viewNames} from './camera'
+import {pauseMarkup,freezeFrame} from './pause'
 import {wardrobe} from './wardrobe'
 import {endScreens} from './ui/endScreens'
 import './ui/endScreens.css'
@@ -17,7 +19,7 @@ import './arcade.css'
 import './street.css'
 import './matchday.css'
 import './signboard.css'
-import { matchBoard, pauseActions, remaining, warmIllustration, type Source } from './signboard'
+import { matchBoard, pauseActions, remaining, type Source } from './signboard'
 import { Practice, drills, freePlay } from './training'
 import { guidePage, devices } from './guide'
 import { glyph, hints, type Device } from './glyphs'
@@ -81,7 +83,7 @@ function save(k:string,v:string|number){try{localStorage.setItem('pg.'+k,String(
 const pick=(k:string,d:number)=>{const n=Number(pref(k)??d);return Number.isInteger(n)&&n>=0&&n<3?n:d}
 let store:Storage|undefined
 try{store=localStorage}catch{}
-let index=initial(params,store),difficulty=pick('level',1),enabled=false,view=0
+let index=initial(params,store),difficulty=pick('level',1),enabled=false,view=cameraChoice(store)
 
 const testThrow=localDev&&new URLSearchParams(location.search).get('touche')
 if(testThrow)index=0
@@ -118,10 +120,10 @@ function tactile() {
 tactile()
 el('tactile').onclick=()=>{touch=inputType()!=='touch';forcedTouch=true;controls.clear();power.clear();tactile()}
 function lens(){
-  el('camera').setAttribute('aria-pressed',String(view!==0))
-  el('camera').setAttribute('aria-label',['Vue large','Vue de côté','Vue trois quarts'][view])
+  el('camera').setAttribute('aria-pressed',String(view!==TOP))
+  el('camera').setAttribute('aria-label',viewNames[view])
 }
-el('camera').onclick=()=>{view=(view+1)%3;lens()}
+el('camera').onclick=()=>{view=(view+1)%3;keepCamera(view,store);lens()}
 lens()
 let menuDirty=true, menuTime=0
 function change(row:number,delta:number){
@@ -180,6 +182,14 @@ el('return').onclick=home
 el('prev').onclick=()=>showPlayer(-1)
 el('next').onclick=()=>showPlayer(1)
 function nav(x:number,y:number,confirm:boolean){
+  if(state==='pause'){
+    if(x){showPlayers(x>0);return}
+    if(playersOpen){
+      const list=el('matchPlayers').querySelectorAll<HTMLElement>('article')
+      if(list.length){rosterFocus=(rosterFocus+y+list.length)%list.length;list[rosterFocus].focus()}
+      return
+    }
+  }
   if(state==='guide'){
     if(x)showGuide(guideTab+x)
     if(y)el('details').scrollBy({top:125*y,behavior:'auto'})
@@ -218,14 +228,50 @@ window.addEventListener('keydown',e=>{
   }
   if(e.key==='Tab'){showFocus=false;highlight()}
 })
+let freeze:()=>void=()=>{}
+const rosterPane=el('matchPlayers')
+function rosterHint(){
+  const more=rosterPane.scrollHeight-rosterPane.clientHeight
+  const hint=rosterPane.querySelector('output')
+  if(!hint)return
+  const bottom=rosterPane.scrollTop>=more-3
+  hint.textContent=game.players.length+' joueurs  ·  2 équipes    '+(bottom?'↑  Remonter':'↓  Faire défiler')
+  hint.hidden=more<5
+}
+rosterPane.addEventListener('scroll',rosterHint)
+window.addEventListener('resize',rosterHint)
+let playersOpen=false,rosterFocus=0
+function showPlayers(active:boolean){
+  playersOpen=active;rosterFocus=0
+  requestAnimationFrame(rosterHint)
+  modal.classList.toggle('playersOpen',active)
+  el('tabPlayers').setAttribute('aria-pressed',String(active))
+  el('tabMenu').setAttribute('aria-pressed',String(!active))
+  if(active)el('matchPlayers').querySelector<HTMLElement>('article')?.focus()
+  else el('continue').focus({preventScroll:true})
+}
+el('tabMenu').onclick=()=>showPlayers(false)
+el('tabPlayers').onclick=()=>showPlayers(true)
 function mode(s:typeof state){
   el('rush').hidden=true
-  if(s!=='play'){desk.hide();ends.hide();replay.hidden=true}
+  const paused=s==='pause'||s==='guide'&&guideFrom==='pause'
+  if(s!=='play'&&!paused){desk.hide();ends.hide();replay.hidden=true}
+  modal.classList.toggle('frozen',paused)
+  modal.classList.toggle('quiet',preferences.motion)
+  if(s==='pause'){
+    el('matchPlayers').innerHTML=pauseMarkup(game,inputType(),duo.secondSeat)
+    rosterPane.insertAdjacentHTML('beforeend','<output hidden></output>')
+    rosterPane.scrollTop=0
+    showPlayers(false)
+  }
   state=s;choice=s==='home'?2:0;modal.hidden=['home','play','lineup'].includes(s)
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
   el('tools').inert=!modal.hidden;el('home').inert=!modal.hidden;el('hud').inert=!modal.hidden
-  controls.clear();power.clear();(document.activeElement as HTMLElement)?.blur()
+  controls.clear()
+  if(!paused&&!(s==='play'&&modal.classList.contains('resuming')))power.clear()
+  modal.classList.remove('resuming')
+  ;(document.activeElement as HTMLElement)?.blur()
   if(!modal.hidden&&s!=='guide')el('continue').focus({preventScroll:true})
   highlight();menuDirty=true
 }
@@ -284,7 +330,7 @@ launchMode.onclick=()=>openMatch()
 setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'
-  if(s==='pause'&&state!=='guide'){audio.pause(true);duo.paused(true)}
+  if(s==='pause'&&state!=='guide'){freeze();audio.pause(true);duo.paused(true)}
   set('where',s==='guide'&&guideFrom==='home'?'Biyem-Assi':game.stadium.name)
   modal.classList.toggle('manual',s==='guide')
   modal.classList.toggle('lessons',!!practice&&s!=='guide')
@@ -334,7 +380,7 @@ function resume(){
     if(guideFrom==='pause')panel('pause')
     else home()
   }
-  else if(state==='pause'&&duo.paused(false)){if(duo.mode&&!duo.shared)count=3.1;mode('play');audio.pause(false)}
+  else if(state==='pause'&&duo.paused(false)){modal.classList.add('resuming');mode('play');audio.pause(false)}
 }
 el('continue').onclick=resume
 el('retry').onclick=()=>{if(practice)training(practice.step);else if(!duo.restart(false))openMatch()}
@@ -453,6 +499,7 @@ const ends=endScreens({
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
 })
 createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
+  freeze=()=>freezeFrame(scene.app,el('pitch') as HTMLCanvasElement,el('frozenMatch') as HTMLCanvasElement)
   let touched:number|undefined
   window.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch'||state!=='play'||(e.target as Element)?.closest('button,#stick,#duoStick'))return
@@ -465,7 +512,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     el('dusk').setAttribute('aria-label',dusk?'Jouer de jour':'Jouer le soir')
     el('dusk').querySelector('svg')!.innerHTML=dusk?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
     scene.timeOfDay(dusk)
-    warmIllustration(dusk,localAsset)
+
   }
   el('dusk').onclick=()=>{dusk=!dusk;save('light',dusk?'dusk':'day');light()}
   light()
@@ -541,6 +588,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   }
   let mobileTime=0
   scene.app.on('update',(delta:number)=>{
+    if(state==='pause'||state==='guide'&&guideFrom==='pause')scene.app.autoRender=false
     if(duo.mode&&state==='play'&&navigator.maxTouchPoints>0){
       mobileTime+=delta
       if(mobileTime<1/60-.00015){

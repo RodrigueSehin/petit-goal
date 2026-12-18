@@ -1,7 +1,7 @@
 @import '@fontsource/permanent-marker/latin-400.css';
 @import '@fontsource/kalam/latin-700.css';
 
-/* La pause du manguier. Les deux illustrations sont cadrées au même endroit. */
+/* L’enseigne reste au premier plan pendant la pause. */
 #overlay {
   --pen:#082c38; --teal:#75efce; --ivory:#fff4d6; --gold:#ffcd41;
   --hand:'Kalam',cursive; --marker:'Permanent Marker',cursive;
@@ -10,11 +10,6 @@
   display:flex; align-items:center; padding-left:var(--left); overflow:hidden;
   isolation:isolate; color-scheme:dark;
 }
-.mango,.mango img,#overlay::before {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mango {z-index:-2;overflow:hidden}
-.mango img{object-fit:cover;object-position:78% 40%;opacity:0}
-.mango #breakDay.painted{opacity:1}
-.mango #breakNight.painted{opacity:var(--twilight,0)}
 #overlay::before {content:"";z-index:-1;background:linear-gradient(100deg,rgba(20,28,40,.4),transparent 60%)}
 .signboard {
   position:relative;width:28em;font-size:clamp(12px,min(1.36vw,2.27dvh),27px);
@@ -145,7 +140,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 @media (orientation:landscape) and (max-aspect-ratio: 3/2){
   .signboard{font-size:clamp(10.2px,1.45vw,24px)}
   .manual .signboard{font-size:clamp(12px,1.23vw,22px);width:min(46vw,37em)}
-  .mango img{object-position:64% 42%}
 }
 @media (orientation:landscape) and (max-width:1020px){
   #overlay{--left:max(3.15vw,calc(env(safe-area-inset-left) + 8px))}
@@ -180,7 +174,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 }
 @media (orientation:portrait){
   #overlay{justify-content:center;align-items:end;padding:0 0 max(3.5dvh,env(safe-area-inset-bottom))}
-  .mango img{height:clamp(48dvh,90vw,58dvh);object-position:93% 22%}
   #overlay:before{background:linear-gradient(transparent 27%,#132f39 47.9%)}
   .signboard,.manual .signboard{font-size:clamp(11px,min(3.32vw,1.68dvh),22px);width:min(91vw,35em);transform:rotate(-1deg)}
   .lessons #title{font-size:1.82em}
@@ -223,7 +216,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   .station{gap:.26em}
 }
 @media (orientation:portrait) and (max-aspect-ratio:1/2){
-  .mango img{object-position:91% 20%}
 }
 
 .manual .controlsMap{display:block;width:100%;max-height:21dvh;margin:.27em 0 .6em;background:linear-gradient(130deg,#06383d8a,#03272cad);border-radius:1em}
@@ -234,3 +226,84 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 
 #overlay.manual #details svg.controlsMap{width:100%;height:auto;min-height:120px;max-height:210px;aspect-ratio:320/144;stroke:none}
 #overlay.manual .controlsMap text{font-family:system-ui,sans-serif;letter-spacing:-.3px}
+#overlay::before,#frozenMatch{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#frozenMatch{z-index:-2;object-fit:cover}
+#overlay.frozen:before{background:rgb(0 0 0 / 55%)}
+#overlay:not(.frozen) #frozenMatch,#overlay:not(.frozen) #matchPlayers,#overlay.manual #matchPlayers,.pauseTabs{display:none}
+#overlay.frozen.quiet,#overlay.frozen.quiet .signboard{animation:none}
+#overlay.frozen:not(.manual){
+  gap:clamp(1.5rem,4vw,7rem);
+  padding-right:max(3vw,env(safe-area-inset-right));align-items:center;justify-content:center
+}
+#overlay.frozen .signboard{flex:none}
+#overlay.frozen .tally span:before{box-shadow:inset 0 0 0 5em #00192477}
+#overlay.frozen .decisions button,#overlay.frozen .station button{min-height:44px}
+#matchPlayers{
+  order:2;overflow:auto;scrollbar-width:thin;scrollbar-color:#72ddbb88 #002932;
+  min-width:0;max-width:min(52vw,55em);max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border:1px solid #94e4bc88;border-radius:1em;background:#05242beb;color:#fff9dd;
+  font:600 clamp(13px,min(1.1vw,1.96dvh),21px)/1.2 var(--bold);text-align:left;
+  box-shadow:0 .4em 1.4em #001c28a3;overscroll-behavior:contain
+}
+#matchPlayers section{padding:0 .95em .75em;border-left:.37em solid var(--team)}
+#matchPlayers h3{padding:.65em 0 .4em;margin:0;color:#ffe181;font:400 1.42em/1.22 var(--display);text-transform:uppercase;letter-spacing:.035em}
+#matchPlayers article{display:flex;align-items:center;gap:.73em;padding:.57em .43em;min-height:44px;border-top:1px solid #9ce3c942}
+#matchPlayers article.piloted{border-radius:.47em;background:#164f52;box-shadow:inset .25em 0 var(--gold)}
+#matchPlayers article:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:.45em}
+#matchPlayers .face{width:3.55em;height:3.55em;border-radius:50%;overflow:hidden;background:var(--team);flex:none}
+#matchPlayers .bio{min-width:0;flex:1;overflow-wrap:anywhere}
+#matchPlayers b{font-size:1.16em;color:#fffce9}
+#matchPlayers small{font-size:.83em;color:#ccf8e1;font-weight:600}
+#matchPlayers strong{color:#ffdc6e;margin-left:.58em}
+#matchPlayers p{font:500 1em/1.24 Barlow,sans-serif;margin:.15em 0 .17em}
+#matchPlayers em{font-style:normal;color:#8cf3dc}
+#matchPlayers .ready{color:#c1ffde;font-size:1em;flex:none}
+#matchPlayers progress{display:block;width:3.5em;height:.54em;accent-color:#ffce40}
+@media(orientation:portrait) and (min-width:700px){
+  #overlay.frozen:not(.manual){padding-inline:2vw;gap:3vw}
+  #overlay.frozen:not(.manual) .signboard{width:39vw;font-size:1.59vw}
+  #overlay.frozen:not(.manual) #matchPlayers{max-width:54vw}
+  #overlay.frozen .crest{width:5em;right:-.37em}
+}
+@media(orientation:portrait) and (max-width:699px){
+  #overlay.frozen:not(.manual){padding:calc(70px + env(safe-area-inset-top)) 4.8vw max(3dvh,env(safe-area-inset-bottom))}
+  #overlay.frozen:not(.manual) .pauseTabs{position:absolute;display:flex;gap:6px;top:max(12px,env(safe-area-inset-top));left:50%;translate:-50% 0}
+  .pauseTabs button{min-height:44px;min-width:104px;border-radius:.48em;background:#052933;color:white;font:700 17px var(--bold)}
+  .pauseTabs [aria-pressed=true]{background:#94ffe1;color:#052934}
+  #overlay.frozen.playersOpen:not(.manual) .signboard,#overlay:not(.playersOpen) #matchPlayers{display:none}
+  #matchPlayers{max-width:100%;max-height:100%;font-size:14px}
+  #matchPlayers .face{width:2.83em;height:2.83em}
+  #matchPlayers strong{display:block;margin:.14em 0}
+  #overlay .manual .signboard{align-self:center}
+  .frozen:not(.manual) .panel{max-height:74dvh}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #overlay.frozen:not(.manual){gap:3vw;padding-inline:max(2.7vw,env(safe-area-inset-left)) max(2.7vw,env(safe-area-inset-right))}
+  #overlay.frozen .panel{max-height:94dvh;padding-block:1.48em}
+  #overlay.frozen:not(.manual) .corner{display:none}
+  #overlay.frozen .boardHeading{margin:.17em 0 .34em}
+  #overlay.frozen .decisions #continue{margin-bottom:.21em}
+  #overlay.frozen .decisions button{font-size:1.4em;min-height:44px}
+  #overlay.frozen:not(.manual) #title{font-size:2.37em}
+  #overlay.frozen .caption{font-size:1.06em}
+  #matchPlayers .face{width:3em;height:3em}
+}
+
+#matchPlayers output:not([hidden]){
+  display:block;position:sticky;bottom:0;padding:.48em 1em;background:#06343c;
+  color:#a4ffe1;border-top:1px solid #50c6a8;font:700 1.05em/1.18 var(--bold);
+  text-align:center;white-space:pre;pointer-events:none
+}
+#matchPlayers{scroll-padding-block:1em 3em}
+@media(min-width:1100px) and (min-height:680px){
+  #matchPlayers{font-size:clamp(13px,min(1.08vw,1.7dvh),20px);width:50vw}
+  #matchPlayers section{padding-bottom:.38em}
+  #matchPlayers h3{padding:.39em 0 .29em}
+  #matchPlayers article{padding:.32em .47em}
+  #matchPlayers p{margin:.09em 0}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #matchPlayers section{padding-inline:.55em}
+  #matchPlayers article{padding:.34em .25em;gap:.48em}
+  #matchPlayers h3{padding:.39em 0 .25em}
+}

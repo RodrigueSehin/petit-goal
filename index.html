@@ -210,10 +210,9 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
   <section id="goalFlash" hidden aria-hidden="true"><span id="shout"></span><strong id="scoreFlash"></strong></section>
 </section>
 <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
-  <div class="mango" aria-hidden="true">
-    <img id="breakDay" alt="" fetchpriority="low">
-    <img id="breakNight" alt="" fetchpriority="low">
-  </div>
+  <canvas id="frozenMatch" aria-hidden="true"></canvas>
+  <nav class="pauseTabs" aria-label="Pause"><button id="tabMenu">Menu</button><button id="tabPlayers">Joueurs</button></nav>
+  <aside id="matchPlayers" aria-label="Joueurs sur le terrain"></aside>
   <div class="signboard">
     <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="panel">

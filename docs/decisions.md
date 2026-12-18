@@ -108,3 +108,9 @@ Les voies et les trottoirs de la desserte sont distincts, au sud du terrain. Les
 À 4,5 m/s, deux fois 4,5 m plus la prise de 0,45 s donnent 2,45 s. Maintien du seuil strict, avec comparaison du trajet réel à la remise de l’enfant. La projection est limitée à 720 ms. Le gardien accompagne au pied un ballon bas qui roule encore à plus de 1,5 m/s. Sur 180 matchs, 74 prises directes sur 691. Les témoins sont recalculés puisque les temps et le contrôle changent. Les tests de remise et de jeu à deux restent actifs.
 
 LN a demandé d’utiliser la session ElevenLabs. Les 150 prises du public ont été préparées en 17 lots sur le site et intégrées sans clé. Le registre public ne comporte aucun solde de compte. Total cumulé de 1 968 crédits, dont 7 pour une nouvelle prise en japonais. Aucun envoi pendant un match.
+
+### 7 · Angle et pause
+
+L'ancien angle 1, avec la caméra la plus haute, devient « Vue de dessus ». La vue trois quarts reste 0 et la vue de côté 2. La pente de 47° laisse les appuis visibles. Le cadrage s’élargit selon la profondeur réelle du ballon, des joueurs dirigés et du porteur de la remise. Le stockage distingue un choix explicite d’une ancienne valeur par défaut.
+
+Au passage en pause, un rendu immobile de la dernière pose est nécessaire pour lire le tampon WebGL avant sa libération. Sa copie à mi-résolution reste en fond sous un voile noir à 55 %. Le rendu automatique et le contexte audio sont suspendus. La liste est reconstruite depuis les six ou huit identifiants du match avec leurs portraits, commandes et temps de recharge. La tablette garde les deux panneaux. Les téléphones en portrait ouvrent le menu, avec un onglet pour les joueurs. Les anciennes illustrations sont conservées dans la réserve.

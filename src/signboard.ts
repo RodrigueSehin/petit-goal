@@ -25,11 +25,3 @@ export type Source='home'|'pause'
 export function pauseActions(practice:boolean,drills:readonly string[]){
   return ['continue','retry','matchGuide','leave',...(practice?drills.map((_,i)=>'lesson'+i):[])]
 }
-
-export function warmIllustration(night:boolean,asset:(name:string)=>string){
-  const img=document.getElementById(night?'breakNight':'breakDay') as HTMLImageElement
-  if(img.hasAttribute('src'))return
-  img.onerror=()=>img.removeAttribute('src')
-  img.onload=()=>img.classList.add('painted')
-  img.src=asset('illustrations/pause-'+(night?'nuit':'jour')+'.webp')
-}

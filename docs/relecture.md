@@ -114,3 +114,7 @@ Validé sur pièces. Lisibilité 4, utilité 4, clavier 4, manette 5, tactile 4.
 ### 0.9 · Étape 6
 
 Deux passages. À la première projection le flanc des bus de Buenos Aires et de Londres était illisible, note de crédibilité graphique 3. Après rotation des véhicules, crédibilité 4, continuité 5 et traversée visible 4 en contrechamp. Le public cache une partie de la rue en vue principale. Les dix prises proches et dix lointaines donnent 4 pour le choix, le geste et le charme des enfants. Le 9 masque brièvement une remise et la coupe à 2,5 s précède parfois le retour complet.
+
+### 0.9 · Étape 7
+
+Après deux tours, validé. En 390, 844 et 1280 px, jeu 4/4/5, geste 4,5/4/5, touche 4/4,5/5 et enfant 4,5/4/4,5. Le destinataire frôle le bord en portrait. Match visible 4, menu 5, style 5. Fiches et style 4,5. Place des joueurs avec et sans gardien, en 375, 390, 768, 844, 1280 et 1920 px respectivement 4/4, 4/4, 5/5, 4/4, 4/5 et 5/5. Avec gardien, les anciennes notes de 3,5 en 844 et 1920 remontent après ajout d’un indicateur de défilement et réduction des espaces en hauteur. La suite en paysage s’atteint par défilement du panneau.

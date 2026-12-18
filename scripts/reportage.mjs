@@ -135,6 +135,59 @@ try{
  await page.goto(server.resolvedUrls.local[0]+'?plateau9',{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.pg?.scene?.cam,null,{timeout:90000})
  await page.evaluate(()=>document.fonts.ready)
+ if(has('pause')||has('camera')){
+   const snap=async(file)=>{
+     await page.waitForTimeout(285)
+     await sharp(await page.screenshot()).webp({quality:91}).toFile(file)
+   }
+   if(has('camera'))for(const [width,height] of [[1280,800],[390,844],[844,390]]){
+     await resize(width,height)
+     for(const kind of ['geste','touche','ramasseur','degagement']){
+       await page.evaluate(({kind,width})=>{
+        const a=window.pg,{scene:s}=a
+        const m=new a.Match({rule:'timed',control:'team',difficulty:1,seed:46464,stadium:'biyem'})
+        m.series.intro=false;a.go(m)
+        document.body.classList.toggle('touch',width<900)
+        if(kind==='geste'){
+          Object.assign(m.players[3],{x:.96,z:0,think:1})
+          m.update(1/120,{x:0,z:0,gesture:'spin'})
+        }else m.startRetrievalForTesting(kind==='degagement'?'goalKick':'throw',-1)
+        const frames=kind==='geste'?26:kind==='ramasseur'?Math.floor(m.retrieval.duration*60):Math.ceil(m.retrieval.duration*120)+18
+        for(let i=0;i<frames;i++)m.update(1/120)
+        for(let i=0;i<22;i++)s.frame(m,1/60,{view:1,quiet:false})
+        s.app.render()
+       },{kind,width})
+       await snap(path('camera',kind+'-'+width+'.webp'))
+     }
+   }
+   if(has('pause'))for(const [width,height] of [[1280,800],[390,844],[844,390],[375,667],[768,1024],[1920,1080]]){
+     await resize(width,height)
+     for(const [city,rule] of [['biyem','timed'],['biyem','mini'],...([1280,390,844].includes(width)?[['tokyo','timed'],['kribi','timed']]:[])]){
+       const prefix=city+(rule==='mini'?'-mini':'')+'-'+width
+       await page.evaluate(({city,rule,width})=>{
+         const a=window.pg,s=a.scene
+         const m=new a.Match({rule,control:'team',difficulty:1,seed:7542,stadium:city})
+         m.series.intro=false;a.go(m)
+         for(let i=0;i<96;i++)m.update(1/120,{x:1,z:.23,sprint:true})
+         for(let i=0;i<21;i++)s.frame(m,1/60,{view:1,quiet:false})
+         s.app.render()
+         a.panel('pause');s.app.render()
+         const count=document.querySelectorAll('[data-pause-player]').length
+         if(count!==(rule==='mini'?6:8))throw Error('Effectif incomplet '+count)
+       },{city,rule,width})
+       await snap(path('pause',prefix+'.webp'))
+       if(width===844){
+         await page.evaluate(()=>{const el=document.getElementById('matchPlayers');el.scrollTop=el.scrollHeight})
+         await snap(path('pause',prefix+'-suite.webp'))
+       }
+       if(width<=390){
+         await page.locator('#tabPlayers').click()
+         await snap(path('pause',prefix+'-joueurs.webp'))
+       }
+     }
+     console.log('Pause',width)
+   }
+ }
  if(has('buts'))for(const city of cities){
    for(const angle of ['derriere','profil','jeu','penalty']){
      write(path('buts/'+city,angle+'.webp'),await page.evaluate(draw,{kind:'buts',angle,n:0,i:0,city,rate:60,view:0}))

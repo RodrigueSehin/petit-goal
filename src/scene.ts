@@ -1,5 +1,6 @@
 import {gate,routes} from './traffic.ts'
 import {pickupPose} from './pickupPose.ts'
+import {overhead,TOP} from './camera.ts'
 import {trickPose} from './trickPose'
 import {trickFrame} from './gestes.ts'
 import { listenFrom } from './terrace'
@@ -168,6 +169,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   const offer=document.querySelector<HTMLElement>('#offer')!
   let outletMix=0,outletX=0,outletZ=0,spreadX=0,spreadZ=0
+  let skyLens:ReturnType<typeof overhead>|undefined
   let pace=0,pan=0,wideMix=0,sideMix=0
   const pos=new pc.Vec3(),projected=new pc.Vec3()
   let variant=-1
@@ -185,7 +187,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     runStudy?:boolean; demo?:number; lesson?:number
   }
   function frame(m:Match,dt:number,options:Frame) {
-    const {menu=false,view=0,speech=null,charge=0,preview,partner=-1,approach=0,
+    const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {age=-1,take,quiet=false}=options
     const intro=m.series.intro,transition=intro?fade((m.series.clock-2.7)/1.5):0
@@ -339,6 +341,13 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         cam.setRotation(new pc.Quat().slerp(target,cam.getRotation(),weight))
       }
     }
+    if(view===TOP&&!inSpot&&!goal&&demo<0){
+      skyLens=overhead(m,ratio,first?undefined:skyLens,focus)
+      const {x,z,eye,offset,fov}=skyLens
+      cam.camera!.fov=fov
+      cam.setPosition(x,eye,z+offset)
+      cam.lookAt(x,0,z)
+    }else skyLens=undefined
     const end=intro?(m.series.first?-1:1):s?(s.team?-1:1):Math.sign(b.x)||1
     if(inSpot||transition>0){
       const lens=behind?guardLens(ratio):penaltyLens(ratio)

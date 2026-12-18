@@ -1,3 +1,4 @@
+import {overhead,projectTop} from '../src/camera.ts'
 import {delivered,watchDelivery} from './delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -431,7 +432,7 @@ if (process.env.PETIT_GOAL_SOAK !== '0') {
         const signatures = Array(8).fill(0)
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
-          let awaiting = -1, touchStart = -1,lastAuto=-500
+          let awaiting = -1, touchStart = -1,lastAuto=-500,sky
           const lineup = m.players.slice(),checkDelivery=watchDelivery()
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
             const previous = m.owner
@@ -442,6 +443,14 @@ if (process.env.PETIT_GOAL_SOAK !== '0') {
             // secondes. Commander explicitement une relance après chaque arrêt.
             const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
             m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
+            if(!m.shootout&&!m.penaltyActive&&m.phase==='play'){
+              const ratio=seed%2===0?16/9:390/844
+              sky=overhead(m,ratio,sky,.12)
+              for(const p of [m.ball,m.players[m.active]]){
+                const q=projectTop(sky,ratio,p)
+                assert.ok(q.x>0&&q.x<1&&q.y>0&&q.y<1)
+              }
+            }
             const sw=m.switches[0]
             if(sw.auto>lastAuto){
               assert.ok(sw.auto-lastAuto>=30)
