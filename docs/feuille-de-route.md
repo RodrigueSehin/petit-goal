@@ -6,6 +6,8 @@ Propositions pour les prochaines versions, à prioriser après les premiers matc
 
 | Question | Essai proposé | Décision à prendre |
 | --- | --- | --- |
+| La sortie est-elle lisible ? | Faire sortir Yvan, relancer puis se faire contrer | Mesurer si le retour laisse une ouverture exploitable sans condamner chaque prise de risque |
+| Les six défis enseignent-ils les commandes ? | Laisser un débutant atteindre le jeu libre sur chaque périphérique | Relever les étapes répétées et les erreurs de compréhension |
 | Le gardien est-il juste ? | Alterner angles, face-à-face, tirs en course et frappes puissantes sur les trois niveaux face à un humain | Comparer les tirs cadrés, prises, parades et secondes chances aux [mesures isolées](simulation.md) |
 | Le rendu animé reste-t-il lisible ? | Basculer de jour et de soir sur un écran de téléphone, observer les épaules, l’ourlet et les jambes en glissade | Ajuster les traits et les ombres selon la taille affichée |
 | La spéciale est-elle compréhensible ? | Regarder les six gestes en galerie, reprendre la manette et lancer Flèche après une prise | Contrôler que la visée et le délai de recharge sont compris |
@@ -24,6 +26,6 @@ Propositions pour les prochaines versions, à prioriser après les premiers matc
 
 ## 3. Préparer la distribution
 
-D’abord tester le site compilé sur HTTPS privé après validation des droits. Contrôler les pages depuis un téléphone sans les fichiers du développeur, les chargements lents, les interruptions, les droits des voix et les mentions. Le HTML autonome et le Wi-Fi restent utiles pour des essais locaux.
+Contrôler la diffusion du [site indiqué par LN](publication.md), les règles de confidentialité et les droits des éléments sonores. Contrôler les pages depuis un téléphone sans les fichiers du développeur, les chargements lents, les interruptions, les droits des voix et les mentions. Le HTML autonome et le Wi-Fi restent utiles pour des essais locaux.
 
 Le jeu à plusieurs personnes sur Internet est une suite possible. Un premier essai opposerait deux personnes, une par équipe, chacune avec deux partenaires contrôlés par l’ordinateur. Il faudrait définir l’autorité du serveur sur le score, la prédiction des déplacements, la resynchronisation, la gestion d’une déconnexion et la durée de vie des invitations. Mesurer la latence réelle avant de choisir l’hébergement et son budget.

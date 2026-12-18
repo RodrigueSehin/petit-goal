@@ -1,16 +1,18 @@
 # Petit Goal
 
-Développé par [LN](https://lndev.me/).
+Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.4.0 · 18 décembre 2026 · Prototype privé.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Une personne dirige les trois Verts contre les trois Rouges contrôlés par l’ordinateur. Le moteur tourne entièrement sur l’appareil.
+**Version 0.5.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Une personne dirige les trois Verts contre les trois Rouges contrôlés par l’ordinateur. Le moteur tourne entièrement sur l’appareil.
 
 ![Petit Goal](src/logo.svg)
 
-[Les nouveautés 0.4](docs/revision-04.md) présentent les six spéciales, les célébrations et les relances. **Jouer** lance par défaut **La Santé**, trois minutes sur 36 × 20 m avec un gardien dans chaque trio.
+[Les nouveautés 0.5](docs/revision-05.md) présentent la cour animée, le gardien volant, la course et les six défis. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien dans chaque trio.
+
+**Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
-- Pour jouer sur téléphone, double-cliquer sur **Jouer-sur-telephone.command** et scanner le QR depuis le même Wi-Fi privé. Le lien expire après 15 minutes. Voir [le guide téléphone](docs/telephone.md).
+- Pour tester sur téléphone en réseau local, double-cliquer sur **Jouer-sur-telephone.command** et scanner le QR depuis le même Wi-Fi privé. Le lien expire après 15 minutes. Voir [le guide téléphone](docs/telephone.md).
 - Pour les pénos en développement sur le Mac, ouvrir **Dev-Petit-Goal.command** et choisir **Test pénos · Dev** en avançant de deux crans depuis La Santé. On peut aussi ajouter `?penos=1` à l’URL locale de Vite. Pour une touche de face, utiliser `?touche=face` puis Jouer. Pour inspecter les mouvements, ajouter `?atelier=1` et choisir une pose ou lancer la course et les célébrations au ralenti. Ces raccourcis sont réservés à Vite sur la boucle locale.
 - Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les deux scènes, les polices et les voix.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Les paquets sont installés dans la copie de travail sur le Mac. Depuis une copie neuve, lancer `npm ci` une fois, puis `npm run dev` et ouvrir l’adresse locale affichée.
@@ -20,6 +22,10 @@ Développé par [LN](https://lndev.me/).
 Sur ce Mac, le projet se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`. Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la racine du projet. Le navigateur n’a pas besoin de Node pour jouer à l’édition autonome.
 
 ## Jouer
+
+En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
+
+Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
 
 Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Équipes**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles restent lisibles au-dessus de la personne qui parle.
 
@@ -35,7 +41,7 @@ Les Verts en turquoise attaquent vers la droite. Le cercle jaune indique le pers
 | Éclairage du quartier | N | Icône de lune | Icône de lune |
 | Tir ou tacle | K ou Espace | Rond | B |
 | Spéciale en possession | Maintenir K ou Espace | Maintenir Rond | Maintenir B |
-| Changer en défense | L | L1 | LB |
+| Changer en défense ou poser le ballon en main | L | L1 | LB |
 | Sprinter | Maintenir Maj | R2 | RT |
 | Pause | Échap | Options | Menu |
 
@@ -46,11 +52,17 @@ Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le 
 | Mode | Cages | Fin du match |
 | --- | --- | --- |
 | Petit Goal | 2,50 × 1,10 m, sans gardien | Première équipe à 3 buts, sans chrono. |
-| 2-0 du dimanche | 4,80 × 1,90 m, avec gardien | Arrêt à 2-0 ou 0-2. Si les deux équipes marquent, jouer jusqu’à 3 minutes. |
-| La Santé | 4,80 × 1,90 m, avec gardien | 3 minutes, quel que soit le score intermédiaire. |
+| 2-0 du dimanche | 5,80 × 2,60 m, avec gardien | Arrêt à 2-0 ou 0-2. Si les deux équipes marquent, jouer jusqu’à 3 minutes. |
+| La Santé | 5,80 × 2,60 m, avec gardien | 3 minutes, quel que soit le score intermédiaire. |
 | Mini Goal | 1,65 × 0,85 m, sans gardien | Première équipe à 3 buts. |
 
-Sur les grands buts, chaque trio comprend deux joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges. Après une prise de balle, vise le coéquipier marqué en vert menthe. **Passe** joue court, **Tir** dégage et un appui long sur **Tir** déclenche la spéciale si elle est prête. La relance est automatique au bout de 3 s.
+Sur les grands buts, chaque trio comprend deux joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges.
+
+**Passe en retrait.** Au coup d’envoi de La Santé, oriente vers ta cage et appuie sur Passe (← + J, stick gauche + Croix sur PS5 ou A sur Xbox). Dès la réception, dirige Yvan comme LN. Le sprint sert à accélérer. Tant que tu gardes la direction de la passe vers ta propre cage, Yvan évite de rentrer dans ses filets. Recentre le stick pour pouvoir reculer volontairement.
+
+**Ballon en main.** Après une prise, la direction sert à viser le partenaire marqué en vert menthe. Passe relance, Tir dégage et un appui long lance la Flèche si elle est prête. Pour partir avec la balle, appuie sur **L** au clavier, **L1** sur PS5, **LB** sur Xbox ou **Poser** sur téléphone. Sans commande, Yvan pose le ballon après 3 s. Sur un six mètres, la même touche rend la conduite possible et le délai de relance automatique reste de 4 s.
+
+**Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
 
 Les quatre frappes et les deux passes spéciales se déclenchent après 0,58 s et demandent ensuite 12 secondes de jeu pour se recharger.
 
@@ -80,4 +92,4 @@ Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, d
 
 Voix de synthèse réalisées avec ElevenLabs. Voir les [prises et le relevé des crédits](docs/voix.md).
 
-Le code, les scènes et les sons sont destinés à un essai privé. Voir [LICENSE](LICENSE). Aucun service de jeu multijoueur, hébergement public ou compte joueur n’a été créé.
+Voir la [licence de préversion](LICENSE) pour le code, les scènes et les sons. Le site de LN donne accès au jeu contre l’IA. Aucun compte joueur ni serveur multijoueur n’est nécessaire.
