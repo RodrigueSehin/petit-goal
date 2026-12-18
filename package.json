@@ -11,7 +11,10 @@
   "test": "node --experimental-strip-types --test tests/*.test.mjs",
   "portable": "npm run build && node scripts/portable.mjs",
   "renders": "node scripts/renders.mjs",
-  "voices": "node --experimental-strip-types scripts/voices.mjs"
+  "voices": "node --experimental-strip-types scripts/voices.mjs",
+  "silhouettes": "node scripts/silhouettes.mjs",
+  "planches": "node scripts/planches.mjs",
+  "bench-cloth": "node --experimental-strip-types scripts/bench-cloth.mjs"
  },
  "dependencies": {
   "@fontsource/anton": "5.3.1",

@@ -50,7 +50,9 @@ Le maillot de gardien utilise un patron long en huit rangées par manche, avec p
 
 Les UV0 du maillot et du short sont en mètres sur le patron à plat. Le shader choisit la zone dos ou cuisse et projette les cellules du même atlas de dix chiffres. La hauteur de dessin au dos est de 30,2 cm avec marge transparente, soit environ 24 cm d’encre. Le petit numéro de cuisse occupe environ 10 cm. Les motifs sont calculés dans le repère du tissu. La doublure et le contour restent exclus du marquage.
 
-Sur le cadrage vertical 390 × 844, un maillot dans le plan moyen mesure environ 11 px. Le dossard physique seul reste donc sous le seuil de 14 px. Dans ce cas un numéro supplémentaire de 21 px de corps s’affiche près de l’épaule des joueurs de dos, avec contour et évitement des autres visages et rappels. Ce rappel ne remplace pas la mesure du dossard sur le tissu.
+Sur le cadrage vertical de référence en 390 × 844, le nouveau flocage et le champ resserré en portrait donnent [15 px sur le tissu](mesures-pixels.md), contre 8 au premier essai. Le rappel d'épaule mesure 19 px avec son contour. Les deux valeurs ont été mesurées séparément. Une rotation du joueur, un éloignement ou le choix de la vue large peut réduire la hauteur visible.
+
+Le [banc d'essai huit joueurs](bench-cloth.md) donne les coûts du solveur, des matrices et d'une reconstruction de contrôle sur CPU.
 
 ## Retouches en flexion
 

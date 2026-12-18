@@ -78,3 +78,9 @@ Les tests simulent le graphe audio, les réponses du prestataire et 50 matchs su
 **Validé**. Concordance avec le menu 5, lisibilité 5, charme 4, cohérence du style 4, fluidité de la séquence 5. La fresque originale et son ballon sont visibles dans la [prise de cinq secondes](renders/chargement/apres/chargement.webm). Le test anime la progression du film à 24 images par seconde. Le jeu suit les étapes de chargement réelles et n'impose aucune attente pour montrer la fresque.
 
 Le composant, son logo et les deux fichiers de police pèsent 58 220 octets. Chromium en 390 × 844, mouvement réduit, a peint le composant isolé en 40, 16 et 8 ms au lot 13. Aucune animation ne restait active dans ce mode. Ces temps excluent la livraison du site et le démarrage 3D.
+
+## 14. Comparaison finale
+
+**Validé sur un échantillon indépendant de vues fixes**. Tenue 5, appuis 4, regard 4, chargement 5, remise 4, lecture du numéro 5. Le ballon masque partiellement les mains sur les vues 3 et 4 de la remise. Le contrôle du numéro utilise le tissu, sans le rappel d’épaule. Les [mesures](mesures-pixels.md) et les tests physiques complètent cet avis.
+
+Les [272 planches](renders/README.md) reprennent chacune les deux versions du moteur. Les dossiers contiennent aussi 23 films WebM. Le contrôle avec ffprobe donne cinq secondes pour chaque film. Le jury a jugé des images, des films et des instants précis, sans certifier tous les mouvements possibles sur chaque appareil.

@@ -1,0 +1,110 @@
+{
+  "chromium": "147.0.7727.15",
+  "glb": "d6793c583ee2dd2ebcd383c5b47a22eb95b3a225111ee55c691ffcbacaffda02",
+  "silhouette": {
+    "before": 5823,
+    "after": 6292,
+    "intersection": 5571,
+    "union": 6544,
+    "iou": 0.8513141809290954,
+    "box": [
+      888,
+      483,
+      957,
+      655
+    ],
+    "variable": 6
+  },
+  "number": {
+    "number": 9,
+    "count": 100,
+    "box": [
+      173,
+      426,
+      182,
+      440
+    ],
+    "height": 15,
+    "hud": {
+      "height": 19,
+      "count": 229,
+      "x": 199,
+      "y": 423
+    },
+    "variable": 7
+  },
+  "openings": {
+    "col": {
+      "view": "col",
+      "faces": 144,
+      "box": [
+        1190,
+        563,
+        1227,
+        655
+      ],
+      "count": 823,
+      "variable": 0
+    },
+    "mancheL": {
+      "view": "mancheL",
+      "faces": 128,
+      "box": [
+        999,
+        261,
+        1240,
+        456
+      ],
+      "count": 8053,
+      "variable": 3
+    },
+    "mancheR": {
+      "view": "mancheR",
+      "faces": 128,
+      "box": [
+        679,
+        265,
+        922,
+        455
+      ],
+      "count": 8761,
+      "variable": 0
+    },
+    "ourlet": {
+      "view": "bas",
+      "faces": 144,
+      "box": [
+        683,
+        371,
+        1239,
+        457
+      ],
+      "count": 6062,
+      "variable": 0
+    },
+    "shortL": {
+      "view": "bas",
+      "faces": 128,
+      "box": [
+        964,
+        596,
+        1272,
+        767
+      ],
+      "count": 7869,
+      "variable": 0
+    },
+    "shortR": {
+      "view": "bas",
+      "faces": 128,
+      "box": [
+        650,
+        653,
+        952,
+        773
+      ],
+      "count": 6601,
+      "variable": 0
+    }
+  }
+}
