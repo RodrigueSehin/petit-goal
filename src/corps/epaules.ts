@@ -81,8 +81,12 @@ export function poser(c:Corps,ctx:Contexte){
   // Le jeu lève déjà l'épaule de quelques centimètres en touche : cette part est retranchée.
   const deja=Math.atan2(Math.max(0,w.p.y-r.epaule.y),CLAVICULE.levier)*deg
   const plafond=e.celebration?CLAVICULE.fete:CLAVICULE.plafond
-  const monte=Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+t.soulevement
-  const avance=Math.max(-CLAVICULE.plafondRecul,(sagittal>0?CLAVICULE.avance*sagittal:CLAVICULE.recul*sagittal)*gain
+  // Le gardien posé par keeperPose a ses propres épaules (gardien.ts les écrit par-dessus, garde, plongeon,
+  // penalty, relance) : la clavicule automatique ne garde alors que la respiration. Additionnées, les deux
+  // éloignaient l'épaule de 5 cm : la main d'appui au sol restait à 7,7 cm en l'air, la paume à 61 mm du ballon.
+  const propre=e.gardien||e.penalty?0:1
+  const monte=propre*Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+t.soulevement
+  const avance=propre*Math.max(-CLAVICULE.plafondRecul,(sagittal>0?CLAVICULE.avance*sagittal:CLAVICULE.recul*sagittal)*gain
    -CLAVICULE.ecart*clamp(side*dir.x,0,1)*clamp((elevation-CLAVICULE.seuil)/60,0,1))
   if(neuf){s.monte.x=monte;s.monte.v=0;s.avance.x=avance;s.avance.v=0}
   else{s.monte.follow(monte,dt);s.avance.follow(avance,dt)}
