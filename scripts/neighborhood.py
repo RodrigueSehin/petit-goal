@@ -1316,3 +1316,7 @@ if '--preview' in sys.argv:
         cam.rotation_euler=(V((5,0,1.5))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=sys.argv[sys.argv.index('--preview')+1]
     bpy.ops.render.render(write_still=True)
+
+# Même commande Blender pour le modèle source et sa variante web.
+import subprocess
+subprocess.run(['node',str(Path(__file__).resolve().with_name('compress-town.mjs'))],check=True)

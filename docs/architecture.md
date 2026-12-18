@@ -1,5 +1,23 @@
 # Architecture et mode de travail
 
+## Version 0.6.0
+
+Le témoin 0.5.2 tourne sous PlayCanvas 2.25.0, Node 22.22.2 et Blender 5.3.1. Le modèle d’origine pèse 7 975 164 octets pour 296 137 triangles, 96 nœuds et 88 primitives. Aucun squelette de déformation et aucun clip glTF. Le quartier pèse alors 5 142 152 octets. Aucune mesure initiale de cadence sur téléphone n’était disponible.
+
+| Modèle utilisé au démarrage | Octets | Contenu |
+| --- | ---: | --- |
+| motion.glb | 1 829 320 | 8 squelettes, trois primitives par acteur avant adaptation des coupes. 118 819 triangles au total, soit 14 852 en moyenne |
+| town.glb | 2 853 492 | 116 nœuds et 96 maillages du quartier, dont 7 avec formes animées |
+| anims.glb | 43 112 | 5 cycles de rotation en place, échantillonnés à 60 Hz |
+
+Le budget de 4,9 Mo vise les trois modèles transférés en partie normale. Il exclut le moteur, les sons et les illustrations. Les deux anciens GLB sont conservés dans le dépôt pour la reconstruction et le mode de comparaison. La page autonome les exclut. Le nombre de primitives donne une estimation du travail de rendu des acteurs avant ombres. Les appels totaux dépendent du stade et de la caméra.
+
+Le paramètre `?appuis=1` active les points de contact et une mesure sur 120 s. Le compteur de poses mesure le temps CPU de la boucle des joueurs, hors GPU. Sur le navigateur du Mac à 844 × 390, un échantillon de 10,5 s à Douala a affiché 119,9 i/s, 8,34 ms par image, 0,25 ms pour les poses et 193 appels sur l’image lue. Le Mac ne valide pas la cible sur Android. Le paramètre `?anim=legacy` active les pièces d’origine en développement et sur le site, hors version autonome.
+
+La simulation reste à 120 Hz. Le changement de tenue et la prévisualisation du sol ne font pas avancer le match en cours. La [fiche de version](revision-06.md) relie les changements aux mesures.
+
+## Notes antérieures et détails de construction
+
 ## Du navigateur jusqu’au match
 
 1. [index.html](../index.html) contient le terrain WebGL, les contrôles, la galerie, le score et les panneaux de pause et de fin. [style.css](../src/style.css) adapte la disposition à la hauteur et à l’orientation. Les polices Anton, Barlow, Barlow Condensed, Kalam et Permanent Marker sont intégrées à la compilation.
