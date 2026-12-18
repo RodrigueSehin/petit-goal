@@ -1,0 +1,3 @@
+/* Options et habillage communs des effets. Les bandeaux restylés
+   (#goalFlash, #teamAction, jauge) s'ajoutent ici. */
+.pgSpotSettings button[data-level]:after{content:attr(data-level);color:#f8d992}

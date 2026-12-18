@@ -27,6 +27,8 @@ import { courtyard } from './courtyard'
 import { nextCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
+import { createVfx } from './vfx/index.ts'
+import type { Stage } from './vfx/catalogue.ts'
 import type { Caption } from './sound'
 import { protectPlay } from './visibility'
 import { shoulderNumbers } from './shirtPrint'
@@ -141,6 +143,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
   const stroke=rays(app)
+  const vfx=createVfx(app,cam)
+  const staging:Stage={view:TOP,hero:-1,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
+  const vfxOptions={goal:0,quiet:false,top:true,charge:0}
   const protect=protectPlay(cam.camera!)
   const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
@@ -700,6 +705,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       }
     }
     protect(m,clock)
+    // Appel unique du système d'effets. Vrai : arrêt sur image, au rendu seulement.
+    staging.view=view;staging.hero=hero;staging.variant=variant;staging.bx=bx;staging.by=by;staging.bz=bz
+    staging.slide=!!slide;staging.slideX=slide?.x??0;staging.slideZ=slide?.z??0;staging.penalty=penalty;staging.demo=demo
+    staging.lesson=options.lesson??-1;staging.partner=partner;staging.trauma=take?.trauma??0;staging.takeAge=take?.age??0
+    vfxOptions.goal=lensTime;vfxOptions.quiet=quiet;vfxOptions.top=view===TOP&&!goal&&!penalty;vfxOptions.charge=charge
+    if(vfx.frame(m,dt,vfxOptions,staging))app.autoRender=false
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
     if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)

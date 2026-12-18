@@ -33,6 +33,7 @@ import { Match, type MatchOptions } from './match'
 import { Showcase } from './showcase'
 import { workshop } from './workshop'
 import { Approach } from './approach'
+import { mountEffects } from './vfx/reglages.ts'
 import { Charge } from './charge'
 import { Controls } from './controls'
 import { selectedFixture,applyFixture } from './fixture'
@@ -375,7 +376,7 @@ function panel(s:'guide'|'end'|'pause'){
 function showGuide(page:number){
   guideTab=(page+devices.length)%devices.length
   el('details').innerHTML=guidePage(guideTab)
-  mountMixer(audio);settings()
+  mountMixer(audio);settings();mountEffects()
   for(let i=0;i<devices.length;i++)el('input'+i).onclick=()=>showGuide(i)
   el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0

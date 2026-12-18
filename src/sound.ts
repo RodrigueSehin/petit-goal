@@ -3,6 +3,7 @@ import { steps } from './sole.ts'
 import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
 import { cueSpecial } from './specials/sound.ts'
+import { effectCues } from './vfx/sons.ts'
 import { type Match } from './match.ts'
 import {plays} from './combos.ts'
 import { CHANTS, Highlights, Variants, type Highlight, reactions } from './stadiumAudio.ts'
@@ -437,6 +438,7 @@ export class Sound {
       this.called=true;this.whistle(true)
     }
     cueSpecial(m,charge,(at,a,b,v,d)=>this.tone(x,at,a,b,v,d),(at,hz,v,d)=>this.hiss(x,at,hz,v,d))
+    effectCues((at,delay,a,b,v,d)=>this.tone(pan(at),delay,a,b,v,d),(at,delay,hz,v,d)=>this.hiss(pan(at),delay,hz,v,d))
     for (const event of m.events) {
       if(event==='rush'&&m.rush){
         const {team,club}=m.rush
