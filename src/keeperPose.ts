@@ -1,0 +1,226 @@
+import {Vec3,Quat,type GraphNode} from 'playcanvas'
+import type {Match,Player} from './match.ts'
+import {handOffset} from './throw.ts'
+
+type Limb={leg:GraphNode,shin:GraphNode,upper:GraphNode,lower:GraphNode}
+type Rig={entity:GraphNode,body:GraphNode,head:GraphNode,limbs:Limb[]}
+const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v))
+const ramp=(t:number)=>{const x=clamp(t);return x*x*(3-2*x)}
+const mix=(a:number,b:number,w:number)=>a+(b-a)*w
+const deg=180/Math.PI
+const vec=(x:number,y:number,z:number)=>new Vec3(x,y,z)
+
+// Le départ du ballon est l’unique signal d’appel. Une fenêtre de contact
+// à 120 Hz est déjà en l’air au premier affichage, même à 30 Hz.
+export function splitStep(seconds:number){
+  return seconds>=0&&seconds<.148?.049*Math.sin(Math.PI*(seconds+.013)/.161):0
+}
+
+export function distribution(lift:number,height:number,distance:number){
+  if(height<.43)return 'volée'
+  return lift>3?'épaule':distance>7?'latéral':'roulé'
+}
+
+// Pose en lecture seule. Le lieu de l’arrêt vient du ballon, le choix du
+// côté de la simulation. Aucune lecture de la cible secrète d'un penalty.
+export function keeperFrame(m:Match,p:Player,clock:number){
+  const b=m.ball,dir=p.team===0?1:-1,spot=m.penaltyActive||m.shootout
+  const held=m.owner===p.id?m.catchPose:0,age=m.duoPose.age
+  const ahead=(b.x-p.x)*dir,speed=-dir*b.vx
+  const loose=m.owner<0&&(m.lastKicker<0||m.players[m.lastKicker]?.team!==p.team)
+  const incoming=loose&&speed>1&&ahead>=-.06&&(spot||m.receiver<0)
+  const parry=p.recovery>0&&m.lastKicker===p.id&&m.owner<0
+  const miss=spot&&m.missTime>0&&Math.abs(ahead)<.22&&Math.abs(b.z-p.z)<.67*(m.goalHalfWidth-.18)/1.62
+  const eta=incoming?Math.max(0,(ahead-(spot?.22:.4))/speed):0
+  const time=clamp(eta,0,.28)
+  // Après la déviation, revenir au lieu de contact puis relâcher les bras.
+  const since=miss?1.05-m.missTime:parry?Math.min(.31,age):0
+  const history=parry?-Math.min(.15,since):time
+  const x=b.x+history*b.vx,z=b.z+history*b.vz
+  const y=Math.max(spot?.13:.2115,b.y+b.vy*history-4.905*history**2-(spot?.05:0))
+  const side=(p.z-z)*dir
+  const dive=spot?-dir*clamp(p.vz*.19,-1,1):-dir*m.keeperDive(p.id)
+  const correct=spot&&Math.abs(dive)>.22&&side*dive<0?0:1
+  const duel=incoming&&Math.hypot(b.x-p.x,b.z-p.z)+Math.hypot(b.vx,b.vz)*age<7
+  const progress=incoming?ramp((.27-eta)/.225)*ramp((age-.128)/.065):0
+  const contact=held?1-ramp(age/.29):parry||miss?1-ramp((since-.06)/.25):progress
+  const glove=held?held:contact*correct*ramp((1.35-Math.abs(side))/.27)*ramp((2.12-y)/.28)
+  const target=clamp(side,-1.08,1.08)
+  const reach=mix(dive*.81,target,glove)*contact
+  const low=ramp((1.015-y)/.76)*contact
+  const high=ramp((y-1.19)/.55)*contact
+  const block=Number(duel)*ramp((.239-eta)/.131)*(1-glove)
+  const settle=(parry||miss)?ramp(since/.08)*(1-ramp((since-.13)/.18)):0
+  const velocity=Math.hypot(p.vx,p.vz),motion=ramp(velocity/1.3)
+  const hop=incoming?splitStep(age):0
+  const crossed=incoming&&Math.abs(z-p.z)>1.8&&motion>.25&&eta>.15
+  const waiting=held?(1-contact)*held:0
+  const falling=clamp(Math.abs(reach)*1.18)
+  const spread=mix(.182,.326,clamp(motion*.38+contact+block+hop*20))
+  const tilt=mix(15+low*38-high*9+block*7,7,waiting)
+  const roll=-reach*(49+23*low-34*high+settle*9)
+  const pelvis=mix(.789+hop+.004*Math.sin(clock*2.65+p.id)-.083*motion*(1-contact)
+    -.328*low+.186*high-(.104+.086*settle)*falling-.053*block,.881,waiting)
+  const action=held&&waiting>.98?'poitrine':parry||miss?since>.085?'relevé':high>.5?'claquette':'parade':
+    hop>0?'appel':block>.25?'bloc':contact>.15?low>.69?'ramassage':y<1.1?'corbeille':'W':
+    crossed?'croisé':motion>.12?'chassé':'garde'
+  return {action,age,hop,spread,glove,held,waiting,x,y,z,reach,contact,low,high,block,motion,
+    tilt,roll,pelvis,crossed,falling,spot}
+}
+type Frame=ReturnType<typeof keeperFrame>
+
+// Un pas de côté par demi-cycle. Pendant l’appui le point de contact est
+// constant dans le repère du terrain. La jambe libre le dépasse en cloche.
+export function shuffle(distance:number,side:number,crossed:boolean){
+  const stride=crossed?1.17:.80
+  const phase=((distance/stride+(side>0?.5:0))%1+1)%1
+  const weight=crossed?.255:.39
+  const flight=clamp((phase-weight)/(1-weight))
+  const arc=Math.sin(Math.PI*flight)**2
+  return {planted:phase<=weight,offset:stride*(weight*.5-phase+ramp(flight)),arc}
+}
+
+type Feet={x:number,z:number,clock:number,travel:number,heldAt:number,release:string}
+const tracks=new WeakMap<GraphNode,Feet>()
+
+// Le point de la semelle où s'applique la contrainte dépend du roulis
+// talon-pointe. Profil réduit à partir de la même semelle que stride.ts.
+const toe=[[.461,-.108],[.47,-.099],[.47163,-.08842],[.47412,-.05829],[.47496,-.01319],
+  [.475,.04],[.47438,.09319],[.46775,.13829],[.45387,.16842],[.446,.179],[.437,.19]]
+function stance(l:Limb,foot:Vec3,yaw:Quat){
+  const local=yaw.clone().invert().transformVector(foot.clone().sub(l.leg.getPosition()))
+  const thigh=l.shin.getLocalPosition()
+  const need=Math.max(.09,Math.hypot(local.y,local.z)-.475)
+  const xLimit=Math.min(.36,Math.sqrt(Math.max(0,thigh.lengthSq()-need*need)))
+  local.x=clamp(local.x,-xLimit,xLimit)
+  const span=Math.sqrt(Math.max(.001,thigh.lengthSq()-local.x**2))
+  let pitch=0,knee=0,lift=0
+  const tip=toe.at(-1)!
+  for(let loop=0;loop<3;loop++){
+    const dist=Math.hypot(local.y+lift,local.z)||.0001
+    const axis=Math.atan2(-local.z,-(local.y+lift))
+    const length=Math.hypot(...tip)
+    const cosine=clamp((dist*dist+length*length-span*span)/(2*dist*length),-1,1)
+    pitch=axis+Math.acos(cosine)+Math.atan2(tip[1],tip[0])
+    knee=axis-Math.acos(clamp((dist*dist+span*span-length*length)/(2*dist*span),-1,1))
+    if(loop===2)break
+    lift=0
+    for(const v of toe){
+      const below=(v[0]-tip[0])*Math.cos(pitch)+(v[1]-tip[1])*Math.sin(pitch)
+      lift=Math.max(lift,below)
+    }
+  }
+  // À pleine extension la solution analytique peut laisser la pointe
+  // quelques millimètres trop bas. Le talon décolle alors en premier.
+  const clearance=l.leg.getPosition().y-Math.cos(knee)*span
+  for(const [down,front] of toe){
+    const radius=Math.hypot(down,front)
+    if(radius>clearance&&Math.cos(pitch)*down+Math.sin(pitch)*front>clearance+.0004){
+      pitch=Math.atan2(front,down)+Math.acos(clamp(clearance/radius,-1,1))
+    }
+  }
+  const segment=vec(local.x,-Math.cos(knee)*span,-Math.sin(knee)*span)
+  const angle=new Quat().setFromDirections(thigh.clone().normalize(),segment.normalize())
+  l.leg.setRotation(yaw.clone().mul(angle))
+  l.shin.setRotation(yaw.clone().mul(new Quat().setFromEulerAngles(pitch*deg,0,0)))
+}
+
+// IK à deux segments, sans étirer les bras. Le coude pointe vers l’extérieur
+// du buste et le pouce se retourne entre une prise haute et une corbeille.
+function reachPalm(l:Limb,side:number,ball:Vec3,yaw:Quat,f:Frame){
+  const upper=l.upper,lower=l.lower
+  const low=ramp((1.19-ball.y)/.41)
+  const radius=f.spot?.125:.163
+  const touch=yaw.transformVector(vec(side*.83,-.13-.27*low,-.52).normalize().mulScalar(radius)).add(ball)
+  const arm=lower.getLocalPosition().clone(),palm=handOffset(side)
+  const axis=touch.sub(upper.getPosition()),a=arm.length(),b=palm.length()
+  const dist=clamp(axis.length(),Math.abs(a-b)+.006,a+b-.001)
+  axis.normalize()
+  const along=(a*a-b*b+dist*dist)/(2*dist)
+  const pole=yaw.transformVector(vec(side*.68,-.76,.15))
+  pole.sub(axis.clone().mulScalar(pole.dot(axis))).normalize()
+  const elbow=axis.clone().mulScalar(along).addScaled(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+  const fore=axis.mulScalar(dist).sub(elbow).normalize()
+  const aRot=upper.getRotation().clone(),bRot=lower.getRotation().clone()
+  const inv=yaw.clone().invert()
+  const upperTarget=yaw.clone().mul(new Quat().setFromDirections(arm.normalize(),inv.transformVector(elbow).normalize()))
+  const lowerTarget=yaw.clone().mul(new Quat().setFromDirections(palm.normalize(),inv.transformVector(fore)))
+  const twist=new Quat().setFromAxisAngle(fore,side*(38-82*low))
+  upper.setRotation(new Quat().slerp(aRot,upperTarget,f.glove))
+  lower.setRotation(new Quat().slerp(bRot,twist.mul(lowerTarget),f.glove))
+}
+
+function release(r:Rig,p:Player,kind:string){
+  const t=clamp(1-p.kick/.32),follow=Math.sin(Math.PI*t)
+  const side=kind==='latéral',high=kind==='épaule'
+  const yaw=r.entity.getRotation().clone()
+  r.entity.setPosition(p.x,-.067-.054*follow,p.z)
+  r.body.setLocalEulerAngles((high?6:side?15:27)+9*follow,21*follow,side?11:4)
+  r.head.setLocalEulerAngles(-5-8*follow,-16*follow,side?-6:0)
+  for(const [k,l] of r.limbs.entries()){
+    const step=yaw.transformVector(vec(k?-.16:.16,k?.051*follow:0,k?-.042:.23))
+    step.x+=p.x;step.z+=p.z
+    stance(l,step,yaw)
+    l.upper.setLocalEulerAngles(k?mix(high?-146:side?-87:-53,-29,t):-27+19*follow,
+      k&&side?-47*follow:0,(k?-1:1)*(k&&side?58:25))
+    l.lower.setLocalEulerAngles(k?-9-23*t:-41,0,0)
+  }
+}
+
+// Seuls les nœuds de rendu sont déplacés. Les duels, la réussite,
+// le départ des relances et le retour à pied restent décidés par Match.
+export function poseKeeper(r:Rig,m:Match,p:Player,clock:number,heldBall:Vec3){
+  if((m.penaltyActive||m.shootout)?m.keeper!==p.id:!m.isKeeper(p.id)||m.keeperRoaming(p.id))return false
+  let state=tracks.get(r.entity)
+  if(!state||clock<state.clock||clock-state.clock>.13||Math.hypot(p.x-state.x,p.z-state.z)>1.25){
+    state={x:p.x,z:p.z,clock,travel:0,heldAt:-10,release:''}
+    tracks.set(r.entity,state)
+  }
+  const yaw=r.entity.getRotation().clone()
+  const walk=vec(p.x-state.x,0,p.z-state.z)
+  state.travel+=walk.length()
+  state.x=p.x;state.z=p.z;state.clock=clock
+  if(p.kick>0){
+    if(clock-state.heldAt<.06&&m.lastKicker===p.id&&m.receiver>=0&&!state.release){
+      const b=m.ball,q=m.players[m.receiver]
+      state.release=distribution(b.vy+9.81*m.duoPose.age,b.y,Math.hypot(p.x-q.x,p.z-q.z))
+    }
+    if(!state.release||state.release==='volée')return false
+    release(r,p,state.release)
+    return true
+  }
+  state.release=''
+  const f=keeperFrame(m,p,clock)
+  const shift=yaw.transformVector(vec(f.reach*.276,0,0))
+  const toward=vec(f.x-p.x,0,f.z-p.z).normalize().mulScalar(.276*Math.abs(f.reach))
+  shift.lerp(shift,toward,f.glove)
+  r.entity.setPosition(p.x+shift.x,f.pelvis-.91,p.z+shift.z)
+  r.body.setLocalEulerAngles(f.tilt,0,f.roll)
+  r.head.setLocalEulerAngles(-f.tilt*.61+f.low*13,0,-f.roll*.48)
+  const target=vec(f.x,f.y,f.z)
+  if(f.held){
+    state.heldAt=clock
+    r.entity.getWorldTransform().transformPoint(vec(0,1.18+.019*Math.sin(clock*2.65+p.id),.407),heldBall)
+    heldBall.lerp(target,heldBall,1-f.contact)
+    target.copy(heldBall)
+  }
+  const direction=(walk.lengthSq()>1e-8?walk:vec(p.vx,0,p.vz)).normalize()
+  for(const [k,l] of r.limbs.entries()){
+    const side=k?-1:1,step=shuffle(state.travel,side,f.crossed)
+    const active=f.motion*(1-f.contact)
+    const trail=side*f.reach<0
+    const lane=side*(f.spread+f.block*.22)-f.reach*(trail?.13:.04)
+    const ankle=yaw.transformVector(vec(lane,0,.145+step.arc*active*(f.crossed?.21:.037)-(trail?.24:.05)*f.low))
+    ankle.addScaled(direction,step.offset*active).addScaled(shift,trail?.66:.16)
+    ankle.x+=p.x;ankle.z+=p.z
+    ankle.y=f.hop+.086*step.arc*active+(trail?.116:.021)*f.falling
+    const turn=f.falling*(trail?-.33:.79)
+    const footYaw=yaw.clone().mul(new Quat().setFromEulerAngles(0,side*turn*deg,0))
+    stance(l,ankle,footYaw)
+    l.upper.setLocalScale(1,1,1);l.lower.setLocalScale(1,1,1)
+    l.upper.setLocalEulerAngles(-34-15*active-31*f.high,-side*7,side*(22+f.motion*14+f.block*36+f.falling*29))
+    l.lower.setLocalEulerAngles(-30+16*f.block,side*8,0)
+    if(f.glove>0)reachPalm(l,side,target,yaw,f)
+  }
+  return true
+}
