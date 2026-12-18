@@ -62,3 +62,33 @@ Regardé : `tacle-glisse` à Douala (jour) et à Kribi, `crochet-reussi` (Londre
 - **Plafonds.** Sous Node, le match replace ses joueurs à plus de 30 m/s après un but : la foulée déduite semait une forme par image (129 particules). → au-delà de 9 m/s, ce n'est plus une course. Traces de Kribi plafonnées. Pointe de la famille seule sur un match : 93 particules à Kribi en qualité élevée, 52 en Économie, 31 sur terre sèche.
 
 Non corrigé, noté : en vue de dessus à 540 lignes, un éclat de 0,3 m fait sept pixels. Les mottes d'un simple appui restent un détail d'ambiance, pas un effet qu'on lit ; c'est voulu au palier 0.
+
+## Passe 3 — minutage, hiérarchie, nuit, petit écran
+
+Regardé, depuis le dépôt complet (les cinq familles ensemble) : `frappe-puissante` (Buenos Aires, jour), `poteau` (Dschang, nuit) et `vesuvio` (Naples, nuit) en vue trois quarts 960 × 540 et en 390 × 844 vue de dessus ; les planches et les films de `triangle`, `vesuvio`, `neon` au palier A.
+
+- **Minutage.** Les étoiles et éclats d'impact duraient 0,12 à 0,14 s, soit huit images. La Direction en accorde six. → 0,1 s partout. Sommet atteint en deux poses (cadence dessinée de 24), puis la forme se coupe. Retombées : 0,22 à 0,34 s ; petit combo : 0,42 s ; rien des paliers 0 à 2 ne dépasse 0,6 s (test).
+- **Hiérarchie mesurée** (test, image du moment) : passe 2 formes, 0,36 m, 0,27 s ; frappe puissante 9 formes, 1,20 m, 0,28 s ; petit combo 16 formes, 1,40 m, 0,42 s ; départ de combo d'équipe 23 formes, 2,40 m, 0,70 s (3 m à la frappe finale). À l'image, la frappe tient autour du pied, le petit combo autour d'un joueur, le combo d'équipe sous trois joueurs et le long du ballon. L'écart de durée entre passe et frappe est mince (0,01 s) : c'est la taille et l'étoile qui les séparent.
+- **Vue trois quarts.** Étoile au sol, nuages de terre et les deux traits de la frappe se lisent mieux que de dessus ; le ballon reste dégagé (0 %). L'éclat du poteau est franc de nuit. Les anneaux du Vesuvio se couchent bien dans la perspective, les joueurs les cachent.
+- **Téléphone 390 × 844.** L'étoile, les nuages et le sillage de la frappe se lisent ; l'éclat du poteau aussi. Les anneaux du combo d'équipe sont nets, la ronde du motif (petits anneaux de la Spirale) se devine. Rien ne passe sous les boutons.
+- **Nuit.** Blanc cassé et teintes vives des clubs ressortent ; les repères pâles (anneau du receveur) sont plus lisibles de nuit que sur le sable de Kribi en plein jour, où seul le trait d'encre les détache.
+- **Avec les autres familles.** `triangle` : le finisseur joue sa spéciale, le sillage de la famille « spéciales » prend le relais du ruban du club, le but ouvre l'éclatement de la famille « buts ». Pas de conflit de rubans (un seul des nôtres à la fois, clés 860–867 et 880–887).
+
+Couverture du ballon sur les films du palier A (`--couverture`, une image sur trois en jeu) :
+
+| Clip | Stade | Ballon, moyenne | Ballon, pointe | Porteur, pointe |
+|---|---|---:|---:|---:|
+| `triangle` | Rio, nuit | 0,6 % | 27 % | 9 % |
+| `vesuvio` | Douala, nuit | < 1 % | 3 % | — |
+| `neon` | Tokyo, nuit | < 1 % | 1 % | — |
+
+Sur les images fixes des autres moments (famille seule) : 0 à 13 % au pire (`tacle-glisse` avant la correction de la gerbe, 0 % après). Cible tenue : ≤ 15 % en moyenne, ≤ 35 % en pointe.
+
+## Ce qui reste faible ou non vérifié
+
+- **Films du palier A.** La machine de tournage était partagée par six tournages : cinq à sept minutes par clip. Seuls les clips listés dans le tableau ci-dessus étaient finis à la remise ; les autres moments de la famille ont été jugés sur images fixes. Pour les refaire : `node scripts/filme-effets.mjs --tag apres --palier A --seul frappe-puissante,poteau,transversale,arret,tacle,tacle-glisse,interception,une-deux,crochet-reussi,sortie,coup-envoi --couverture`.
+- **Fin de match** (`jeu.fin`) : jamais vue à l'image, le banc ne rendant pas ce moment ; vérifiée par test seulement (trois anneaux, une seule fois, éteints en moins de deux secondes).
+- **Duel gagné, esquive, quatre gestes sur cinq, trois petits combos sur quatre, sol de Tokyo** : vérifiés par test, pas à l'image. Seuls le crochet, l'une-deux, Douala, Kribi, Biyem, Buenos Aires, Rio, Londres et Dschang ont été regardés.
+- **Tacle debout** : l'étoile au sol reste en partie sous les deux joueurs ; on lit surtout sa teinte de club et la gerbe. C'est le plus discret des effets du palier 1.
+- **Mottes d'un simple appui** : sept pixels en 540 lignes. Détail d'ambiance.
+- **Chez l'invité**, le tacle et l'interception se séparent par le possesseur de l'image précédente : si l'événement arrive après l'instantané qui porte le nouveau possesseur, un tacle debout peut se lire comme un ballon ramassé (deux éclats au lieu de l'étoile).
