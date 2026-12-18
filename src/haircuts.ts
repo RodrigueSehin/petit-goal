@@ -30,8 +30,8 @@ const {sin,cos}=Math
 // Réglages des chaînes par famille. La pesanteur est stylisée (trois fois la
 // vraie) : une tresse de 35 cm oscille vers 1,8 Hz et ne flotte pas.
 const REGLAGES:Record<string,Reglage>={
-  tresses:{frequence:.75,amortissement:.27,gravite:30,air:.006,limite:62,secousse:.3},
-  queue:{frequence:.95,amortissement:.3,gravite:28,air:.007,limite:58,secousse:.3},
+  tresses:{frequence:.75,amortissement:.27,gravite:30,air:.006,limite:54,secousse:.3},
+  queue:{frequence:.95,amortissement:.3,gravite:28,air:.007,limite:50,secousse:.3},
   locks:{frequence:1.25,amortissement:.36,gravite:30,air:.0045,limite:42,secousse:.3},
   vanilles:{frequence:3,amortissement:.45,gravite:14,air:.002,limite:22,secousse:.4},
   chignon:{frequence:4.6,amortissement:.62,gravite:5,air:0,limite:8,secousse:.6},
@@ -84,7 +84,7 @@ function frisottis(c:Coiffe,p:V3,axe:V3,long:number,at:ReturnType<Coiffe['attach
   const n=norme(axe),u=norme(croix(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),v=croix(n,u)
   const travers=norme(add([u[0]*cos(a),u[1]*cos(a),u[2]*cos(a)],v,sin(a)))
   const dir=norme(add(n,croix(n,travers),.3*(h()-.5)))
-  c.carte(add(p,n,-long*.45),dir,travers,long,long*.72,vignettes[Math.floor(h()*vignettes.length)%vignettes.length],{at,ton:.9})
+  c.carte(add(p,n,-long*.55),dir,travers,long,long*.72,vignettes[Math.floor(h()*vignettes.length)%vignettes.length],{at,ton:.9})
 }
 
 /** Touffes inégales réparties sur une boule : chignon, couettes. */
@@ -101,7 +101,7 @@ function pompon(c:Coiffe,centre:V3,r:number,nombre:number,chaine:number,base:V3)
     // Le dessous du pompon, serré par l'attache, reste plus sombre.
     const ton=(.82+.3*h())*(.72+.28*clamp01((p[1]-base[1])/(r*1.2)))
     c.touffe(p,n,taille,taille*(.5+.25*h()),{segments:taille>r*.42?7:6,ton,fonte:.62,centre,at:at(p)})
-    if(k%3===1&&n[1]>-.3)frisottis(c,add(p,n,taille*.45),n,.055+.03*h(),at(p))
+    if(k%3===1&&n[1]>-.3)frisottis(c,add(p,n,taille*.4),n,.05+.018*h(),at(p))
   }
 }
 
@@ -305,7 +305,7 @@ function crepus(c:Coiffe,ample:boolean){
     const axe=norme(add(norme([n[0]/r,n[1]/haut,n[2]/r]),[0,.15,0]))
     c.touffe(p,axe,taille,taille*(ample?.62:.78),{segments:taille>.058?7:6,ton:.84+.34*h(),fonte:ample?.72:.56,centre,at:tenue(p)})
     // Bord vivant : une fibre sur carte s'échappe d'une touffe sur deux.
-    if(k%2===(ample?0:1))frisottis(c,add(p,axe,taille*.4),axe,(ample?.06:.075)+.03*h(),c.attache(ch,[0,.5,-.2]))
+    if(k%2===(ample?0:1))frisottis(c,add(p,axe,taille*.4),axe,(ample?.055:.07)+.022*h(),c.attache(ch,[0,.5,-.2]))
   }
   // Nuque et arrière des oreilles : la masse descend jusqu'à la lisière en s'amincissant.
   for(let k=0;k<13;k++){
@@ -327,7 +327,7 @@ function pendantes(c:Coiffe,longues:boolean){
   type Racine={az:number,el:number}
   const racines:Racine[]=[]
   const rangs:[number,number,number,number][]=longues?
-    [[78,5,0,360],[55,10,0,360],[30,13,55,305]]:[[80,6,0,360],[58,11,0,360],[36,13,48,312]]
+    [[78,5,75,285],[55,10,0,360],[30,13,55,305]]:[[80,6,0,360],[58,11,0,360],[36,13,48,312]]
   for(const [el,nombre,de,a] of rangs)for(let k=0;k<nombre;k++){
     const az=de+(a-de)*(k+.5)/nombre+(h()-.5)*9+(el>60?graine*30:0)
     racines.push({az,el:el+(h()-.5)*7})

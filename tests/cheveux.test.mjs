@@ -5,7 +5,7 @@ import * as pc from 'playcanvas'
 import {sample} from '../scripts/skin-sample.mjs'
 import {squads,setSquads} from '../src/squads.ts'
 import {hairGeometry,hairSwing} from '../src/haircuts.ts'
-import {Monture} from '../src/cheveux/rendu.ts'
+import {Monture,temoinLeger} from '../src/cheveux/rendu.ts'
 import {Chaines,PAS} from '../src/cheveux/chaines.ts'
 import {cuirChevelu,echelleTete,lineaire,lisiere,rayon,teinteCuir} from '../src/cheveux/crane.ts'
 import {ATLAS,atlasCouverture,tuile} from '../src/cheveux/cartes.ts'
@@ -79,13 +79,14 @@ test('Cuir chevelu • dégradés et lisières peints selon la coupe',()=>{
     const lum=c=>.299*c[0]+.587*c[1]+.114*c[2]
     // Taper : la nuque est claire à la lisière et fonce vers le haut ; le front reste net.
     const taper=peindre('taper')
-    const nuque=[.15,.2,.27,.36].map(y=>lum(taper(0,y,-.26)))
+    const nuque=[.145,.18,.22,.27].map(y=>lum(taper(0,y,-.26)))
     for(let i=1;i<nuque.length;i++)assert.ok(nuque[i]<nuque[i-1],'la nuque du taper fonce en montant')
     assert.ok(nuque[0]>3*nuque[3])
     assert.ok(lum(taper(0,.4,.24))<lum(taper(0,.15,-.26))*.5)
-    // Crête : bande médiane pleine, côtés presque nus.
+    // Crête : bande médiane pleine, côtés courts un peu plus clairs, fondus à la nuque.
     const crete=peindre('crête')
-    assert.ok(lum(crete(0,.5,-.1))<.5*lum(crete(.2,.4,-.05)))
+    assert.ok(lum(crete(0,.5,-.1))<.9*lum(crete(.2,.4,-.05)))
+    assert.ok(lum(crete(.2,.4,-.05))<.6*lum(crete(.12,.16,-.24)))
     // Afro : calotte pleine jusqu'à la lisière.
     const afro=peindre('afro')
     assert.ok(Math.abs(lum(afro(0,.2,-.26))-lum(afro(0,.4,-.2)))<1e-6)
@@ -142,6 +143,15 @@ test('Cartes • atlas procédural, découpe nette, peu de cartes et jamais empi
   assert.equal(mesures.court.cartes,0);assert.equal(mesures.taper.cartes,0)
   assert.ok(mesures.afro.cartes>=24&&mesures.tresses.cartes>=13)
   console.table(mesures)
+})
+
+test('Niveau de détail • la coiffure suit le choix des tenues (26 m, téléphone à quatre cœurs)',()=>{
+  const joueur=new pc.GraphNode('P3'),corps=new pc.GraphNode('Body'),tete=new pc.GraphNode('P3_Head'),hair=new pc.GraphNode('P3_Hair')
+  const plein=new pc.GraphNode('P3_Socks'),bas=new pc.GraphNode('P3_SocksLow')
+  joueur.addChild(corps);corps.addChild(tete);tete.addChild(hair);joueur.addChild(plein);joueur.addChild(bas)
+  const temoin=temoinLeger(hair,3)
+  assert.equal(temoin,bas)
+  assert.equal(temoinLeger(new pc.GraphNode('P3_Hair'),3),null)
 })
 
 // Mèche type : quatre points, soumise aux mêmes mouvements de tête.

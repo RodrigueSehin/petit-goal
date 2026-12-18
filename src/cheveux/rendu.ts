@@ -97,13 +97,18 @@ let soleil:pc.Entity|null|undefined
 
 function racine(n:pc.GraphNode){let r=n;while(r.parent)r=r.parent;return r}
 
-/** Le niveau léger est celui des tenues : au-delà de 26 m ou sur téléphone à quatre cœurs ou moins. */
+/**
+ * Témoin du niveau de détail léger d'un personnage : le maillage léger de ses
+ * chaussettes, que scene.ts active au-delà de 26 m ou sur téléphone à quatre
+ * cœurs logiques ou moins. La coiffure suit donc exactement le choix des tenues.
+ */
+export function temoinLeger(hair:pc.GraphNode,id:number){
+  let p:pc.GraphNode|null=hair
+  while(p&&p.name!=='P'+id)p=p.parent
+  return (p?.findByName('P'+id+'_SocksLow') as pc.GraphNode|null)??null
+}
 function leger(e:Etat){
-  if(e.temoin===undefined){
-    let p:pc.GraphNode|null=e.node
-    while(p&&p.name!=='P'+e.id)p=p.parent
-    e.temoin=(p?.findByName('P'+e.id+'_SocksLow') as pc.GraphNode|null)??null
-  }
+  if(e.temoin===undefined)e.temoin=temoinLeger(e.node,e.id)
   return !!e.temoin?.enabled
 }
 

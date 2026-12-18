@@ -57,11 +57,14 @@ function densite(coupe:Member['hair'],d:number,az:number,x:number){
   const net=lisse(-.03,-.006,d)
   switch(coupe){
     // Dégradés : la peau à la lisière, les cheveux pleins plus haut ; front net.
-    case 'court':return mix(lisse(-.012,.085,d),net,devant)
-    case 'taper':return mix(lisse(.0,.2,d)**1.25,net,devant*devant)
+    case 'court':return mix(lisse(-.012,.075,d),net,devant)
+    // Taper : fondu bas, sur une douzaine de centimètres du modèle aux tempes et à la nuque.
+    case 'taper':return mix(lisse(-.005,.125,d),net,devant*devant)
     case 'crête':{
       const bande=1-lisse(.062,.105,Math.abs(x))
-      return Math.max(bande*net,.3*lisse(.0,.07,d))
+      // Côtés courts et foncés, fondus à la lisière : la tête de Nono garde sa
+      // calotte sombre, la bande médiane reste la plus dense.
+      return Math.max(bande*net,.8*mix(lisse(-.005,.11,d),net,devant))
     }
     // Raies visibles : la peau se voit entre les rangées.
     case 'cornrows':return .42*net
