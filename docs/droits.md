@@ -7,6 +7,7 @@ Il s’agit d’une proposition de travail, sans dépôt de marque, audit juridi
 | Élément | Origine et condition |
 | --- | --- |
 | Logique, interface, personnages, illustration et quartier | Conçus pour le projet avec assistance de génération de code. Géométries construites dans Blender par les scripts du projet. Les images et extraits de référence ne sont pas distribués. La licence privée porte sur les éléments protégés dans la mesure des droits effectivement détenus. |
+| Couvertures et portraits | La couverture 3D est un rendu Blender du projet. Pour le style Animé, une illustration assistée par génération d’image a été réalisée à partir du duel de ces personnages. Les six dessins vectoriels sont définis en code dans [portraits.ts](../src/portraits.ts). Sources et méthode dans [le guide](revision-03.md). |
 | Moteur PlayCanvas | Version verrouillée dans package-lock.json, licence [MIT](../public/licenses/PlayCanvas.txt), notice conservée dans les deux éditions. |
 | Anton, Barlow et Barlow Condensed | Paquets Fontsource, SIL Open Font License 1.1. Notices [Anton](../public/licenses/anton.txt), [Barlow](../public/licenses/barlow.txt) et [Barlow Condensed](../public/licenses/barlow-condensed.txt). |
 | Voix synthétiques | Générées via ElevenLabs avec Abi, Tchala et Steve. Les profils de la bibliothèque appartiennent à des tiers. Aucun modèle vocal n’est distribué. Voir [l’inventaire](voix.md). |

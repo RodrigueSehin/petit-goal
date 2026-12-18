@@ -2,9 +2,11 @@
 
 Développé par [LN](https://lndev.me/).
 
-**Version 0.2.0 · 18 décembre 2026 · Prototype privé.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Une personne dirige les trois Verts contre les trois Rouges contrôlés par l’ordinateur. Le moteur tourne entièrement sur l’appareil.
+**Version 0.3.0 · 18 décembre 2026 · Prototype privé.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Une personne dirige les trois Verts contre les trois Rouges contrôlés par l’ordinateur. Le moteur tourne entièrement sur l’appareil.
 
 ![Petit Goal](src/logo.svg)
+
+[Le guide de la version 0.3](docs/revision-03.md) présente les deux styles, les cages, les arrêts et les plans de contrôle. Pour démarrer, choisir **Jouer**. Petit Goal est sélectionné à chaque ouverture.
 
 ## Entrer sur le terrain
 
@@ -19,7 +21,7 @@ Sur ce Mac, le projet se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`.
 
 ## Jouer
 
-Sur l’accueil, choisir la règle et la difficulté avec les flèches de chaque ligne. **Équipes** ouvre la galerie 3D des six personnages. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La règle et la difficulté sont mémorisées localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles restent lisibles au-dessus de la personne qui parle.
+Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. **Style** alterne entre Animé par défaut et 3D classique. **Équipes** ouvre la galerie des six personnages avec leurs portraits dessinés. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. Le style et la difficulté sont mémorisées localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles restent lisibles au-dessus de la personne qui parle.
 
 Les Verts en turquoise attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. En sortie latérale, la touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en trois quarts. Le bouton caméra passe à la vue large, puis à la vue de côté, puis revient en trois quarts. La main affiche ou masque les commandes tactiles.
 
@@ -41,12 +43,14 @@ Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le 
 
 ### Les quatre modes
 
-| Mode | Fin du match |
-| --- | --- |
-| Petit Goal | Première équipe à 3 buts, sans chrono. |
-| 2-0 du dimanche | Arrêt à 2-0 ou 0-2. Si les deux équipes marquent, jouer jusqu’à 3 minutes. |
-| La Santé | 3 minutes, quel que soit le score intermédiaire. |
-| Mini Goal | Première équipe à 3 buts. Cages de 1,65 m de large et 85 cm de haut. |
+| Mode | Cages | Fin du match |
+| --- | --- | --- |
+| Petit Goal | 2,50 × 1,10 m, sans gardien | Première équipe à 3 buts, sans chrono. |
+| 2-0 du dimanche | 4,80 × 1,90 m, avec gardien | Arrêt à 2-0 ou 0-2. Si les deux équipes marquent, jouer jusqu’à 3 minutes. |
+| La Santé | 4,80 × 1,90 m, avec gardien | 3 minutes, quel que soit le score intermédiaire. |
+| Mini Goal | 1,65 × 0,85 m, sans gardien | Première équipe à 3 buts. |
+
+Sur les grands buts, chaque trio comprend deux joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges. Après une prise de balle, utiliser Passe ou Tir pour dégager. La relance est automatique au bout de 3 s.
 
 Les tirs boostés se déclenchent après 0,58 s et demandent ensuite 12 secondes de jeu pour se recharger.
 
@@ -68,7 +72,7 @@ Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, d
 | [Filets](docs/filet.md) | Réaction des mailles en cas de but, frappe sur le poteau ou barre |
 | [Simulation](docs/simulation.md) | Physique, décisions de l’IA, règles et paramètres |
 | [Commandes](docs/commandes.md) | Console, clavier, tactile, navigation et tests |
-| [Personnages](docs/personnages.md) | Articulations, coiffures, Blender et rendu de couverture |
+| [Personnages](docs/personnages.md) et [portraits](docs/portraits.md) | Articulations, coiffures, Blender et rendu de couverture |
 | [Quartier](docs/quartier.md) | Construction de la place, public, export GLB |
 | [Voix](docs/voix.md) et [mixage](docs/mixage.md) | Prises, montage, effets, déclencheurs et crédits |
 | [Recette](docs/recette.md) | Vérifications effectuées et essais à mener sur matériel réel |

@@ -6,6 +6,8 @@ Propositions pour les prochaines versions, à prioriser après les premiers matc
 
 | Question | Essai proposé | Décision à prendre |
 | --- | --- | --- |
+| Le gardien est-il juste ? | Alterner angles, face-à-face, tirs en course et frappes puissantes sur les trois niveaux face à un humain | Comparer les tirs cadrés, prises, parades et secondes chances aux [mesures isolées](simulation.md) |
+| Les deux styles restent-ils lisibles ? | Basculer de jour et de soir sur un écran de téléphone, observer les épaules, l’ourlet et les jambes en glissade | Ajuster les traits et les ombres selon la taille affichée |
 | La caméra garde-t-elle les bonnes options de passe ? | Filmer une relance, une touche proche et un contre rapide dans les trois vues | Ajuster anticipation, recul ou vitesse de suivi dans scene.ts |
 | Les gestes répondent-ils ? | Faire plusieurs passes en courant, maintenir Tir puis le relâcher tôt, jouer une séance avec la DualSense et avec les pouces | Ajuster la zone morte du stick et le seuil de charge |
 | Les fautes semblent-elles justes ? | Relever les actions contestées, enregistrer placements, vitesses, camp, graine et verdict puis les rejouer en test | Modifier un seuil à la fois et conserver un cas de non-régression par erreur |

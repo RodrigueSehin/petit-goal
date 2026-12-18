@@ -2,6 +2,10 @@
 
 État du 18 décembre 2026. Les périphériques envoient les mêmes actions au [moteur de match](simulation.md). Leur lecture se fait dans [src/controls.ts](../src/controls.ts).
 
+## Sélection et galerie
+
+Le jeu propose Petit Goal à chaque chargement. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. **Style** bascule entre Animé et 3D. Dans **Équipes**, choisir un portrait, parcourir les joueurs avec les flèches et changer le rendu avec le bouton de style, V, R1 ou RB.
+
 ## Sur le terrain
 
 | Action | Clavier | PlayStation | Xbox | Écran tactile |
@@ -23,13 +27,17 @@ En mode équipe, donner une direction pendant le changement permet de choisir le
 
 Dans les menus, la manette envoie une impulsion de navigation avec le stick gauche ou la croix directionnelle. Croix ou A valide, Rond ou B revient en arrière. Échap envoie uniquement une demande de pause. Le clavier conserve les raccourcis du navigateur et ne détourne pas la saisie des champs de texte.
 
+## Grands buts
+
+Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ. Oriente une passe en retrait pour trouver Yvan. Sur une prise, le contrôle revient au gardien. Oriente puis utilise Passe ou Tir pour dégager. Le délai est de trois secondes après un contrôle et de quatre sur un six mètres. Le gardien ne charge pas de tir spécial.
+
 ## Tactile et gestes
 
 L’interface s’active automatiquement avec un pointeur tactile, un appareil sans survol ou un écran de 640 pixels de large au plus. La main permet d’en forcer l’affichage. En paysage, les pouces ont davantage de place. Dans **Commandes** à l’accueil, choisir le stick à gauche ou à droite et la taille normale ou grande. Les boutons s’inversent aussi et leur texte reste lisible. Les deux préférences sont locales. Si un joueur ou le ballon passe sous une commande, celle-ci devient translucide pendant le passage. Sa zone sensible reste identique. Percée et Lob apparaissent en possession. Les boutons Passe et Tir deviennent Presser et Tacle en défense. Le stick, le sprint et un bouton d’action acceptent des contacts simultanés.
 
 - Maintenir Tir durant 0,58 seconde en possession pour déclencher le boost, puis attendre 12 secondes de jeu effectif pour la recharge. Un appui bref déclenche le tir au relâchement.
 - En touche, viser et passer. Au corner ou en sortie de but, le tir donne une remise plus aérienne.
-- Pendant les penalties, le stick horizontal vise ou déplace le gardien selon le tour. Le seul bouton d’action nécessaire au tireur est Tir. La direction reste verrouillée pendant les 260 ms d’élan. En défense, l’arrêt est automatique si le gardien se trouve au bon endroit. La vue de dos conserve la même gauche pour les deux camps.
+- Pendant les penalties, le stick horizontal vise ou déplace le gardien selon le tour. Le seul bouton d’action nécessaire au tireur est Tir. La direction reste verrouillée pendant les 640 ms d’élan. En défense, l’arrêt est automatique si le gardien se trouve au bon endroit. La vue de dos conserve la même gauche pour les deux camps.
 - Sur le serveur de développement local, choisir Test pénos · Dev ou ajouter `?penos=1` à l’adresse de Vite. La séance emprunte la logique de fin de match chronométré.
 
 ## Détecter une manette

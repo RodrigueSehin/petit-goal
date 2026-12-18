@@ -47,6 +47,6 @@ Les réglages précis, les résultats et les réserves figurent dans le [journal
 | 5 | Ciel continu, collines, brume et éclairage de soirée dans [sky.ts](../src/sky.ts) | Alternance de l’heure en jeu, vue latérale, contrechamp de célébration et portrait. |
 | 6 | Regards et réactions du public, passages de moteur, poussière de glissade et [ondes sur le filet](filet.md) | Appel du public sur un montant observé en Mini Goal. Tests des deux dimensions de cage. Écoute du mix sur les téléphones à faire. |
 | 7 | Commandes reconfigurables, chevauchement atténué automatiquement, explication du pressing | Essais 844 × 390 et 390 × 844, puis 812 × 375 sur la version autonome. Casque et manettes physiques à vérifier. |
-| 8 | [Recette](recette.md), atelier à dix poses et essais isolés à la demande | Test automatique supplémentaire après correction de la pose Frappe. Les séquences de développement restent absentes du menu compilé. |
+| 8 | [Recette](recette.md), atelier à douze poses et essais isolés à la demande | Test automatique supplémentaire après correction de la pose Frappe. Les séquences de développement restent absentes du menu compilé. |
 
 Les quatre modes, les personnages et la terre rouge restent propres à Petit Goal. La croisière, les règles et l’interface des titres observés ne font pas partie de cette version.
