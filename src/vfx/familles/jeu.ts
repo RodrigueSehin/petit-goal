@@ -158,7 +158,12 @@ function on(ctx:Ctx,mo:Moment){
     case 'post':case 'bar':
       // Séance : la famille « penalties » s'en charge. Spéciale : son arrivée suffit.
       if(arrete(ctx)||S[BOOSTED])break
-      at.x=mo.x;at.y=mo.y;at.z=mo.z;at.dx=mo.x>0?-1:1
+      // L'impact naît sur le montant ou la barre, pas sur le ballon qui rebondit contre.
+      at.x=(mo.x>0?1:-1)*m.pitch.halfLength;at.dx=mo.x>0?-1:1
+      if(mo.kind==='bar'){at.y=m.crossbar;at.z=mo.z}
+      else{at.y=mo.y;at.z=(mo.z>0?1:-1)*m.goalHalfWidth}
+      // Direction du ballon vers le montant : l'étoile se pose au-delà, côté cage.
+      at.dy=at.z-mo.z;at.dz=at.y-mo.y
       ctx.play(mo.kind==='bar'?'jeu.barre':'jeu.poteau',at)
       break
     case 'save':{

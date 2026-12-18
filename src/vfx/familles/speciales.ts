@@ -449,6 +449,10 @@ function lancer(id:number){
 function atterrir(){
   const id=I[CUR]
   I[FLY]=0
+  // Le sillage s'éteint vite : un ballon qui rebondit sur un montant, un
+  // gardien ou un défenseur repasse sinon sur son propre ruban.
+  const tail=K.ribbons.find(CLE+id)
+  if(tail)tail.life=Math.min(tail.life,.016)
   K.ribbons.release(CLE+id)
   if(id<0)return
   const r=RANG[id]
@@ -631,12 +635,20 @@ const M_BOOST=1,M_GOAL=2,M_POST=3,M_SAVE=4,M_TACKLE=5
 function noter(kind:number){
   if(kind===M_BOOST){I[PENDING]=1;S[WAIT]=0;I[SERIAL]++}
   else if(kind===M_GOAL)S[T_GOAL]=0
-  else if(kind===M_POST)S[T_POST]=0
+  else if(kind===M_POST){
+    S[T_POST]=0
+    // Le ballon revient du montant sur son propre sillage : on le coupe net.
+    if(I[FLY]===1&&K.ribbons){
+      const tail=K.ribbons.find(CLE+I[CUR])
+      if(tail){tail.life=Math.min(tail.life,.016);K.ribbons.release(CLE+I[CUR])}
+    }
+  }
   else if(kind===M_SAVE)S[T_SAVE]=0
   else if(kind===M_TACKLE)S[T_TACKLE]=0
 }
-function on(_ctx:Ctx,moment:Moment){
+function on(ctx:Ctx,moment:Moment){
   const kind=moment.kind
+  if(kind==='post'||kind==='bar')prise(ctx)
   if(kind==='boost')noter(M_BOOST)
   else if(kind==='goal')noter(M_GOAL)
   else if(kind==='post'||kind==='bar')noter(M_POST)

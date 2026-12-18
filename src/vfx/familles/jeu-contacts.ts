@@ -137,7 +137,10 @@ effet('jeu.frappe',(ctx,at)=>{
 /** Poteau : éclat blanc cassé sur le montant, une onde de choc vers le terrain, éclats de peinture. `dx` : vers le terrain. */
 effet('jeu.poteau',(ctx,at)=>{
   const y=Math.max(.2,at.y)
-  etoile(ctx,ECLAT,at.x+at.dx*.3,y,at.z,.4,1.2,.1)
+  // `at.x,at.z` : le montant. L'étoile se décale du côté opposé au ballon
+  // (`dy` : écart en z du ballon au montant) et vers l'arrière de la cage.
+  const side=at.dy>=0?1:-1
+  etoile(ctx,ECLAT,at.x-at.dx*.18,y+.15,at.z+side*.32,.3,.85,.1)
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,.9,.22,0,1.2,CREME[0],CREME[1],CREME[2])
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,1.2,.26,.05,2,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,y,at.z,at.dx,0,4.5,2.2,.36,CREME[0],CREME[1],CREME[2])
@@ -145,7 +148,8 @@ effet('jeu.poteau',(ctx,at)=>{
 })
 /** Transversale : même éclat, la barre sonne de part et d'autre du choc (deux traits le long d'elle), éclats qui tombent. */
 effet('jeu.barre',(ctx,at)=>{
-  etoile(ctx,ECLAT,at.x+at.dx*.3,at.y,at.z,.4,1.2,.1)
+  // Au-dessus de la barre, côté opposé au ballon qui retombe dessous (`dz` : hauteur de la barre moins celle du ballon).
+  etoile(ctx,ECLAT,at.x-at.dx*.18,at.y+(at.dz>=0?.34:-.34),at.z,.3,.85,.1)
   for(let s=-1;s<=1;s+=2)trait(ctx,at.x+at.dx*.16,at.y+.12,at.z+s*1.15,0,0,1,1.1,.24,.03,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,at.y,at.z,at.dx,0,2.4,-.6,.36,CREME[0],CREME[1],CREME[2])
   ctx.feel.stop('light');ctx.feel.shake('light')
