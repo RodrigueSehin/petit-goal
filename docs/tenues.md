@@ -16,7 +16,7 @@ Le pivot de tête utilise l’angle de regard. `Neck` en reprend 34 % avec une c
 
 ## Coupe
 
-Le maillot non rentré tombe jusqu’à 93,8 cm, environ 8 cm sous le sommet de la ceinture. Une ligne de col contrastée descend de 6,8 cm devant. Le short a un élastique de 3 cm, une échancrure de 4,9 cm de chaque côté, un dos relevé et deux ouvertures de 16 points. Les chaussettes remontent à 44,1 cm avec un revers en relief de 5,1 cm. Les plis du maillot et du short sont modelés, les six traits de `brush` suivent les faces du coton. Au moment du montage, le compilateur extrude une seconde peau vers l’intérieur de 5 mm et coud chaque bord. La doublure reprend 12 % du pigment linéaire plus une lumière ambiante. Le contour inverse déplace les faces de 7,5 mm vers l’extérieur du maillot et du short et de 4 mm autour des chaussettes.
+Le maillot non rentré tombe jusqu’à 93,8 cm, environ 8 cm sous le sommet de la ceinture. Une ligne de col contrastée descend de 6,8 cm devant. Le short a un élastique de 3 cm, une échancrure de 4,1 cm de chaque côté, un dos relevé et deux ouvertures de 16 points. Les chaussettes remontent à 44,1 cm avec un revers en relief de 5,1 cm. Les plis du maillot et du short sont modelés, les six traits de `brush` suivent les faces du coton. Au moment du montage, le compilateur extrude une seconde peau vers l’intérieur de 5 mm et coud chaque bord. La doublure reprend 24,5 % du pigment linéaire plus une lumière ambiante. Le contour inverse déplace les faces de 7,5 mm vers l’extérieur du maillot et du short et de 4 mm autour des chaussettes.
 
 | Triangles par tenue, sans contour | Près | Loin |
 |---|---:|---:|
@@ -26,7 +26,7 @@ Le maillot non rentré tombe jusqu’à 93,8 cm, environ 8 cm sous le sommet de 
 
 Le modèle léger garde toutes les ouvertures et leurs tranches. Il est choisi à plus de 26 m de la caméra ou sur un appareil tactile à quatre cœurs logiques ou moins. Le fichier glTF mutualise les tampons binaires identiques. Les sommets restent modifiables par joueur.
 
-`tests/tenues.test.mjs` lit les sommets pondérés des deux niveaux. Sur la coupe de référence au repos, la différence des rayons moyens entre chaque revers et le bras est de 46,7 mm, celle du short et de la cuisse de 57,1 mm, et l’ourlet garde une marge de 55,0 mm sur le short. Les points des épaules sont à 12,9 mm. Ce sont des mesures de coupe au repos.
+`tests/tenues.test.mjs` lit les sommets pondérés des deux niveaux. Sur la coupe de référence au repos, la différence des rayons moyens entre chaque revers et le bras est de 46,7 mm, celle du short et de la cuisse de 54,0 à 54,2 mm, et l’ourlet garde une marge de 55,0 mm sur le short. Les points des épaules sont à 12,9 mm. Ce sont des mesures de coupe au repos.
 
 ## Mouvement
 
@@ -51,3 +51,21 @@ Le maillot de gardien utilise un patron long en huit rangées par manche, avec p
 Les UV0 du maillot et du short sont en mètres sur le patron à plat. Le shader choisit la zone dos ou cuisse et projette les cellules du même atlas de dix chiffres. La hauteur de dessin au dos est de 30,2 cm avec marge transparente, soit environ 24 cm d’encre. Le petit numéro de cuisse occupe environ 10 cm. Les motifs sont calculés dans le repère du tissu. La doublure et le contour restent exclus du marquage.
 
 Sur le cadrage vertical 390 × 844, un maillot dans le plan moyen mesure environ 11 px. Le dossard physique seul reste donc sous le seuil de 14 px. Dans ce cas un numéro supplémentaire de 21 px de corps s’affiche près de l’épaule des joueurs de dos, avec contour et évitement des autres visages et rappels. Ce rappel ne remplace pas la mesure du dossard sur le tissu.
+
+## Retouches en flexion
+
+Les ouvertures de cuisse sont alignées sur le côté de la hanche. Les poids passent progressivement du bassin aux deux cuisses. Au tacle, la montée simultanée des genoux réduit la correction du maillot pour éviter de retourner son bord. Le contour inverse du short s’interrompt à l’intérieur de la fourche. La doublure sombre reste visible en contre-plongée. Le contrôle des 324 poses reste à zéro traversée après ces retouches.
+
+## Visage et cheveux
+
+Les yeux sont deux sphères de rayon 74 mm dans le repère de la tête, avec une pupille, une couronne d’iris et deux reflets par œil. Les pivots de reflet suivent la direction du soleil. Les paupières ont des cils et une clé de fermeture par côté. Le regard suit le ballon avec de petits changements de fixation, puis la tête accompagne le mouvement au-delà de 23°. Les sourcils, la bouche et les paupières réagissent à la course, à la surprise, à la déception et à la joie. Le modèle de jeu ne contient plus de visèmes.
+
+Les tests de repos échantillonnent les huit visages pendant 30 s à 60 Hz. Le délai maximal entre deux variations d’au moins 0,025 sur une clé est de 0,533 s. C’est une mesure des poids de l’animation, indépendante de la taille du visage à l’écran. Les 44 séquences de paupières de 60 s à 120 Hz donnent 12 à 15 clignements chacune.
+
+La coiffure de secours intégrée au GLB est remplacée au changement d’équipe. Les 44 implantations utilisent douze coupes. Les mèches comportent deux clés de déformation et un pivot, commandés par des ressorts à 120 Hz. Le test de dégagement fait tourner la tête de −68° à +68° avec un tangage de 15°, du roulis et une excitation des mèches à 2 et 3 Hz. Sur les deux côtés de jeu et les 44 coiffures, les 5 280 poses laissent les cheveux au moins 49 mm au-dessus du point le plus haut du col, marge de 31 mm déduite pour les gabarits et contours. Cette séquence ne couvre pas tous les gestes d’un match.
+
+### Lecture de profil
+
+Les globes sont logés à 115 mm du pivot de la tête en profondeur. La coque d’encre suit le creux de l’orbite. Pour éviter que l’iris devienne un trait blanc sous un angle rasant, le jeu applique avant le rendu une correction graphique à l’œil proche. Elle débute à 37° d’azimut et entraîne aussi les cils et les reflets sur le profil. L’orbite opposée recule de 8 mm au maximum derrière le nez. De face, la correction s’annule et le regard reprend sa direction de jeu.
+
+Le test de projection balaie les deux profils de 0° à 90° par pas de 3° sur les huit visages, ballon à l’opposé. Le produit scalaire entre l’axe pupillaire et la direction de la caméra garde un minimum de 0,503. Il mesure l’orientation du disque avant occultation. Le contrôle visuel de la frappe et du sprint le complète.

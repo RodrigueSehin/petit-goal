@@ -1,100 +1,119 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync,readdirSync} from 'node:fs'
-import {eyelids,expression,attention} from '../src/expression.ts'
-import {lipTracks} from '../src/lipTracks.ts'
-import {Sound} from '../src/sound.ts'
+import {GraphNode,Mat4,Vec3} from 'playcanvas'
+import {eyelids,expression,attention,gaze} from '../src/expression.ts'
+import {sample} from '../scripts/skin-sample.mjs'
 
-const binary=readFileSync(new URL('../public/models/motion.glb',import.meta.url))
-const model=JSON.parse(binary.subarray(20,20+binary.readUInt32LE(12)))
-const faces=model.meshes.filter(m=>m.extras?.targetNames?.includes('Smile'))
-function replica(names=faces[0].extras.targetNames){
-  const weights={}
-  const morph={targets:names.map(name=>({name}))}
-  const update=expression({morph,setWeight(i,n){weights[names[i]]=n}},0)
-  return {weights,update}
-}
-
-test('Parole • vingt pistes ordonnées, les onze poses de lèvres sur chaque visage du modèle',()=>{
-  const files=readdirSync(new URL('../public/voices',import.meta.url)).filter(n=>n.endsWith('.mp3'))
-  assert.deepEqual(Object.keys(lipTracks).map(n=>n+'.mp3').sort(),files.sort())
-  assert.equal(faces.length,8)
-  const keys=new Set()
-  for(const track of Object.values(lipTracks)){
-    assert.equal(track[0][1],'sil');assert.equal(track.at(-1)[1],'sil')
-    let t=-1
-    for(const [at,pose,amount] of track){
-      keys.add('viseme_'+pose)
-      assert.ok(at>t&&amount>0&&amount<=100)
-      t=at
-    }
-  }
-  assert.equal(keys.size,11)
-  for(const face of faces)for(const key of keys)assert.ok(face.extras.targetNames?.includes(key))
-})
-test('Parole • fermeture de 40 ms pour p/b, y compris en plein sprint, six formes au plus',()=>{
-  const {weights,update}=replica()
-  let count=0
-  for(const [line,track] of Object.entries(lipTracks)){
-    for(let i=1;i<track.length;i++){
-      if(track[i][1]==='PP'&&track[i-1][1]==='PP'){
-        count++
-        assert.equal(track[i][0]-track[i-1][0],40)
-        for(let ms=track[i-1][0];ms<=track[i][0];ms+=10){
-          update(ms*.01,0,.7,{line,actor:0,elapsed:ms/1000},1)
-          assert.equal(weights.viseme_PP,1)
-          assert.ok(!weights.Smile&&!weights.Focus&&!weights.Effort)
-        }
-      }
-    }
-    for(let i=0;i<200;i++){
-      update(i/120,0,.7,{line,actor:0,elapsed:i/120},1)
-      assert.ok(Object.values(weights).filter(n=>n>0).length<=6)
-    }
-  }
-  assert.ok(count>=10)
-})
-test('Parole • le bon partenaire parle et la bouche suit le temps du son, même après interruption',()=>{
-  const {weights,update}=replica()
-  const cue={line:'bien',actor:0,elapsed:.04,from:1,until:2}
-  update(1,0,.5,cue)
-  assert.equal(weights.viseme_PP,1)
-  update(1.24,0,.5,{...cue,actor:2})
-  assert.equal(weights.viseme_PP,0)
-  update(1.3,1,0)
-  assert.ok(weights.Shout>0)
-  update(1.4,0,.5)
-  assert.equal(weights.Shout,0)
-  const old=replica(['Smile','Blink','Focus'])
-  old.update(.12,.38,.5,cue)
-  assert.equal(old.weights.Focus,.5)
-  const s=new Sound(String)
-  s.caption=cue
-  s.clock=1.25
-  assert.equal(s.speech.elapsed,.25)
-  s.spoken={caption:cue,at:7.8}
-  s.context={currentTime:7.83}
-  s.enabled=true
-  assert.ok(Math.abs(s.speech.elapsed-.03)<1e-6)
-  s.clock=3
-  assert.equal(s.speech,null)
-})
-test('Regard • 10 à 20 clignements par minute et poursuite de tête amortie',()=>{
-  for(let id=0;id<8;id++){
-    const close=eyelids(id)
-    let down=false,cycles=0
-    for(let frame=0;frame<7200;frame++){
-      const now=close(frame/120)>.25
-      if(now&&!down)cycles++
-      down=now
-    }
-    assert.ok(cycles>=10&&cycles<=20)
-  }
-  const look=attention()
-  assert.equal(look(1/60,0,0,1,true),0)
-  const first=look(1/60,0,1,0,false)
-  assert.ok(first>0&&first<3)
+test('Expression • huit visages, transitions amorties et 30 secondes au repos à 60 Hz',()=>{
+ let still=0
+ for(let id=0;id<8;id++){
+  const {morph,values}=sample(id).mesh('Skin')
+  const names=morph.morph.targets.map(t=>t.name)
+  for(const k of ['Smile','Focus','Effort','Frown','Surprise','Blink_L','Blink_R','BrowUp_L','BrowUp_R'])assert.ok(names.includes(k))
+  assert.ok(!names.some(k=>k.startsWith('viseme')))
+  const update=expression(morph,id)
   let last=0
-  for(let i=0;i<90;i++)last=look(1/60,0,1,0,false)
-  assert.ok(last>21&&last<=22)
+  const previous=values.slice()
+  for(let i=0;i<1800;i++){
+   update(i/60,0,0)
+   if(values.some((v,j)=>Math.abs(v-previous[j])>.025)){
+    last=i
+    previous.set(values)
+   }
+   still=Math.max(still,i-last)
+  }
+  update(30,0,0,0,false,true)
+  const start=values[names.indexOf('Surprise')]
+  assert.ok(start>0&&start<.3)
+  for(let i=1;i<=20;i++)update(30+i/60,0,0,0,false,true)
+  assert.ok(values[names.indexOf('Surprise')]>.8)
+ }
+ assert.ok(still<120)
+ console.log('Durée maximale avant variation de 0,025 sur une clé faciale',still/60,'s')
+})
+
+test('Paupières • fréquence, fermeture et double battement sur 44 séquences de 60 secondes',()=>{
+ const counts=[]
+ let pairs=0
+ for(let id=0;id<44;id++){
+  const close=eyelids(id)
+  let down=false,cycles=0,last=-100,full=0
+  for(let i=0;i<7200;i++){
+   const weight=close(i/120)
+   assert.ok(weight>=0&&weight<=1)
+   if(weight>.25&&!down){
+    cycles++
+    if(i-last<36)pairs++
+    last=i
+   }
+   full=Math.max(full,weight)
+   if(weight<=.25&&down){assert.ok(full>.94);full=0}
+   down=weight>.25
+  }
+  counts.push(cycles)
+  assert.ok(cycles>=5&&cycles<=15)
+ }
+ assert.ok(pairs>0)
+ console.log('Clignements par minute',Math.min(...counts),Math.max(...counts),'paires',pairs)
+})
+
+test('Regard • sphères articulées, fixation, reflet mobile et poursuite de tête amortie',()=>{
+ const look=attention()
+ assert.equal(look(1/60,0,.39,1,true),0)
+ const first=look(1/60,0,1,0,false)
+ assert.ok(first>0&&first<12)
+ let last=0
+ for(let i=0;i<90;i++)last=look(1/60,0,1,0,false)
+ assert.ok(last>66&&last<=67)
+ for(let id=0;id<8;id++){
+  const r=sample(id),skin=r.mesh('Skin')
+  const sun=new GraphNode(),track=gaze(r.entity,r.head,id)
+  const object={x:3,y:0,z:1}
+  track(1,sun,object);r.update()
+  const local=new Mat4().invert(r.head.getWorldTransform())
+  for(const s of ['L','R']){
+   const eye=r.get('Eye'+s)
+   assert.ok(eye.getLocalEulerAngles().y>7)
+   const ring=skin.loops['equateur'+s]
+   assert.equal(ring.length,24)
+   for(const i of ring){
+    const d=local.transformPoint(skin.point(i)).distance(eye.getLocalPosition())
+    assert.ok(Math.abs(d-.074)<.0002)
+   }
+  }
+  const initial=r.get('LightL').getLocalEulerAngles().y
+  sun.setEulerAngles(0,0,90)
+  track(1,sun,object)
+  assert.ok(Math.abs(initial-r.get('LightL').getLocalEulerAngles().y)>4)
+  track(1.36,sun,{...object,x:-3})
+  assert.ok(r.get('EyeL').getLocalEulerAngles().y< -7)
+ }
+})
+
+test('Profil • l’iris proche garde sa surface et l’autre orbite reste derrière le nez',()=>{
+ let minimum=1
+ for(let id=0;id<8;id++){
+  const r=sample(id),sun=new GraphNode(),track=gaze(r.entity,r.head,id)
+  const local=new Mat4().invert(r.head.getWorldTransform())
+  const origin=r.head.getPosition()
+  for(const sign of [-1,1]){
+   const near=r.get(sign===1?'EyeL':'EyeR'),far=r.get(sign===1?'EyeR':'EyeL')
+   track(1+sign,sun,{x:-3*sign,y:0,z:1})
+   const natural=near.getRotation().clone()
+   for(let deg=0;deg<=90;deg+=3){
+    const theta=sign*deg*Math.PI/180
+    const camera=origin.clone().add(new Vec3(3.65*Math.sin(theta),.15,3.65*Math.cos(theta)))
+    track.project(camera)
+    // Aire projetée du disque pupillaire par rapport à la vue de face.
+    const facing=-near.forward.dot(camera.sub(near.getPosition()).normalize())
+    minimum=Math.min(minimum,facing)
+    const depth=local.transformPoint(far.getPosition()).z+.074+.0035
+    assert.ok(depth<.2)
+   }
+   track.project()
+   assert.ok(Math.abs(natural.dot(near.getRotation()))>.9999)
+  }
+ }
+ console.log('Projection minimale de l’axe des pupilles',minimum)
+ assert.ok(minimum>.42)
 })

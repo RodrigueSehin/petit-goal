@@ -63,6 +63,10 @@ def distribute(v):
     s=zone[-1]
     secondary={}
     amount=0
+    if zone=='belt':
+        k=clamp((.921-y)/.135)*.6
+        side=clamp((x+.07)/.14)
+        v['w']={'Body':1-k,'ThighL':k*side,'ThighR':k*(1-side)}
     if zone.startswith('shin'):
         ankle=clamp((.195-y)/.1)
         v['w']={'Shin'+s:1-ankle,'Foot'+s:ankle}
@@ -79,6 +83,11 @@ def distribute(v):
         amount=.48*clamp((j-4)/3)
         secondary={'Cuff'+s:1}
     elif zone.startswith('leg'):
+        if j<3:
+            thigh=[.73,.89,.983][j]
+            transferred=v['w'].get('Thigh'+s,0)
+            blend=thigh*.87+transferred*.13
+            v['w']={'Thigh'+s:blend,'Body':1-blend}
         amount=.54*clamp((j-.5)/4)
         secondary={'Short'+s:.5+.5*cos(a),'Rear'+s:.5-.5*cos(a)}
     v['w']={**{k:w*(1-amount) for k,w in v['w'].items()},**{k:w*amount for k,w in secondary.items()}}

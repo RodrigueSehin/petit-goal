@@ -1,6 +1,7 @@
 // Compile the Blender source meshes into one weighted garment/body and two detailed
 // head draws per actor. Vertex colours and named expressions survive the conversion.
 import {MeshoptEncoder as codec,MeshoptSimplifier as simplify} from 'meshoptimizer'
+import {center,inset,eyes,oldEyes} from './orbit.mjs'
 import {solidify,dye,corrections} from './doublure.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -79,11 +80,11 @@ function shapes(x,y,z,smile,blink,focus){
  map.BrowUp_L=brow&&moving&&x>0?[0,.011,0]:zero
  map.BrowUp_R=brow&&moving&&x<0?[0,.011,0]:zero
  map.BrowDown=brow?focus:zero
- for(const [key,amount,width] of [['Shout',1.24,1],['Effort',.32,.95],['sil',0,1],['PP',0,.93],['FF',.18,.89],['DD',.27,.96],['SS',.14,1.12],['CH',.29,.72],['aa',1.03,.97],['E',.58,1.12],['I',.32,1.15],['O',.83,.56],['U',.49,.48]]){
+ for(const [key,amount,width] of [['Shout',1.48,.91],['Effort',.46,.77],['Surprise',.85,.63]]){
    const d=delta(focus,smile,amount)
    d[0]=(x+d[0])*width-x
    d[2]+=.005*(1-width)
-   map[key==='Shout'||key==='Effort'?key:'viseme_'+key]=mouth&&moving?d:zero
+   map[key]=mouth&&moving?d:zero
  }
  return map
 }
@@ -153,6 +154,11 @@ for(let id=0;id<8;id++){
  joint('Neck','Body',[0,.477,.006])
  const head=joint('Head','Body',delta('Head'),prefix+'Head')
  head.scale=byName.get(prefix+'Head').scale
+ for(const [x,s] of [[1,'L'],[-1,'R']]){
+  joint('Socket'+s,'Head',zero)
+  joint('Eye'+s,'Socket'+s,center(x))
+  joint('Light'+s,'Socket'+s,center(x))
+ }
  const hair=joint('Hair','Head',delta('Hair'),prefix+'Hair')
  const skin=add(gltf.skins,{name:'P'+id,skeleton:nodes.Body,joints,inverseBindMatrices:attr(new Float32Array(bind),'MAT4',false,'RAW')})
  const surface=add(gltf.nodes,{name:prefix+'Surface',skin})
@@ -184,8 +190,9 @@ for(let id=0;id<8;id++){
    const input=src.meshes[byName.get(prefix+part).mesh],raw=input.primitives[0]
    const xyz=read(raw.attributes.POSITION),normal=read(raw.attributes.NORMAL),color=read(raw.attributes.COLOR_0)
    const face=part==='Head',rawIndex=read(raw.indices)
+   const obsolete=face?oldEyes(xyz,color,id):null
    const keep=i=>{
-    if(face)return i>=64&&(i<288||i>=352)
+    if(face)return !obsolete.has(i)&&i>=64&&(i<288||i>=352)
     if(part.startsWith('Shin'))return i>=728
     if(part.startsWith('Forearm'))return yAt(i)<.846
     return true
@@ -196,8 +203,11 @@ for(let id=0;id<8;id++){
     const tri=rawIndex.subarray(i,i+3)
     if(tri.every(keep))valid.push(...tri)
    }
-   const original=new Uint32Array(valid),fraction=part==='Hair'?.262:part.startsWith('Shin')?.51:.38
-   const idx=face?original:simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,.021)[0]
+   // La coupe du GLB sert de silhouette de secours, les 44 variantes du jeu
+   // sont construites au changement d'équipe. Le .blend garde plus de détail.
+   const hairProxy=part==='Hair'&&!rawModel
+   const original=new Uint32Array(valid),fraction=hairProxy?.068:part==='Hair'?.262:part.startsWith('Shin')?.51:.38
+   const idx=face?original:simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,hairProxy?.12:.021)[0]
    const base=positions.length/3,used=new Map()
    const deltas=raw.targets?.map(t=>read(t.POSITION)),s=part.slice(-1)
    for(const i of idx){
@@ -205,7 +215,10 @@ for(let id=0;id<8;id++){
     if(used.has(i)){indices.push(used.get(i));continue}
     const ii=used.size+base
     indices.push(ii);used.set(i,ii)
-    const [x,y,z]=vec(xyz,i)
+    const [x,y,depth]=vec(xyz,i)
+    // Les sommets 288 à 575 forment la coque d’encre inversée.
+    // Caler son creux sur celui de l’orbite évite une barre devant le nez.
+    const z=face&&i<576?depth-inset(x,y,depth):depth
     positions.push(...sums(weighted?world[part]:zero,[x,y,z]).map(round))
     normals.push(...Array.from(vec(normal,i),v=>Math.round(v*511)/511))
     colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
@@ -233,6 +246,13 @@ for(let id=0;id<8;id++){
     }
    }
   }
+  if(pattern)eyes(id,(position,n,c,b,key,change)=>{
+    const j=positions.length/3
+    positions.push(...sums(world.Head,position).map(round));normals.push(...n.map(round));colors.push(...c,255)
+    pack({[b]:1},bone,joints,weights)
+    if(key)morphs[key].push([j,change])
+    return j
+  },(a,b,c)=>indices.push(a,b,c),loops)
   const attributes={POSITION:attr(new Float32Array(positions),'VEC3',false,'ATTRIBUTES',true),NORMAL:attr(new Float32Array(normals),'VEC3'),COLOR_0:attr(new Uint8Array(colors),'VEC4',true)}
   if(weighted){
    attributes.JOINTS_0=attr(new Uint8Array(joints),'VEC4')

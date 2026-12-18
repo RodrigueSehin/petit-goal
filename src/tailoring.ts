@@ -116,7 +116,11 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[]){
   correct.Lean=clamp((body.getLocalEulerAngles().x-8)/14)
   correct.KickL=clamp((tilt(arms[0].leg)-57)/32)
   correct.KickR=clamp((tilt(arms[1].leg)-57)/32)
-  for(const s of shapes)s.face.setWeight(s.i,correct[s.key])
+  const folded=1-.63*Math.min(correct.KickL,correct.KickR)
+  for(const s of shapes){
+   const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length===4?folded:1
+   s.face.setWeight(s.i,correct[s.key]*weight)
+  }
   lastCycle=cycle;vx=p.vx;vz=p.vz
  }
 }

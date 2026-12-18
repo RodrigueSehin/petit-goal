@@ -1,9 +1,10 @@
 import * as pc from 'playcanvas'
-import { channels, member, squads, sideOf, type Member } from './squads.ts'
+import { Hinge } from './tailoring.ts'
+import { channels, member, type Member } from './squads.ts'
 
 export function hairSwing(id:number){
   switch(member(id).hair){
-    case 'cornrows':case 'court':return .43
+    case 'cornrows':case 'court':return 0
     case 'taper':case 'crête':return 1.25
     case 'locks':case 'tresses':case 'queue':return 6.45
     case 'chignon':case 'couettes':return 4.85
@@ -23,7 +24,12 @@ export function hairGeometry(m:Member,pivot:pc.Vec3){
   const tint=channels(m.dye).map(v=>Math.max(.004,Math.pow((v/255+.055)/1.055,2.4)))
   const seed=m.face.jaw*23
   const point=(p:pc.Vec3,n:pc.Vec3,t:number,gold=false)=>{
-    positions.push(p.x-pivot.x,p.y-pivot.y,p.z-pivot.z)
+    // Implantation commune, proportions et raie individuelles.
+    const rise=Math.max(0,p.y-.28)
+    const bias=rise*.16*m.face.jaw
+    const side=1+.065*m.face.skull
+    positions.push(p.x*side+bias-pivot.x,p.y+rise*.122*m.face.cheeks-pivot.y,
+      p.z*(1+.056*m.face.jaw)-pivot.z)
     normals.push(n.x,n.y,n.z)
     if(gold)colors.push(239,125,8,255)
     else colors.push(...tint.map(x=>Math.min(255,Math.round(255*x*t))),255)
@@ -113,6 +119,13 @@ export function hairGeometry(m:Member,pivot:pc.Vec3){
   }else if(style==='court'||style==='taper'){
     const taper=style==='taper'
     puff([0,.390,.003],[.187,taper?.135:.091,.191],28,9,.052)
+    if(taper)for(let k=0;k<25;k++){
+      const a=k*2.4+seed,r=.13*Math.sqrt(k/25),x=r*cos(a),z=.02+r*sin(a)
+      const h=.576+.025*cos(7*a)-.34*r
+      lock([[x-.05,.408,z],[x-.044,h-.069,z],[x-.012,h-.023,z+.009],
+        [x+.033,h,z+.026],[x+.065,h-.016,z+.058],[x+.031,h-.024,z+.088]],
+        [.029,.044,.046,.034,.017,.001],1.05+.25*cos(k*4),5)
+    }
     for(let k=0;k<27;k++){
       const a=tau*k/27,x=.165*sin(a),z=.165*cos(a),y=.415+.013*cos(k*1.94)
       lock([[x*.92,y-.031,z*.9],[x*1.05,y+.009,z*1.05],[x*1.06,y+.022,z*1.06],[x*.93,y+.017,z*.96]],[.01,.014,.011,.001],.92+.6*sin(k*4),4)
@@ -130,7 +143,7 @@ export function hairGeometry(m:Member,pivot:pc.Vec3){
     const long=style==='locks',crest=style==='crête'
     for(let i=0;i<22;i++){
       const a=tau*i/22,dx=(crest?.09:.239)*sin(a),dz=.266*cos(a)
-      const top=.532+.047*cos(a*5+seed),end=long?.246-.054*sin(a*3):crest?top+.021:.364+.023*cos(a*5)
+      const top=.532+.047*cos(a*5+seed),end=long?.278-.054*sin(a*3)+.067*Math.max(0,cos(a)):crest?top+.021:.364+.023*cos(a*5)
       const w=.031+.008*sin(a*7)
       lock([[0,.425,0],[dx*.47,top-.046,dz*.53],[dx*.78,top-.016,dz*.79],
         [dx,.75*top+.25*end,dz],[dx+.014,.55*top+.45*end,dz*1.06],
@@ -140,24 +153,71 @@ export function hairGeometry(m:Member,pivot:pc.Vec3){
   }
   return {positions,normals,indices,colors}
 }
+// Assouplir les pointes en fonction de leur distance à la racine.
+// Les tresses longues restent derrière la nuque et au-dessus de l’épaule.
+export function hairTargets(model:ReturnType<typeof hairGeometry>,pivot:pc.Vec3){
+ const a=new Float32Array(model.positions.length),b=new Float32Array(a.length)
+ for(let i=0;i<a.length;i+=3){
+  const x=model.positions[i]+pivot.x,y=model.positions[i+1]+pivot.y,z=model.positions[i+2]+pivot.z
+  const r=Math.hypot(x,z)
+  const tip=Math.min(1,Math.max(0,(Math.max(r,y-.26)-.198)/.184))
+  const drop=Math.min(.069*tip,Math.max(0,y-.112))
+  a[i+1]=drop
+  a[i+2]=Math.sign(z)*Math.min(.043*tip,Math.max(0,r-.19))
+  b[i]=Math.min(.075*tip,Math.max(0,r-.196))
+  b[i+1]=Math.min(.022*tip,Math.max(0,y-drop-.1))*Math.sign(x)
+ }
+ return [a,b]
+}
+
 export function changeHair(mi:pc.MeshInstance,id:number){
   const original=mi.mesh!,pivot=mi.node.getLocalPosition().clone()
-  const own=squads[sideOf(id)].players[id>=6?3:id%3]
   let current:Member|undefined
   return ()=>{
     const player=member(id)
     if(current===player)return
     current=player
     const last=mi.mesh
-    if(own===player)mi.mesh=original
-    else{
-      const model=hairGeometry(player,pivot)
-      const cut=new pc.Mesh(original.device)
-      cut.setPositions(model.positions);cut.setNormals(model.normals)
-      cut.setColors32(model.colors);cut.setIndices(model.indices)
-      cut.update(pc.PRIMITIVE_TRIANGLES)
-      mi.mesh=cut
+    const model=hairGeometry(player,pivot)
+    const cut=new pc.Mesh(original.device)
+    // Coque inversée de trois millimètres pour conserver le profil des mèches.
+    const vertexCount=model.positions.length/3,count=model.indices.length
+    for(let i=0;i<vertexCount;i++){
+      for(let k=3*i;k<3*i+3;k++){
+        model.positions.push(model.positions[k]+.0032*model.normals[k])
+        model.normals.push(-model.normals[k])
+      }
+      model.colors.push(3,1,5,255)
     }
+    for(let j=0;j<count;j+=3)
+      model.indices.push(vertexCount+model.indices[j+2],vertexCount+model.indices[j+1],vertexCount+model.indices[j])
+    cut.setPositions(model.positions);cut.setNormals(model.normals)
+    cut.setColors32(model.colors);cut.setIndices(model.indices)
+    cut.update(pc.PRIMITIVE_TRIANGLES)
+    mi.morphInstance=null
+    if(hairSwing(id)>0&&typeof document!=='undefined'){
+      const targets=hairTargets(model,pivot).map((d,i)=>new pc.MorphTarget({name:i?'Sway':'Loft',deltaPositions:d}))
+      cut.morph=new pc.Morph(targets,cut.device)
+      mi.morphInstance=new pc.MorphInstance(cut.morph)
+    }
+    mi.mesh=cut
     if(last&&last!==original)last.destroy()
   }
+}
+export function locks(node:pc.Entity,id:number){
+ const a=new Hinge(3.5,.44,8),b=new Hinge(3,.49,7)
+ let acc=0
+ return (dt:number,rise:number,swing:number)=>{
+  const gain=hairSwing(id)
+  if(dt>.12||!gain){a.clear();b.clear();acc=0}
+  else acc+=dt
+  while(acc+1e-9>=1/120){
+   acc-=1/120
+   a.solve(gain*rise);b.solve(gain*swing)
+  }
+  const morph=node.render?.meshInstances[0].morphInstance
+  morph?.setWeight(0,a.angle/8)
+  morph?.setWeight(1,b.angle/7)
+  node.setLocalEulerAngles(a.angle*.53,b.angle*.33,b.angle*.52)
+ }
 }

@@ -24,7 +24,10 @@ export function solidify(pattern,part,normalsAt){
   }
   for(const face of outside)lining.push(face.map(i=>inside.get(i)).reverse())
  }
- const contours=outside.map(face=>face.map(i=>ink.get(i)).reverse())
+ const contours=outside.filter(face=>part!=='Shorts'||face.some(i=>{
+  const p=vertices[i].p
+  return Math.abs(p[0])>.123||p[1]<.715
+ })).map(face=>face.map(i=>ink.get(i)).reverse())
  return {all,loops,panels:[outside,lining,rims,marks,contours]}
 }
 const pigments=['main','trim','stripe','hem','collar','lining','ink','stroke']
@@ -50,7 +53,7 @@ export function corrections(part,v){
  }
  if(part==='Shorts'){
   const leg=clamp((.858-y)/.225)
-  const stretch=[.011*leg*Math.sign(x),.035*leg*clamp(-z/.1),-.017*leg*(1-front)]
+  const stretch=[.004*leg*Math.sign(x),.023*leg*clamp(-z/.1),-.009*leg*(1-front)]
   return {KickL:x>0?stretch:[0,0,0],KickR:x<0?stretch:[0,0,0]}
  }
  return {}

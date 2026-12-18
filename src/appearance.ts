@@ -99,7 +99,7 @@ function uniform(id:number,part:string,keeper:boolean){
   return (shade:number,channel:number,row:number)=>{
     const tag=Math.round(channel*255)
     if(tag===6)return ink
-    if(tag===5)return base.map(v=>.12*v+.008)
+    if(tag===5)return base.map(v=>.245*v+.012)
     const trim=tag===1||tag===2||tag===4
     const contrast=short&&kit.shirt!==kit.shorts||socks&&kit.trim===kit.socks?main:edge
     const color=socks&&Math.round(255*row)===7&&kit.stripe===2?base:trim?contrast:base

@@ -16,8 +16,8 @@ for ob in bpy.context.scene.objects:
         if 'Surface' in ob.name:
             assert max(len(v.groups) for v in ob.data.vertices)<=4
             assert ob.find_armature()
-        if '_Head' in ob.name:
-            assert 'viseme_PP' in ob.data.shape_keys.key_blocks
+        if '_Skin' in ob.name:
+            assert 'Surprise' in ob.data.shape_keys.key_blocks
 bpy.ops.object.select_all(action='DESELECT')
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':

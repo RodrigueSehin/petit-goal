@@ -31,10 +31,10 @@ void getAlbedo(){
  fabric=mix(fabric,pgTrim,pattern);
  bool frontPatch=pgShort>.5&&front>.5&&vVertexColor.a>.36;
  bool backPatch=pgShort<.5&&front<.5;
- float height=frontPatch?.131:.302;
+ float height=frontPatch?.131:.404;
  float line=frontPatch?x-.121:-x;
  float altitude=frontPatch?y-.702:y-1.172;
- float wide=pgId>9.?1.36:.81;
+ float wide=frontPatch?(pgId>9.?1.36:.81):(pgId>9.?1.02:.66);
  vec2 uv=vec2(line/(height*wide),altitude/height)+.5;
  if((frontPatch||backPatch)&&all(greaterThan(uv,vec2(.003)))&&all(lessThan(uv,vec2(.997)))){
    float digit=pgId;

@@ -94,13 +94,13 @@ def shorts():
     inner=crotch(m,low,.766,.065,'main')
     for s,label in [(1,'L'),(-1,'R')]:
         leg=inner[s]
-        for j,(y,x,r,d,t) in enumerate([(.793,.11,.105,.12,.46),(.723,.119,.111,.122,.9),(.661,.124,.113,.122,1),
-            (.622,.127,.115,.125,1),(.6,.129,.118,.129,1),(.583,.131,.12,.131,1),(.576,.132,.121,.131,1)]):
+        for j,(y,x,r,d,t) in enumerate([(.797,.108,.104,.115,.71),(.737,.117,.107,.117,.89),(.67,.123,.113,.121,1),
+            (.623,.126,.115,.123,1),(.602,.128,.117,.124,1),(.588,.129,.118,.126,1),(.58,.129,.119,.127,1)]):
             def panel(a,i):
-                fold=.0048*sin(4*a+6*j)*sin(j*pi/6)
+                fold=.0058*sin(5*a+.44*j)*sin(j*pi/6)
                 rear=clamp(-cos(a))
-                vent=clamp((.625-y)/.049)*max(0,sin(a)*s)**18
-                return m.point(s*x+(r+fold)*sin(a),y+.053*rear**2*clamp((.779-y)/.175)+.049*vent,
+                vent=clamp((.622-y)/.042)*max(0,sin(a)*s)**13
+                return m.point(s*x+(r+fold)*sin(a),y+.053*rear**2*clamp((.779-y)/.175)+.041*vent+.004*sin(a*3)*clamp((.75-y)/.15),
                      .014+(d+fold)*cos(a),{'Thigh'+label:t,'Body':1-t},.92+16*fold if j<6 else .66,
                      'stripe' if sin(a)*s>.96 else 'main',zone='leg'+label,a=a,row=j)
             ring=m.ring('short'+label+str(j),16,panel)

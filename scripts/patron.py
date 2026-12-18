@@ -71,7 +71,11 @@ def trunk(m,sections,point):
 def crotch(m,belt,drop,depth,tag):
     """Une seule entrejambe commune, sans superposition de deux tubes."""
     middle=[m.point(0,drop+.013*abs(i),depth*i,'Body',.69,tag) for i in (-1,0,1)]
-    return {1:belt[:13]+middle,-1:belt[:1]+middle[::-1]+belt[12:]}
+    first=belt[:13]+middle
+    other=belt[:1]+middle[::-1]+belt[12:]
+    # La moitié du bassin contient 12 secteurs extérieurs et quatre
+    # d’entrejambe. Aligner le pli de côté sur le quart de tour de cuisse.
+    return {1:first[2:]+first[:2],-1:other[-2:]+other[:-2]}
 
 def skin(jaw):
     m=Mesh()

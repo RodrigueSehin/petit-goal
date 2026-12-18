@@ -107,7 +107,7 @@ try{
     page.on('pageerror',e=>console.error(e.message.slice(0,180)))
     return page
   }
-  if(['tenues','pieds','visages','stades','public','tacles','ramasseurs','supporters'].some(has)){
+  if(['tenues','pieds','visages','stades','public','tacles','ramasseurs','supporters','mouvements'].some(has)){
     const page=await open(desktop)
     await page.goto(url+'?studio8')
     console.log('page prête')
@@ -141,6 +141,7 @@ try{
         }
       }
     }
+    if(has('mouvements'))for(const kind of ['tenues','visages'])await reactions(page,['biyem'],cache,target,kind)
     if(has('ramasseurs'))await reactions(page,cities,cache,target,'ramasseurs')
     if(has('supporters'))await reactions(page,cities,cache,target,'public')
     await page.close()

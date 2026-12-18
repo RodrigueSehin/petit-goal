@@ -15,12 +15,31 @@ function film({city,frame,kind,rate}){
     s.timeOfDay(false)
   }
   const m=store.m
+  const actor=m.players[0]
+  if(kind==='tenues'){
+    const v=frame<rate*.5?0:frame<rate*2?4.35:frame<rate*3.9?5.8:0
+    actor.fx=0;actor.fz=1;actor.vz=v;actor.vx=0
+  }
+  if(kind==='visages'){actor.fx=0;actor.fz=1;m.ball.x=actor.x+1.4*Math.sin(frame*.13);m.ball.z=actor.z+3;m.ball.y=1.2}
   if(kind==='ramasseurs'&&frame>0)for(let i=0;i<120/rate;i++)m.update(1/120)
   if(kind==='public'){
     m.scorer=0;m.events.length=0
     if(frame===rate)m.events.push('goal')
   }
-  s.frame(m,1/rate,{quiet:false})
+  const steps=['tenues','visages'].includes(kind)?60/rate:1
+  for(let i=0;i<steps;i++)s.frame(m,1/rate/steps,{quiet:false})
+  if(kind==='visages'||kind==='tenues'){
+    const r=s.rigs[0], {x,y,z}=r.head.getPosition()
+    s.rigs.forEach((q,i)=>q.entity.enabled=s.shadows[i].enabled=!i)
+    s.ring.enabled=s.partnerRing.enabled=s.ball.enabled=s.ballShadow.enabled=false
+    if(kind==='visages'){
+      cam.setPosition(x+.37*Math.sin(frame/rate*1.5),y+.04,z+1.42)
+      cam.lookAt(x,y+.058,z);cam.camera.fov=33
+    }else{
+      cam.setPosition(actor.x+2.3,1.18,actor.z-1.68)
+      cam.lookAt(actor.x,1.02,actor.z);cam.camera.fov=44
+    }
+  }
   if(kind==='public'){
     cam.camera.fov=38
     cam.setPosition(-8,1.5,-8.7)
@@ -34,7 +53,7 @@ export async function reactions(page,cities,cache,target,kind){
   await page.waitForTimeout(200)
   const rate=12
   for(const city of cities){
-    const folder=kind+'/'+city,dest=dirname(target(folder,'prise'))+'/'+kind+'.webm'
+    const folder=(kind==='tenues'||kind==='visages'?kind:kind+'/'+city),dest=dirname(target(folder,'prise'))+'/'+kind+'.webm'
     if(existsSync(dest)&&process.argv.includes('--suite'))continue
     const take=join(cache,city+'-'+kind)
     mkdirSync(take,{recursive:true})

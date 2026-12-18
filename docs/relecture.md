@@ -22,9 +22,13 @@ Critères dans l’ordre geste, contact et posture. Tour 1 **à reprendre**, tac
 
 Volumes, séparation peau–vêtement, détails et finition. Tour 1 **à reprendre**, 3 / 5 / 3 / 3. Col crénelé, épaules raides, panneaux du short trop plans. Tour 2 **à reprendre**, 4 / 4 / 4 / 3. Épaules et col corrigés. Plis de l’entrejambe à reprendre en frappe et au tacle. Le contrôle se poursuit avec le même patron animé.
 
+Tour 3 **validé**. Volumes 4, séparation 5, détails 4, finition 4. Quelques pointes aux ourlets.
+
 ## 6. Ressorts et déformation
 
 Tour 1 **à reprendre**. Volumes 4, séparation 4, détails 4, finition 3, naturel 3. En course le pan se soulève mais le short se tend en pointe pendant la frappe. Les retouches de l’entrejambe demandent une vérification commune aux étapes 5 et 6.
+
+Tour 2 **validé**. Volumes 4, séparation 5, détails 4, finition 4, naturel 4. Les triangles noirs du tacle ont disparu. Le bord reste un peu raide sur la cuisse levée en frappe.
 
 ## 7. Identification
 
@@ -33,3 +37,7 @@ Tour 1 **à reprendre**. Volumes 4, séparation 4, détails 4, finition 3, natur
 ## 8. Appuis
 
 **Validé** sur les poses. Contact, posture, toucher de balle et ombre 4 / 4 / 4 / 4. L’ombre rejoint la semelle en appui et se sépare au plongeon. Ballon visible au tacle, absent de la photo posée de frappe. Le glissement relève de la mesure temporelle, pas de la notation sur une vue fixe.
+
+## 9. Regard et mouvement
+
+Expression, yeux, cheveux, naturel. Tour 1 **à reprendre**, 4 / 3 / 4 / 3. En profil, iris effacé et second œil dépassant le nez. Tour 2 **validé**, 4 / 4 / 4 / 4 sur [quatre poses et leurs détails](renders/visages/yeux). Iris, pupille et reflet contenus dans le visage. Menton et mèches encore anguleux en très gros plan. Le nouveau cadrage en portrait permet également de lire le numéro sur le maillot lui-même.

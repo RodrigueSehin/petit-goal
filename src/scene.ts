@@ -8,12 +8,12 @@ import { modelStreams } from './streams'
 import { measurements } from './metrics'
 import { poseKeeper } from './keeperPose'
 import { duelPose } from './duels'
-import { hairSwing } from './haircuts'
+import { locks } from './haircuts'
 import * as pc from 'playcanvas'
 import { MeshoptDecoder } from 'meshoptimizer'
 pc.meshoptInitialize({decoder:MeshoptDecoder})
 const legacy=typeof location!=='undefined'&&new URLSearchParams(location.search).get('anim')==='legacy'&&!('__pg' in window)
-import { attention, expression } from './expression'
+import { attention, expression,gaze } from './expression'
 import { animateNeighborhood } from './neighborhood'
 import { grip,throwPose,throwFeet } from './throw'
 import { courtyard } from './courtyard'
@@ -79,7 +79,7 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
   const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
-  return {lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),loft:0,sway:0,loftSpeed:0,swaySpeed:0,limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  return {gaze:gaze(entity,get('_Head'),id),down:0,lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,"On trace les lignes…")
@@ -122,6 +122,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const dress=makeInk(players)
   dress()
   const rigs=names.map((_,i)=>rig(players,i,pitch))
+  app.on('prerender',()=>{
+    const eye=cam.getPosition()
+    for(const r of rigs)if(r.entity.enabled)r.gaze.project(eye)
+  })
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
   const labels=shoulderNumbers(cam.camera!,rigs)
@@ -174,7 +178,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       cam.camera!.rect=ratio<=1?top:right
       playRally(reduced.matches?.12:clock,ratio)
       for(const r of rigs)if(r.entity.enabled)r.cloth?.(idleCloth,dt,r.stride,false,false)
-      for(const r of rigs)if(r.entity.enabled){r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
+      for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
       return
@@ -256,7 +260,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const release=m.keeperRelease>0||m.restartKind==='goalKick'
     const height=portrait?11.45+6.7*wideMix-3.7*sideMix:5.22+8.58*wideMix-1.79*sideMix+.42*pace
     const z=15.3+4.5*wideMix-1.2*sideMix
-    cam.camera!.fov=portrait?clamp(69/Math.sqrt(ratio/.65),63,88):clamp((70+3*wideMix)/ratio,42-3*sideMix,58)+1.45*pace
+    cam.camera!.fov=portrait?follow(clamp(51/Math.sqrt(ratio/.65),54,67),clamp(69/Math.sqrt(ratio/.65),63,88),wideMix):clamp((70+3*wideMix)/ratio,42-3*sideMix,58)+1.45*pace
     const shift=portrait?0:(1-sideMix-wideMix)*1.72
     cam.setPosition(trackX*(.81+.11*sideMix)-shift,height,z+trackZ*(.66+.15*sideMix))
     cam.lookAt(trackX,1.29*(1-wideMix)+.38*sideMix,trackZ*(.8+.1*sideMix)-.25)
@@ -397,21 +401,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(caught)r.entity.getWorldTransform().transformPoint(pos.set(0,1.18+.02*breath,.407),heldBall)
       if(hold&&pose)r.entity.getWorldTransform().transformPoint(pos.set(0,pose.height,pose.depth),heldBall)
       r.head.setLocalEulerAngles(hold?-tilt-7:-tilt*.58+1.8*breath,entry?-27*entry.yaw:-6*stride,-bank*.58)
-      r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4),speech,
-        Math.max(0,run-.7,strike,strain),p.team!==m.scorer&&goal)
+      r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4+(waiting?.51:0)),
+        Math.max(0,run-.51,strike,strain,Math.abs(dive)),p.team!==m.scorer&&goal||s?.result==='miss'&&i===taker,
+        !!caught||onPost!==0||s?.result==='save'&&guard===i,r.down)
       // Petits ressorts amortis. Les mèches suivent la rotation du crâne avec retard.
       if(r.hair){
-        const wave=hairSwing(i), h=Math.min(dt,.05)
         const drag=clamp(Math.sin(turn)*3.5,-1,1)
-        const lag=wave*(run*Math.cos(2*r.stride)*.95+strike*.7+(pose?Math.cos(m.throwWindup*6)*.42:0)+.085*Math.sin(clock*2+i))
-        const side=wave*(.48*stride+drag)
-        for(let j=0;j<4;j++){
-          r.loftSpeed+=((lag-r.loft)*460-24*r.loftSpeed)*h/4
-          r.loft+=r.loftSpeed*h/4
-          r.swaySpeed+=((side-r.sway)*325-19*r.swaySpeed)*h/4
-          r.sway+=r.swaySpeed*h/4
-        }
-        r.hair.setLocalEulerAngles(clamp(r.loft,-8,8),r.sway*.7,clamp(r.sway,-7,7))
+        const lag=run*Math.cos(2*r.stride)*.95+strike*.7+(pose?Math.cos(m.throwWindup*6)*.42:0)+.085*Math.sin(clock*2+i)
+        r.locks(dt,lag,.48*stride+drag)
       }
       r.limbs.forEach(({leg,shin,upper,lower},k)=>{
         r.grip(k,hold||caught||toss||keep?0:.21+.39*run+.14*strain)
@@ -495,7 +492,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         const dx=aiming?(p.team===0?X:-X)-p.x:target.x-p.x
         const dz=aiming?-p.z:target.z-p.z
         const yaw=r.look(dt,heading,dx,dz,first)
-        r.head.rotateLocal(0,yaw*(aiming?.68:passing?.5:i===m.owner?.06:.51),0)
+        r.head.rotateLocal(0,yaw*(aiming?.78:passing?.68:i===m.owner?.12:.63),0)
       }
       if(!legacy&&(dueling||keep||caught||hold||penalty||toss>0)){
         for(const wrist of r.wrists)wrist?.setLocalEulerAngles(0,0,0)
@@ -518,7 +515,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
-    for(const r of rigs)if(r.entity.enabled){r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
+    for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.neck(dt);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
     metrics?.record(performance.now()-tick)
     ball.enabled=!close
     const size=s||transition?.22:inSpot?.26:.423
@@ -587,7 +584,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     r.entity.setLocalEulerAngles(0,(id%2?1:-1)*14+9*idle,0)
     r.body.setLocalEulerAngles(5+2.2*swing,5*idle,3*swing)
     r.head.setLocalEulerAngles(-3+2.8*idle,-11*idle,3*swing)
-    r.hair?.setLocalEulerAngles(3.3*Math.sin(clock*2.25+.45+id),2*swing,1.85*idle)
+    if(r.hair)r.locks(dt,.41*Math.sin(clock*2.25+.45+id),.39*idle)
     for(const [i,l] of r.limbs.entries()){
       const side=i?1:-1
       r.grip(i,.17)
@@ -598,7 +595,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       l.upper.setLocalEulerAngles(2+12*side*swing,0,-side*(10+1.5*idle))
       l.lower.setLocalEulerAngles(-32-14*idle,0,0)
     }
-    r.neck(dt);r.lod(false)
+    r.gaze(clock,sun);r.neck(dt);r.lod(false)
     r.cloth?.(idleCloth,dt,r.stride,false,false,true)
     wasMenu=true
   }
