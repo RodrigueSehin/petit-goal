@@ -9,6 +9,7 @@
   "build": "tsc --noEmit && vite build",
   "preview": "vite preview --host 127.0.0.1",
   "test": "node --experimental-strip-types --test tests/*.test.mjs",
+  "reportage": "node scripts/reportage.mjs",
   "portable": "npm run build && node scripts/portable.mjs",
   "renders": "node scripts/renders.mjs",
   "voices": "node --experimental-strip-types scripts/voices.mjs",

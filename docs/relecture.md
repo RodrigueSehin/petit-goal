@@ -90,3 +90,7 @@ Les [272 planches](renders/README.md) reprennent chacune les deux versions du mo
 La version autonome est ouverte dans Chromium depuis le fichier HTML. Le bouton Jouer donne La Santé. Après la fin du compte à rebours, une direction et la passe font avancer le compteur de 3:00 à 2:59. Échap ouvre la pause et Reprendre revient au jeu. Aucun événement d’erreur de page pendant ce parcours. Le premier essai du pilote attendait que l’élément body possède une hauteur visible alors que le jeu utilise des calques fixes. Le contrôle porte désormais sur l’état du jeu et le contenu du chrono.
 
 La [grille matérielle](reseau.md#grille-de-validation-réelle) et le [bilan](revision-08.md) consignent les contrôles non effectués.
+
+### 0.9 · Étape 1
+
+Validé sur pièces. Premier passage, stades 4, tirs 5, défense 4, sorties 3, commandes 3, pause 5, décors 5, partage 4, célébrations 5. Ajout des deux orientations tactiles et des distances de sortie. Deuxième lecture, stades 5, sorties 5, commandes 4, pause 5, décors 4, partage 4, célébrations 4, tirs et défense 3 sur les vignettes. Avec les planches resserrées, films, CSV et vingt cas défensifs, tirs et défense 4. Les temps viennent des relevés à 120 Hz et non des vignettes.

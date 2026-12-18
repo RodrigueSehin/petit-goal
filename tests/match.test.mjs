@@ -420,8 +420,8 @@ test('une commande de tir juste avant la réception permet la reprise en premiè
   assert.ok(m.players[1].kick > 0)
 })
 
-// Campagne longue facultative, reproductible sans affichage ni contrôleur.
-if (process.env.PETIT_GOAL_SOAK === '1') {
+// Campagne longue par défaut, reproductible sans affichage ni contrôleur.
+if (process.env.PETIT_GOAL_SOAK !== '0') {
   test('180 matchs au chrono, engagements et relances manuelles après une prise, aucune erreur numérique', () => {
     for (const control of ['team', 'solo']) {
       for (const difficulty of [0, 1, 2]) {
