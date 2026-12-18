@@ -72,7 +72,7 @@ function etoile(ctx:Ctx,cell:number,x:number,y:number,z:number,from:number,to:nu
   ctx.pool.add()
 }
 /**
- * Étoile d'impact dessinée à plat sur le sol : les joueurs et le ballon
+ * Étoile d'impact dessinée à plat sur le sol, tenue six images : les joueurs et le ballon
  * passent devant elle, ses branches dépassent autour de leurs pieds.
  * Une étoile dressée entre deux joueurs serait cachée par leurs corps.
  */
@@ -126,7 +126,7 @@ function eclats(ctx:Ctx,cell:number,n:number,x:number,y:number,z:number,ux:numbe
  */
 effet('jeu.frappe',(ctx,at)=>{
   const bx=at.x-at.dx*.34,bz=at.z-at.dz*.34
-  impact(ctx,bx,bz,.4,.92,.14,at.r,at.g,at.b)
+  impact(ctx,bx,bz,.4,.92,.1,at.r,at.g,at.b)
   // Les traits naissent là où le ballon vient de passer, jamais devant lui.
   const px=-at.dz,pz=at.dx
   for(let k=-1;k<=1;k+=2)
@@ -137,7 +137,7 @@ effet('jeu.frappe',(ctx,at)=>{
 /** Poteau : éclat blanc cassé sur le montant, une onde de choc vers le terrain, éclats de peinture. `dx` : vers le terrain. */
 effet('jeu.poteau',(ctx,at)=>{
   const y=Math.max(.2,at.y)
-  etoile(ctx,ECLAT,at.x+at.dx*.3,y,at.z,.4,1.2,.12)
+  etoile(ctx,ECLAT,at.x+at.dx*.3,y,at.z,.4,1.2,.1)
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,.9,.22,0,1.2,CREME[0],CREME[1],CREME[2])
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,1.2,.26,.05,2,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,y,at.z,at.dx,0,4.5,2.2,.36,CREME[0],CREME[1],CREME[2])
@@ -145,7 +145,7 @@ effet('jeu.poteau',(ctx,at)=>{
 })
 /** Transversale : même éclat, la barre sonne de part et d'autre du choc (deux traits le long d'elle), éclats qui tombent. */
 effet('jeu.barre',(ctx,at)=>{
-  etoile(ctx,ECLAT,at.x+at.dx*.3,at.y,at.z,.4,1.2,.12)
+  etoile(ctx,ECLAT,at.x+at.dx*.3,at.y,at.z,.4,1.2,.1)
   for(let s=-1;s<=1;s+=2)trait(ctx,at.x+at.dx*.16,at.y+.12,at.z+s*1.15,0,0,1,1.1,.24,.03,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,at.y,at.z,at.dx,0,2.4,-.6,.36,CREME[0],CREME[1],CREME[2])
   ctx.feel.stop('light');ctx.feel.shake('light')
@@ -167,13 +167,13 @@ effet('jeu.arret',(ctx,at)=>{
 })
 /** Tacle debout réussi : étoile au sol sous le ballon, gerbe du sol vers le porteur. `dx,dz` : du tacleur vers le porteur. */
 effet('jeu.tacle',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.4,.92,.13,at.r,at.g,at.b)
+  impact(ctx,at.x,at.z,.4,.92,.1,at.r,at.g,at.b)
   seme(ctx,at.id,at.x+at.dx*.3,at.z+at.dz*.3,at.dx,at.dz,ctx.n(6),1.7,NORMAL)
   ctx.feel.shake('light')
 })
 /** Tacle glissé : la gerbe du sol part dans le sens de la glissade, étoile au contact. */
 effet('jeu.tacle-glisse',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.4,.92,.14,at.r,at.g,at.b)
+  impact(ctx,at.x,at.z,.4,.92,.1,at.r,at.g,at.b)
   // La gerbe part devant le ballon et retombe à deux mètres : elle sort de sous les joueurs.
   seme(ctx,at.id,at.x+at.dx*.35,at.z+at.dz*.35,at.dx,at.dz,ctx.n(12),3,NORMAL)
   trait(ctx,at.x-at.dx*.9,.14,at.z-at.dz*.9,at.dx,0,at.dz,1.15,.2,0,at.r,at.g,at.b)
@@ -193,11 +193,11 @@ effet('jeu.interception',(ctx,at)=>{
     e.r=CREME[0];e.g=CREME[1];e.b=CREME[2]
     ctx.pool.add()
   }
-  impact(ctx,at.x,at.z,.3,.7,.12,at.r,at.g,at.b)
+  impact(ctx,at.x,at.z,.3,.7,.1,at.r,at.g,at.b)
 })
 /** Duel gagné ou frappe contrée : petite étoile et deux arcs dos à dos. */
 effet('jeu.duel',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.34,.8,.12,at.r,at.g,at.b)
+  impact(ctx,at.x,at.z,.34,.8,.1,at.r,at.g,at.b)
   arc(ctx,at.x+at.dx*.2,.3,at.z+at.dz*.2,at.dx,at.dz,.82,.2,0,1.6,at.r,at.g,at.b)
   arc(ctx,at.x-at.dx*.2,.3,at.z-at.dz*.2,-at.dx,-at.dz,.82,.2,0,1.6,CREME[0],CREME[1],CREME[2])
 })

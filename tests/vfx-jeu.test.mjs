@@ -104,6 +104,7 @@ const scenes={
 test('la hiérarchie est fermée : passe < frappe puissante < petit combo < combo d’équipe',()=>{
   const passe=scenes.passe(),puissante=scenes.puissante(),petit=scenes.petit(),equipe=scenes.equipe()
   const rangs=[passe,puissante,petit,equipe]
+  if(process.env.PG_JEU_MESURES)for(const r of rangs)console.log('palier',r.formes,'formes',r.taille.toFixed(2),'m',r.duree.toFixed(2),'s')
   for(const cle of ['formes','taille','duree'])for(let i=1;i<rangs.length;i++)
     assert.ok(rangs[i][cle]>rangs[i-1][cle],cle+' : '+rangs.map(r=>r[cle].toFixed(2)).join(' < '))
   // Tailles et durées des paliers de la Direction.
