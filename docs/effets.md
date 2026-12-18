@@ -247,6 +247,43 @@ Un geste ordinaire ne ressemble jamais à une spéciale : pas de sillage à moti
 
 Poids ajouté au jeu : sous 600 Ko (l'atlas est peint au chargement et ne pèse rien).
 
+## Système commun
+
+Tous les effets du terrain passent par [src/vfx](../src/vfx/). `scene.ts` l'appelle une fois par image (`vfx.frame`) ; rien d'autre dans le jeu n'émet de particule.
+
+| Module | Rôle |
+|---|---|
+| [moteur.ts](../src/vfx/moteur.ts) | Cœur pur (ni DOM ni PlayCanvas) : lit les moments, appelle les familles, fait vivre particules et rubans, écrit les sommets. Les tests le font tourner tel quel sous Node. |
+| [moments.ts](../src/vfx/moments.ts) | Traduit `m.events` et quelques transitions en vingt « moments » (`kick`, `power`, `boost`, `arrival`, `post`, `bar`, `save`, `tackle`, `dodge`, `trick`, `combo`, `rush`, `goal`, `out`, `kickoff`, `end`…). La graine du hasard d'un moment est son type et son rang dans la partie : l'invité du Wi-Fi tire les mêmes nombres. |
+| [pool.ts](../src/vfx/pool.ts) | Réserve de 768 particules dans un seul tableau typé, brouillon réutilisé, priorités (ambiance, normal, clé), rebond, cadence dessinée. |
+| [ribbons.ts](../src/vfx/ribbons.ts) | Six rubans de sillage en file, motif répété le long du vol. |
+| [build.ts](../src/vfx/build.ts), [batch.ts](../src/vfx/batch.ts) | Deux lots de sommets (dessin encré, additif), deux appels de dessin, test de profondeur, plafond de surface additive. |
+| [atlas.ts](../src/vfx/atlas.ts), [formes.ts](../src/vfx/formes.ts) | Atlas peint au chargement sur un canvas : masques (intérieur, rehaut, ombre) que le matériau combine avec la teinte et le trait d'encre. Aucun fichier d'image. |
+| [feel.ts](../src/vfx/feel.ts) | Caméra et temps : secousse, resserrement, arrêt sur image, ralenti des effets, éclairs, avec limites par seconde (section « Caméra et temps »). |
+| [quality.ts](../src/vfx/quality.ts), [reglages.ts](../src/vfx/reglages.ts) | Qualité Auto, Élevée, Économie, et son bouton dans les options. |
+| [catalogue.ts](../src/vfx/catalogue.ts), [sons.ts](../src/vfx/sons.ts) | Recettes nommées (`effet('famille.nom')`), familles, palette de douze sons synthétisés. |
+| [ecran.ts](../src/vfx/ecran.ts), [effets.css](../src/vfx/effets.css) | Ce qui appartient à l'écran : bandeau de but, plaque du combo d'équipe, carte de spéciale, jauge. |
+| [calque/](../src/vfx/calque/) | Ce qui reste du calque 2D : bulles du public et craie d'entraînement. |
+
+### Les cinq familles
+
+| Famille | Fichiers | Contenu | Détail |
+|---|---|---|---|
+| Spéciales | `familles/speciales*.ts` | Quatre temps pour les 33 spéciales de champ (préparation, départ, vol, arrivée), sillage, semis et marque propres à chacune ; famille défensive à part pour les 11 gardiens | [specials.md](specials.md#effets), [passes](renders/effets/passes/speciales.md) |
+| Jeu | `familles/jeu*.ts` | Sol de chaque stade, repères de passe, frappe puissante, poteau, barre, arrêt, tacles, interception, duel, cinq gestes, quatre petits combos, onze combos d'équipe, sortie, engagement, fin | [combos.md](combos.md), [passes](renders/effets/passes/jeu.md) |
+| Buts | `familles/buts*.ts`, `net.ts`, `goalShow.ts` | Éclatement en quatre paliers derrière le ballon, confettis, glissade, tribune propre à chaque stade, filet selon la force du tir, variante de célébration commune aux deux appareils | [buts.md](buts.md), [filet.md](filet.md), [celebrations.md](celebrations.md), [passes](renders/effets/passes/buts.md) |
+| Penalties | `familles/penalties.ts` | Tension, élan, frappe, arrêt aussi fort qu'un but, poteau, réception du plongeon | [penalty.md](penalty.md), [passes](renders/effets/passes/penalties.md) |
+| Interface et son | `ecran.ts`, `effets.css`, `sons.ts`, `familles/interface.ts` | Une seule écriture pour bandeaux, carte, jauge et annonces ; bulles qui évitent ballon et joueurs ; douze sons mesurés dans le vrai mixage | [mixage.md](mixage.md), [sons.md](sons.md), [passes](renders/effets/passes/interface.md) |
+
+Chaque famille a fait au moins trois passes jugées sur ses propres images ; le journal de chaque passe est dans [renders/effets/passes](renders/effets/passes/).
+
+### Règles pour écrire un effet
+
+- Un fichier de famille est pur : ni DOM, ni PlayCanvas, ni `Math.random`. Il lit le match, n'y écrit rien.
+- Aucun objet, tableau ni fermeture créé dans `on` ou `frame` ; quantités toujours par `ctx.n()` (réglage de qualité) ; caméra et temps seulement par `ctx.feel`.
+- Tout se déduit de ce que l'invité du Wi-Fi reçoit aussi. Le dernier tireur (`lastKicker`) et `comboResult` ne sont pas transmis : ne pas s'y fier.
+- Les mots des sanctions restent hors des sources (`tests/tacles.test.mjs`).
+
 ## Caméra et temps
 
 Un seul module secoue, resserre, fige ou ralentit pour les effets : [src/vfx/feel.ts](../src/vfx/feel.ts). Les familles demandent une intensité nommée, le module applique les limites. La règle : **le ralenti et l'arrêt des effets ne touchent que le rendu et le son, jamais l'horloge de la simulation, sauf là où le code du jeu le faisait déjà** (combo d'équipe, démonstrations).
@@ -291,7 +328,9 @@ Un seul module secoue, resserre, fige ou ralentit pour les effets : [src/vfx/fee
 
 - La suite d'états d'un match de deux minutes est identique avec des arrêts sur image forcés chaque seconde, sans arrêt, et sans effets du tout (`tests/vfx-camera.test.mjs`). L'invité du Wi-Fi reste donc synchrone : rien de ce qui part sur le réseau ne dépend d'un arrêt.
 - Sur le banc (`camera-poteau`, `camera-but`), l'image de l'impact est rendue puis tenue 2 et 5 pas, et la reprise est nette. Le banc rend chaque image filmée ; ces deux moments refont la boucle du jeu.
-- **À corriger dans scene.ts** : pendant une image tenue, la scène continue d'écrire le calque 2D et les repères HTML (pointeur, prochain défenseur, offre de passe) avec la caméra de l'image non rendue. Mesuré sur `camera-poteau` en vue de dessus : le pointeur du joueur actif glisse de 6 px pendant un arrêt léger (la caméra suit le ballon), soit une quinzaine pour un arrêt fort. Correctif : sortir de `frame` dès que `vfx.frame` rend vrai.
-- **À corriger dans scene.ts** : `vfxOptions.quiet=quiet` reçoit `preferences.motion` (main.ts 719). L'option « Réduire les effets » du jeu coupe donc **tous** les effets, alors que la direction garde particules, sillages et sons. `index.ts` lit déjà l'option pour `reduced` : il suffit de ne plus la passer comme `quiet`.
+- Corrigé à l'intégration : pendant une image tenue, `scene.ts` sort de `frame` dès que `vfx.frame` rend vrai. Ni la scène, ni le calque 2D, ni les repères HTML ne sont redessinés (le pointeur glissait de 6 px pendant un arrêt léger).
+- Corrigé à l'intégration : l'option « Réduire les effets » n'est plus passée comme `quiet`. Elle coupe caméra, temps et éclairs, et garde particules, sillages et sons, comme le veut la direction.
+- Corrigé à l'intégration : quand la réalisation des tirs au but affiche sa copie du match, les effets ne sont plus vidés (`moteur.ts` reconnaît le même ballon et le même score).
+- Le banc de tournage ne rend pas une image tenue et n'y mesure pas la couverture du ballon : avant ce correctif, l'image d'avant l'impact était comparée à l'état d'après, d'où de fausses pointes à 60–98 % sur l'image du départ d'une spéciale.
 
 <!-- fin caméra et temps -->
