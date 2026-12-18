@@ -109,7 +109,7 @@ function normalsAt(points,faces){
    n[t][u]+=b[v]*c[w]-b[w]*c[v]
   }
  }
- return n.map(a=>a.map(x=>Math.round(x/(Math.hypot(...a)||1)*511)/511))
+ return n.map(a=>a.map(x=>Math.round(x/(Math.hypot(...a)||1)*512)/512))
 }
 // Forme corrective du coude (peau visible sous la manche). En skinning linéaire, l'anneau du coude perd
 // cos(θ/2) de son rayon dans le plan du pli : 29 % de sa section à 90°, 39 % à 105°. Le delta ramène chaque
@@ -249,7 +249,7 @@ for(let id=0;id<8;id++){
      x=sx+(x-sx)*k;y=sy+(y-sy)*k;z=sz+(z-sz)*k
     }
     positions.push(...sums(weighted?world[part]:zero,[x,y,z]).map(round))
-    normals.push(...Array.from(vec(normal,i),v=>Math.round(v*511)/511))
+    normals.push(...Array.from(vec(normal,i),v=>Math.round(v*512)/512))
     if(jawline)colors.push(87,0,0,255)
     else colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
     if(weighted){
