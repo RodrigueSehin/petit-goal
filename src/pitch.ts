@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas'
+import { paintCourt } from './stadiumFloor'
+import { stadiumById,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
 import { PITCH, SMALL_PITCH, type Pitch } from './match'
@@ -43,7 +45,8 @@ export function makePitch(app:pc.Application,capacity:number) {
     app.root.addChild(e);e.setPosition(x,y,z);e.setLocalScale(w,h,d)
     return e
   }
-  obj('plane',mat('#b57748'),0,-.024,-15,125,1,100)
+  const soil=mat('#b57748')
+  obj('plane',soil,0,-.024,-15,125,1,100)
   // Deux sols construits au premier usage. Les modes de rue gardent la latérite.
   function surface(pitch:Pitch){
     const ground=obj('plane',mat('#ffffff',paintField(painter,pitch)),0,0,0,2048/PX,1,1536/PX)
@@ -54,7 +57,31 @@ export function makePitch(app:pc.Application,capacity:number) {
   }
   const stadium=surface(PITCH)
   let street:ReturnType<typeof surface>|undefined
-  function updateGrass(clock:number,small=false){
+  // Un seul emplacement GPU pour les neuf autres revêtements.
+  const coating=mat('#ffffff')
+  const court=obj('plane',coating,0,0,0,2048/PX,1,1536/PX)
+  let key=''
+  function updateGrass(clock:number,small=false,id:StadiumId='biyem'){
+    const next=id+Number(small)
+    if(next!==key){
+      const style=stadiumById(id)
+      key=next
+      soil.diffuse.fromString(style.soil);soil.update()
+      bar.diffuse.fromString(style.post)
+      bar.emissive.set(id==='douala'?.05:.31,id==='douala'?.024:.31,id==='douala'?.009:.30)
+      bar.update()
+      mesh.diffuse.fromString(style.net)
+      mesh.emissive.set(id==='douala'?0:.41,.412,id==='douala'?.095:.395)
+      mesh.update()
+      bands.diffuse.fromString(id==='biyem'?'#18664e':id==='douala'?'#eee1a7':style.color)
+      bands.update()
+      court.enabled=id!=='biyem'
+      const old=coating.diffuseMap
+      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1024,768),small?SMALL_PITCH:PITCH,style,PX/2)):null
+      coating.update()
+      old?.destroy()
+    }
+    if(court.enabled){stadium.show(false);street?.show(false);return}
     if(small&&!street)street=surface(SMALL_PITCH)
     stadium.show(!small)
     street?.show(small)

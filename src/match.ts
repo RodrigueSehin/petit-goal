@@ -2,12 +2,15 @@
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
 import { seriousFoul, measureTackle, type Challenge } from './foul.ts'
 
+import { bounce, stadiumById, wet, type StadiumId } from './stadiums.ts'
+
 export type Side = 0 | 1
 export type MatchOptions = {
   difficulty: 0 | 1 | 2
   control: 'team' | 'solo'
   rule: 'three' | 'timed' | 'sunday' | 'mini'
   seed?: number
+  stadium?: StadiumId
 }
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean
@@ -89,6 +92,7 @@ function spawn(id: number, attack: Side): Player {
 export class Match {
   readonly options: MatchOptions
   readonly players: Player[]
+  get stadium(){ return stadiumById(this.options.stadium) }
   readonly ball: Body & { y: number; vy: number } = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0 }
   readonly score: [number, number] = [0, 0]
   readonly penaltyScore: [number, number] = [0, 0]
@@ -1198,6 +1202,7 @@ export class Match {
       this.runTo(p, this.ball.x, this.ball.z, 6.8)
     } else if (p.cooldown > 0.63 && !owns) speed *= 0.53
     if (this.training) speed *= clamp(this.trainingSpeed[p.id] ?? 1, 0, 1)
+    speed *= this.stadium.run
     const pace = Math.min(1, norm(p.vx, p.vz) / 5.8)
     const desired = norm(p.dx, p.dz) * speed
     const dx = p.dx * speed - p.vx
@@ -1358,6 +1363,24 @@ export class Match {
 
   private crossedLine(lastTeam: Side) {
     const b = this.ball
+    // À Peckham les quatre grilles renvoient la balle, sauf dans l’ouverture
+    // du but. Un porteur peut longer le mur sans perdre la balle à chaque pas.
+    const wall = this.stadium.fence
+    if (wall && !this.penaltyActive && !this.shootout) {
+      let bounced = false
+      if (Math.abs(b.z) > this.Z - R) {
+        b.z = Math.sign(b.z) * (this.Z - R)
+        if (b.vz * b.z > 0) { b.vz *= -wall; bounced = true }
+      }
+      if (!this.inGoalMouth() && Math.abs(b.x) > this.X - R) {
+        b.x = Math.sign(b.x) * (this.X - R)
+        if (b.vx * b.x > 0) { b.vx *= -wall; bounced = true }
+      }
+      if (bounced && this.owner < 0) {
+        this.receiver = -1
+        this.boosted = false
+      }
+    }
     // Les lignes appartiennent au terrain. Attendre la sortie du ballon entier.
     if (Math.abs(b.z) >= this.Z + R) {
       this.out('throw', lastTeam === 0 ? 1 : 0)
@@ -1377,12 +1400,15 @@ export class Match {
     b.z += b.vz * STEP
     b.vy -= (9.81 + (this.boosted && this.age >= this.dropAt ? this.extraGravity : 0)) * STEP
     b.y += b.vy * STEP
+    const field = this.stadium
+    const water = b.y <= R && field.id === 'douala' && wet(b.x, b.z)
     if (b.y < R) {
       b.y = R
-      b.vy = b.vy < -1 ? -b.vy * 0.46 : 0
+      b.vy = b.vy < -1 ? -b.vy * bounce(field, b.x, b.z, water) : 0
     }
     const speed = norm(b.vx, b.vz)
-    const drag = Math.max(0, 1 - STEP * (b.y === R ? 0.3 + 1.7 / Math.max(0.01, speed) : 0.11))
+    const resistance = water ? 1.32 + 5.4 / Math.max(0.01, speed) : field.a + field.b / Math.max(0.01, speed)
+    const drag = Math.max(0, 1 - STEP * (b.y === R ? resistance : 0.11))
     b.vx *= drag
     b.vz *= drag
     return speed

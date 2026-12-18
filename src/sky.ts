@@ -1,4 +1,5 @@
-import { Twilight } from './twilight'
+import { Twilight, type lightAt } from './twilight'
+import { STADIUMS, type Stadium } from './stadiums'
 import { makeLanterns } from './lanterns'
 import * as pc from 'playcanvas'
 
@@ -207,22 +208,37 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   const edge=tones('#deeaff','#ffd0a4','#a3cdff')
   const shade=app.graphicsDevice.scope.resolve('pgNight')
   const motion=matchMedia('(prefers-reduced-motion:reduce)')
-  const clock=new Twilight(({night:t,amber,lamps,insects})=>{
+  let stadium:Stadium=STADIUMS[0],last:ReturnType<typeof lightAt>|undefined
+  let localLight=color(stadium.light)
+  const apply=(state:ReturnType<typeof lightAt>)=>{
+    last=state
+    const {night,lamps,insects}=state
+    const isHome=stadium.id==='biyem'
+    const t=lerp(stadium.dusk,1,night),amber=isHome?state.amber:4*t*(1-t)
+    const cool=stadium.id==='london'||stadium.id==='dschang'
     shade.setValue(t)
-    bulbs(lamps,insects)
+    bulbs(isHome?lamps:0,isHome?insects:0)
     const fog=app.scene.fog
-    fog.start=lerp(30,17,t);fog.end=lerp(76,66,t)
+    fog.start=lerp(cool?21:30,17,t);fog.end=lerp(cool?62:76,66,t)
     fog.color=haze(t)
     app.scene.ambientLight=ambient(t)
     cam.camera!.clearColor=backdrop(t)
-    sun.setLocalEulerAngles(lerp(48,32,t)-amber*6,-42,0)
-    sun.light!.color=key(t)
+    sun.setLocalEulerAngles(lerp(stadium.elevation,32,night)-amber*6,-42,0)
+    const keyColor=key(t)
+    if(!isHome)keyColor.lerp(keyColor,localLight,1-night)
+    sun.light!.color=keyColor
     sun.light!.intensity=lerp(1.67,.63,t)+.18*amber
     sun.light!.shadowIntensity=lerp(.78,.81,t)
     rim.light!.color=edge(t)
     rim.light!.intensity=lerp(.41,.26,t)+.15*amber
-    document.body.style.setProperty('--twilight',String(t))
+    document.body.style.setProperty('--twilight',String(night))
     app.renderNextFrame=true
+  }
+  const clock=new Twilight(apply)
+  app.on('stadium:changed',(venue:Stadium)=>{
+    stadium=venue
+    localLight=color(venue.light)
+    if(last)apply(last)
   })
   app.on('update',(dt:number)=>clock.update(dt,motion.matches))
   return (dusk:boolean)=>clock.select(dusk)

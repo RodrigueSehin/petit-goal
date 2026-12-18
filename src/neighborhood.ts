@@ -1,4 +1,6 @@
-import type { Entity } from 'playcanvas'
+import type { Application, Entity } from 'playcanvas'
+import { buildTown } from './stadiumTown.ts'
+import { STADIUMS } from './stadiums.ts'
 import { PITCH, type Match } from './match.ts'
 
 // Le décor d’origine entoure une aire de 28 × 16. Les figurants ont
@@ -17,7 +19,9 @@ export const crowd: [number,number,number][] = [
 const gestures = ['clap','wave','arms','phone','hips','cup','clap','goal','arms','cup','wave','arms']
 const { sin, cos, max, min } = Math
 
-export function animateNeighborhood(root: Entity) {
+export function animateNeighborhood(root: Entity,app?: Application) {
+  const backdrop=root.children.filter(c=>!/^Fan\d+/.test(c.name)&&!/^Swift\d+/.test(c.name))
+  let town:ReturnType<typeof buildTown>|undefined,selected=''
   root.setLocalScale(blockX,1,blockZ)
   const find = (name: string) => root.findByName(name) as Entity | null
   const fans = gestures.map((pose,i) => {
@@ -39,12 +43,25 @@ export function animateNeighborhood(root: Entity) {
   return (time:number,cheer:boolean,m?:Match) => {
     const mix=1-Math.exp(-5*min(.08,time-lastTime))
     lastTime=time
-    if(m && (m.events.includes('post')||m.events.includes('boost'))){
+    const id=m?.stadium??STADIUMS[0]
+    const small=m?!m.hasKeepers:false
+    const key=id.id+Number(small)
+    if(app && selected!==key){
+      town?.destroy()
+      for(const part of backdrop)part.enabled=id.id==='biyem'
+      town=buildTown(app,id,small)
+      app.fire('stadium:changed',id)
+      selected=key
+      goalStart=reactionStart=-10
+      wasGoal=false
+    }
+    if(m && m.events.some(e=>['post','boost','tackle','penalty','miss','out','save','foul'].includes(e))){
       reactionStart=time
       hitSide=Math.sign(m.ball.x)
     }
     if(cheer && !wasGoal) goalStart = time
     wasGoal=cheer
+    town?.update(time,time-goalStart,sin(Math.PI*min(1,(time-reactionStart)*1.83)),m)
     // Le mouvement suit une rafale qui traverse le terrain de gauche à droite.
     const sweep=sin(1.6*time)+.4*sin(time*.7)
     for(let i=0;i<leaves.length;i++) {
