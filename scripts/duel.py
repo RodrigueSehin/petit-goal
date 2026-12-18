@@ -6,6 +6,8 @@ from math import radians
 BASE=Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(BASE/'scripts'))
+import players
+players.HERO=True
 from players import player,Part,shade,studio_shader
 studio_shader()
 scene=bpy.context.scene
@@ -66,18 +68,18 @@ def pose(i,hips,yaw,body,head,hair,focus,smile):
     face.data.shape_keys.key_blocks['Smile'].value=smile
     bpy.context.view_layer.update()
 
-# Shoulder-to-shoulder sprint. The left foot of P1 gets to the ball first.
-pose(1,(-.484,-.064,.755),34,(32,10,0),(26,-11,20),(7,6,-7),1.,.0)
-reach(1,'L',True,(-.197,-.52,.234),(.10,-1.04,.95),(.79,-.66,-.33))
-reach(1,'R',True,(-1.128,.202,.475),(-1.09,-.42,.054),(.55,-.31,-1))
-reach(1,'R',False,(-.372,-.692,.962),(-1.104,-.31,.49),(-.06,.06,.98))
-reach(1,'L',False,(-.053,.253,.871),(.12,.361,1.203),(.55,-.78,.26))
+# P1 cuts in from the right, still one step ahead of P3.
+pose(1,(.51,-.206,.771),-38,(26,-9,-2),(26,6,-24),(6,3,1),.58,.41)
+reach(1,'R',True,(.189,-.718,.227),(-.14,-1.12,.777),(-.93,-.73,-.33))
+reach(1,'L',True,(1.165,.032,.421),(1.011,-.619,.12),(-.48,-.31,-1))
+reach(1,'L',False,(.347,-.866,.985),(1.043,-.517,.665),(.08,-.16,.94))
+reach(1,'R',False,(.025,-.038,.725),(-.069,.235,1.219),(.336,-.886,.417))
 
-pose(3,(.705,.105,.644),-37,(26,-10,-6),(24,7,-30),(7,5,-7),1.,0.)
-reach(3,'R',True,(.227,-.525,.156),(.15,-.844,.701),(-.88,-.71,-.31))
-reach(3,'L',True,(1.109,.425,.222),(1.047,-.571,.076),(-.75,-1,-.476))
-reach(3,'L',False,(1.133,-.234,.861),(1.159,-.095,1.392),(.01,-.72,.415))
-reach(3,'R',False,(.179,-.178,.915),(.214,.201,.441),(-.662,-.27,.868))
+pose(3,(-.651,.062,.721),34,(29,9,8),(29,-10,25),(7,-4,3),1.,0.)
+reach(3,'L',True,(-.297,-.504,.153),(.145,-.814,.624),(.79,-.74,-.26))
+reach(3,'R',True,(-1.115,.409,.235),(-1.073,-.52,.019),(.75,-1,-.47))
+reach(3,'R',False,(-.993,-.149,.768),(-1.126,-.054,1.136),(.15,-.86,.46))
+reach(3,'L',False,(-.176,-.227,.933),(-.219,.21,.446),(.636,-.31,.841))
 
 def panelball():
     # Project pentagons and hexagons from an icosahedron, then round each panel.
@@ -109,7 +111,7 @@ def panelball():
         panel(ring,'202137')
     b.free()
     ball.finish()
-    ball.obj.location=(.072,-.816,.193)
+    ball.obj.location=(-.065,-.952,.193)
     ball.obj.scale=(.178,.178,.178)
     ball.obj.rotation_euler=(.07,-.2,.22)
 panelball()
@@ -125,14 +127,14 @@ def area(location,color,energy,size):
     o.rotation_euler=(Vector((0,0,1))-o.location).to_track_quat('-Z','Y').to_euler()
 area((-3,-4,5),(1.,.91,.77),510,4.)
 area((3,-2,2),(.65,.78,1),127,3.)
-area((-.38,-3,.99),(1.,.74,.57),53,2.3)
+area((-.38,-3,.99),(1.,.74,.57),64,2.3)
 area((0,2.3,4.3),(1,.77,.41),1050,2.7)
 area((-2,.7,2.8),(1,.88,.54),270,2.)
-data=bpy.data.cameras.new('Composition'); data.type='PERSP'; data.lens=42
+data=bpy.data.cameras.new('Composition'); data.type='PERSP'; data.lens=40
 cam=bpy.data.objects.new('Composition',data)
 scene.collection.objects.link(cam)
-cam.location=(.117,-3.671,.784)
-cam.rotation_euler=(Vector((.042,0,.841))-cam.location).to_track_quat('-Z','Y').to_euler()
+cam.location=(.041,-3.535,.536)
+cam.rotation_euler=(Vector((.064,0,.919))-cam.location).to_track_quat('-Z','Y').to_euler()
 scene.camera=cam
 scene.view_settings.exposure=-.255
 scene.render.engine='CYCLES'
@@ -162,8 +164,8 @@ for i in (1,3):
         ground=min(v.z for v in verts)
         clearance=min((ball.location-v).length for v in verts)-ball.scale.x
         assert ground>=-.002 and clearance>=-.002
-        if i==1 and side=='L':assert clearance<.012
-        if i==3 and side=='L':assert ground<.012
+        if i==1 and side=='R':assert clearance<.012
+        if i==3 and side=='R':assert ground<.012
         print(f'P{i} {side}: floor {ground:.3f} m, ball {clearance:.3f} m')
 (BASE/'art').mkdir(exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(BASE/'art/duel.blend'),compress=True)

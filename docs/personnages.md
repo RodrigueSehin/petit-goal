@@ -6,7 +6,7 @@ Première série réalisée le 18 décembre 2026 sous Blender 5.3.1 pour un matc
 
 | Racine | Couleur du t-shirt | Personnage | Repères visuels |
 | --- | --- | --- | --- |
-| P0 | Turquoise profond | Garçon | Mèches relevées, bermuda kaki et baskets en toile écrue |
+| P0 | Turquoise profond | Garçon | Torsades courtes rabattues en arrière, bermuda kaki et baskets en toile écrue |
 | P1 | Turquoise menthe | Fille | Foulard noué, chignon bouclé et short en jean foncé |
 | P2 | Turquoise bleuté | Garçon | Mèches torsadées à pointes ambrées et poches latérales |
 | P3 | Corail | Garçon | Boucles libres, manches retournées, denim et baskets crème |
@@ -17,9 +17,17 @@ La première recherche explorait des tenues de club. À la demande du créateur,
 
 ## Détails ajoutés lors de la passe en mouvement
 
-La tête légèrement réduite laisse davantage de place aux épaules. Les épaules arrondies et les extrémités des manches se chevauchent quand le bras monte. Les coudes, les mollets et la saillie des rotules sont modelés autour de leurs axes de rotation. De l’index à l’auriculaire, les doigts ont chacun une longueur, une courbure et un petit ongle. Les pouces s’opposent aux quatre autres doigts. Les baskets montrent les coutures latérales, les lacets noués, la languette arrière et les reliefs de la semelle.
+La tête légèrement réduite laisse davantage de place aux épaules. Après essai, le créateur trouvait les épaules encore trop rondes. La dernière passe retire le volume sphérique qui doublait la manche. Le tissu s’amincit progressivement vers le torse. Un retour intérieur ferme l’emmanchure quand le bras monte. La couture suit le pli de chaque revers. Une comparaison des 72 nœuds des deux exports a confirmé que les pivots, les angles au repos et les échelles étaient identiques, y compris pour les bras et les mains utilisés lors des touches.
 
-Les mèches suivent des courbes de Catmull-Rom qui passent par les points dessinés dans `hairdo`. Les touffes de P1 et P3 mêlent des boucles larges et de petites spirales. Les tresses de P4 sont asymétriques pour dégager les épaules. Les détails sont intégrés au maillage de chaque segment, ce qui évite de multiplier les objets indépendants.
+Les coudes, les mollets et la saillie des rotules sont modelés autour de leurs axes de rotation. De l’index à l’auriculaire, les doigts ont chacun une longueur, une courbure et un petit ongle. Les pouces s’opposent aux quatre autres doigts. Les baskets montrent les coutures latérales, les lacets noués, la languette arrière et les reliefs de la semelle.
+
+## Coiffures et matière
+
+La première version des cheveux juxtaposait de grosses mèches. Les retours de jeu signalaient un aspect trop lisse. La dernière version dessine des mèches plus fines, irrégulières et distinctes pour chaque coupe dans `hairdo`.
+
+- Pour P0, P2 et P4, `twist` suit une courbe de Catmull-Rom. Deux reliefs tournent autour du même axe pour dessiner le sillon d’une torsade. Des brins plus fins accrochent la lumière. La queue de cheval de P4 est asymétrique et laisse les épaules dégagées.
+- Pour P1, P3 et P5, `puff` distribue de petites boucles sur une base irrégulière. La direction, le rayon, la hauteur, la teinte et la longueur de chaque boucle varient, avec une graine fixe pour pouvoir reproduire la coiffure. Les pointes de P5 tirent vers le cuivre.
+- Dans le jeu, le relief vient des maillages et des variations de couleur par sommet. Les brins restent dans le même objet que leur coiffure. Le rendu de contrôle sous Cycles ajoute un grain fin sur les zones marquées par l’attribut `Fibre`. La bannière active aussi l’option `HERO` pour densifier les petits cheveux en contre-jour. Cet enrichissement du gros plan reste dans la scène Blender de l’accueil.
 
 ## Où intervenir
 
@@ -43,7 +51,7 @@ Pour retoucher uniquement le modèle dans Blender, conserver les noms et les ori
 
 ## Contrat avec le moteur
 
-Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,14 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
+Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,91 m à 2,11 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
 
 Pour P0, le même schéma se répète pour P1 à P5.
 
@@ -73,13 +81,15 @@ Pour conserver une bouche cohérente, faire décroître le sourire avant d’acc
 
 ## Contrôles et limites
 
-L’export du 18 décembre représente 3 361 608 octets, 142 944 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
+L’export du 18 décembre représente 4 646 932 octets, 192 358 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
+
+Lors de la reprise des épaules, le contrôle géométrique sous Blender a repris les calculs de la touche de [src/throw.ts](../src/throw.ts). Pour chaque personnage et chaque bras, il compare les triangles du bras et du torse sur 21 positions entre le début et la fin de l’armé, respiration neutre et épaule relevée de 4,5 cm. Les maillages se croisent aux 252 positions testées. Ce contrôle écarte une séparation complète des pièces dans ces poses. Il ne suffit pas à valider le rendu sous tous les angles.
 
 Les rendus de contrôle de face, de dos, de profil et en foulée ont permis de corriger les mèches, les tempes, les coudes, les encolures et les raccords entre les t-shirts amples et les shorts. Les contrôles dans Blender ne remplacent pas les essais du jeu sur téléphone. En gros plan, les articulations rigides peuvent montrer de légères intersections. Par exemple, quand la cuisse remonte vers le torse, le haut du short peut dépasser localement de l’ourlet du t-shirt. Les doigts sont sculptés dans une main décontractée et ne disposent pas d’articulations individuelles animables. Les prochaines améliorations possibles sont un pivot de cheville pour les frappes, un placement des pieds en fonction du sol et un niveau de détail simplifié pour les appareils les plus modestes.
 
 ## Duel de l’accueil
 
-La joueuse P1 et le joueur P3 disputent la balle sur l’illustration du menu. Le script détermine les angles des coudes et des genoux par cinématique inverse à deux segments. Les deux bustes sont inclinés en pleine foulée, les regards convergent sur le ballon. Le script vérifie la proximité entre la chaussure gauche de P1 et le ballon, puis entre le pied d’appui de P3 et le sol. [art/duel.blend](../art/duel.blend) garde la scène montée avec leurs poses, le ballon, la caméra et les éclairages. [scripts/duel.py](../scripts/duel.py) importe les mêmes constructeurs de personnages que le jeu. Il fabrique le ballon à partir d’un icosaèdre et le recouvre de panneaux hexagonaux et pentagonaux. Le fond transparent permet d’intégrer cette image au menu. Elle ne remplace pas les joueurs animés sur le terrain.
+La nouvelle bannière montre P1, à droite au premier plan, qui prend le dessus en conduisant la balle du pied droit. P3 surgit à gauche et tente de la lui disputer. La caméra basse met le ballon en évidence. Le script détermine les angles des coudes et des genoux par cinématique inverse à deux segments. Les deux bustes sont inclinés en pleine foulée, les regards convergent sur le ballon. Le script vérifie la proximité entre la chaussure droite de P1 et le ballon, puis entre le pied droit de P3 et le sol. Lors du dernier rendu, les distances minimales mesurées depuis les sommets étaient respectivement d’environ 5 mm et 1 mm. [art/duel.blend](../art/duel.blend) garde la scène montée avec leurs poses, le ballon, la caméra et les éclairages. [scripts/duel.py](../scripts/duel.py) importe les mêmes constructeurs de personnages que le jeu. Il fabrique le ballon à partir d’un icosaèdre et le recouvre de panneaux hexagonaux et pentagonaux. Le fond transparent permet d’intégrer cette image au menu. Elle ne remplace pas les joueurs animés sur le terrain.
 
 Pour reconstruire cette scène et obtenir le rendu PNG de 1 320 × 1 104 pixels, exécuter depuis la racine du dépôt la commande suivante. Elle réécrit **art/duel.blend**. Il est aussi possible d’ouvrir ce fichier déjà prêt et de lancer le rendu dans Blender.
 
@@ -87,4 +97,4 @@ Pour reconstruire cette scène et obtenir le rendu PNG de 1 320 × 1 104 pixels,
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup -t 3 --python-exit-code 1 -P scripts/duel.py -- /tmp/petit-goal-duel.png
 ```
 
-Le menu emploie une version compressée, [public/duel.webp](../public/duel.webp). Si les poses ou les couleurs changent, réencoder le fichier après le nouveau rendu. Le rendu s’appuie sur la même géométrie que le match. La lumière et la caméra sont propres à cette illustration.
+Le menu emploie une version compressée, [public/duel.webp](../public/duel.webp). Si les poses ou les couleurs changent, réencoder le fichier après le nouveau rendu. La caméra, l’éclairage et les filaments supplémentaires des coiffures sont propres à cette illustration.

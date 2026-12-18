@@ -12,6 +12,7 @@ from mathutils import Vector
 
 BASE = Path(__file__).resolve().parents[1]
 TAU = 2*pi
+HERO=False
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
@@ -136,9 +137,16 @@ class Part:
             data.from_pydata(self.v,[],self.f)
             data.update()
             data.polygons.foreach_set('use_smooth',[True]*len(data.polygons))
+            # Dense variation inside each curl is visible at close range.
+            if self.name.endswith('_Hair'):
+                fibre_rng=Random(910+idx)
+                self.c=[shade(tone,fibre_rng.uniform(.81,1.19)) if tone[0]<.59 else tone for tone in self.c]
             colors=data.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='POINT')
             colors.data.foreach_set('color_srgb',[v for rgb in self.c for v in (*rgb,1.)])
             data.materials.append(cloth)
+            fibre=data.attributes.new('Fibre',type='FLOAT',domain='POINT')
+            scalp_start=getattr(self,'roots',len(self.v))
+            fibre.data.foreach_set('value',[float(i>=scalp_start or self.name.endswith('_Hair')) for i in range(len(self.v))])
             flags=data.attributes.new('Ink', type='FLOAT', domain='POINT')
             flags.data.foreach_set('value',[float(c==rgb('321F30')) for c in self.c])
         self.obj=bpy.data.objects.new(self.name,data)
@@ -164,7 +172,8 @@ WARDROBE = [
 
 def torso(root):
     b=Part(prefix+'Body',(0,0,.91),root)
-    b.lathe([(.837,.126,.055,0,0),(.871,.168,.096,0,.002),(.899,.172,.103,0,.002),(.957,.145,.106,0,.002)],shorts,14)
+    b.lathe([(.837,.126,.055,0,0),(.871,.168,.096,0,.002),(.899,.172,.103,0,.002),(.963,.157,.115,0,.002),
+             (1.018,.136,.096,0,.004,shade(shorts,.61))],shorts,14)
     b.lathe([(1.33,.092,.083,0,0),(1.41,.074,.076,0,-.006,shade(skin,.88)),
              (1.56,.082,.079,0,-.018,shade(skin,.63))],skin)
     # Gradual sags, uneven edge and asymmetrical folds, cut separately for each shirt.
@@ -190,8 +199,8 @@ def torso(root):
              (hem+.087,.208,.148,0,0,shade(shirt,1.022)),
              (hem+.105,.198,.142,0,0,shade(shirt,.86)),
              (1.097,.183,.134,0,.004),(1.146,.19,.141,0,.002),
-             (1.20,.204,.147,0,-.002),(1.248,.218,.153,0,-.004),(1.307,.219,.142,0,.002),
-             (1.353,.209,.134,0,.005),(1.378,.155,.108,0,.004),
+             (1.20,.204,.147,0,-.002),(1.248,.218,.153,0,-.004),(1.307,.233,.142,0,.002),
+             (1.353,.211,.134,0,.005),(1.378,.155,.108,0,.004),
              (1.387,.115,.101,0,.003),(1.389,.111,.104,0,.002,shade(collar,.88)),
              (1.405,.089,.089,0,.002,collar),(1.41,.077,.079,0,0,shade(collar,.86))],shirt,24,cloth_fold,ink=.0036)
     # Follow the hems with a very fine contrasting seam.
@@ -333,30 +342,44 @@ def arm(body,s,label):
              (1.069,.048,.05,s*.299,.002),(1.113,.057,.061,s*.287,.001),
              (1.151,.063,.063,s*.272,.002,shade(skin,.82)),
              (1.252,.06,.062,s*.241,.01,shade(skin,.68))],skin,12,ink=.0018)
-    # Rounded cap stays attached to the shoulder when the arm goes above the head.
-    a.orb((s*.204,.001,1.311),(.084,.101,.076),shirt,14,7)
+    # A shallow sleeve cap tapers into the lower shoulder. The inside of the
+    # sleeve extends across the armhole and stays closed when reaching up.
     h=WARDROBE[idx][6]
-    def seam(j,angle,x,y,z):
-        cuff=max(0.,min(1.,(1.365-z)/.141))
-        crease=.006*sin(angle*4+idx)*max(0.,1.-abs(z-1.259)/.106)
-        return (x+sin(angle)*crease,y-cos(angle)*crease,
-                z+cuff*(s*(x-s*.262)*.243+.009*sin(angle*3+s+idx)))
-    end=.287-(h-1.09)*.3
     rolled=idx in (1,3,4)
-    edge=mix(shirt,'FFE0BA',.12 if rolled else .022)
-    a.lathe([(h,.082,.094,s*end,0,shade(shirt,.42)),(h+.009,.097,.108,s*end,0,shade(shirt,.87)),
-             (h+.04,.1,.107,s*(end-.012),0,edge),(h+.046,.094,.103,s*(end-.012),0,shade(shirt,.75)),
-             (h+.061,.098,.106,s*(end-.017),0),
-             (1.295,.094,.109,s*.221,0),(1.333,.087,.104,s*.213,.001),
-             (1.361,.072,.087,s*.205,.002),(1.379,.045,.067,s*.194,.004),
-             (1.385,.031,.037,s*.19,.005)],shirt,16,seam,ink=.0035)
+    def seam(j,angle,x,y,z):
+        cuff=max(0.,min(1.,(1.35-z)/.128))
+        wave=.0034*sin(angle*5+idx+15*(z-h))+.0027*sin(angle*3+s+idx)
+        crease=(wave-.006*max(0.,cos(3*angle-8*(z-h)+idx))**6)*cuff
+        return (x+sin(angle)*crease,y-cos(angle)*crease,
+                z+cuff*(s*(x-s*.262)*.265+.009*sin(angle*3+s+idx))
+                -(1-cuff)*s*(x-.189*s)*.29)
+    end=.287-(h-1.09)*.3
+    edge=mix(shirt,'FFE0BA',.095 if rolled else .031)
+    a.lathe([(h,.072,.074,s*end,0,shade(shirt,.42)),
+             (h+.005,.079,.084,s*end,0,shade(shirt,.74)),
+             (h+.013,.081,.085,s*(end-.002),0,edge),
+             (h+.025,.079,.084,s*(end-.006),0,edge),
+             (h+.029,.077,.081,s*(end-.008),0,shade(shirt,.83)),
+             (h+.041,.075,.078,s*(end-.013),0,shade(shirt,.94)),
+             ((h+.041+1.281)*.5,.076,.081,s*(end*.5+.106),0,shade(shirt,1.043)),
+             (1.281,.076,.086,s*.223,0),
+             (1.312,.074,.085,s*.214,0),
+             (1.338,.065,.075,s*.205,.001),
+             (1.356,.052,.059,s*.196,.001),
+             (1.365,.038,.038,s*.184,.002),
+             (1.367,.024,.021,s*.177,.003)],shirt,18,seam,ink=.001)
     if rolled:
-        a.lathe([(h+.032,.101,.114,s*(end-.009),0,shade(shirt,.73)),(h+.047,.105,.115,s*(end-.01),0,edge),
-                 (h+.060,.103,.114,s*(end-.014),0,edge)],shirt,15,seam)
-    # Shoulder topstitching, following the curve of the seam.
-    a.line([(s*.147,-.058,1.373),(s*.176,-.022,1.386),
-            (s*.208,.001,1.386),(s*.244,.006,1.378),(s*.271,.012,1.361),
-            (s*.288,.011,1.346)],(.0005,.0028,.003,.0024,.0021,.0004),shade(shirt,.73),4)
+        a.lathe([(h+.02,.079,.087,s*(end-.005),0,shade(shirt,.69)),
+                 (h+.025,.082,.088,s*(end-.007),0,edge),
+                 (h+.037,.082,.087,s*(end-.011),0,edge),
+                 (h+.043,.075,.08,s*(end-.013),0,shade(shirt,.78))],shirt,18,seam)
+    # A small double line follows the seams on the turned-back cuff.
+    for z,colour in [(h+.014,shade(shirt,.76)),(h+.018,mix(edge,'FFDAA0',.11))]:
+        trace=[]
+        for j in range(19):
+            angle=j*TAU/18
+            trace.append(seam(1,angle,s*(end-.003)+.081*sin(angle),-.085*cos(angle),z))
+        a.line(trace,.0011,colour,3)
     a.finish()
     f=Part(prefix+'Forearm'+label,(s*.304,-.001,1.045),a)
     f.lathe([(.787,.029,.033,s*.346,-.096),(.83,.033,.036,s*.343,-.083),
@@ -408,22 +431,37 @@ def scalp(h):
             z += .103*c+.054*max(0,c)**.65+.008*cos(4*a+idx*.74)
             y -= .024*max(0,c)
             if c<0:
-                y*=1+.25*c if j==0 else 1-.024*c
-                x*=1+.12*c if j==0 else 1-.01*c
-                z-=.012*c
+                y*=1+.34*c if j==0 else 1+.064*c
+                x*=1+.17*c if j==0 else 1-.018*c
+                z-=.041*c
         return x,y,z
-    h.lathe([(1.603,.197,.204,0,.003,shade(hair,1.28)),(1.63,.208,.211,0,.001),
-             (1.795,.205,.213,0,-.007),(1.849,.179,.187,0,-.006),
+    fade=mix(hair,skin,.44 if idx in (0,2,3,5) else .1)
+    h.lathe([(1.603,.197,.204,0,.003,fade),(1.63,.211,.214,0,.001,mix(hair,fade,.47)),
+             (1.795,.211,.22,0,-.006),(1.849,.179,.187,0,-.006),
              (1.898,.127,.136,0,0),(1.92,.044,.053,0,0)],hair,22,hairline)
     if idx in (1,4):
-        for i in range(14):
-            a=i*TAU/14
+        for i in range(25):
+            a=i*TAU/25
             h.line([(.181*sin(a),-.207*cos(a),1.731+.043*cos(a)),
                     (.197*sin(a),-.203*cos(a),1.789+.016*cos(a)),
                     (.177*sin(a),-.143*cos(a)+.002,1.857),
                     (.108*sin(a),.079-.078*cos(a),1.913),
                     (.053*sin(a),.133-.034*cos(a),1.916)],
-                   (.016,.028,.033,.028,.013),shade(hair,rng.uniform(.93,1.37)),7)
+                   (.012,.025,.03,.026,.012),shade(hair,rng.uniform(.75,1.48)),6)
+            h.line([(.209*sin(a),-.229*cos(a),1.781+.013*cos(a)),
+                    (.211*sin(a+.026),-.219*cos(a+.026),1.821+.014*cos(a)),
+                    (.176*sin(a+.027),-.154*cos(a+.027),1.879),
+                    (.11*sin(a),.05-.113*cos(a),1.939),
+                    (.041*sin(a),.127-.047*cos(a),1.947)],
+                   (.0005,.004,.0035,.003,.0005),shade(hair,rng.uniform(1.03,1.89)),4)
+        # Small, individually tapered curls along the hairline.
+        for sign in (-1,1):
+            for t in range(3):
+                x=.151+.012*t
+                y=-.157+.014*t
+                h.line([(sign*x,y,1.797),(sign*(x+.01),y-.003,1.751-.006*t),
+                        (sign*(x-.004),y-.012,1.742-.006*t),(sign*(x-.011),y-.015,1.748-.006*t)],
+                       (.004,.006,.003,.0003),shade(hair,1.3),4)
     if idx==1:
         # Narrow knotted cotton scarf.
         h.lathe([(1.754,.214,.228,0,-.012,shade(accent,.72)),
@@ -431,6 +469,12 @@ def scalp(h):
                  (1.801,.208,.226,0,-.012)],accent,22,
                 lambda j,a,x,y,z:(x,y,z+.009*sin(a*2+.4)+.016*cos(a)))
         h.orb((.192,-.119,1.804),(.043,.035,.036),accent,8,5)
+        for level,colour in ((1.766,shade(accent,.72)),(1.789,mix(accent,'FFF0AA',.4))):
+            edge=[]
+            for step in range(23):
+                a=(step/22-.5)*TAU
+                edge.append((.224*sin(a),-.012-.244*cos(a),level+.009*sin(a*2+.4)+.016*cos(a)))
+            h.line(edge,.0018,colour,3)
     for s in (-1,1):
         h.line([(.175*s,-.11,1.755),(.194*s,-.068,1.702),(.187*s,-.079,1.662)],
                (.024,.019,.002),hair,6)
@@ -456,95 +500,153 @@ def hairdo(head):
                 n=(d-axis*d.dot(axis)).normalized()
                 path.append(points[j]+r*(0,.91,1.,.602,.006)[j]*n)
             h.line(path,(.0004,.0024,.0017,.0001),mix(c,'D19061',.22),4)
-    def puff(center,radii,count=32,amplitude=.14):
-        """A single softly lobed surface, plus loose bent coils at the silhouette."""
-        center=Vector(center)
-        lumps=[]
-        for i in range(count):
-            a=(i+rng.random()*.39)*TAU/1.618033988
-            z=(i+rng.uniform(.1,.91))/count*2-1
-            r=sqrt(1-z*z)
-            lumps.append((Vector((sin(a)*r,cos(a)*r,z)),rng.uniform(.32,1.13)))
-        def shell(d):
-            high=max(h*(1.-21.*(1.-d.dot(axis))) for axis,h in lumps)
-            wav=.022*sin(d.x*14+d.z*6)*cos(d.y*14+d.z*8)+.033*sin(9*d.z-3*d.x+8*d.y)
-            reach=1+high*amplitude+wav
-            return center+Vector([radii[i]*reach*d[i] for i in range(3)])
+    def twist(points,widths,base,tip=None,turns=1.8,bead=False):
+        """Two counterposed ridges follow the lock. The lay rotates around
+        a transported frame so the parting follows bends without a hard seam."""
+        path=list(map(Vector,points))
+        phase=rng.uniform(0,TAU)
+        count=19 if len(points)>6 else 14
+        n=8
         rings=[]
-        for j in range(22):
-            lat=(j/21-.5)*pi*.978
+        loose=[]
+        secondary=[]
+        u=None
+        def spline(t):
+            q=max(0.,min(1.,t))*(len(path)-1)
+            j=min(len(path)-2,int(q))
+            p,a,b,c=path[max(j-1,0)],path[j],path[j+1],path[min(j+2,len(path)-1)]
+            k=q-j
+            point=a+.5*k*((b-p)+k*((2*p-5*a+4*b-c)+k*(3*(a-b)-p+c)))
+            return point,widths[j]*(1-k)+widths[j+1]*k
+        for j in range(count):
+            t=j/(count-1)
+            center,r=spline(t)
+            axis=(spline(t+.01)[0]-spline(t-.01)[0]).normalized()
+            u=axis.orthogonal().normalized() if u is None else (u-axis*axis.dot(u)).normalized()
+            v=axis.cross(u)
+            phi=t*TAU*turns+phase
+            ring=[]
+            bead_area=bead and .765<t<.91
+            tone=mix(base,tip,max(0.,t-.63)/.37) if tip else base
+            for k in range(n):
+                a=TAU*k/n
+                light=cos(2*(a-phi))
+                reach=(1.16 if bead_area else (1+light*.216+.043*cos(7*a+phi)))
+                vertex=center+(cos(a)*u+sin(a)*v)*r*reach
+                col=shade(accent,1.09 if j%2 else .77) if bead_area else shade(tone,1.19+.57*light)
+                ring.append(h.point(vertex,col))
+            rings.append(ring)
+            loose.append(center+(u*cos(phi)+v*sin(phi))*r*1.25)
+            secondary.append(center-(u*cos(phi+.34)+v*sin(phi+.34))*r*(1.18+.13*sin(22*t)))
+        h.shell(rings)
+        strand=loose[:int(count*.74)] if bead else loose
+        h.line(strand,[.0018*(sin(pi*k/(len(strand)-1))+.05) for k in range(len(strand))],
+               mix(base,'A97854',.33),3)
+        strand=secondary[:int(count*.74)] if bead else secondary
+        h.line(strand,[.0023*(sin(pi*k/(len(strand)-1))+.05) for k in range(len(strand))],
+               shade(base,1.8),3)
+    def puff(center,radii,count,variation=.1):
+        """A padded, irregular foundation carrying short, individually curled tips."""
+        center=Vector(center)
+        loose=Random(51+idx)
+        def shell(d):
+            a,b,c=d
+            clump=(.38*sin(9*a+7*b-3*c)+.28*sin(12*b+5*c+8*a)
+                   +.26*cos(13*c-4*a+4*b)+.29*cos(10*a-13*c+7*b))
+            fine=.019*cos(29*b+11*c-3*a)+.021*sin(27*a-14*b+36*c)
+            p=Vector([radii[i]*(1.+variation*clump+fine)*d[i] for i in range(3)])
+            if idx==3:
+                p.x-=.033*max(0.,d.z)
+                p.z+=.027*(max(0.,d.z)-d.x*.35)
+                if p.z<-.03:
+                    p.x*=.94
+                    p.y*=.94
+            if idx==1:
+                p.x-=.025*c
+                p.z+=.016*sin(5.*b+2.*c)*sin(4.*a)
+            return center+p
+        def shadecurl(d,rnd):
+            dye='CC7442' if idx==5 else '895434'
+            dye_factor=(.12+.54*max(0.,d.z)**.55 if idx==5 else .042)
+            return shade(mix(hair,dye,dye_factor),rnd.uniform(.64,1.37))
+        rings=[]
+        for j in range(24):
+            lat=(j/23-.5)*pi*.981
             row=[]
-            for i in range(40):
-                a=i*TAU/40
+            for i in range(51):
+                a=i*TAU/51
                 d=Vector((sin(a)*cos(lat),-cos(a)*cos(lat),sin(lat)))
-                row.append(h.point(shell(d),shade(hair,1.134+.12*sin(lat)+.051*sin(4*a+.31*j))))
+                row.append(h.point(shell(d),shadecurl(d,loose)))
             rings.append(row)
         h.shell(rings)
-        for i,(d,_) in enumerate(lumps):
-            if d.z<-.56:continue
-            p=shell(d)-d*.022
-            t=d.orthogonal().normalized()
-            u=t.cross(d).normalized()
-            w=rng.uniform(.81,1.19)
-            r=.053*w if idx==1 else .059*w
-            c=shade(hair,rng.uniform(.94,1.27))
-            # A C-shaped curl lies against the puff, catching the light at one edge.
-            points=[p-u*r*.98-d*r*.65,p+t*r*.65-u*r*.6,
-                    p+t*r*.85+u*r*.34+d*r*.15,p+u*r*.73+d*r*.19,
-                    p-t*r*.62+u*r*.31,p-t*r*.58-u*r*.45-d*r*.18]
-            h.line(points,(r*.44,r*.8,r*.82,r*.71,r*.46,.001),c,7)
-            if i%3!=1:
-                strand=[p-d*.024,p+t*r+d*.023,p+t*1.28*r+d*.053+u*r*.72,
-                         p+t*.44*r+d*.061+u*r,p+d*.053+u*r*.87,p+t*.25*r+d*.026+u*r*.31]
-                h.line(strand,(.007,.006,.004,.0034,.0027,.0005),shade(c,1.33),5)
-            if i%4==0:
-                # A small secondary spiral lifted by the wind, attached at both ends.
-                wisps=[]
-                for j in range(10):
-                    a=j/9
-                    theta=7.3*a
-                    wisps.append(p+t*(cos(theta)*r*.48)+u*(sin(theta)*r*.53)
-                                 +d*(sin(pi*a)*(r*1.23)-.004))
-                h.line(wisps,(.003,.004,.004,.0037,.0035,.0032,.003,.002,.001,.00025),
-                       mix(c,'BE794C',.14),4)
+        for i in range(count):
+            a=(i+loose.uniform(-.22,.22))*TAU/1.61803398875
+            z=loose.uniform(-.15,.998) if idx==5 else (i+loose.uniform(.08,.94))*1.88/count-.88
+            if idx==3 and z<-.38:continue
+            r=sqrt(1-z*z)
+            d=Vector((cos(a)*r,sin(a)*r,z))
+            p=shell(d)
+            tangent=d.orthogonal().normalized()
+            bitangent=d.cross(tangent)
+            angle=loose.uniform(-pi,pi)
+            scale=(.83 if idx==5 else 1.)*loose.uniform(.68,1.16)
+            amplitude=loose.uniform(.011,.020)*scale
+            wind=loose.uniform(.003,.018)
+            height=loose.uniform(.014,.033)*scale
+            coil=loose.uniform(1.04,1.76)*TAU
+            tint=shadecurl(d,loose)
+            widths=[.009,.011,.013,.012,.009,.008,.006,.003,.0004]
+            path=[]
+            for j in range(9):
+                t=j/8
+                theta=coil*t+angle
+                drift=d*(-.012+height*(1.19*sin(t*2.27)+.11*t))+.004*tangent*t
+                sweep=tangent*(amplitude*cos(theta)+wind*t)+bitangent*(amplitude*sin(theta))
+                path.append(p+drift+sweep)
+            h.line(path,[v*scale for v in widths],
+                   [shade(tint,.67+.62*sin(j*.31)) for j in range(9)],3)
+            if i%5==0 or HERO:
+                # Loose filaments extend beyond the silhouette. Only the density
+                # changes for the close-up illustration, never the main shape.
+                h.line([v+d*(sin(j*.41)*.013) for j,v in enumerate(path[1:])],
+                       (.0015,.002,.002,.002,.0017,.0014,.001,.00025),shade(tint,1.19),3)
+            if HERO:
+                for strand in (1,2):
+                    curls=[]
+                    for j in range(13):
+                        t=j/12
+                        phi=theta+strand*3.14+2.1*TAU*t
+                        curls.append(p+(d*sin(pi*.81*t))*(height+.015+strand*.003)
+                                      +tangent*(amplitude*.71*cos(phi)+wind*t)
+                                      +bitangent*(amplitude*.75*sin(phi)))
+                    h.line(curls,[.0011*(1-.91*(k/12)**3) for k in range(13)],shade(tint,1+.18*strand),3)
     if idx==0:
-        # Long windswept locks, each curving outwards from the crown.
-        h.orb((.0,.009,1.852),(.218,.212,.126),hair,16,8)
-        for i in range(19):
-            a=i*TAU/19
-            s,c=sin(a),cos(a)
-            tip=1.801-.085*c+.025*sin(7*a)
-            stroke([(-.012,.05,1.936),(.12*s,.024-.105*c,1.947),
-                    (.169*s-.021*c,-.172*c,1.893),
-                    (.208*s-.045*c,-.211*c,1.815),
-                    (.237*s-.031*c,-.234*c+.039,tip)],rng.uniform(.032,.064),hair)
-        for i in range(9):
-            x=(i-4)*.039
-            k=rng.uniform(.75,1.17)
-            stroke([(x*.55,-.08,1.842),(x*.85,-.109,1.894),
-                    (x-.022,-.064,1.937),(x-.064,.014,1.973),
-                    (x-.103,.126,1.967+.084*k*sin(i*2))],.047*k,hair)
+        # Short backward twists, closer at the temples and free at the top.
+        h.orb((.0,.009,1.852),(.21,.208,.105),hair,18,9)
+        for i in range(18):
+            a=i*TAU/18
+            sn,cs=sin(a),cos(a)
+            twist([(.16*sn,-.171*cs,1.796),(.199*sn,-.188*cs+.019,1.829),
+                  (.193*sn-.022,-.187*cs+.031,1.877),
+                  (.176*sn-.037,-.163*cs+.059,1.912),
+                  (.148*sn-.064,-.158*cs+.109,1.896+.025*cs)],
+                  (.024,.037,.036,.025,.007),shade(hair,rng.uniform(.91,1.4)),turns=1.24)
+        for i in range(12):
+            x=(i-5.5)*.029
+            k=rng.uniform(.74,1.16)
+            high=1.998-.073*(x/.181)**2+.026*sin(i*2)
+            twist([(x*.81,-.144,1.842),(x*.97,-.144,high-.082),
+                  (x-.021,-.09,high-.022),(x-.047,.016,high),
+                  (x-.079,.099,high-.018),(x-.094,.155,high-.065)],
+                  (.021,.034*k,.032*k,.036*k,.023,.006),shade(hair,rng.uniform(.93,1.55)),turns=1.66)
     if idx==3:
-        puff((-.016,.0,1.83),(.233,.207,.17),85,.15)
-        for x,tip in [(-.118,1.719),(-.071,1.74),(.083,1.729)]:
-            h.line([(x+.029,-.13,1.811),(x+.031,-.201,1.812),(x,-.226,1.783),
-                    (x-.016,-.221,tip+.018),(x,-.217,tip),(x+.019,-.21,tip+.021)],
-                   (.013,.03,.031,.02,.012,.0003),shade(hair,.964),7)
+        puff((-.004,-.005,1.843),(.242,.235,.14),420,.136)
+        for x,tip in [(-.118,1.742),(-.071,1.755),(.083,1.743)]:
+            h.line([(x+.029,-.16,1.831),(x+.031,-.204,1.809),(x,-.236,1.783),
+                    (x-.016,-.232,tip+.018),(x,-.224,tip),(x+.019,-.21,tip+.021)],
+                   (.008,.017,.016,.013,.006,.0003),shade(hair,.95),5)
     if idx==5:
-        h.lathe([(1.773,.201,.214,0,-.009),(1.842,.192,.202,0,-.009),
-                 (1.896,.148,.169,0,.002),(1.928,.096,.105,0,.0),(1.939,.018,.018,0,0)],
-                 mix(hair,'C17243',.25),21,lambda j,a,x,y,z:(x,y,z+.008*sin(a*6)))
-        for j,n in enumerate((16,14,9)):
-            for i in range(n):
-                a=(i+rng.uniform(-.18,.18)+.43*j)*TAU/n
-                s,c=sin(a),cos(a)
-                reach=(.179,.134,.076)[j]+rng.uniform(-.008,.008)
-                center=Vector((reach*s,-reach*c,(1.829,1.88,1.916)[j]+rng.uniform(-.017,.019)))
-                t=Vector((c,s,rng.uniform(-.4,.56))); u=Vector((s*.54,-c*.54,.81))
-                r=rng.uniform(.027,.044)
-                col=mix(hair,'B76839',rng.uniform(.31,.69))
-                h.line([center-u*r,center+t*r,center+u*r+t*r*.66,center+u*r*1.11-t*r*.48,
-                        center-t*r*.88,center-u*r*.42],(.012,.031,.029,.028,.014,.002),col,7)
+        puff((0,-.004,1.824),(.202,.206,.113),217,.083)
         for side in (-1,1):
             for j in range(2):
                 h.line([(.18*side,-.106,1.706-j*.017),(.207*side,-.046,1.731-j*.017),
@@ -557,29 +659,37 @@ def hairdo(head):
                 tip=height-.09-.057*cos(a*4)-.037*sin(7*a)-.045*sin(a)
                 c=shade(hair,rng.uniform(.93,1.31))
                 tan=cos(a)*rng.uniform(.015,.058)
-                h.line([(r*sin(a),-r*cos(a),height-.069),
+                twist([(r*sin(a),-r*cos(a),height-.069),
                         (r*sin(a)+.023,-r*cos(a),height+.01),
                         ((r+.047)*sin(a)+.043,-(r+.047)*cos(a),height+.03),
                         ((r+.093)*sin(a)+.047,-(r+.095)*cos(a),height-.013),
                         ((r+.11)*sin(a)+.05,-(r+.108)*cos(a),tip+.025),
                         ((r+.108)*sin(a)+.046+tan,-(r+.102)*cos(a),tip-.008)],
-                        (.028,.038,.043,.031,.021,.006),[c,c,c,c,'945139' if i%4==1 else c,'BE7A4A' if i%4==1 else c],7)
+                        (.024,.034,.034,.027,.019,.009),c,'D38853' if i%3==1 else None,turns=1.4)
         for s in (-1,1):
             h.line([(.181*s,-.12,1.746),(.205*s,-.062,1.754),(.209*s,.007,1.729)],(.002,.005,.002),shade(skin,.8))
     if idx==1:
         h.orb((0,.12,1.927),(.077,.062,.045),'E79D45')
-        puff((-.026,.221,1.979),(.155,.154,.131),58,.155)
+        puff((-.038,.204,1.985),(.18,.163,.137),265,.145)
         for s in (-1,1):
             stroke([(.136*s,-.142,1.838),(.17*s,-.15,1.797),(.191*s,-.15,1.702),
-                    (.179*s,-.154,1.625),(.208*s,-.138,1.573)],.019,hair)
+                    (.203*s,-.151,1.635),(.219*s,-.139,1.602)],.016,hair)
+            h.line([(.188*s,-.148,1.714),(.204*s,-.152,1.664),(.213*s,-.139,1.627),
+                    (.219*s,-.139,1.604),(.235*s,-.138,1.599),(.241*s,-.133,1.608),
+                    (.237*s,-.131,1.616)],(.011,.012,.009,.006,.004,.003,.0005),shade(hair,1.29),6)
             stroke([(.193,-.121,1.803),(.227,-.126,1.817),(.237+s*.013,-.114,1.84+s*.019),
                     (.258,-.082,1.844+s*.029),(.293,-.054,1.835+s*.044)],.023,accent)
     if idx==4:
-        h.orb((0,.157,1.919),(.092,.067,.052),'D89255')
+        h.orb((0,.157,1.919),(.092,.067,.052),hair)
         for side in (-1,1):
             h.line([(.126*side,-.169,1.779),(.161*side,-.167,1.714),(.174*side,-.153,1.616),
                     (.171*side,-.15,1.578),(.163*side,-.142,1.559),(.155*side,-.14,1.534)],
                    (.022,.019,.014,.017,.018,.009),[hair,hair,hair,accent,accent,hair])
+            twist([(.126*side,-.144,1.81),(.183*side,-.126,1.765),
+                   (.208*side,-.108,1.694),(.219*side,-.121,1.623),
+                   (.214*side,-.141,1.56),(.226*side,-.148,1.511),
+                   (.219*side,-.146,1.487)],
+                  (.014,.016,.014,.014,.013,.012,.003),shade(hair,1.41),turns=1.67,bead=True)
         # Strongly asymmetric sweep, leaving room for the shoulder and torso.
         for i in range(13):
             a=TAU*i/13
@@ -588,12 +698,12 @@ def hairdo(head):
             end=1.27+rng.random()*.22
             c=shade(hair,rng.uniform(.93,1.38))
             bead=accent if i in (3,7,8) else c
-            h.line([(0,.175,1.916),(.02+x*.5,.212+y*.22,1.962),
-                    (.044+x*.88,.314+y*.31,1.873),(.038+x,.354+y,1.756),
+            twist([(0,.175,1.916),(.055+x*.64,.212+y*.22,1.993+.031*sin(2*a)),
+                    (.096+x*.88,.314+y*.31,1.897),(.094+x,.354+y,1.756),
                     (x+.016,.338+y,1.579),(.063+x,.3+y,end+.124),(.11+x,.289+y,end+.049),
                     (.123+x,.282+y,end+.018),(.154+x,.265+y,end)],
-                   (.023,.032,.036,.034,.032,.029,.023,.022,.005),[c,c,c,c,c,c,bead,bead,c])
-            h.line([(.041+x,.31+y,1.871),(.035+x*1.18,.364+y*1.18,1.756),
+                   (.023,.03,.034,.032,.026,.024,.022,.019,.005),c,turns=2.29,bead=bead==accent)
+            h.line([(.094+x,.31+y,1.889),(.088+x*1.13,.364+y*1.18,1.756),
                     (.019+x*1.2,.335+y*1.18,1.579),(.048+x*1.23,.3+y*1.17,end+.118),
                     (.1+x,.29+y,end+.066)],(.002,.006,.004,.004,.0007),shade(c,1.45),5)
     return h.finish()
@@ -744,6 +854,7 @@ def head(body):
                 y=-.209+.198*(1-sqrt(max(0,1-(x/.191)**2)))**1.34
                 h.orb((x*side,y,z),(.0031,.003,.0031),shade(skin,.61),5,3)
     mouth=lips(h)
+    h.roots=len(h.v)
     scalp(h)
     h.finish()
     expressions(h,features,mouth)
@@ -759,7 +870,7 @@ def player(i):
     collection=bpy.data.collections.new(f'P{i}')
     scene.collection.children.link(collection)
     skin=['985139','643728','A85C3C','87422E','5B3128','B56949'][i]
-    hair=['20192A','261E2F','2F1E29','362231','211827','261E29'][i]
+    hair=['161218','201518','231715','221417','191315','24181A'][i]
     shirt,shorts=WARDROBE[i][:2]
     accent=('E6AE53','FFBE31','E3AA61','F0CF92','F2AC48','FADB99')[i]
     rng=Random(28+i)
@@ -820,6 +931,25 @@ def export():
 def studio_shader():
     # Cycles needs explicit back-face handling for the fine ink silhouettes.
     tree=cloth.node_tree
+    # Micro-relief confined to fibres in Blender. The in-game shader uses
+    # the detailed geometric tips and colour variation at the vertices.
+    fibres=tree.nodes.new('ShaderNodeAttribute')
+    fibres.attribute_name='Fibre'
+    fibres.location=(-1360,610)
+    noise=tree.nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value=143.
+    noise.inputs['Detail'].default_value=3.
+    noise.inputs['Roughness'].default_value=.73
+    noise.location=(-1060,720)
+    texcoord=tree.nodes.new('ShaderNodeTexCoord')
+    texcoord.location=(-1360,310)
+    tree.links.new(texcoord.outputs['Object'],noise.inputs['Vector'])
+    bump=tree.nodes.new('ShaderNodeBump')
+    bump.location=(-530,140)
+    bump.inputs['Distance'].default_value=.008
+    tree.links.new(fibres.outputs['Fac'],bump.inputs['Strength'])
+    tree.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+    tree.links.new(bump.outputs['Normal'],shader.inputs['Normal'])
     geom=tree.nodes.new('ShaderNodeNewGeometry')
     back=tree.nodes.new('ShaderNodeBsdfTransparent')
     mix_shader=tree.nodes.new('ShaderNodeMixShader')
@@ -936,7 +1066,7 @@ def preview(path,sprint=None):
     cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.camera=cam
     scene.render.engine='CYCLES'
-    scene.cycles.samples=14; scene.cycles.max_bounces=2
+    scene.cycles.samples=13; scene.cycles.max_bounces=2
     scene.render.resolution_x=2160
     scene.render.resolution_y=790
     scene.render.resolution_percentage=100
