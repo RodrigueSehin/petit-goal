@@ -86,7 +86,7 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const grin=smile*(1-cry)
   const strain=step(.6,1,charge)
   // Micro-mouvements : fréquences sans rapport simple entre elles, déphasées par joueur.
-  const squint=.03+.02*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy*(1-cry)
+  const squint=.02+.015*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy*(1-cry)
   // En plongée ou de loin le regard demande d'écarter les paupières : poids négatif, sauf pendant un clignement.
   const lid=Math.max(shut,clip(squint)*(surprise?0:1))-(lien?.ouvre??0)*(1-shut)
   if(names.includes('Blink_L')){pose('Blink_L',lid,-.5);pose('Blink_R',lid,-.5)}
@@ -95,13 +95,14 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.5:0))*(1-shut)
   pose('Lid_L',follow,-.8);pose('Lid_R',follow,-.8)
   // Souffle : bouche à peine entrouverte au repos, nettement en course, grande après un sprint.
-  const air=.03+.4*charge+(.025+.125*charge)*breath
+  const air=.03+.6*charge+(.025+.2*charge)*breath
   const exertion=clip(air+.35*Math.max(0,effort-.5))*(1-smile)*(1-.85*intent)
   const recover=step(.55,.9,charge)*(1-clip(3*effort))*Math.max(0,breath)
   pose('Smile',grin+(sad||surprise?0:(.04+.03*Math.sin(.565*clock+1.3*id))*(1-clip(4*focus))))
-  pose('Shout',cry+Math.max(0,effort-.73)*1.45+(.28*recover+.16*strain*clip(3*effort)*Math.max(0,breath))*(1-smile))
+  // En course la bouche s'ouvre à chaque expiration, d'autant plus que la charge est haute.
+  pose('Shout',cry+Math.max(0,effort-.73)*1.45+(.28*recover+.34*charge*clip(3*effort)*(.5+.5*breath))*(1-smile)*(1-intent))
   pose('Surprise',Number(surprise)*.84)
-  pose('Focus',focus*(1-exertion)*(sad?.2:1))
+  pose('Focus',focus*(1-Math.min(1,1.6*exertion))*(sad?.2:1))
   pose('Frown',sad?.95:0)
   pose('Effort',exertion*(1-.6*Number(surprise))+(sad?.12*Math.max(0,Math.sin(.9*clock+id)):0))
   pose('BrowDown',sad?.55:focus*.41+.35*strain)
@@ -139,7 +140,7 @@ export function attention(){
 
 /** Butées du regard vertical en degrés (vers le haut, vers le bas) et part
  * du reflet laissée à la lumière autour de l'axe de l'iris. */
-export const regard={haut:8,bas:10,gain:.5,refletLacet:15,refletHaut:6,refletBas:5}
+export const regard={haut:8,bas:10,gain:.5,refletLacet:13,refletHaut:5,refletBas:5}
 /** Lisibilité à la distance de jeu. Vue en plongée, la paupière supérieure
  * cache le haut du globe reculé (13 mm × tan 30° = 8 mm) et l'œil se réduit à
  * un trait. Entre 10° et 30° de plongée les paupières s'écartent (`plongee`,
@@ -220,7 +221,8 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
   const lightYaw=Math.atan2(half.x,Math.max(.05,half.z))*57.296
   const lightTilt=Math.atan2(-half.y,Math.hypot(half.x,half.z))*57.296
   const goalY=regard.refletLacet*Math.tanh(lightYaw/32)
-  const goalX=Math.max(-regard.refletHaut,Math.min(regard.refletBas,.45*lightTilt))
+  // Le bord de la paupière descend vers les coins : le reflet monte moins quand il s'écarte de l'axe.
+  const goalX=Math.max(-regard.refletHaut*(1-.6*Math.abs(goalY)/regard.refletLacet),Math.min(regard.refletBas,.45*lightTilt))
   glintX+=(goalX-glintX)*pace;glintY+=(goalY-glintY)*pace
   for(const [i,{eye,light,socket}] of eyes.entries()){
     const convergence=i?2.1:-2.1

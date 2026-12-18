@@ -21,7 +21,7 @@
 export const orbite={
  recul:.011,
  demi:.063,pente:.009,base:-.004,
- haut:.0285,bas:.026,galbeHaut:.72,galbeBas:.65,nuance:.5,
+ haut:.0285,bas:.03,galbeHaut:.72,galbeBas:.65,nuance:.5,
  suiviHaut:.0097,suiviBas:.0064,
  trancheHaut:.002,trancheBas:.003,
  iris:.388,lisere:.436,
@@ -32,7 +32,7 @@ export const orbite={
  * appliqués à la couleur, en lumière linéaire. */
 export const ombre={bande1:.0065,bande2:.016,facteur1:.5,facteur2:.8,dessous:.004,facteurDessous:.88,coins:.85,
  /** Blanc de l'œil dans l'ombre du visage, en part de son albédo. */
- blancOmbre:[.72,.68,.8],blancLumiere:[1,.96,.94]}
+ blancOmbre:[.8,.76,.86],blancLumiere:[1,.96,.94]}
 const f=(v:number)=>v.toFixed(5)
 const vec=(v:number[])=>'vec3('+v.map(f).join(',')+')'
 export const yeux={

@@ -7,8 +7,8 @@
 // calculée dans le fragment) et par src/expression.ts : voir `orbite`.
 const {cos,sin,abs,sqrt,PI}=Math,tau=2*PI
 const radius=.074
-// Sclère à 88 % du blanc d'origine : seul le reflet reste blanc pur.
-const ink=[4,2,7],white=[224,212,195],shadow=[152,136,168]
+// Sclère à 93 % du blanc d'origine : seul le reflet reste blanc pur.
+const ink=[4,2,7],white=[237,224,206],shadow=[152,136,168]
 export const orbite={
  /** Recul du centre du globe derrière la sphère des paupières, en mètres. */
  recul:.011,
@@ -16,7 +16,7 @@ export const orbite={
  demi:.063,pente:.009,base:-.004,
  /** Ouverture des paupières au milieu et exposants du galbe. L'ouverture du bas suit `fullness`,
   * celle du haut n'en reprend que la part `nuance` : l'iris reste couvert de 8 à 14 % sur les huit visages. */
- haut:.0285,bas:.026,galbeHaut:.72,galbeBas:.65,nuance:.5,
+ haut:.0285,bas:.03,galbeHaut:.72,galbeBas:.65,nuance:.5,
  /** Course du bord des paupières pour 10° de regard vers le bas (clés Lid_L, Lid_R). */
  suiviHaut:.0097,suiviBas:.0064,
  /** Épaisseur de la tranche des paupières, tournée vers l'œil. */

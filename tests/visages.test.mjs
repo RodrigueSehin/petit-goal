@@ -188,3 +188,127 @@ test('Cou • élargi sous la mâchoire, sans arête étirée sur 200 rotations 
  // étroit, poids inégaux d'un anneau à l'autre) : ×2,09 et ×0,48.
  assert.ok(etire<2.1&&ecrase>.45)
 })
+
+import {Vec3} from 'playcanvas'
+import {lisible} from '../src/expression.ts'
+import {modele} from '../src/appearance.ts'
+import {member} from '../src/squads.ts'
+// Comme dans le jeu : le maillage de la peau porte le rendu, `gaze` y dépose
+// le repère des orbites et recule les os des globes.
+function vivant(id){
+ const r=sample(id),skin=r.mesh('Skin'),node=r.entity.findByName('P'+id+'_Skin')
+ const uniforms={}
+ const morph={morph:skin.morph.morph,setWeight:skin.morph.setWeight,getWeight:i=>skin.values[i]}
+ node.render={meshInstances:[{setParameter(name,data){uniforms[name]=data},morphInstance:morph}]}
+ const names=morph.morph.targets.map(t=>t.name)
+ return {r,skin,uniforms,names,track:gaze(r.entity,r.head,id),mood:expression(morph,id),key:k=>skin.values[names.indexOf(k)]}
+}
+test('Reflet • du côté de la lumière, sur l’iris et sous le bord de la paupière, pour huit soleils et trois caméras',()=>{
+ let highest=-1,lowest=1,widest=0,margin=1
+ for(let id=0;id<8;id++){
+  // Maillage non modelé : sans rendu, `gaze` laisse les pivots à leur place de repos.
+  const r=sample(id),skin=r.mesh('Skin'),track=gaze(r.entity,r.head,id),mood=expression(skin.morph,id)
+  const origin=r.head.getPosition(),ball={x:origin.x,y:origin.y+.1,z:origin.z+4}
+  let clock=5
+  for(const azimuth of [0,45,90,135,180,225,270,315])for(const [cx,cy] of [[0,0],[2,3],[-3,6]]){
+   const sun=new GraphNode()
+   sun.setEulerAngles(48,azimuth,0)
+   // Deux appels : le premier remet le lissage à zéro, le second pose le reflet.
+   clock+=3
+   for(let k=0;k<40;k++){
+    clock+=.41
+    mood(clock,0,0,0,false,false,track(clock,sun,ball))
+    if(skin.values[skin.morph.morph.targets.findIndex(t=>t.name==='Blink_L')]<.08)break
+   }
+   const camera=new Vec3(origin.x+cx,origin.y+cy,origin.z+6)
+   track.project(camera)
+   r.update()
+   // Côté de la lumière : demi-vecteur entre le soleil et la caméra, dans le repère de la tête (droite au repos).
+   const half=sun.up.clone().add(camera.clone().sub(origin).normalize()).normalize()
+   for(const s of ['L','R']){
+    const eye=r.get('Eye'+s).getLocalEulerAngles(),light=r.get('Light'+s).getLocalEulerAngles()
+    const yaw=light.y-eye.y,tilt=light.x-eye.x
+    widest=Math.max(widest,Math.abs(yaw));highest=Math.max(highest,-tilt);lowest=Math.min(lowest,-tilt)
+    if(Math.abs(half.x)>.2)assert.equal(Math.sign(yaw),Math.sign(half.x),'reflet du côté de la lumière')
+    // Sommet du grand reflet (rayon 8,7 mm) sous le bord libre, à l'aplomb.
+    const top=r.get('Light'+s).getWorldTransform().transformPoint(new Vec3(0,.0087,.076))
+    const row=skin.loops['bordHaut'+s].map(i=>skin.point(i)).sort((a,b)=>a.x-b.x)
+    const i=Math.max(1,row.findIndex(p=>p.x>=top.x)),a=row[i-1],b=row[i]
+    const rim=a.y+(b.y-a.y)*(top.x-a.x)/(b.x-a.x)
+    margin=Math.min(margin,rim-top.y)
+   }
+  }
+ }
+ console.log('Reflet • écart à l’axe de l’iris : lacet jusqu’à',widest.toFixed(1),'°, de',lowest.toFixed(1),'° (bas) à',highest.toFixed(1),'° (haut)')
+ console.log('Reflet • marge minimale entre le sommet du grand reflet et le bord de la paupière',(margin*1000).toFixed(1),'mm')
+ assert.ok(margin>.001)
+ assert.ok(widest<=regard.refletLacet+.01&&widest>10&&highest<=regard.refletHaut+.01&&lowest>=-regard.refletBas-.01)
+})
+
+test('Lisibilité • en plongée et de loin les paupières s’écartent et le globe avance ; de face et de près rien ne bouge',()=>{
+ setSquads(0,1)
+ const fentes=[]
+ for(let id=0;id<8;id++){
+  const {r,skin,uniforms,track,mood,key}=vivant(id)
+  const origin=r.head.getPosition(),ball={x:origin.x,y:origin.y+.15,z:origin.z+4},sun=new GraphNode()
+  const rest=r.get('EyeL').getLocalPosition().clone()
+  const pose=(camera,from)=>{
+   let clock=from
+   for(let k=0;k<90;k++){
+    clock+=1/60
+    mood(clock,0,0,0,false,false,track(clock,sun,ball))
+    track.project(camera)
+   }
+   // Hors clignement : trois images de suite sans variation de la paupière.
+   for(let k=0,calm=0,last=9;k<400&&calm<3;k++){
+    clock+=1/60;mood(clock,0,0,0,false,false,track(clock,sun,ball));track.project(camera)
+    calm=Math.abs(key('Blink_L')-last)<.004?calm+1:0;last=key('Blink_L')
+   }
+   return {blink:key('Blink_L'),z:r.get('EyeL').getLocalPosition().z,opening:uniforms.yeuxPli[0]+uniforms.yeuxPli[1],shade:uniforms.yeuxEtat[2]}
+  }
+  // De face, à 2 m : paupières au repos, globe reculé de 11 mm, ombre entière.
+  const near=pose(new Vec3(origin.x,origin.y+.1,origin.z+2),10)
+  const shift=modele(.082,.186,.19,member(id))[2]-.19
+  assert.ok(near.blink>0&&near.blink<.1)
+  assert.ok(Math.abs(near.z-(rest.z+shift-orbite.recul))<1e-5,'recul '+(near.z-rest.z))
+  assert.ok(near.shade<.01)
+  // Caméra de match : 30° de plongée, 15 m.
+  const far=pose(new Vec3(origin.x,origin.y+7.5,origin.z+13),30)
+  assert.ok(far.blink<-.45&&far.blink>=-.5,'ouverture '+far.blink)
+  assert.ok(Math.abs(far.z-near.z-lisible.avance)<2e-4)
+  assert.ok(far.shade>.85&&far.opening>near.opening*1.35)
+  // Plongée de près (ralenti, célébration) : ouverture partielle, ombre à moitié.
+  const close=pose(new Vec3(origin.x,origin.y+1.2,origin.z+2.1),50)
+  assert.ok(close.blink<-.25&&close.blink>far.blink&&close.shade>.3&&close.shade<.5,JSON.stringify(close)+JSON.stringify(far))
+  fentes.push([near.opening,close.opening,far.opening].map(v=>Math.round(v*1000)))
+  // Les uniformes du shader décrivent l'orbite : centre à 82 mm de l'axe, échelle de la tête comprise.
+  const o=uniforms.yeuxOL,x=uniforms.yeuxXL,y=uniforms.yeuxY
+  const point=skin.point(skin.loops.bordHautL[12])
+  const u=(point.x-o[0])*x[0]+(point.y-o[1])*x[1]+(point.z-o[2])*x[2],h=(point.x-o[0])*y[0]+(point.y-o[1])*y[1]+(point.z-o[2])*y[2]
+  // Milieu du bord supérieur : u = 0, hauteur = ouverture courante + base (clignement négatif compris).
+  // Le maillage du test n'est pas modelé alors que l'orbite l'est : on retire le déplacement du profil.
+  const [mx,my]=modele(.082,.186,.19,member(id))
+  const expected=orbite.base+uniforms.yeuxPli[0]-uniforms.yeuxEtat[0]*(.004+.001)-(my-.186)
+  assert.ok(Math.abs(u+(mx-.082)/(orbite.demi*mx/.082))<.02,'u '+u)
+  assert.ok(Math.abs(h-.0012-expected)<.0025,'bord '+h+' attendu '+expected)
+ }
+ console.log('Fente des paupières en millimètres (haut + bas, au milieu) • de face à 2 m, plongée à 2,4 m, caméra de match',JSON.stringify(fentes[0]),'…',JSON.stringify(fentes[3]))
+})
+
+test('Globes rigides • le pivot de l’œil suit le modelé des 44 profils',()=>{
+ let largest=0
+ for(const [team,club] of squads.entries()){
+  setSquads(team,(team+1)%squads.length)
+  for(const id of [0,1,2,6]){
+   const {r,track}=vivant(id),rest=r.get('EyeR').getLocalPosition().clone()
+   track.project(new Vec3(0,1.6,5))
+   const [x,y,z]=modele(-.082,.186,.19,member(id)),now=r.get('EyeR').getLocalPosition()
+   assert.ok(Math.abs(now.x-rest.x-(x+.082))<1e-6&&Math.abs(now.y-rest.y-(y-.186))<1e-6&&Math.abs(now.z-rest.z-(z-.19)+orbite.recul)<1e-6)
+   assert.ok(r.get('LightR').getLocalPosition().distance(now)<1e-9)
+   largest=Math.max(largest,Math.abs(y-.186))
+  }
+ }
+ setSquads(0,1)
+ console.log('Déplacement vertical maximal du pivot de l’œil sur les 44 profils',(largest*1000).toFixed(1),'mm')
+ assert.ok(largest>.015)
+})
