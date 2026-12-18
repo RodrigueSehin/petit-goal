@@ -1,9 +1,10 @@
 import {Vec3,Quat,type GraphNode} from 'playcanvas'
 import type {Match,Player} from './match.ts'
+import {BALL_RADIUS,keeperAt,type Spot} from './shootout/physics.ts'
 import {handOffset} from './throw.ts'
 
 type Limb={leg:GraphNode,shin:GraphNode,upper:GraphNode,lower:GraphNode}
-type Rig={entity:GraphNode,body:GraphNode,head:GraphNode,limbs:Limb[]}
+type Rig={entity:GraphNode,body:GraphNode,head:GraphNode,limbs:Limb[];grip?:(hand:number,w:number)=>void}
 const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const ramp=(t:number)=>{const x=clamp(t);return x*x*(3-2*x)}
 const mix=(a:number,b:number,w:number)=>a+(b-a)*w
@@ -127,17 +128,17 @@ function stance(l:Limb,foot:Vec3,yaw:Quat){
 
 // IK à deux segments, sans étirer les bras. Le coude pointe vers l’extérieur
 // du buste et le pouce se retourne entre une prise haute et une corbeille.
-function reachPalm(l:Limb,side:number,ball:Vec3,yaw:Quat,f:Frame){
+function reachPalm(l:Limb,side:number,ball:Vec3,yaw:Quat,f:Pick<Frame,'spot'|'glove'>,point?:Vec3){
   const upper=l.upper,lower=l.lower
   const low=ramp((1.19-ball.y)/.41)
   const radius=f.spot?.125:.163
-  const touch=yaw.transformVector(vec(side*.83,-.13-.27*low,-.52).normalize().mulScalar(radius)).add(ball)
+  const touch=point?.clone()??yaw.transformVector(vec(side*.83,-.13-.27*low,-.52).normalize().mulScalar(radius)).add(ball)
   const arm=lower.getLocalPosition().clone(),palm=handOffset(side)
   const axis=touch.sub(upper.getPosition()),a=arm.length(),b=palm.length()
   const dist=clamp(axis.length(),Math.abs(a-b)+.006,a+b-.001)
   axis.normalize()
   const along=(a*a-b*b+dist*dist)/(2*dist)
-  const pole=yaw.transformVector(vec(side*.68,-.76,.15))
+  const pole=yaw.transformVector(vec(side*.68,point?mix(.54,-.76,ramp((upper.getPosition().y-.27)/.19)):-.76,.15))
   pole.sub(axis.clone().mulScalar(pole.dot(axis))).normalize()
   const elbow=axis.clone().mulScalar(along).addScaled(pole,Math.sqrt(Math.max(0,a*a-along*along)))
   const fore=axis.mulScalar(dist).sub(elbow).normalize()
@@ -167,9 +168,116 @@ function release(r:Rig,p:Player,kind:string){
   }
 }
 
+// Neuf clips paramétrés par la décision du gardien. La phase est lue sur
+// l'horloge du tir, y compris en ralenti et pendant une relecture réseau.
+export function penaltyClip(s:Spot){
+  const u=s.dive?.u??0,v=s.dive?.v??0
+  const t=s.dive?Math.max(0,(s.tick-(s.dive.tick??s.tick))/120):0
+  const push=ramp(t/.1),stretch=ramp((t-.10)/.25)
+  const fall=ramp((t-.35)/.35),stand=ramp((t-.78)/.8)
+  const loaded=push-stretch
+  const dive=stretch*(1-stand),side=Math.abs(u)*dive
+  const airborne=side*(1-fall),ground=side*fall
+  const standUp=Math.sin(stand*Math.PI)*Math.abs(u)
+  const high=Math.max(0,v),low=Math.max(0,-v)
+  const center=(1-Math.abs(u))*dive
+  const roll=-u*(9*loaded+airborne*(67+14*low-26*high)+ground*83)
+  const pump=!s.result||s.result!=='save'||s.contact?.kind==='catch'?0:
+    ramp((s.tick-(s.contact?.tick??s.strike)-136)/32)
+  const tilt=13+9*loaded+center*(26*low-19*high)+22*standUp-9*airborne-5*ground-17*pump
+  const cast=high?'extension':low?'glissade':'mi-hauteur'
+  const inPlace=high?'détente':low?'corbeille':'réflexe'
+  return {u,v,t,side,high,low,center,roll,tilt,pump,loaded,fall,ground,standUp,
+    action:pump?'poing':standUp>.1?'relevé':ground>.8?'réception':t>0?u?cast:inPlace:'garde'}
+}
+
+function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
+  const f=penaltyClip(s),sim=keeperAt(s,m.pitch)
+  const dir=s.team?-1:1,yaw=new Quat().setFromEulerAngles(0,-90*dir,0)
+  const b=m.ball,hit=s.contact,caught=hit?.kind==='catch'
+  const age=hit?(s.tick-hit.tick)/120:-1
+  const volley=hit?(caught?1:1-ramp(age/.145)):0
+  const time=s.strike<0?-1:(s.tick-s.strike)/120
+  const hop=splitStep(time)*(1-f.side)
+  const pose=vec(sim.hip.x,sim.hip.y-.91,sim.hip.z)
+  // Le bassin quitte le sol dans la direction du saut bien avant le gant.
+  const thrust=f.side*(1-f.fall)
+  pose.z+=dir*f.u*thrust*.215
+  pose.y+=.014+hop+thrust*(.176+.11*f.high-.2*f.low)-.087*(1-f.side)*(1-f.center)-.10*f.center*f.low-.07*f.standUp
+  r.entity.setPosition(pose)
+  r.entity.setRotation(yaw)
+  r.body.setLocalEulerAngles(f.tilt,14*f.pump+f.u*13*f.ground,f.roll)
+  r.head.setLocalEulerAngles(-.58*f.tilt,10*f.u*f.side-17*f.pump,-.32*f.roll)
+  const point=hit&&!caught?vec(hit.x,hit.y,hit.z):vec(b.x,b.y,b.z)
+  if(caught)held.copy(point)
+  // Préparer les bras d'après la balle en vol, sans consulter la cible secrète.
+  const remaining=(sim.hip.x-b.x-.18*dir)/(b.vx||dir)
+  const arrive=!hit&&time>=0&&remaining>=-.04&&remaining<.13
+  if(arrive){
+    const lead=Math.max(0,remaining)
+    point.x+=b.vx*lead
+    point.y+=b.vy*lead-4.905*lead*lead
+    point.z+=b.vz*lead
+  }
+  // Le bras du côté de réception passe sous celui du dessus quand la
+  // ceinture scapulaire bascule. Éviter que les poignets se croisent.
+  const arms=[sim.right,sim.left]
+  const target=arms.map((p,i)=>vec(p.x,mix(p.y,arms[1-i].y,f.side),p.z))
+  const nearest=r.limbs[0].upper.getPosition().distance(point)<r.limbs[1].upper.getPosition().distance(point)?0:1
+  const glove=hit?volley:arrive?ramp((.13-remaining)/.1)*(1-ramp((target[nearest].distance(point)-.25)/.42)):0
+  const limb=r.limbs[nearest]
+  // L'épaule accompagne la main sur le dernier décimètre. Les longueurs
+  // osseuses restent constantes, même sur une claquette en bout de course.
+  if(glove){
+    const axis=point.clone().sub(limb.upper.getPosition())
+    const length=limb.lower.getLocalPosition().length()+handOffset(nearest?-1:1).length()
+    const extra=Math.max(0,axis.length()-BALL_RADIUS-length+.003)
+    if(extra>0){
+      pose.addScaled(axis.normalize(),Math.min(.575,extra)*glove)
+      pose.y=Math.max(.245-.91,pose.y)
+      r.entity.setPosition(pose)
+    }
+  }
+  for(const [j,l] of r.limbs.entries()){
+    const side=j?-1:1,trail=side*f.u<0
+    const foot=yaw.transformVector(vec(side*(.22+f.loaded*.08),0,trail?-.085:.175))
+    foot.x+=pose.x;foot.z+=pose.z
+    foot.y=hop+.22*f.center*f.high+f.side*(1-f.fall)*.23+.026*f.standUp
+    stance(l,foot,yaw)
+    if(f.side){
+      // La jambe arrière reste fléchie en l'air puis glisse sur le flanc.
+      const bank=-f.u*(trail?90:81)
+      const thigh=yaw.clone().mul(new Quat().setFromEulerAngles(trail?-14:-29,0,bank))
+      const shin=yaw.clone().mul(new Quat().setFromEulerAngles(trail?51:21,0,bank))
+      const weight=ramp(f.side/.8)
+      l.leg.setRotation(new Quat().slerp(l.leg.getRotation(),thigh,weight))
+      l.shin.setRotation(new Quat().slerp(l.shin.getRotation(),shin,weight))
+    }
+    l.upper.setLocalScale(1,1,1);l.lower.setLocalScale(1,1,1)
+    l.upper.setLocalEulerAngles(-31,-side*6,side*36)
+    l.lower.setLocalEulerAngles(-30,side*8,0)
+    const hand=target[j]
+    if(glove&&(j===nearest||caught)){
+      const delta=l.upper.getPosition().clone().sub(point).normalize()
+      const palm=point.clone().addScaled(delta,BALL_RADIUS)
+      palm.z+=.011*freeze*Math.sin(clock*135)
+      hand.lerp(hand,palm,glove)
+    }
+    if(f.pump){
+      const arm=yaw.transformVector(vec(j?-.36:.31,j?.72:1.73+.19*Math.sin(f.pump*Math.PI),.25))
+      arm.x+=pose.x;arm.z+=pose.z
+      hand.lerp(hand,arm,f.pump)
+    }
+    r.grip?.(j,f.pump)
+    reachPalm(l,side,hand,yaw,{spot:true,glove:1},hand)
+  }
+  return true
+}
+
 // Seuls les nœuds de rendu sont déplacés. Les duels, la réussite,
 // le départ des relances et le retour à pied restent décidés par Match.
-export function poseKeeper(r:Rig,m:Match,p:Player,clock:number,heldBall:Vec3){
+export function poseKeeper(r:Rig,m:Match,p:Player,clock:number,heldBall:Vec3,freeze=0){
+  if(m.spot?.keeper===p.id)return spotPose(r,m,m.spot,clock,heldBall,freeze)
   if((m.penaltyActive||m.shootout)?m.keeper!==p.id:!m.isKeeper(p.id)||m.keeperRoaming(p.id))return false
   let state=tracks.get(r.entity)
   if(!state||clock<state.clock||clock-state.clock>.13||Math.hypot(p.x-state.x,p.z-state.z)>1.25){
