@@ -138,7 +138,8 @@ Clips du palier A filmés avec la mesure de couverture (960 × 540, vue de dessu
 | `cut` | Biyem-Assi, jour | départ | 0,07 % | 1,0 % | 2,1 % | 12,3 % |
 | `slide` | Londres, nuit | départ, tacle | 0,4 % | 13,6 % | 0 % | 0 % |
 | `switch` | Biyem-Assi, nuit | passe, départ | 0,2 % | 2,9 % | 1,3 % | 6,9 % |
+| `magnet` | Tokyo, jour | départ, tir, arrêt | 0,04 % | 1,7 % | 6,3 % | 16,4 % |
 
 Cible : 15 % en moyenne, 35 % en pointe. Avant la refonte : 95 % en pointe sur `thunder`, 99 % sur `switch`.
 
-Non filmés : `turn` et `magnet` ont échoué trois fois au chargement de la page (machine saturée, 12 à 19 de charge pour 2 cœurs), et les 36 autres spéciales n'ont pas été tentées. `rush` a été filmé avant le correctif qui joue l'éclat de l'arrêt : à refaire. Le banc saute les prises présentes : `node scripts/filme-effets.mjs --tag apres --palier A --lot speciales,speciales-variantes --couverture`, puis `--seul rush --force`.
+Non filmés : `turn` a échoué cinq fois au chargement de la page (machine saturée, 7 à 19 de charge pour 2 cœurs), et les 36 autres spéciales n'ont pas été tentées. `rush` a été filmé avant le correctif qui joue l'éclat de l'arrêt, et deux essais de reprise ont échoué : à refaire. `magnet` est filmé avec le code final. Le banc saute les prises présentes : `node scripts/filme-effets.mjs --tag apres --palier A --lot speciales,speciales-variantes --couverture`, puis `--seul rush --force`.
