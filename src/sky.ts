@@ -1,3 +1,4 @@
+import { Twilight } from './twilight'
 import { makeLanterns } from './lanterns'
 import * as pc from 'playcanvas'
 
@@ -157,6 +158,28 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   const mat=new pc.StandardMaterial()
   mat.useLighting=false;mat.useFog=false;mat.diffuse.set(0,0,0)
   mat.emissive.set(1,1,1);mat.cull=pc.CULLFACE_NONE
+  // Les deux panoramas partagent les mêmes coordonnées et la même silhouette.
+  // Un échantillonnage de chaque carte et une lueur ambrée sur les cumulus
+  // remplacent le changement instantané de texture. Aucune copie de la scène.
+  mat.emissiveMap=maps[0]
+  mat.setParameter('pgEvening',maps[1])
+  mat.shaderChunksVersion='2.25'
+  mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('emissivePS',`
+    uniform sampler2D pgEvening;
+    uniform float pgNight;
+    void getEmission(){
+      vec2 uvSky={STD_EMISSIVE_TEXTURE_UV};
+      vec3 day=texture2D({STD_EMISSIVE_TEXTURE_NAME},uvSky).rgb;
+      vec3 night=texture2D(pgEvening,uvSky).rgb;
+      float dusk=4.0*pgNight*(1.0-pgNight);
+      vec3 sky=mix(day,night,pgNight);
+      float cloud=smoothstep(.05,.75,day.r);
+      sky*=mix(vec3(1.),vec3(1.27,.75,.79),dusk);
+      sky+=vec3(.41,.092,.025)*dusk*cloud;
+      dEmission=sky;
+    }
+  `)
+  mat.update()
   const points:number[]=[],uv:number[]=[],index:number[]=[]
   for(let i=0;i<=96;i++){
     const theta=(i/96-.5)*Math.PI*2,x=57*Math.sin(theta),z=-57*Math.cos(theta)
@@ -172,21 +195,35 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   app.root.addChild(sky)
   const bulbs=makeLanterns(app,cam)
   const color=(v:string)=>new pc.Color().fromString(v)
-  function timeOfDay(dusk:boolean){
-    app.graphicsDevice.scope.resolve('pgNight').setValue(Number(dusk))
-    bulbs.enabled=dusk
-    mat.emissiveMap=maps[Number(dusk)];mat.update()
-    const fog=app.scene.fog
-    fog.start=dusk?17:30;fog.end=dusk?66:76
-    fog.color=color(dusk?'#273460':'#ffe4c2')
-    app.scene.ambientLight=color(dusk?'#364c78':'#a8b1c7')
-    cam.camera!.clearColor=color(dusk?'#030824':'#115da5')
-    sun.setLocalEulerAngles(dusk?32:48,-42,0)
-    sun.light!.color=color(dusk?'#74bdff':'#ffe2b6')
-    sun.light!.intensity=dusk?.63:1.67
-    sun.light!.shadowIntensity=dusk?.81:.78
-    rim.light!.color=color(dusk?'#a3cdff':'#deeaff')
-    rim.light!.intensity=dusk?.26:.41
+  function tones(day:string,sunset:string,night:string){
+    const a=color(day),b=color(sunset),c=color(night)
+    const result=new pc.Color()
+    return (t:number)=> t<.5?result.lerp(a,b,2*t):result.lerp(b,c,2*t-1)
   }
-  return timeOfDay
+  const haze=tones('#ffe4c2','#ffa477','#273460')
+  const ambient=tones('#a8b1c7','#a58394','#364c78')
+  const backdrop=tones('#115da5','#835982','#030824')
+  const key=tones('#ffe2b6','#ffa267','#74bdff')
+  const edge=tones('#deeaff','#ffd0a4','#a3cdff')
+  const shade=app.graphicsDevice.scope.resolve('pgNight')
+  const motion=matchMedia('(prefers-reduced-motion:reduce)')
+  const clock=new Twilight(({night:t,amber,lamps,insects})=>{
+    shade.setValue(t)
+    bulbs(lamps,insects)
+    const fog=app.scene.fog
+    fog.start=lerp(30,17,t);fog.end=lerp(76,66,t)
+    fog.color=haze(t)
+    app.scene.ambientLight=ambient(t)
+    cam.camera!.clearColor=backdrop(t)
+    sun.setLocalEulerAngles(lerp(48,32,t)-amber*6,-42,0)
+    sun.light!.color=key(t)
+    sun.light!.intensity=lerp(1.67,.63,t)+.18*amber
+    sun.light!.shadowIntensity=lerp(.78,.81,t)
+    rim.light!.color=edge(t)
+    rim.light!.intensity=lerp(.41,.26,t)+.15*amber
+    document.body.style.setProperty('--twilight',String(t))
+    app.renderNextFrame=true
+  })
+  app.on('update',(dt:number)=>clock.update(dt,motion.matches))
+  return (dusk:boolean)=>clock.select(dusk)
 }

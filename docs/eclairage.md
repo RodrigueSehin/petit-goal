@@ -1,10 +1,16 @@
 # Éclairage de Petit Goal
 
-Révision 0.5 du 18 décembre 2026. Le bouton de lumière appelle `timeOfDay(dusk)`. La valeur vraie conserve le nom interne `dusk` des préférences enregistrées et sélectionne la nuit.
+Révision 0.5.1 du 18 décembre 2026. Le bouton de lumière appelle `timeOfDay(dusk)`. La valeur vraie conserve le nom interne `dusk` des préférences enregistrées et sélectionne la nuit.
+
+## Passer du jour à la nuit
+
+La touche **N** ou le bouton lune ou soleil lance la transition depuis l’accueil ou pendant la partie. Le choix est manuel. Le jeu enregistre la destination et la charge immédiatement à la prochaine ouverture. Un nouvel appui inverse le trajet depuis le point atteint, même en plein crépuscule. Le score, le contrôle et le chronomètre du match suivent leur cours normal.
+
+[twilight.ts](../src/twilight.ts) fait évoluer le temps de 0 à 1 en 3,2 s, ou 0,5 s avec la préférence système de réduction des animations. La progression ralentit aux deux extrémités. Le poids de la lumière ambrée, `4 × nuit × (1 − nuit)`, atteint son maximum à mi-chemin. Les ombres s’allongent, le ciel et la brume prennent des tons de pêche. Le bouton et le voile du menu utilisent la même commande de changement d’heure. Les lampes et les fenêtres commencent à s’éclairer à 35 % du mélange nocturne. Les lucioles suivent à 64 %. À l’aube, elles s’éteignent en premier.
 
 ## Le ciel
 
-[src/sky.ts](../src/sky.ts) prépare au chargement deux panoramas de 2 048 × 400 pixels. Le jeu les dessine localement sur un cylindre de 57 m de rayon. Une graine fixe conserve la même silhouette de nuages, de toits et de collines au changement d’heure. Seule la texture affichée change. Les deux cartes et leurs niveaux de détail représentent environ 8,3 Mio de mémoire graphique en RGBA 8 bits.
+[src/sky.ts](../src/sky.ts) prépare au chargement deux panoramas de 2 048 × 400 pixels. Le jeu les dessine localement sur un cylindre de 57 m de rayon. Une graine fixe conserve la même silhouette de nuages, de toits et de collines au changement d’heure. Le matériau du ciel mélange les deux panoramas dans une seule passe et rehausse la teinte des nuages à mi-parcours. Le quartier est rendu une seule fois par image. Les deux cartes et leurs niveaux de détail représentent environ 8,3 Mio de mémoire graphique en RGBA 8 bits.
 
 Les cumulus combinent un socle étiré et des lobes arrondis de plusieurs tailles. Trois fréquences de bruit érodent leurs bords. La pente du relief et la distance au soleil déterminent les tons crème et les ombres bleutées. La nuit conserve les volumes sous un ciel cobalt et violet, avec une bande corail basse. Les étoiles sont écartées du disque lunaire et des nuages les plus opaques. Des variations de teinte dessinent les reliefs de la lune. Les quatre lignes de collines comprennent des toitures et des points de lumière.
 
@@ -35,6 +41,8 @@ La nuit ajoute deux maillages au quartier. Le premier regroupe les vitres et les
 Cinq sources ponctuelles sans ombre éclairent localement les trois lampadaires et la boutique. Ce choix évite cinq calculs d’ombres supplémentaires. La lumière peut traverser un obstacle proche. Le jour désactive cet ensemble et suspend la mise à jour de ses sommets.
 
 ## Vérifications
+
+- Les [tests de transition](../tests/twilight.test.mjs) comparent les teintes à 30, 60 et 120 Hz, l’ordre d’allumage, la reprise en sens inverse, la préférence mémorisée et le passage en mode réduit.
 
 - Compilation TypeScript avec `./node_modules/.bin/tsc --noEmit`.
 - Contrôle des couleurs et des silhouettes des deux panoramas avant les détails du relief urbain.

@@ -17,6 +17,8 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
   const night=new pc.Entity('Le quartier de nuit')
   app.root.addChild(night)
   night.enabled=false
+  const lights:{light:pc.LightComponent;peak:number}[]=[]
+  let lamps=0,insects=0
   const device=app.graphicsDevice
   const positions:number[]=[],indices:number[]=[],colors:number[]=[]
   const sparks:{center:Point,radius:number,phase:number}[]=[]
@@ -27,9 +29,10 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
     night.addChild(e)
     e.setPosition(...center)
     e.addComponent('light',{type:'omni',range,intensity,color:new pc.Color(1,.715,.32),castShadows:false})
+    lights.push({light:e.light!,peak:intensity})
   }
 
-  // Une seule géométrie opaque pour les vitres et les ampoules. La couche
+  // Une seule géométrie pour les vitres et les ampoules. La couche
   // lumineuse reste derrière la grille, le meneau et les barreaux du balcon.
   function pane(a:Point,b:Point,h:number,heat:number){
     const i=positions.length/3
@@ -118,7 +121,10 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
   }
   const glass=new pc.Mesh(device)
   glass.setPositions(positions);glass.setColors(colors);glass.setIndices(indices);glass.update()
-  batch('Fenêtres et ampoules',glass,material())
+  const windows=material()
+  windows.blendType=pc.BLEND_NORMAL
+  windows.depthWrite=false
+  batch('Fenêtres et ampoules',glass,windows)
 
   // Les halos épousent le plan de la caméra. Le test de profondeur conserve
   // les silhouettes des joueurs, les murs et la végétation au premier plan.
@@ -170,7 +176,7 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
         xyz[j*3]=x+a*r.x+b*u.x
         xyz[j*3+1]=y+a*r.y+b*u.y
         xyz[j*3+2]=z+a*r.z+b*u.z
-        rgba[j*4]=1;rgba[j*4+1]=insect?.89:.52;rgba[j*4+2]=insect?.13:.11;rgba[j*4+3]=power
+        rgba[j*4]=1;rgba[j*4+1]=insect?.89:.52;rgba[j*4+2]=insect?.13:.11;rgba[j*4+3]=power*(insect?insects:lamps)
       }
     }
     mesh.setPositions(xyz);mesh.setColors(rgba);mesh.update()
@@ -178,5 +184,12 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
   update(0)
   batch('Halos et lucioles',mesh,halo)
   app.on('update',(dt:number)=>{if(night.enabled)update(dt)})
-  return night
+  return (level:number,sparkle:number)=>{
+    if(level===lamps && sparkle===insects)return
+    lamps=level;insects=sparkle
+    night.enabled=level>0
+    for(const {light,peak} of lights)light.intensity=peak*level
+    windows.opacity=level
+    windows.update()
+  }
 }

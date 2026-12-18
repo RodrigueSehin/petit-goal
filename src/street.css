@@ -1,11 +1,11 @@
 /* Carte de match et terrain vivant. */
 #home:before{background:linear-gradient(0deg,#041c27d6,transparent 19%,transparent 75%,#071d33a3)}
-.rays{opacity:.27}
+.rays{opacity:calc(.27 - .16 * var(--twilight,0))}
 .rallyLabel{position:absolute;right:4vw;bottom:10.8%;display:flex;align-items:center;gap:.48em;font:italic 700 1em var(--bold);text-transform:uppercase;letter-spacing:.18em;text-shadow:0 2px 3px #00202f}
 .rallyLabel i{width:.62em;height:.62em;border-radius:50%;background:var(--sun);box-shadow:0 0 0 3px #ffc40055}
-.night .shade{background:linear-gradient(122deg,#101d40,#0a3051 46%,#125668)}
-.night .shade:before{filter:hue-rotate(60deg)}
-.night .rays{opacity:.11}
+.shade .evening{position:absolute;inset:0;background:linear-gradient(122deg,#101d40,#0a3051 46%,#125668);opacity:var(--twilight,0)}
+.shade:before{filter:hue-rotate(calc(60deg * var(--twilight,0)));z-index:1}
+.shade:after{z-index:2}
 .launch{display:grid;grid-template-columns:1.12fr 1fr;gap:.72em}
 #start{padding-inline:.5em 1em}
 #train{color:#fffae5;border:.15em solid var(--edge);border-radius:.5em;font:700 1.17em/1 var(--bold);letter-spacing:.015em;text-transform:uppercase;gap:.28em;transform:skew(-6deg);box-shadow:0 .24em #006056,0 .4em var(--edge),inset 0 .11em #69fbcb66;background:linear-gradient(173deg,#038774 46%,#007364 47%)}
