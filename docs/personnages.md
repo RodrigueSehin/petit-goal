@@ -15,6 +15,12 @@ Première série réalisée le 18 décembre 2026 sous Blender 5.3.1 pour un matc
 
 La première recherche explorait des tenues de club. À la demande du créateur, les personnages portent désormais des vêtements de tous les jours. Pour évoquer un match improvisé dans le quartier, les t-shirts ont des plis irréguliers, des ourlets de hauteurs différentes et des manches larges ou roulées. Les baskets ont des semelles marquées par la terre. Les nuances turquoise d’un côté, corail et framboise de l’autre, permettent de repérer ses partenaires sans blason, dossard ni numéro. Les visages sont dessinés en volume avec une tête agrandie pour rester expressifs sur un petit écran.
 
+## Détails ajoutés lors de la passe en mouvement
+
+La tête légèrement réduite laisse davantage de place aux épaules. Les épaules arrondies et les extrémités des manches se chevauchent quand le bras monte. Les coudes, les mollets et la saillie des rotules sont modelés autour de leurs axes de rotation. De l’index à l’auriculaire, les doigts ont chacun une longueur, une courbure et un petit ongle. Les pouces s’opposent aux quatre autres doigts. Les baskets montrent les coutures latérales, les lacets noués, la languette arrière et les reliefs de la semelle.
+
+Les mèches suivent des courbes de Catmull-Rom qui passent par les points dessinés dans `hairdo`. Les touffes de P1 et P3 mêlent des boucles larges et de petites spirales. Les tresses de P4 sont asymétriques pour dégager les épaules. Les détails sont intégrés au maillage de chaque segment, ce qui évite de multiplier les objets indépendants.
+
 ## Où intervenir
 
 - [scripts/players.py](../scripts/players.py) construit les vêtements, les visages, les coiffures, les membres et la hiérarchie. La table `WARDROBE` indique pour chaque personnage la couleur des pièces et la longueur des coupes. Le générateur fixe les graines aléatoires des boucles et les couleurs.
@@ -31,13 +37,13 @@ Depuis la racine du dépôt sur macOS, dans un terminal, pour les versions de Bl
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
 ```
 
-**Cette commande réécrit le fichier Blender et le GLB.** Sauvegarder dans une autre version les retouches manuelles à conserver avant de la relancer. Pour obtenir en plus un aperçu de face, ajouter `-- /tmp/petit-goal-effectif.png` en fin de commande. Le rendu Cycles de contrôle intervient après l’enregistrement et laisse les lumières du studio hors du fichier du jeu. Le passage par le mode arrière-plan de Blender permet d’éviter toute modification d’une scène en cours de travail et ne nécessite aucune extension MCP.
+**Cette commande réécrit le fichier Blender et le GLB.** Sauvegarder dans une autre version les retouches manuelles à conserver avant de la relancer. Pour générer une planche de présentation et une seconde planche de course de profil, ajouter `-- /tmp/petit-goal-effectif.png /tmp/petit-goal-course.png` en fin de commande. La fonction `photo` règle chaque pose et le contact des semelles avec le sol uniquement dans ces planches de contrôle. Le rendu Cycles de contrôle intervient après l’enregistrement et laisse les lumières du studio hors du fichier du jeu. Le passage par le mode arrière-plan de Blender permet d’éviter toute modification d’une scène en cours de travail et ne nécessite aucune extension MCP.
 
 Pour retoucher uniquement le modèle dans Blender, conserver les noms et les origines d’objet, les rotations locales nulles au repos et l’attribut de couleur actif `Pigment`. Pour reconstruire le GLB, privilégier le script. L’export utilise l’axe Y vers le haut, les couleurs de sommets actives et le rejet des faces arrière. Les contours utilisent des coques inversées, dans la même primitive que la peau et le tissu. Désactiver le rejet des faces arrière rendrait ces coques opaques. Pour le studio Blender, l’attribut `Ink` distingue les contours afin qu’ils ne masquent pas la lumière dans le rendu Cycles. Ce montage de studio est ajouté après l’export GLB. Les retouches Blender doivent être reportées dans le script si le projet doit rester reproductible.
 
 ## Contrat avec le moteur
 
-Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. La hauteur visuelle avoisine 1,95 m et varie légèrement avec les cheveux. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
+Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,14 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
 
 Pour P0, le même schéma se répète pour P1 à P5.
 
@@ -53,17 +59,29 @@ P0
 
 Les cheveux ont un pivot indépendant sous la tête. La racine des cheveux reste solidaire du crâne, les mèches libres, les tresses et les boucles peuvent suivre les accélérations avec un léger retard. [Le rendu du jeu](../src/scene.ts) pilote cet effet par des rotations limitées, sans simulation brin par brin. Le bassin est à 0,91 m. Une rotation négative autour de X avance une cuisse ou un bras, une rotation positive replie le tibia. Les mains suivent les avant-bras et les chaussures suivent les tibias. Le modèle utilise des segments rigides articulés. Il ne contient ni clips d’animation ni simulation automatique du tissu. La pose est pilotée en temps réel par le jeu.
 
+## Visage
+
+Chaque objet `Pn_Head` porte directement trois cibles de déformation. Les poids initiaux valent zéro. Dans Blender, elles se trouvent dans les clés de forme du maillage. Dans le GLB, les noms figurent dans `extras.targetNames`.
+
+| Indice | Cible | Effet entre 0 et 1 |
+| --- | --- | --- |
+| 0 | `Smile` | Les commissures remontent, la bouche s’ouvre sur les dents et les sourcils se relèvent. |
+| 1 | `Blink` | Les yeux se ferment et les paupières dessinent une courbe fine. |
+| 2 | `Focus` | Le regard descend vers la balle, les sourcils se resserrent et la bouche se ferme. |
+
+Pour conserver une bouche cohérente, faire décroître le sourire avant d’accentuer la concentration. Le clignement peut se superposer aux deux. Les planches de présentation montrent les poses de joie et de concentration, y compris le sourire de P4 les yeux fermés. Le contrôle du GLB le 18 décembre a confirmé des déplacements non nuls sur les 18 cibles. Selon le visage et l’expression, chaque cible déplace de 546 à 750 sommets.
+
 ## Contrôles et limites
 
-L’export du 18 décembre représente 2 121 768 octets, 100 410 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0` et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
+L’export du 18 décembre représente 3 361 608 octets, 142 944 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
 
-Les rendus de contrôle de face, de dos, de profil et en foulée ont permis de corriger les mèches, les tempes, les coudes, les encolures et les raccords entre les t-shirts amples et les shorts. Les contrôles dans Blender ne remplacent pas les essais du jeu sur téléphone. En gros plan, les articulations rigides peuvent montrer de légères intersections. Les prochaines améliorations possibles sont un pivot de cheville pour les frappes, un placement des pieds en fonction du sol, des expressions animées et un niveau de détail simplifié pour les appareils les plus modestes.
+Les rendus de contrôle de face, de dos, de profil et en foulée ont permis de corriger les mèches, les tempes, les coudes, les encolures et les raccords entre les t-shirts amples et les shorts. Les contrôles dans Blender ne remplacent pas les essais du jeu sur téléphone. En gros plan, les articulations rigides peuvent montrer de légères intersections. Par exemple, quand la cuisse remonte vers le torse, le haut du short peut dépasser localement de l’ourlet du t-shirt. Les doigts sont sculptés dans une main décontractée et ne disposent pas d’articulations individuelles animables. Les prochaines améliorations possibles sont un pivot de cheville pour les frappes, un placement des pieds en fonction du sol et un niveau de détail simplifié pour les appareils les plus modestes.
 
 ## Duel de l’accueil
 
-La joueuse P1 et le joueur P3 figurent sur l’illustration du menu. [art/duel.blend](../art/duel.blend) garde la scène montée avec leurs poses, le ballon, la caméra et les éclairages. [scripts/duel.py](../scripts/duel.py) importe les mêmes constructeurs de personnages que le jeu. Il fabrique le ballon à partir d’un icosaèdre et le recouvre de panneaux hexagonaux et pentagonaux. Le fond transparent permet d’intégrer cette image au menu. Elle ne remplace pas les joueurs animés sur le terrain.
+La joueuse P1 et le joueur P3 disputent la balle sur l’illustration du menu. Le script détermine les angles des coudes et des genoux par cinématique inverse à deux segments. Les deux bustes sont inclinés en pleine foulée, les regards convergent sur le ballon. Le script vérifie la proximité entre la chaussure gauche de P1 et le ballon, puis entre le pied d’appui de P3 et le sol. [art/duel.blend](../art/duel.blend) garde la scène montée avec leurs poses, le ballon, la caméra et les éclairages. [scripts/duel.py](../scripts/duel.py) importe les mêmes constructeurs de personnages que le jeu. Il fabrique le ballon à partir d’un icosaèdre et le recouvre de panneaux hexagonaux et pentagonaux. Le fond transparent permet d’intégrer cette image au menu. Elle ne remplace pas les joueurs animés sur le terrain.
 
-Pour reconstruire cette scène et obtenir le rendu PNG de 1 100 × 920 pixels, exécuter depuis la racine du dépôt la commande suivante. Elle réécrit **art/duel.blend**. Il est aussi possible d’ouvrir ce fichier déjà prêt et de lancer le rendu dans Blender.
+Pour reconstruire cette scène et obtenir le rendu PNG de 1 320 × 1 104 pixels, exécuter depuis la racine du dépôt la commande suivante. Elle réécrit **art/duel.blend**. Il est aussi possible d’ouvrir ce fichier déjà prêt et de lancer le rendu dans Blender.
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup -t 3 --python-exit-code 1 -P scripts/duel.py -- /tmp/petit-goal-duel.png
