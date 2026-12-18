@@ -14,8 +14,9 @@ export const orbite={
  recul:.011,
  /** Demi-largeur de la fente, pente de la ligne des commissures et décalage vertical. */
  demi:.063,pente:.009,base:-.004,
- /** Ouverture des paupières au milieu (× `fullness`) et exposants du galbe. */
- haut:.0275,bas:.026,galbeHaut:.72,galbeBas:.65,
+ /** Ouverture des paupières au milieu et exposants du galbe. L'ouverture du bas suit `fullness`,
+  * celle du haut n'en reprend que la part `nuance` : l'iris reste couvert de 8 à 14 % sur les huit visages. */
+ haut:.0285,bas:.026,galbeHaut:.72,galbeBas:.65,nuance:.5,
  /** Course du bord des paupières pour 10° de regard vers le bas (clés Lid_L, Lid_R). */
  suiviHaut:.0097,suiviBas:.0064,
  /** Épaisseur de la tranche des paupières, tournée vers l'œil. */
@@ -46,7 +47,7 @@ const bell=(v,c,w)=>Math.exp(-(((v-c)/w)**2))
 // Paupière supérieure : creux sombre sous l'arcade, fondu jusqu'à la peau
 // nue au bord de la pièce. Paupière inférieure : sillon court.
 function tone(upper,distance,inner){
- const steps=upper?[[.008,.66],[.015,.75],[.032,.88],[.046,1]]:[[.0015,.74],[.015,.9],[.027,1]]
+ const steps=upper?[[.008,.72],[.015,.8],[.032,.9],[.046,1]]:[[.0015,.74],[.015,.9],[.027,1]]
  let v=steps[0][1]
  for(let i=1;i<steps.length;i++){
   const [a,va]=steps[i-1],[b,vb]=steps[i]
@@ -135,7 +136,7 @@ export function eyes(id,vertex,face,loops){
     return Array.from({length:25},(_,i)=>{
      const u=i/12-1,d=Math.max(0,1-u*u),x=o.demi*u
      const baseline=o.pente*s*u+o.base
-     const opening=(upper?o.haut:o.bas)*Math.pow(d,upper?o.galbeHaut:o.galbeBas)*fullness
+     const opening=(upper?o.haut*(1+o.nuance*(fullness-1)):o.bas*fullness)*Math.pow(d,upper?o.galbeHaut:o.galbeBas)
      const rim=baseline+sign*opening
      const closed=baseline-.004*d+sign*distance-.001*sign
      const y=rim+sign*distance
@@ -152,7 +153,7 @@ export function eyes(id,vertex,face,loops){
      const color=typeof shade==='function'?shade(distance,inner,u*s):shade
      // Sous l'arcade la normale regarde vers le bas : le creux prend l'ombre
      // quand la lumière vient d'en haut. La paupière inférieure la relève.
-     const tilt=upper?-.55*bell(distance,.027,.011):.16*bell(distance,.012,.01)
+     const tilt=upper?-.42*bell(distance,.027,.011):.16*bell(distance,.012,.01)
      const normal=back?[0,-sign*.8,.6]:[x*.43/radius,y*.29/radius+tilt,.94]
      return lid(x,y,z,color,{['Blink_'+name]:[0,b-y,depth(x,b)-z],['Lid_'+name]:[0,follow,depth(x,y+follow)-z]},normal)
     })

@@ -33,6 +33,12 @@ export function eyelids(id:number){
  }
 }
 
+/** Lisibilité : ce que le regard (qui connaît la caméra) demande aux paupières.
+ * `ouvre` écarte les deux paupières, en part de la clé de clignement. */
+type Lien={ouvre:number}
+const liens=new WeakMap<object,Lien>()
+const lienDe=(face:object)=>liens.get(face)??(liens.set(face,{ouvre:0}),liens.get(face)!)
+
 /** Cadence respiratoire en Hz selon la charge d'effort accumulée (0 à 1) :
  * 16 par minute au repos, 30 en course, 48 après un sprint. */
 export const cadence=(charge:number)=>.27+.53*clip(charge)
@@ -41,6 +47,7 @@ export const cadence=(charge:number)=>.27+.53*clip(charge)
 // 10° de regard vers le bas, −0,8 pour 8° vers le haut.
 export function expression(face:MorphInstance|null|undefined,id:number){
  const blink=eyelids(id)
+ const lien=face?lienDe(face):null
  const names=face?.morph.targets.map(t=>t.name)??[]
  const old=new Float32Array(names.length)
  const current=new Float32Array(names.length)
@@ -80,21 +87,22 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const strain=step(.6,1,charge)
   // Micro-mouvements : fréquences sans rapport simple entre elles, déphasées par joueur.
   const squint=.03+.02*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy*(1-cry)
-  const lid=Math.max(shut,clip(squint)*(surprise?0:1))
-  if(names.includes('Blink_L')){pose('Blink_L',lid);pose('Blink_R',lid)}
+  // En plongée ou de loin le regard demande d'écarter les paupières : poids négatif, sauf pendant un clignement.
+  const lid=Math.max(shut,clip(squint)*(surprise?0:1))-(lien?.ouvre??0)*(1-shut)
+  if(names.includes('Blink_L')){pose('Blink_L',lid,-.5);pose('Blink_R',lid,-.5)}
   else pose('Blink',shut)
   // Les paupières suivent le regard ; la déception les abaisse, la surprise découvre l'iris.
-  const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.42:0))*(1-shut)
+  const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.5:0))*(1-shut)
   pose('Lid_L',follow,-.8);pose('Lid_R',follow,-.8)
   // Souffle : bouche à peine entrouverte au repos, nettement en course, grande après un sprint.
   const air=.03+.4*charge+(.025+.125*charge)*breath
   const exertion=clip(air+.35*Math.max(0,effort-.5))*(1-smile)*(1-.85*intent)
   const recover=step(.55,.9,charge)*(1-clip(3*effort))*Math.max(0,breath)
   pose('Smile',grin+(sad||surprise?0:(.04+.03*Math.sin(.565*clock+1.3*id))*(1-clip(4*focus))))
-  pose('Shout',cry+Math.max(0,effort-.73)*1.45+.28*recover*(1-smile))
+  pose('Shout',cry+Math.max(0,effort-.73)*1.45+(.28*recover+.16*strain*clip(3*effort)*Math.max(0,breath))*(1-smile))
   pose('Surprise',Number(surprise)*.84)
   pose('Focus',focus*(1-exertion)*(sad?.2:1))
-  pose('Frown',sad?.78:0)
+  pose('Frown',sad?.95:0)
   pose('Effort',exertion*(1-.6*Number(surprise))+(sad?.12*Math.max(0,Math.sin(.9*clock+id)):0))
   pose('BrowDown',sad?.55:focus*.41+.35*strain)
   // Sourcils : oscillation courte, dérive lente et, toutes les 4 à 9 s, un haussement d'un seul côté.
@@ -132,6 +140,14 @@ export function attention(){
 /** Butées du regard vertical en degrés (vers le haut, vers le bas) et part
  * du reflet laissée à la lumière autour de l'axe de l'iris. */
 export const regard={haut:8,bas:10,gain:.5,refletLacet:15,refletHaut:6,refletBas:5}
+/** Lisibilité à la distance de jeu. Vue en plongée, la paupière supérieure
+ * cache le haut du globe reculé (13 mm × tan 30° = 8 mm) et l'œil se réduit à
+ * un trait. Entre 10° et 30° de plongée les paupières s'écartent (`plongee`,
+ * en part de la clé de clignement) et le globe avance de `avance` mètres ;
+ * entre `pres` et `loin` mètres elles s'écartent encore (`distance`) et
+ * l'ombre des paupières s'allège (`ombrePlongee`, `ombreLoin`). De face et de
+ * près rien ne change. */
+export const lisible={sinBas:.17,sinHaut:.5,plongee:.34,avance:.008,pres:5,loin:11,distance:.18,ombrePlongee:.4,ombreLoin:.9}
 
 type Paint={setParameter(name:string,data:Float32Array):void,morphInstance?:MorphInstance|null}
 export function gaze(root:GraphNode,head:GraphNode,id:number){
@@ -140,6 +156,7 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
  // Maillage de la peau : il reçoit le repère des orbites pour l'ombre des paupières.
  const skin=((root.findByName(root.name+'_Skin') as unknown as {render?:{meshInstances?:Paint[]}})?.render?.meshInstances?.[0])??null
  const morph=skin?.morphInstance,keys=morph?.morph.targets.map(t=>t.name)??[]
+ const lien=morph?lienDe(morph):null
  const key=(name:string)=>{const i=keys.indexOf(name);return i<0?0:morph!.getWeight(i)}
  const u={OL:new Float32Array(3),OR:new Float32Array(3),XL:new Float32Array(3),XR:new Float32Array(3),Y:new Float32Array(3),
   Pli:new Float32Array(4),Etat:new Float32Array(4)}
@@ -147,9 +164,9 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
  const full=orbite.fullness[id]??1
  // Pivots au repos, puis déplacés avec le modelé du profil (voir `fit`).
  const rest=eyes.map(e=>e.eye?.getLocalPosition().clone()??new Vec3())
- const moved=[new Vec3(),new Vec3()]
+ const moved=[new Vec3(),new Vec3()],seat=rest.map(p=>p.clone())
  let who:unknown=null,wide=1
- let yaw=0,pitch=0,last=-1,pace=0,glintX=0,glintY=0
+ let yaw=0,pitch=0,last=-1,pace=0,glintX=0,glintY=0,plunge=0,far=0
  const track=(clock:number,light:GraphNode,object?:{x:number,y:number,z:number})=>{
   const dt=clock-last
   const fresh=last<0||dt<0||dt>.23
@@ -183,7 +200,11 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
   if(observer){
    inverse.copy(head.getRotation()).invert()
    inverse.transformVector(target.sub2(observer,head.getPosition()),target)
+   const distance=target.length()
    view.copy(target).normalize()
+   plunge+=(step(lisible.sinBas,lisible.sinHaut,view.y)-plunge)*pace
+   far+=(step(lisible.pres,lisible.loin,distance)-far)*pace
+   if(lien)lien.ouvre=lisible.plongee*plunge+lisible.distance*far
    side=Math.sign(target.x)
    const azimuth=Math.abs(Math.atan2(target.x,target.z))*57.296
    const visible=1-smooth(clip((azimuth-107)/28))
@@ -219,6 +240,10 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
     const tilt=pitch*(1-.72*mix)
     eye?.setLocalEulerAngles(tilt,angle-rotate,0)
     light?.setLocalEulerAngles(tilt+glintX,angle-rotate+glintY*(1-.6*mix),0)
+    if(skin&&eye){
+     target.copy(seat[i]).z+=lisible.avance*plunge
+     eye.setLocalPosition(target);light?.setLocalPosition(target)
+    }
   }
   if(skin&&observer)shade()
  }
@@ -234,8 +259,8 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
    const s=i?-1:1,[x,y,z]=modele(.082*s,.186,.19,player)
    moved[i].set(x-.082*s,y-.186,z-.19)
    // Le globe se loge `recul` derrière les paupières ; le squelette au repos ne change pas.
-   target.add2(rest[i],moved[i]).z-=orbite.recul
-   eye?.setLocalPosition(target);light?.setLocalPosition(target)
+   seat[i].add2(rest[i],moved[i]).z-=orbite.recul
+   eye?.setLocalPosition(seat[i]);light?.setLocalPosition(seat[i])
   }
  }
  // Repère monde de chaque orbite et hauteur des paupières, pour src/encre/yeux.ts.
@@ -253,10 +278,11 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
     u.Y[0]=d[4]/sy;u.Y[1]=d[5]/sy;u.Y[2]=d[6]/sy
    }
    const side=i?'R':'L',shut=key('Blink_'+side)+key('Blink'),follow=key('Lid_'+side)
-   u.Pli[2*i]=orbite.haut*full*(1-shut)-orbite.suiviHaut*follow
+   u.Pli[2*i]=orbite.haut*(1+orbite.nuance*(full-1))*(1-shut)-orbite.suiviHaut*follow
    u.Pli[2*i+1]=orbite.bas*full*(1-shut)+orbite.suiviBas*follow
    u.Etat[i]=shut
   }
+  u.Etat[2]=Math.max(lisible.ombrePlongee*plunge,lisible.ombreLoin*far)
  }
  return Object.assign(track,{project})
 }

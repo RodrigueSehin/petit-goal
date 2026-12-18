@@ -21,7 +21,7 @@
 export const orbite={
  recul:.011,
  demi:.063,pente:.009,base:-.004,
- haut:.0275,bas:.026,galbeHaut:.72,galbeBas:.65,
+ haut:.0285,bas:.026,galbeHaut:.72,galbeBas:.65,nuance:.5,
  suiviHaut:.0097,suiviBas:.0064,
  trancheHaut:.002,trancheBas:.003,
  iris:.388,lisere:.436,
@@ -74,10 +74,11 @@ uniform vec4 yeuxEtat;`,
     // Le blanc suit l'ombre du visage au lieu de rester à 91 % de son albédo.
     float yeuxBlanc=yeuxActif*smoothstep(.42,.66,value);
     float yeuxJour=smoothstep(.3,.62,band);
-    color=mix(color,albedo*mix(${vec(ombre.blancOmbre)},${vec(ombre.blancLumiere)},yeuxJour)*mix(vec3(1.),sunTint,.3)
+    color=mix(color,albedo*mix(${vec(ombre.blancOmbre)},${vec(ombre.blancLumiere)},max(yeuxJour,.7*yeuxEtat.z))*mix(vec3(1.),sunTint,.3)*(1.+.16*yeuxEtat.z)
       +pgNight*albedo*vec3(.16,.2,.23),yeuxBlanc);
     // Ombre teintée comme celles du dessin : un peu plus froide que la surface.
-    float yeuxPart=yeuxActif*(1.-yeuxOmbre);
+    // yeuxEtat.z : allègement de l'ombre quand la caméra est loin ou en plongée.
+    float yeuxPart=yeuxActif*(1.-yeuxOmbre)*(1.-yeuxEtat.z);
     color*=mix(vec3(1.),vec3(.94,.86,1.),min(1.,yeuxPart*1.6))*(1.-yeuxPart);
   }`,
  /** Autres morceaux de shader PlayCanvas à remplacer (nom → GLSL), posés sur chaque matériau des personnages. */
