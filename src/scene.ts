@@ -1,3 +1,4 @@
+import { listenFrom } from './terrace'
 import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
@@ -568,6 +569,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     pos.set(a.x,holdId===a.id?2.65:2.29,a.z)
     cam.camera!.worldToScreen(pos,projected)
+    listenFrom(cam.getPosition(),cam.right)
     protect(m,clock)
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)

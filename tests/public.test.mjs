@@ -86,11 +86,16 @@ test('Public • six réactions à 60 Hz, deux camps, décalage individuel de 0,
   const data=palette()
   let low=1,high=0
   for(const {id} of STADIUMS){
-    const m=game(id),fans=audience(id,false).slice(0,36)
+    const fans=audience(id,false).slice(0,36)
     const plays=[['goal','score'],['save','save'],['kick','chance'],['boost','special'],['miss','miss'],['post','miss']]
     for(const [action,cue] of plays){
-      m.events.splice(0,m.events.length,action)
-      m.scorer=0;m.boostPlayer=0
+      const m=game(id)
+      m.scorer=0
+      if(action==='boost'){
+        m.boostPlayer=2;m.owner=-1;m.receiver=0;m.events.push('pass','boost')
+        assert.equal(reaction(m,false,9),undefined)
+        m.events.length=0;m.owner=0
+      }else m.events.push(action)
       const pulse=reaction(m,false,10)
       assert.equal(pulse.cue,cue)
       const starts=new Set()

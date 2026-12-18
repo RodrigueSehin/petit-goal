@@ -150,7 +150,7 @@ function campaign(withAll){
 
 test('17 • 44 spéciales, une par personne, indépendantes du camp',()=>campaign(()=>{
   assert.equal(catalog.length,44)
-  for(const k of ['id','player','name','cry','pose','note']){
+  for(const k of ['id','player','name','sound','pose','note']){
     assert.equal(new Set(catalog.map(s=>JSON.stringify(s[k]))).size,44,k)
   }
   for(const s of catalog){

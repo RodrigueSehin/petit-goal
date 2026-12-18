@@ -1,3 +1,4 @@
+import { Highlights } from './stadiumAudio.ts'
 import type { LocalPerson } from './extras.ts'
 import type { Match } from './match.ts'
 import type { StadiumId } from './stadiums.ts'
@@ -129,15 +130,14 @@ const rowSize=4*paletteWidth
 export type Pose = { gaze:number, pitch:number, action:number, jump:number, blink:number, turn:number, grin:number }
 export function poseState():Pose{return {gaze:0,pitch:0,action:0,jump:0,blink:0,turn:0,grin:0}}
 export type Pulse={cue:Cue,team:number,at:number}
+const highlights=new WeakMap<Match,Highlights>()
 export function reaction(m:Match|undefined,goal:boolean,time:number):Pulse|undefined{
   if(!m)return
-  if(goal||m.events.includes('goal'))return {cue:'score',team:m.scorer,at:time}
-  const kicker=m.players[m.lastKicker]?.team??(m.ball.x>0?0:1)
-  if(m.events.includes('save'))return {cue:'save',team:m.players[m.keeper]?.team??1-kicker,at:time}
-  if(m.events.includes('miss')||m.events.includes('post')||m.events.includes('out')&&m.restartKind==='goalKick')
-    return {cue:'miss',team:kicker,at:time}
-  if(m.events.includes('boost'))return {cue:'special',team:m.players[m.boostPlayer]?.team??kicker,at:time}
-  if(m.events.includes('penalty')||m.events.includes('kick'))return {cue:'chance',team:kicker,at:time}
+  let observer=highlights.get(m)
+  if(!observer)highlights.set(m,observer=new Highlights())
+  const event=observer.reaction(m)
+  if(goal)return {cue:'score',team:m.scorer,at:time}
+  if(event)return {...event,at:time}
 }
 export function paintSeat(data:Float32Array,p:Seat){
   let n=p.id*rowSize+192

@@ -6,3 +6,6 @@ dist/
 *.log
 coverage/
 portable/
+.voices.lock
+public/tribunes/*.tmp
+src/recordings.ts.tmp

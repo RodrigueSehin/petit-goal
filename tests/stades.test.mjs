@@ -169,3 +169,4 @@ test('Décors 0.8 • coordonnées de feuillage dans les quatre brosses, sans d�
   }
   assert.deepEqual([...brushes].sort(),[0,1,2,3])
 }))
+

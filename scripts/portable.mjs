@@ -1,5 +1,5 @@
 // Fabrique une copie jouable par double-clic. Aucun appel CDN ni serveur requis.
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -9,14 +9,17 @@ const read=(file,encoding='utf8')=>readFileSync(join(root,'dist',file),encoding)
 const list=dir=>readdirSync(join(root,'dist',dir)).filter(f=>!f.startsWith('.')).sort()
 let html=read('index.html')
 const files={}
-for(const dir of ['voices','models','illustrations']){
+for(const dir of ['models','illustrations']){
   for(const name of list(dir)){
     if(name==='players.glb'||name==='neighborhood.glb')continue // comparaison A/B servie par le site de développement
     const id=dir+'/'+name
     files[id]=read(id,'base64')
   }
 }
-if(Object.keys(files).length!==25) throw new Error('Inventaire audiovisuel à vérifier')
+if(Object.keys(files).length!==5) throw new Error('Inventaire audiovisuel à vérifier')
+if(existsSync(join(root,'dist/tribunes'))){
+  for(const file of list('tribunes'))if(file.endsWith('.mp3'))files['tribunes/'+file]=read('tribunes/'+file,'base64')
+}
 const bootstrap=`window.__pg={};
 for(const [name,raw] of Object.entries(${JSON.stringify(files)})){
  const data=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));

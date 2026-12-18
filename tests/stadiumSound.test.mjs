@@ -3,81 +3,98 @@ import assert from 'node:assert/strict'
 import {Match} from '../src/match.ts'
 import {Sound} from '../src/sound.ts'
 import {STADIUMS} from '../src/stadiums.ts'
-import {CHANTS,Highlights,LocalCrowd,phrase} from '../src/stadiumAudio.ts'
+import {CHANTS,Highlights,reactions,Variants} from '../src/stadiumAudio.ts'
+import {Terrace,spatialPan,listenFrom} from '../src/terrace.ts'
+import {catalog} from '../src/specials/catalog.ts'
+import {createHash} from 'node:crypto'
 
 const game=stadium=>new Match({stadium,difficulty:1,control:'team',rule:'timed',seed:110})
-test('Ambiance • huit réactions dans chaque tribune et aucun fichier demandé en silence',()=>{
-  for(const {id} of STADIUMS){
-    const m=game(id)
-    assert.ok(CHANTS[id].lines.length===8&&CHANTS[id].lines.every(s=>s.length>1))
-    const s=new Sound(()=>assert.fail('chargement pendant le silence'))
-    s.start(m)
-    for(let k=0;k<20;k++)s.update(m,.12)
-    m.events.push('goal')
-    s.update(m,.09);m.events.length=0;s.update(m,.08)
-    assert.equal(s.speech.text,phrase(id,'goal'))
-    assert.equal(s.speech.actor,-1)
-    s.stop()
-    assert.equal(s.speech,null)
-  }
-})
-
-test('Ambiance • priorité au but et à l’esquive, puis au tacle et au cadre',()=>{
-  const h=new Highlights(),m=game('london')
-  for(const [event,result] of [['post','near'],['miss','near'],['save','save'],['tackle','tackle'],['dodge','dodge'],['goal','goal']]){
-    m.events.push(event)
-    assert.equal(h.reaction(m),result)
-    m.events.length=0
-  }
-  m.shootout=true
-  m.events.push('penalty')
-  assert.equal(h.reaction(m),undefined)
-  m.events.length=0
-  m.events.push('post','goal')
-  assert.equal(h.reaction(m),'goal')
-  assert.equal(phrase('london','goal'),'Worldie !')
-})
-
-test('Ambiance • pont et ballon aérien au franchissement, aucun effet sur la simulation',()=>{
-  for(const [height,offset,key] of [[.18,0,'bridge'],[2.35,.19,'over'],[.18,.19,undefined],[1.1,.19,undefined],[2.35,.5,undefined]]){
-    const h=new Highlights(),m=game('rio')
-    m.receiver=1;m.owner=-1
-    Object.assign(m.players[3],{x:2,z:offset})
-    Object.assign(m.ball,{x:1.84,z:0,y:height})
-    h.reaction(m)
-    m.ball.x=2.11
-    const before=JSON.stringify(m)
-    assert.equal(h.reaction(m),key)
-    assert.equal(JSON.stringify(m),before)
-  }
-})
-
-test('Ambiance • ne jamais employer une voix distante ou une langue non installée',()=>{
-  const spoken=[]
-  globalThis.window={speechSynthesis:{
-    getVoices:()=>[{localService:false,lang:'en-GB'},{localService:true,lang:'en_US'},{localService:true,lang:'en_GB'}],
-    speak:value=>spoken.push(value),
-    cancel:()=>spoken.push('stop')
+test('Ambiance • 150 textes et sons en cache, trois variantes sans répétition par stade et réaction',()=>{
+  const variants=new Variants(),bank=new Terrace(),signals=new Set()
+  const ctx={createBuffer(n,length,rate){
+    assert.equal(n,1)
+    const samples=new Float32Array(length)
+    return {duration:length/rate,getChannelData:()=>samples}
   }}
-  globalThis.SpeechSynthesisUtterance=class {constructor(text){this.text=text}}
-  try{
-    const local=new LocalCrowd()
-    local.say('Tire !','fr-CM',.5)
-    local.say('Well in !','en-GB',0)
-    assert.equal(spoken.length,0)
-    local.say('Worldie !','en-GB',.88)
-    assert.ok(spoken[0].voice.localService)
-    assert.equal(spoken[0].voice.lang,'en_GB')
-    assert.ok(spoken[0].volume<=.22)
-    local.stop()
-    assert.equal(spoken[1],'stop')
-    local.say('Go !','en-CM',.7,true)
-    assert.ok(spoken[2].voice.localService)
-    local.say('Allez !','fr-CM',.7,true)
-    assert.equal(spoken.length,3)
-  }finally{delete globalThis.window;delete globalThis.SpeechSynthesisUtterance}
+  for(const {id} of STADIUMS)for(const cue of reactions){
+    const lines=CHANTS[id].lines[cue]
+    assert.equal(new Set(lines).size,3)
+    let last
+    for(let i=0;i<120;i++){
+      const {text}=variants.next(id,cue)
+      assert.ok(lines.includes(text))
+      assert.notEqual(last,text)
+      last=text
+    }
+    for(let i=0;i<3;i++){
+      const sample=bank.clip(ctx,id,cue,i)
+      assert.equal(sample,bank.clip(ctx,id,cue,i))
+      const samples=sample.getChannelData(0)
+      assert.ok(samples.every(n=>Number.isFinite(n)&&Math.abs(n)<.9))
+      assert.ok(samples.some(n=>Math.abs(n)>.5))
+      signals.add(createHash('sha256').update(samples).digest('hex'))
+    }
+  }
+  assert.equal(signals.size,150)
 })
 
+test('Ambiance • but prioritaire, arrêt et échec du tireur sur penalty sans doublon',()=>{
+  const h=new Highlights(),m=game('london')
+  m.owner=-1;m.keeper=2;m.ball.x=-20
+  for(const [actions,expected] of [
+    [['kick'],{cue:'chance',team:1}],
+    [['save'],{cue:'save',team:0}],
+    [['miss'],undefined],
+    [['kick'],{cue:'chance',team:1}],
+    [['post'],{cue:'miss',team:1}],
+    [['goal','post'],{cue:'score',team:1}]
+  ]){
+    m.events.splice(0,m.events.length,...actions)
+    m.scorer=1;m.ball.vx=-18
+    assert.deepEqual(h.reaction(m),expected)
+  }
+})
+
+test('Ambiance • tir raté sur la grille de Peckham, un seul oh sans remise en jeu',()=>{
+  const m=game('london'),h=new Highlights()
+  m.owner=-1;m.ball.vx=16;m.events.push('kick')
+  assert.deepEqual(h.reaction(m),{cue:'chance',team:0})
+  m.events.length=0;m.ball.x=m.pitch.halfLength-.3;m.ball.z=5;m.ball.vx=-12
+  assert.deepEqual(h.reaction(m),{cue:'miss',team:0})
+  assert.equal(h.reaction(m),undefined)
+})
+
+test('Ambiance • une passe spéciale doit parvenir au partenaire et un dribble doit réussir',()=>{
+  for(const team of [0,1]){
+    const h=new Highlights(),m=game('rio'),actor=2+team*3,receiver=team*3
+    m.owner=-1;m.boosted=true;m.boostPlayer=actor;m.receiver=receiver
+    m.events.push('pass','boost')
+    assert.equal(h.reaction(m),undefined)
+    m.events.length=0;m.owner=receiver;m.boosted=false
+    assert.deepEqual(h.reaction(m),{cue:'special',team})
+    assert.equal(h.reaction(m),undefined)
+    m.owner=-1;m.events.push('pass','boost')
+    assert.equal(h.reaction(m),undefined)
+    m.events.splice(0,2,'tackle');m.owner=team?0:3
+    assert.equal(h.reaction(m),undefined)
+    m.techniques[actor]=catalog.find(s=>s.kind==='dribble')
+    m.moves[team]={actor,evaded:false}
+    m.owner=actor;m.boosted=true;m.events.splice(0,1,'boost')
+    assert.equal(h.reaction(m),undefined)
+    m.events.length=0;m.moves[team].evaded=true
+    assert.deepEqual(h.reaction(m),{cue:'special',team})
+  }
+})
+
+test('Ambiance • position de la caméra et tribunes sur le côté opposé au banc',()=>{
+  listenFrom({x:0,z:15},{x:1,z:0})
+  const center=spatialPan(9,-14)
+  listenFrom({x:5,z:15},{x:1,z:0})
+  assert.ok(spatialPan(9,-14)<center)
+  listenFrom({x:0,z:0},{x:0,z:1})
+  assert.ok(spatialPan(9,-14)<0)
+  listenFrom({x:0,z:15},{x:1,z:0})
+})
 test('Ambiance • les trois pistes sont indépendantes et le volume borné',()=>{
   const s=new Sound(String)
   s.setMix({music:.1,crowd:.6,effects:.98})

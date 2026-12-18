@@ -226,26 +226,15 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       c.restore()
     }
     if(!speech)return
-    const fanLine=speech.actor<0
-    let at
-    if(fanLine){
-      const visible=(goal>0&&goal<.69)||m.penaltyActive?[]:crowd.map((v,i)=>({...project(v),i})).filter(o=>o.x>35&&o.x<w-35&&o.y>33&&o.y<h*.84)
-      const near=visible.sort((a,b)=>Math.abs(crowd[a.i][0]-speech.x)-Math.abs(crowd[b.i][0]-speech.x))[0]
-      at=prior===speech?visible.find(o=>o.i===fan)??near:near
-      fan=at?.i??-1
-    }else{
-      // En célébration les racines du modèle ont quitté leur position de
-      // match. Accrocher la bulle au joueur réellement visible dans le plan.
-      const r=rigs[speech.actor]
-      if(r?.entity.enabled){
-        const head=r.head.getPosition()
-        at=project([head.x,head.y+(speech.actor===p.id&&!goal?1.04:.73),head.z])
-      }
-    }
+    const visible=(goal>0&&goal<.69)||m.penaltyActive?[]:crowd.map((v,i)=>({...project(v),i}))
+      .filter(o=>crowd[o.i][0]*speech.x>0&&o.x>35&&o.x<w-35&&o.y>33&&o.y<h*.84)
+    const near=visible.sort((a,b)=>Math.abs(crowd[a.i][0]-speech.x)-Math.abs(crowd[b.i][0]-speech.x))[0]
+    const at=prior===speech?visible.find(o=>o.i===fan)??near:near
+    fan=at?.i??-1
     prior=speech
     const spot=!goal&&(m.penaltyActive||m.shootout)
     const offset=spot||!at||at.x<0||at.x>w||at.y<20||at.y>h
-    const label=offset?(fanLine?'Public  ·  ':'Équipe  ·  ')+speech.text:speech.text
+    const label=offset?'Public  ·  '+speech.text:speech.text
     const size=clamp(h*.023,14,22)
     c.save();c.font='700 '+size+'px "Barlow Condensed",sans-serif'
     const width=c.measureText(label).width+23,height=size*1.65
@@ -259,7 +248,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
       y=anchor.y
     }
     c.translate(x,y);c.rotate(-.045)
-    c.fillStyle=fanLine?'#fff1b9':'#fffdf0';c.strokeStyle='#102e2c';c.lineWidth=2
+    c.fillStyle='#fff1b9';c.strokeStyle='#102e2c';c.lineWidth=2
     c.beginPath();c.roundRect(-width/2,-height,width,height,8);c.stroke();c.fill()
     if(!offset){
       c.beginPath();c.moveTo(-8,-1);c.lineTo(clamp(at!.x-x,-width*.43,width*.43),11);c.lineTo(6,-1)

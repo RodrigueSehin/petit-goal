@@ -88,7 +88,7 @@ export function impact(game:Match) {
   rush.style.setProperty('--accent',SIGNATURES[id].color)
   rush.firstElementChild!.innerHTML=portraits[id]
   rush.querySelector('b')!.textContent=SIGNATURES[id].name
-  rush.querySelector('small')!.textContent=names[id]+' · '+SIGNATURES[id].cry
+  rush.querySelector('small')!.textContent=names[id]+' · '+SIGNATURES[id].sound
   rush.classList.toggle('away',side(id)===1)
   rush.hidden=false
   clearTimeout(hide)

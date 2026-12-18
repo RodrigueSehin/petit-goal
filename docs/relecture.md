@@ -68,3 +68,7 @@ Les sept chiffres se lisent de gauche à droite, chacun sur 5. Les critères son
 | Tokyo | 5455453 | 4444444 | 4455443 | Attaches, enseignes et contraste des maillots |
 
 Tour 4 **validé**. Les conducteurs de Paris et Tokyo restaient assis hors de leur rame. Après découpe de la cabine et déplacement des sièges, la même grille donne 5444454 pour Paris et 4455444 pour Tokyo. La relecture couvre 12 nouvelles captures et cinq détails à taille réelle. Les dix terrains atteignent maintenant le seuil. La berge de Dschang reste étroite au plan large, le bus londonien masque brièvement deux enseignes. Les [fiches de chaque lieu](stades/README.md) complètent les vues.
+
+## 12. Réactions et mixage
+
+Les tests simulent le graphe audio, les réponses du prestataire et 50 matchs sur les dix terrains. Les deux camps réagissent aux occasions, buts, arrêts, échecs et spéciales réussies. Aucun MP3 de joueur n'est appelé. Le test hors ligne compte 150 répliques, sans dépense. La génération et l'écoute des voix locales demeurent **non validées**, faute de clé de synthèse. Le [journal sonore](sons.md) distingue ces prises des chœurs synthétiques disponibles.

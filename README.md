@@ -20,7 +20,7 @@ Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run
 
 - Sur téléphone, ouvrir [le jeu](https://petitgoal.lndev.me/) dans le navigateur. Voir [le guide téléphone](docs/telephone.md).
 - Pour tester [les pénos](https://petitgoal.lndev.me/?penos=1), ajouter `?penos=1` à l’adresse du jeu. La présentation du nul reste visible. Avec **Dev-Petit-Goal.command** sur le Mac, le sélecteur propose aussi **Test pénos · Dev**. Les raccourcis de mise au point `?touche=face` et `?atelier=1` restent réservés à Vite en local.
-- Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les deux scènes, les polices et les voix.
+- Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les scènes, les polices et les sons.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
 - Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
 - Pour les tests automatisés, lancer `npm test`. Sur macOS, `PETIT_GOAL_SOAK=1 npm test` ajoute une campagne de 180 matchs.
@@ -35,7 +35,7 @@ Appuie sur **N** ou touche la lune ou le soleil pour [changer la lumière](docs/
 
 Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
 
-Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Équipes**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles restent lisibles au-dessus de la personne qui parle.
+Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Équipes**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles des tribunes restent visibles en silence.
 
 Les Verts en turquoise attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. En sortie latérale, la touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en trois quarts. Le bouton caméra passe à la vue large, puis à la vue de côté, puis revient en trois quarts. La main affiche ou masque les commandes tactiles.
 
@@ -100,6 +100,6 @@ Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, d
 | [Recette](docs/recette.md) | Vérifications effectuées et essais à mener sur matériel réel |
 | [Droits](docs/droits.md) | Conditions de redistribution, composants tiers et provenance des voix |
 
-Voix de synthèse réalisées avec ElevenLabs. Voir les [prises et le relevé des crédits](docs/voix.md).
+Les joueurs ne prononcent aucune réplique. Voir les [réactions des tribunes et le relevé des crédits](docs/sons.md).
 
 Voir la [licence du jeu](LICENSE) et les [notices des composants tiers](public/licenses). Le site de LN donne accès au jeu contre l’IA. Aucun compte joueur ni serveur multijoueur n’est nécessaire.

@@ -1,94 +1,164 @@
-import type { Match } from './match.ts'
+import type { Match, Side } from './match.ts'
 import type { StadiumId } from './stadiums.ts'
 
-// Une ligne par terrain, avec un repli muet pour les navigateurs sans voix locale.
-// Ordre stable, vérifié dans le test des dix langues et séries de déclencheurs.
-const triggers=['goal','near','bridge','over','dribble','tackle','dodge','save'] as const
-export type Reaction=typeof triggers[number]
-type Chant={locale:string;lines:[string,string,string,string,string,string,string,string];wind:number;traffic:number;chime:number}
+// Le stade fixe la langue, le camp fixe l'emplacement. Le générateur et le
+// jeu partagent les mêmes textes, même en mode muet ou hors connexion.
+export const reactions=['chance','score','save','miss','special'] as const
+export type Reaction=typeof reactions[number]
+export type Highlight={cue:Reaction;team:Side}
+type Chant={locale:string;lines:Record<Reaction,[string,string,string]>;wind:number;traffic:number;chime:number}
 export const CHANTS:Record<StadiumId,Chant>={
-  biyem:{locale:'fr-CM',wind:340,traffic:1,chime:330,lines:['Quel but !','Ékié !','Petit pont !','Au-dessus !','Iyo !','Bien joué !','Olé !','Quel arrêt !']},
-  douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:['Boundja !','Ékié !','Zolo !','Ma mammy ye !','Iyo !','Bien pris !','Tu as vu ça !','Bien gardé !']},
-  dschang:{locale:'fr-CM',wind:285,traffic:.91,chime:392,lines:['Quel but !','Tout près !','Petit pont !','Au-dessus !','Beau geste !','Propre !','Il est passé !','Bel arrêt !']},
-  kribi:{locale:'fr-CM',wind:564,traffic:0,chime:294,lines:['C’est dedans !','Ékié !','Petit pont !','Quel lob !','Bien joué !','Bien pris !','Olé !','Bravo, gardien !']},
-  paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:['Masterclass !','À un rien !','Le petit pont !','Sombrero !','C’est carré !','Propre !','Quelle feinte !','Quel arrêt !']},
-  rio:{locale:'pt-BR',wind:372,traffic:1.16,chime:415,lines:['Uma pintura !','Quase !','Que caneta !','Chapéu !','Foi comprar pão !','Boa !','Driblou !','Defesaça !']},
-  naples:{locale:'it-IT',wind:407,traffic:1.23,chime:440,lines:['Che gol !','Guagliò !','Tunnel !','Pallonetto !','Jamme bell’, jà !','Grande !','Che finta !','Che parata !']},
-  buenos:{locale:'es-AR',wind:281,traffic:.73,chime:311,lines:['¡Golazo!','¡Qué cerca!','¡Caño!','¡Sombrero!','¡Qué gambeta!','¡Bien ahí!','¡Olé!','¡Qué atajada!']},
-  london:{locale:'en-GB',wind:657,traffic:.58,chime:247,lines:['Worldie !','So close !','Nutmeg !','Over the top !','Lovely feet !','Well in !','Silky !','What a save !']},
-  tokyo:{locale:'ja-JP',wind:318,traffic:.53,chime:494,lines:['ナイスシュート！','惜しい！','股抜き！','うまい！','行け！','ナイス！','かわした！','ナイスセーブ！']}
-}
-export function phrase(stadium:StadiumId,key:Reaction){
-  return CHANTS[stadium].lines[triggers.indexOf(key)]
+  biyem:{locale:'fr-CM',wind:340,traffic:1,chime:330,lines:{
+    chance:['Allez Biyem !','Go, go !','Vas-y, gars !'],
+    score:['Buuut !','On a win !','Biyem, hé !'],
+    save:['Le mur !','Ékié, gardien !','Bien capté !'],
+    miss:['Oh !','Ooooh…','Oh, aïe !'],
+    special:['Le show !','Quel geste !','Ça dose !']
+  }},
+  douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:{
+    chance:['Go, mola !','Allez là !','Ça vient !'],
+    score:['Buuut !','Douala, hé !','Ça a bang !'],
+    save:['Ékié !','Le gardien !','Bien pris !'],
+    miss:['Oh…','Ooooh !','Oh, massa !'],
+    special:['Quel style !','Ça joue !','Le show, mola !']
+  }},
+  dschang:{locale:'fr-CM',wind:285,traffic:.91,chime:392,lines:{
+    chance:['Go, gars !','Allez, allez !','C’est là !'],
+    score:['Buuut !','Dschang, hé !','On a win !'],
+    save:['Le mur !','Bien sorti !','Quel arrêt !'],
+    miss:['Oh !','Ooooh…','Oh, ékié !'],
+    special:['C’est clean !','Le talent !','Ça joue !']
+  }},
+  kribi:{locale:'fr-CM',wind:564,traffic:0,chime:294,lines:{
+    chance:['Allez Kribi !','Go, go !','Vas-y !'],
+    score:['Buuut !','Kribi, hé !','Ça rentre !'],
+    save:['Bravo !','Solide !','Bel arrêt !'],
+    miss:['Oh !','Oh, oh…','Ooooh !'],
+    special:['Trop fort !','Quel show !','Ékié, gars !']
+  }},
+  paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:{
+    chance:['Allez !','Vas-y !','Poussez !'],
+    score:['Buuut !','Ouiii !','Paris, Paris !'],
+    save:['Quel arrêt !','Le mur !','Bien joué !'],
+    miss:['Oh !','Ooooh…','Oh, dommage !'],
+    special:['La classe !','Magique !','Quel geste !']
+  }},
+  rio:{locale:'pt-BR',wind:372,traffic:1.16,chime:415,lines:{
+    chance:['Vai, vai !','Bora !','Pra cima !'],
+    score:['Gooool !','É gol !','Dá-lhe, Rio !'],
+    save:['Pegou !','Defesaça !','Goleirão !'],
+    miss:['Ô !','Ooooh…','Oh, quase !'],
+    special:['Que isso !','Show !','Que jogada !']
+  }},
+  naples:{locale:'it-IT',wind:407,traffic:1.23,chime:440,lines:{
+    chance:['Jamme !','Dai, dai !','Forza !'],
+    score:['Gooool !','Napoli, olè !','Che gol !'],
+    save:['Paratona !','Grande !','Che parata !'],
+    miss:['Oh !','Ooooh…','Oh, no !'],
+    special:['Guagliò !','Che magia !','Mamma mia !']
+  }},
+  buenos:{locale:'es-AR',wind:281,traffic:.73,chime:311,lines:{
+    chance:['¡Dale!','¡Vamos, che!','¡Metele!'],
+    score:['¡Gooool!','¡Golazo!','¡Vamos, vamos!'],
+    save:['¡Atajadón!','¡Qué manos!','¡Bien, che!'],
+    miss:['¡Oh!','¡Ooooh!','¡Oh, casi!'],
+    special:['¡Qué crack!','¡Olé!','¡Qué lujo!']
+  }},
+  london:{locale:'en-GB',wind:657,traffic:.58,chime:247,lines:{
+    chance:['Come on!','Go on!','Have a go!'],
+    score:['Get in!','Yeees!','Here we go!'],
+    save:['What a save!','Safe hands!','Keeper!'],
+    miss:['Oh!','Ooooh…','Oh, so close!'],
+    special:['Class!','Lovely!','What a touch!']
+  }},
+  tokyo:{locale:'ja-JP',wind:318,traffic:.53,chime:494,lines:{
+    chance:['いけー！','いけ、いけ！','今だ！'],
+    score:['ゴール！','やったー！','東京、オー！'],
+    save:['ナイスセーブ！','止めた！','守った！'],
+    miss:['おおっ！','おおーっ…','ああ、惜しい！'],
+    special:['うまい！','すごい！','さすが！']
+  }}
 }
 
-// Détection purement visuelle, sans modification du score, des contacts ou de l’IA.
-// Vérifier le franchissement du plan du défenseur et la largeur du couloir.
-export class Highlights{
-  private last?:{x:number;y:number;z:number;owner:number}
-  private duel=-1
-  reaction(m:Match):Reaction|undefined{
-    const b=m.ball,prev=this.last
-    this.last={x:b.x,y:b.y,z:b.z,owner:m.owner}
-    const events:readonly string[]=m.events
-    if(events.includes('goal'))return 'goal'
-    if(events.includes('save'))return 'save'
-    if(events.includes('dodge'))return 'dodge'
-    if(events.includes('post')||events.includes('miss'))return 'near'
-    if(events.includes('tackle'))return 'tackle'
-    if(!prev||m.phase!=='play'||m.restartKind||m.penaltyActive||m.shootout){this.duel=-1;return}
-    const runner=m.players[m.owner]
-    if(!runner||prev.owner!==m.owner)this.duel=-1
-    const dx=b.x-prev.x,dz=b.z-prev.z,d2=dx*dx+dz*dz
-    if(d2<1e-6||d2>1)return
-    for(const p of m.players){
-      if(p.team===(runner??m.players[m.receiver])?.team||p.id===prev.owner)continue
-      const x=p.x-prev.x,z=p.z-prev.z
-      const t=(x*dx+z*dz)/d2
-      if(t>=0&&t<=1){
-        const d=Math.hypot(x-dx*t,z-dz*t)
-        if(d<.44&&b.y>1.79&&m.receiver>=0)return 'over'
-        if(d<.16&&b.y<.28&&(m.receiver>=0||runner))return 'bridge'
-      }
-      if(runner){
-        const dist=Math.hypot(p.x-runner.x,p.z-runner.z)
-        const along=(runner.x-p.x)*runner.fx+(runner.z-p.z)*runner.fz
-        if(dist<1.57&&along<-.21)this.duel=p.id
-        if(p.id===this.duel&&along>.69){
-          this.duel=-1
-          if(dist<2.2&&Math.hypot(runner.vx,runner.vz)>3.7)return 'dribble'
-        }
+export class Variants {
+  private last=new Map<string,number>()
+  next(id:StadiumId,cue:Reaction){
+    const key=id+'/'+cue, old=this.last.get(key)
+    const index=old===undefined?Math.floor(Math.random()*3):(old+1+Math.floor(Math.random()*2))%3
+    this.last.set(key,index)
+    return {index,text:CHANTS[id].lines[cue][index]}
+  }
+}
+
+const opposite=(team:Side):Side=>team===0?1:0
+// Un boost indique une tentative. Pour une passe, attendre le contrôle. Pour
+// un dribble, attendre l'esquive ou la fin du geste avec le ballon au pied.
+// Un tir et un arrêt spéciaux restent avant tout un but ou un arrêt.
+export class Highlights {
+  private shot?:Side
+  private result=false
+  private play?:{actor:number,team:Side,kind:'pass'|'dribble'|'defence',receiver:number}
+  private danger=-1
+  reaction(m:Match):Highlight|undefined{
+    const {events,players,ball:b,owner}=m
+    const end:Side=b.x>=0?0:1
+    const kicker=m.spot?.team??players[m.lastKicker]?.team
+    const holder=players[owner]
+    if(events.includes('kick')){
+      this.shot=kicker??(b.vx>0?0:1)
+      this.result=false
+      this.play=undefined
+    }
+    if(events.includes('penalty')||events.includes('pass')){
+      this.result=false
+      this.shot=undefined
+      this.play=undefined
+    }
+    const shooter=this.shot??kicker??end
+    if(events.includes('boost')&&!m.penaltyActive&&!m.shootout){
+      const actor=m.boostPlayer, s=m.techniques[actor], team=players[actor]?.team
+      if(s&&team!==undefined&&!events.includes('kick')){
+        const kind=s.id==='fake'||s.id==='fly'?'dribble':s.kind
+        if(kind==='pass'||kind==='dribble'||kind==='defence')this.play={actor,team,kind,receiver:m.receiver}
       }
     }
-  }
-}
-
-// N’utiliser qu’une voix installée sur le périphérique, jamais une voix réseau.
-// L'absence d’un timbre correspondant conserve le texte seul. Aucun appel distant.
-export class LocalCrowd{
-  private active?:SpeechSynthesisUtterance
-  private next=0
-  stop(){
-    if(!this.active)return
-    this.active=undefined
-    // On ne met en lecture que lorsque la file locale est vide. Un mot
-    // encore en attente doit aussi disparaître lorsqu’on coupe le son.
-    window.speechSynthesis.cancel()
-  }
-  say(text:string,locale:string,volume:number,allowRegional=false){
-    if(volume<=0||typeof window==='undefined'||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return
-    const synth=window.speechSynthesis
-    if(synth.speaking||synth.pending)return
-    const voices=synth.getVoices().filter(v=>v.localService)
-    const exact=voices.filter(v=>v.lang.toLowerCase().replace('_','-')===locale.toLowerCase())
-    const installed=exact.length||!allowRegional?exact:voices.filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale.split('-')[0])
-    if(!installed.length)return
-    const line=new SpeechSynthesisUtterance(text)
-    line.voice=installed[this.next++%installed.length]
-    line.lang=line.voice.lang;line.pitch=.97+.06*Math.random();line.rate=1.065
-    line.volume=volume*(.19+.03*Math.random())
-    line.onend=line.onerror=()=>{if(this.active===line)this.active=undefined}
-    this.active=line
-    try{synth.speak(line)}catch{this.active=undefined}
+    const action=this.play
+    const shot=this.shot
+    const settled=this.result
+    // À Peckham la grille du fond renvoie un tir hors cadre sans sortie.
+    const direction=shot===0?1:-1
+    const wall=!!m.stadium.fence&&!holder&&b.x*direction>m.pitch.halfLength-.9&&b.vx*direction<0
+    const miss=events.includes('post')||events.includes('miss')||
+      (shot!==undefined&&(wall||events.includes('out')&&m.restartKind==='goalKick'))
+    if(miss||events.includes('save')||events.includes('goal')||events.includes('out')||m.phase!=='play'){
+      this.shot=undefined
+      this.play=undefined
+      this.result=true
+      this.danger=-1
+      if(events.includes('goal'))return {cue:'score',team:m.scorer===0||m.scorer===1?m.scorer:end}
+      // En jeu le gardien peut déjà avoir repoussé le ballon et être devenu
+      // le dernier joueur à le toucher. Le côté de la cage fait foi.
+      if(events.includes('save'))return {cue:'save',team:players[m.keeper]?.team??opposite(end)}
+      if(miss&&!settled&&m.spot?.result!=='save')return {cue:'miss',team:shooter}
+      return
+    }
+    if(m.restartKind)return
+    if(action){
+      const {actor,team,kind,receiver}=action,move=m.moves[team]
+      const controlled=kind==='pass'&&holder&&holder.team===team&&(owner===receiver||receiver<0)
+      const carried=kind==='dribble'&&owner===actor&&(move?.evaded||!move&&!m.boosted)
+      const stolen=kind==='defence'&&owner===actor&&events.includes('tackle')
+      if(controlled||carried||stolen){
+        this.play=undefined
+        return {cue:'special',team}
+      }
+      if(kind==='pass'?holder||events.includes('tackle'):!move&&!m.boosted)this.play=undefined
+    }
+    if(holder||events.includes('tackle'))this.shot=undefined
+    if(events.includes('kick'))return {cue:'chance',team:shooter}
+    const open=holder&&(holder.team?-1:1)*b.x>m.pitch.halfLength-6.5&&Math.abs(b.z)<m.pitch.boxHalfWidth
+    const before=this.danger
+    this.danger=open?holder.team:-1
+    if(open&&before!==holder.team&&!m.penaltyActive&&!m.shootout)return {cue:'chance',team:holder.team}
   }
 }
