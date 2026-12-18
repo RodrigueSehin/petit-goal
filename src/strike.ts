@@ -1,43 +1,164 @@
-import { Quat, type GraphNode } from 'playcanvas'
+import { Quat, Vec3, type GraphNode } from 'playcanvas'
+import { aimToe, placeShoe } from './stride.ts'
+
 type Bones={
-  body:GraphNode; head:GraphNode
+  entity:GraphNode; body:GraphNode; head:GraphNode
   limbs:{leg:GraphNode;shin:GraphNode;upper:GraphNode;lower:GraphNode}[]
 }
-const clamp=(x:number)=>Math.max(0,Math.min(1,x))
+type Ball=Readonly<{x:number,y:number,z:number,vx?:number,vz?:number}>
+const clamp=(x:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))
-const target=new Quat(), out=new Quat()
+const deg=180/Math.PI
+const target=new Quat(),out=new Quat(),inv=new Quat(),turn=new Quat(),rotation=new Quat()
+const lastThigh=new Quat(),lastCalf=new Quat()
+const direction=new Vec3(),hip=new Vec3(),knee=new Vec3(),point=new Vec3()
 function pose(node:GraphNode,weight:number,x:number,y:number,z:number){
   target.setFromEulerAngles(x,y,z)
   node.setLocalRotation(out.slerp(node.getLocalRotation(),target,weight))
 }
+function state(){
+  return {remaining:0,loaded:0,foot:0,x:0,z:0,y:0,angle:0,plantX:0,plantZ:0,thigh:new Quat(),calf:new Quat(),
+    upper:[new Quat(),new Quat()],lower:[new Quat(),new Quat()]}
+}
+const memory=new WeakMap<GraphNode,ReturnType<typeof state>>()
 
-// La jambe d'appui garde la rotation calculée par stridePose. Seules la jambe
-// de frappe et les épaules se détachent progressivement de la course.
-export function strikePose(r:Bones,id:number,kick:number,charge:number,special:boolean,pace:number){
-  const t=clamp(1-kick/.32)
-  const hit=kick>0?1-smooth((t-.43)/.57):0
+// Deux poses dégagées du sol peuvent néanmoins le traverser pendant leur
+// interpolation. Relever le genou sans modifier l'orientation de la chaussure.
+function clearance(limb:Bones['limbs'][number],body:GraphNode,pelvis:number){
+  const {leg,shin}=limb
+  const torso=body.getLocalRotation()
+  torso.transformVector(leg.getLocalPosition(),hip)
+  rotation.mul2(torso,leg.getLocalRotation())
+  rotation.transformVector(shin.getLocalPosition(),knee)
+  const top=pelvis+hip.y+knee.y
+  if(top>.50)return
+  const foot=target.mul2(rotation,shin.getLocalRotation())
+  const tilt=Math.abs(foot.transformVector(Vec3.RIGHT,direction).y)
+  const slope=-foot.transformVector(Vec3.BACK,point).y
+  const up=foot.transformVector(Vec3.UP,point).y
+  const rise=Math.max(.475*up+.093*slope,.468*up+.139*slope,.455*up+.17*slope,
+    .438*up+.191*slope,.475*up-.059*slope,.471*up-.1*slope)+.057*tilt-top
+  if(rise<=.00001)return
+  const pitch=Math.atan2(-knee.z,-knee.y)
+  const next=Math.acos(clamp((-knee.y-rise)/Math.hypot(knee.y,knee.z),-1,1))
+  turn.setFromAxisAngle(Vec3.RIGHT,((pitch>0?next:-next)-pitch)*deg)
+  rotation.mul2(turn,rotation)
+  leg.setLocalRotation(out.copy(torso).invert().mul(rotation))
+  shin.setLocalRotation(out.copy(rotation).invert().mul(foot))
+}
+
+// Le ballon de la simulation est déjà parti au premier échantillon du tir.
+// Retrouver sa position à la libération puis figer le point de frappe. Le
+// pied traverse cette cible et revient vers la foulée qui continue en dessous.
+export function strikePose(r:Bones,id:number,kick:number,charge:number,special:boolean,
+  pace:number,ball?:Ball,dt=1/60){
+  let s=memory.get(r.body)
+  if(!s){s=state();memory.set(r.body,s)}
+  if(!kick&&!charge){s.remaining=s.loaded=0;return}
+  const t=clamp(.32-kick,0,.32)
+  const hit=kick>0?1-smooth((t-.113)/.207):0
   const load=kick>0?0:smooth(charge)
-  if(!hit&&!load)return
-  const swing=Math.sin(Math.PI*smooth(t))
-  const arm=Math.max(load*.68,hit)
-  const leftFoot=id===1||id===4
-  const side=leftFoot?1:-1
-  const leg=r.limbs[leftFoot?0:1]
-  const curve=special?(id===1?19:id===0?10:id===4?-9:0):0
-  const rise=special?(id===4||id===5?16:id===2?0:8):2
-  const wind=load*(1-.55*pace)
-  const reach=Math.max(wind,hit)
-  const follow=kick>0?smooth(t*2.5):0
-  const hip=kick>0?-55-23*swing-rise:5+14*load
-  pose(leg.leg,reach,hip,side*(6+curve*follow),side*(7+6*follow))
-  pose(leg.shin,reach,kick>0?12+18*smooth((t-.3)*2.5):51+load*12,0,side*2)
-  // Le bras opposé s'ouvre tandis que celui du pied de frappe revient vers le flanc.
-  for(let i=0;i<2;i++){
-    const s=i===0?1:-1
-    const opposite=s!==side
-    const extension=opposite?44+23*swing:22+17*load
-    pose(r.limbs[i].upper,arm,opposite?-11-18*load+27*follow:18-32*follow,s*8,s*extension)
-    pose(r.limbs[i].lower,arm,-27-12*load-13*swing,-s*14,s*6)
+  const pos=r.entity.getLocalPosition()
+  const pelvis=pos.y+.91
+  const forward=r.entity.getLocalRotation().transformVector(Vec3.BACK,direction)
+  if(!kick||kick>s.remaining){
+    s.foot=id===1||id===4?0:1
+    const delay=Math.min(t,Math.max(dt,.025))
+    const x=ball?ball.x-pos.x-(ball.vx??0)*delay:0
+    const z=ball?ball.z-pos.z-(ball.vz??0)*delay:.61
+    const along=forward.x*x+forward.z*z
+    const across=forward.z*x-forward.x*z
+    // Sans armé préalable, utiliser la jambe libre si elle est nettement
+    // en avance sur l'autre, y compris lors d'une passe en pleine course.
+    if(kick&&s.loaded<.1&&pace>.2){
+      const lead=point.sub2(r.limbs[0].shin.getPosition(),r.limbs[1].shin.getPosition()).dot(forward)
+      if(Math.abs(lead)>.09)s.foot=lead>0?0:1
+    }
+    s.x=clamp(across,-.14,.14)
+    s.z=clamp(along-.202,.25,.56)
+    s.y=clamp((ball?.y??.18)-.055,.14,.26)
+    s.angle=ball?clamp(Math.atan2((ball.vx??0)*forward.z-(ball.vz??0)*forward.x,
+      (ball.vx??0)*forward.x+(ball.vz??0)*forward.z),-.46,.46):0
+    const lateral=s.foot?.148:-.148
+    const ahead=.148-clamp(pace)*delay*4.65
+    s.plantX=pos.x+forward.x*ahead+forward.z*lateral
+    s.plantZ=pos.z+forward.z*ahead-forward.x*lateral
+    if(kick&&s.loaded<.1){
+      s.thigh.copy(r.limbs[s.foot].leg.getLocalRotation())
+      s.calf.copy(r.limbs[s.foot].shin.getLocalRotation())
+      for(let k=0;k<2;k++){
+        s.upper[k].copy(r.limbs[k].upper.getLocalRotation())
+        s.lower[k].copy(r.limbs[k].lower.getLocalRotation())
+      }
+    }
   }
-  r.head.rotateLocal(-4*load,side*(load*12-hit*13*follow),side*5*(load-swing))
+  s.remaining=kick
+  const leg=r.limbs[s.foot],side=s.foot?-1:1
+  const support=r.limbs[1-s.foot]
+  const enter=smooth((t+.009)/.044)
+  const through=smooth((t-.026)/.094)
+  const rebound=smooth((t-.125)/.136)
+  const sweep=through*(1-rebound)
+  const wind=load*(1-.82*clamp(pace))
+  const push=hit*enter
+  const strength=wind+push
+  const curve=special?(id===1?19:id===0?10:id===4?-9:0):0
+  const rise=special?(id===4||id===5?.2:id===2?.02:.12):0
+  const twist=side*(13*load+push*(6-25*through))
+  inv.copy(r.body.getLocalRotation())
+  r.body.rotateLocal(5*load+push*(3-8*through),twist,side*(8*load+push*(11-9*through)))
+  inv.mul2(turn.copy(r.body.getLocalRotation()).invert(),inv)
+  // Garder la direction des jambes dans le repère du terrain pendant la
+  // rotation du torse. Le pied d'appui reste sous le poids du corps.
+  for(const l of r.limbs)l.leg.setLocalRotation(out.mul2(inv,l.leg.getLocalRotation()))
+  const brace=wind*(1-.65*clamp(pace))+enter*(1-smooth((t-.12)/.084))
+  if(brace>0){
+    const a=lastThigh.copy(support.leg.getLocalRotation()),b=lastCalf.copy(support.shin.getLocalRotation())
+    const dx=s.plantX-pos.x,dz=s.plantZ-pos.z
+    const across=clamp(dx*forward.z-dz*forward.x,-.25,.25)
+    const ahead=clamp(dx*forward.x+dz*forward.z,-.37,.24)
+    placeShoe(r.body,support,pelvis,across,ahead,0)
+    support.leg.setLocalRotation(out.slerp(a,support.leg.getLocalRotation(),brace))
+    support.shin.setLocalRotation(out.slerp(b,support.shin.getLocalRotation(),brace))
+  }
+  if(kick&&enter<1){
+    leg.leg.setLocalRotation(s.thigh)
+    leg.shin.setLocalRotation(s.calf)
+  }
+  // Deux segments, genou en avant. La pointe est déportée par rapport à
+  // l'axe du tibia. L'armé replie le talon puis la frappe ouvre le genou.
+  const torso=r.body.getLocalRotation()
+  torso.transformVector(leg.leg.getLocalPosition(),hip)
+  const reach=kick?s.z+(.839-s.z)*sweep-.14*rebound:-.29-.17*load
+  const high=kick?s.y+(.285+rise)*sweep+.068*rebound:.22+.18*load
+  const lane=kick?s.x+side*(.036+.15*sweep)+s.angle*.36:side*.196
+  const azimuth=kick?s.angle*.48+side*curve*sweep/deg:side*.055
+  const sn=Math.sin(azimuth),cs=Math.cos(azimuth)
+  const x=(lane-hip.x)*cs-(reach-hip.z)*sn
+  const z=(reach-hip.z)*cs+(lane-hip.x)*sn
+  const rest=leg.shin.getLocalPosition()
+  const shin=aimToe(rest,x,pelvis+hip.y-high,z,knee)
+  turn.setFromDirections(point.copy(rest).normalize(),knee.normalize())
+  rotation.setFromAxisAngle(Vec3.UP,azimuth*deg)
+  target.copy(torso).invert().mul(rotation).mul(turn)
+  leg.leg.setLocalRotation(out.slerp(leg.leg.getLocalRotation(),target,strength))
+  target.setFromAxisAngle(Vec3.RIGHT,shin)
+  target.mul2(turn.invert(),target)
+  leg.shin.setLocalRotation(out.slerp(leg.shin.getLocalRotation(),target,strength))
+  clearance(leg,r.body,pelvis)
+  clearance(support,r.body,pelvis)
+
+  // Le bras opposé s'écarte avant l'impact puis traverse le torse avec
+  // un léger retard. Les coudes reviennent après le bassin.
+  const arm=kick?hit*smooth((t+.012)/.075):load*.8
+  for(let i=0;i<2;i++){
+    const sign=i?-1:1,l=r.limbs[i],opposite=i!==s.foot
+    if(kick&&t<.062){l.upper.setLocalRotation(s.upper[i]);l.lower.setLocalRotation(s.lower[i])}
+    const wide=opposite?55+11*load-36*through:21+14*load+16*sweep
+    pose(l.upper,arm,opposite?-28+63*through:30-61*through,sign*(5-17*sweep),sign*wide)
+    pose(l.lower,arm,opposite?-32-23*load-12*sweep:-56-24*sweep,-sign*(9+11*through),sign*6)
+    if(!kick){s.upper[i].copy(l.upper.getLocalRotation());s.lower[i].copy(l.lower.getLocalRotation())}
+  }
+  if(!kick){s.thigh.copy(leg.leg.getLocalRotation());s.calf.copy(leg.shin.getLocalRotation());s.loaded=load}
+  r.head.rotateLocal(4*load-6*push,-twist*.76,-side*(load*5+push*6))
 }

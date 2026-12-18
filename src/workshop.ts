@@ -1,11 +1,11 @@
 import { celebrationVariants } from './celebration.ts'
-import { Match, PITCH } from './match.ts'
+import { Match } from './match.ts'
 
 // Plans fixes du mode de développement. Les valeurs sont exprimées en secondes.
 const poses=[
   ['Jeu','match',0],['Course','run',0],['Parade','save',1.2],['Prise','save',0],['Péno','penalty',0],['Frappe','penalty',.76],
   ['Touche','throw',0],['Élan','throw',.19],['Lâcher','throw',.44],
-  ['Filet','goal',.18],['Mini','mini',.18],['Saut','goal',1.1],['Glisse','goal',1.95],['Finale','goal',2.85],
+  ['Filet','goal',.18],['Mini','mini',.18],['Éclat','goal',.72],['Saut','goal',1.1],['Glisse','goal',1.95],['Finale','goal',2.85],
   ...celebrationVariants.slice(1).map(({name,time})=>[name,'goal',time] as const),
 ] as const
 
@@ -25,7 +25,7 @@ export function workshop(){
           Object.assign(p,{x:p.id-2,z:p.id%2?6:-6,think:3})
         game.owner=-1
         const speed=16.5/Math.hypot(8,t)
-        Object.assign(game.ball,{x:8-PITCH.halfLength,z:0,vx:-8*speed,vz:t*speed,vy:2.5})
+        Object.assign(game.ball,{x:8-game.pitch.halfLength,z:0,vx:-8*speed,vz:t*speed,vy:2.5})
         for(let j=0;j<160&&!game.events.includes('save');j++)game.update(1/120)
       }
       if(kind==='throw'){
@@ -41,7 +41,7 @@ export function workshop(){
       }
       if(kind==='goal'||kind==='mini'){
         game.phase='goal';game.score[0]=1;game.scorer=0;game.goalPlayer=1;game.owner=-1
-        Object.assign(game.ball,{x:PITCH.halfLength+.42,y:kind==='mini'?.39:.58,z:.4})
+        Object.assign(game.ball,{x:game.pitch.halfLength+.42,y:kind==='mini'?.39:.58,z:.4})
       }
       return game
     }

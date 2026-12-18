@@ -8,6 +8,7 @@ export const celebrationVariants=[
   {name:'Poing levé',time:1.28},
   {name:'Avion',time:2.10},
   {name:'Pas croisés',time:2.42},
+  {name:'Le trio',time:2.83},
 ] as const
 type Model={
   entity:Entity, body:Entity, head:Entity, hair:Entity,
@@ -17,6 +18,18 @@ type Model={
 const {sin,cos,PI}=Math
 const sat=(x:number)=>Math.min(1,Math.max(0,x))
 const ease=(x:number)=>{const y=sat(x);return y*y*(3-2*y)}
+// t est le temps depuis le but, incluant les 0,69 s du filet. Morph 0 du
+// nœud Forearm. Les paumes s'ouvrent avant de se rejoindre sur les frappés.
+export function celebrationGrip(variant:number,t:number,arm:number,hero:boolean){
+  const time=Math.max(0,t-.69)
+  const wave=.5+.5*cos(7*time+arm*.72)
+  if(variant===4)return .12+.66*ease((time-2.12)/.43)+.18*wave*(1-ease((time-.32)/.28))
+  if(!hero)return variant===2?.09:variant===3?.10:.14+.65*wave
+  if(variant===1)return .56+.44*ease((time-.08)/.27)
+  if(variant===2)return .08+.29*(1-ease(time/.5))
+  if(variant===3)return .14+.41*wave+.35*ease((time-2.18)/.4)
+  return .26+.68*ease(time/.24)-.81*ease((time-.78)/.52)+.14*wave*ease((time-1.47)/.4)
+}
 const vec=new Vec3(),point=new Vec3()
 // Points extrêmes de la semelle et de la rotule dans le repère du tibia.
 const samples=[[0,-.067,0],[0,-.02,.065],[-.06,-.475,.02],[.06,-.475,.02],
@@ -88,7 +101,7 @@ function palm(limb:Model['limbs'][number],s:number,x:number,y:number,z:number){
   const rest=lower.getLocalPosition().clone()
   const a=rest.length(),b=hand.length()
   const axis=new Vec3(x*s,y,z)
-  const d=Math.max(.13,Math.min(a+b-.002,axis.length()))
+  const d=Math.max(.31,Math.min(a+b-.002,axis.length()))
   axis.normalize()
   const pole=new Vec3(s,-.56,-.68)
   pole.sub(axis.clone().mulScalar(pole.dot(axis))).normalize()
@@ -215,6 +228,63 @@ function dance(m:Match,hero:Model,id:number,t:number,clock:number):Plan{
     distance:4.14-.25*ease(t/2.1),azimuth:side*(.39-.62*ease(t/2.86))}
 }
 
+// Les appuis sont écrits dans le repère du terrain et restent en place
+// pendant les transferts du poids. Un décalage au premier appel, puis les
+// trois frappés de mains et la sortie se jouent à l'unisson.
+const trioFeet=[
+  [.16,0,-.16,0],[.47,.03,-.16,0],[.47,.03,.10,-.02],
+  [.44,.34,.10,-.02],[.44,0,.10,-.02],[.44,0,-.19,0],
+  [.15,0,-.19,0],[.15,0,-.34,.32],[.15,0,-.19,0]
+]
+const trioHips=[0,.16,.27,.19,.26,.10,0,.046,-.02]
+function groove(r:Model,x:number,z:number,t:number,clock:number,side:number,partner:number){
+  const lead=partner===0
+  const count=Math.min(7.999,Math.max(0,(t-(lead?0:partner>0?.096:.169)*(1-ease((t-.18)/.47)))/.342))
+  const i=Math.floor(count),u=count-i,v=ease(u),step=sin(PI*u)**2
+  const wave=sin(PI*count*.5),echo=cos(PI*count)
+  const accent=sin(PI*count*2-.63)
+  const finish=ease((count-6.78)/1.14)
+  const tap=(i===2||i===6)?step:0
+  const shift=side*(trioHips[i]*(1-v)+trioHips[i+1]*v)
+  const hip=.748+.074*step-.049*tap+.071*finish
+  const bank=side*(-9*wave+3*accent-7*finish)
+  const pitch=12-7*step+7*tap-19*finish
+  const yaw=side*(13*echo+9*wave)-partner*9
+  r.entity.setPosition(x+shift,hip-.91,z)
+  r.entity.setLocalEulerAngles(0,0,0)
+  r.body.setLocalEulerAngles(pitch,yaw,bank)
+  r.head.setLocalEulerAngles(-pitch*.6+4*accent,-yaw*.8-10*partner+5*wave,-bank*.62)
+  r.hair?.setLocalEulerAngles(6*cos(PI*count*2),3*wave,bank*.56)
+  r.mood(clock,1,0)
+  const clap=(1-ease((count-6.04)/.8))*ease((count-1.12)/.71)*
+    (1-ease(Math.abs(count-2*Math.round(count/2))/.73))
+  for(const [j,l] of r.limbs.entries()){
+    const s=j?-1:1,joint=side>0?2*j:2-2*j
+    const a=trioFeet[i],b=trioFeet[i+1]
+    const lane=side*(a[joint]*(1-v)+b[joint]*v)
+    const forward=a[joint+1]*(1-v)+b[joint+1]*v
+    const move=a[joint]!==b[joint]||a[joint+1]!==b[joint+1]
+    placeShoe(r.body,l,hip,lane-shift,forward,move?.127*step+.117*tap:0)
+    // Épaules, coudes et paumes partent sur trois temps légèrement décalés.
+    const shoulder=s*side*sin(PI*count*.5-.29)
+    l.upper.setLocalPosition(s*.205,.404+.025*shoulder+.017*finish,.018*clap)
+    const lift=lead?s===side?1:.16:s===partner?1:.57
+    const punch=(.22+.106*shoulder+.12*echo)*(1-clap)-.173*clap
+    const rise=(-.16+.18*shoulder+.089*accent)*(1-clap)+.053*clap
+    const reach=.315-.084*echo+.098*clap
+    palm(l,s,punch*(1-finish)+(.24-.12*lift)*finish,
+      rise*(1-finish)+(.65*lift-.116)*finish,reach*(1-finish)+(.36-.24*lift)*finish)
+  }
+  return x+shift
+}
+function trio(m:Match,hero:Model,id:number,t:number,clock:number):Plan{
+  const side=m.scorer===0?1:-1,z=-.55
+  const x=groove(hero,anchor(m,id),z,t,clock,side,0)
+  return {x,z,side,drop:0,glide:0,eye:1.28-.53*ease(t/2.72),focus:1.03,
+    distance:4.53-.39*ease(t/1.19)+.38*ease((t-2.08)/.66),
+    azimuth:side*(.22-.45*ease(t/2.85))}
+}
+
 // Les deux partenaires entrent depuis le fond à quelques dixièmes d'écart.
 // Leurs pas suivent la distance, même pendant la décélération du dernier mètre.
 function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
@@ -226,6 +296,12 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
     r.entity.enabled=shadows[p.id].enabled=mate
     if(!mate)continue
     const s=number++?-1:1,offset=plan.side*s
+    if(kind===4){
+      const z=plan.z-.73
+      const x=groove(r,anchor(m,id)+offset*1.4,z,t,clock,plan.side,offset)
+      shadows[p.id].setPosition(x,.012,z)
+      continue
+    }
     const u=sat((t-(s===1?.06:.18))/2.72),flying=kind===2
     const arrive=flying?u*(.84+.16*u):u*(2-u)
     const rate=(flying?.84+.32*u:2*(1-u))/2.72
@@ -243,15 +319,22 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
     r.entity.setLocalEulerAngles(0,yaw*180/PI,0)
     stridePose({...r,stride:0,run:1},{id:p.id,x,z,vx:run*sin(yaw),vz:run*cos(yaw)},
       0,t,0,false,(flying?1.87*t:2.17*u+.216*Math.hypot(dx,dz)*arrive)+p.id*.263)
-    r.head.setLocalEulerAngles(-6,-offset*9,0)
+    r.head.setLocalEulerAngles(-6+3*sin(t*11+s),-offset*(8+9*arrive),3*sin(t*5+s))
     r.hair?.setLocalEulerAngles(3*sin(12*t+s),0,0)
     r.mood(clock,1,0)
     const salute=ease((u-.25-.07*s)/.41)
     for(const [k,l] of r.limbs.entries()){
       const sign=k?-1:1
       const wave=sin(t*7+s+sign*.34)
-      const high=flying?68:kind===3?49+29*wave:
-        s===1?123+14*wave:sign===offset?135+15*wave:36
+      if(kind===3){
+        const a=l.upper.getLocalRotation().clone(),b=l.lower.getLocalRotation().clone()
+        const clap=1-ease(Math.abs(sin((t-.08*s)*PI/.684))/.93)
+        palm(l,sign,.21-.385*clap,.075+.084*wave+.081*clap,.24+.118*clap)
+        l.upper.setLocalRotation(new Quat().slerp(a,l.upper.getLocalRotation(),salute))
+        l.lower.setLocalRotation(new Quat().slerp(b,l.lower.getLocalRotation(),salute))
+        continue
+      }
+      const high=flying?68+6*wave:s===1?119+22*wave:sign===offset?132+19*wave:36+13*wave
       l.upper.setLocalRotation(new Quat().slerp(l.upper.getLocalRotation(),
         quat(-5,sign*3,sign*high),salute))
       l.lower.setLocalRotation(new Quat().slerp(l.lower.getLocalRotation(),
@@ -268,14 +351,19 @@ export function celebrate(m:Match,rigs:Model[],shadows:Entity[],cam:Entity,id:nu
   const t=Math.max(0,time-.69),hero=rigs[id]
   const kind=Number.isInteger(variant)&&variant>=0&&variant<celebrationVariants.length?variant:0
   hero.entity.enabled=true
-  const plan=[slide,salute,airplane,dance][kind](m,hero,id,t,clock)
+  for(const r of rigs)for(const [k,l] of r.limbs.entries()){
+    l.upper.setLocalPosition(k?-.205:.205,.404,0)
+    l.upper.setLocalScale(1,1,1)
+    l.lower.setLocalScale(1,1,1)
+  }
+  const plan=[slide,salute,airplane,dance,trio][kind](m,hero,id,t,clock)
   const {x,z,drop,glide,eye,focus,distance,azimuth}=plan
   shadows[id].enabled=true
   shadows[id].setPosition(x,.012,z)
   partners(m,rigs,shadows,id,t,clock,kind,plan)
   const aspect=innerWidth/innerHeight
   const fov=aspect<1?44:36
-  const dist=Math.max(distance,(kind===2?1.03:.92)/(Math.tan(fov*PI/360)*aspect))
+  const dist=Math.max(distance,(kind===4?2.22:kind===2?1.03:.92)/(Math.tan(fov*PI/360)*aspect))
   cam.camera!.fov=fov
   cam.setPosition(x+sin(azimuth)*dist,eye,z+cos(azimuth)*dist)
   cam.lookAt(x,focus,z)

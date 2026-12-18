@@ -21,6 +21,14 @@ Le créateur souhaite reconnaître en match les personnages de [l’illustration
 
 Les traits suivent les volumes. La fonction `brush` place des bandes effilées sur les plis du coton, y compris au dos des t-shirts, sur les manches et les deux jambes du short. Les ombres longues partent de la couture et s’amincissent vers le milieu du vêtement. La fonction `surface` de `head` suit les sections du visage pour déposer les touches de lumière sur les pommettes, les hachures, les sourcils et les paupières. Les détails restent dans la primitive de la pièce qu’ils décorent.
 
+## Finitions de la version 0.5
+
+Les gros plans de profil ont révélé un défaut à la nuque. La peau traversait la base de plusieurs coiffures. Une section supplémentaire de cuir chevelu suit maintenant le crâne jusqu’à l’arrière des oreilles. La crête de LN comporte un rang intermédiaire, le bandeau d’Aïcha couvre sa ligne de cheveux et le ruban de Mélissa reste attaché aux racines. Le contour de la mâchoire remonte sous l’oreille. Son bord, plus chaud, reste visible de côté.
+
+Les revers ont été raccourcis et découpés en biais pour laisser remonter l’avant-bras au sprint. Les plis de tension et la couture de l’épaule suivent le tissu pendant le balancement du bras. Le coude s’amincit sous le biceps. Les profils du coude et du genou se recouvrent autour du pivot afin de maintenir une silhouette arrondie. Sur la jambe, trois touches de couleur indiquent la rotule, le tendon et l’arête du tibia. Le haut des chaussettes longues suit davantage la cheville pour éviter de toucher le short en grande flexion.
+
+Les planches de présentation, de course et de visages utilisent les mêmes modèles que le match. Les gros plans des mains et des profils ont aussi été examinés pour cette passe. Le jeu peut placer un personnage en gros plan dans la galerie sans charger un second maillage.
+
 ## Détails ajoutés lors de la passe en mouvement
 
 La tête légèrement réduite laisse davantage de place aux épaules. Après essai, le créateur trouvait les épaules encore trop rondes. La seconde passe retire le volume sphérique qui doublait la manche. Le tissu s’amincit progressivement vers le torse. Un retour intérieur ferme l’emmanchure quand le bras monte. La couture suit le pli de chaque revers. Une comparaison des 72 nœuds des deux exports a confirmé que les pivots, les angles au repos et les échelles étaient identiques, y compris pour les bras et les mains utilisés lors des touches.
@@ -33,7 +41,7 @@ La troisième passe corrige le défaut visible sur la bannière initiale quand l
 
 Les cols contrastants sont ronds ou en V pour P2 et P5. La table `RIBBING` règle les teintes du col et du fil. Les revers bicolores, les surpiqûres, le petit nœud de P4, les cordons à embouts de P0, P2 et P4 ou le bouton des shorts en jean donnent des repères jusque dans les rendus de profil.
 
-La fonction `check_fit` de [scripts/players.py](../scripts/players.py) compare les triangles des surfaces à chaque reconstruction. Elle vérifie les douze jambes dans 21 positions de hanche chacune, de −96° à +35° autour de X avec trois rotations autour de Z. Elle teste aussi les mollets de 0° à 140° et les avant-bras de −95° à 0° par pas de 5°, ainsi que la peau sous les panneaux extérieurs. La génération des deux planches et du duel rejoue ces contrôles sur les angles réellement utilisés. Une intersection détectée interrompt le script.
+La fonction `check_fit` de [scripts/players.py](../scripts/players.py) compare les triangles des surfaces à chaque reconstruction. Elle vérifie les douze jambes dans 21 positions de hanche chacune, de −96° à +35° autour de X avec trois rotations autour de Z. Elle vérifie la peau sous les panneaux extérieurs, les genoux de 0° à 145° et les coudes de −115° à 0° par pas de 5°. Deux contrôles supplémentaires atteignent respectivement 148° et −118° autour de X, sans torsion latérale. La génération des deux planches et du duel rejoue ces contrôles sur les angles réellement utilisés. Une intersection détectée interrompt le script.
 
 ## Coiffures et matière
 
@@ -67,7 +75,7 @@ Les 66 primitives partagent le matériau PBR `Pigments • Petit Goal` de rugosi
 
 ## Contrat avec le moteur
 
-Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,13 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
+Les coordonnées sont en mètres. Les six racines sont alignées pour la présentation dans Blender. Le moteur les replace sur le terrain. Les pieds touchent le plan du sol à la pose initiale. Au repos et en comptant les cheveux, les modèles mesurent de 1,92 m à 2,14 m, chignon de P1 compris. Dans Blender, les personnages regardent vers -Y et la verticale est Z. Dans le GLB, ils regardent vers +Z et la verticale est Y. Leur gauche anatomique correspond à +X.
 
 Pour P0, le même schéma se répète pour P1 à P5.
 
@@ -82,6 +90,21 @@ P0
 ```
 
 Les cheveux ont un pivot indépendant sous la tête. La racine des cheveux reste solidaire du crâne, les mèches libres, les tresses et les boucles peuvent suivre les accélérations avec un léger retard. [Le rendu du jeu](../src/scene.ts) pilote cet effet par des rotations limitées, sans simulation brin par brin. Le bassin est à 0,91 m. Une rotation négative autour de X avance une cuisse ou un bras, une rotation positive replie le tibia. Les mains suivent les avant-bras et les chaussures suivent les tibias. Le modèle utilise des segments rigides articulés. Il ne contient ni clips d’animation ni simulation automatique du tissu. La pose est pilotée en temps réel par le jeu.
+
+## Animation des mains
+
+Les douze objets `Pn_ForearmL` et `Pn_ForearmR` portent chacun une cible de déformation `Grip` à l’indice 0. Le poids initial vaut zéro. Dans [src/scene.ts](../src/scene.ts), la main gauche et la main droite reçoivent leur poids séparément. Les valeurs suivantes servent de repères pour les animateurs.
+
+| Poids de `Grip` | Pose |
+| --- | --- |
+| 0 | Main ouverte sur le ballon, prise du gardien ou remise en touche |
+| 0,15 à 0,30 | Doigts détendus à l’arrêt |
+| 0,35 à 0,65 | Main semi-fermée pendant la course |
+| 1 | Poing fermé pour une célébration |
+
+Dans [scripts/players.py](../scripts/players.py), `forearm` construit d’un seul tenant l’avant-bras, le poignet et la paume. La fonction `hand` parcourt les mêmes sections de doigts à l’ouverture et à la fermeture. Le pouce passe devant l’index, les extrémités des quatre autres doigts reviennent vers la paume. Les ongles et les plis suivent les phalanges. Le poignet et le centre de la paume restent fixes dans les deux poses.
+
+Le point de prise de [src/throw.ts](../src/throw.ts) reste à ±0,045 m en X, −0,271 m en Y et +0,097 m en Z par rapport au coude dans le GLB. Pendant une prise, remettre `Grip` à zéro avant de placer les deux avant-bras. Chaque main s’anime comme un ensemble. Les doigts ne disposent pas de commandes indépendantes.
 
 ## Visage
 
@@ -99,9 +122,13 @@ Pour conserver une bouche cohérente, faire décroître le sourire avant d’acc
 
 ## Contrôles et limites
 
-L’export du 18 décembre représente 4 865 352 octets, 191 731 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
+L’export du 18 décembre représente 6 012 368 octets, 221 107 triangles, 72 nœuds, 66 primitives et un matériau mat commun. Le script vérifie les noms, les rotations neutres, le nombre de primitives, la présence de l’attribut `COLOR_0`, les trois cibles de chaque visage, la cible de chaque main, leurs poids initiaux et la hauteur des six paires de semelles. Les onze primitives par personne limitent le nombre de soumissions au rendu, hors ombres et passes additionnelles. Le coût réel dépend de l’appareil et du moteur.
 
-Pour la 0.4, la comparaison des données binaires avec la version précédente confirme que les 72 transformations locales et les positions de chaque sommet des douze tibias et des douze avant-bras sont inchangées. Cela couvre les baskets et les mains. Les contrôles intégrés à l’export relisent également les positions des 18 cibles de déformation et vérifient que chaque cible déplace au moins 150 sommets sans valeur invalide.
+La version 0.5 garde les 72 transformations locales au repos. La comparaison des positions des sommets situés sous 8,8 cm au repos retrouve les mêmes douze semelles. Les maillages du haut des jambes, des bras et des mains ont changé.
+
+Le GLB contient 30 cibles animées, dont 18 pour les visages et 12 pour les mains. L’export inclut les variations de normales pour que l’éclairage suive la flexion des doigts. Blender active le stockage épars glTF lorsqu’il réduit la taille des données. L’exporteur relit les valeurs, les indices et les poids initiaux. Chaque cible déplace plus de 150 sommets. Les 60 canaux de positions et de normales ont aussi été décodés avec `GltfAccessor` de PlayCanvas.
+
+Un contrôle complémentaire a rejoué des rotations produites par [src/stride.ts](../src/stride.ts) pendant des accélérations et des virages, avec et sans ballon. Sur 80 instants par personnage, les deux côtés et trois paires de surfaces ont fourni 2 880 comparaisons de triangles. Aucune traversée détectée entre le short mobile et le t-shirt, le mollet et le revers du short, ou l’avant-bras et la manche. La même vérification a été répétée sur les cinq [célébrations](../src/celebration.ts) à raison de seize instants par variante et par buteur. Ces 2 880 comparaisons supplémentaires n’ont pas non plus montré de traversée. Ces deux contrôles échantillonnés ont été effectués pendant la révision. Les contrôles intégrés à chaque reconstruction sont ceux de `check_fit`.
 
 Pour contrôler les appuis et les prises de balle depuis les données du GLB dans le projet, exécuter les tests avec Node 22.22.2.
 
@@ -111,10 +138,10 @@ node --experimental-strip-types --test tests/stride.test.mjs tests/pose.test.mjs
 
 Lors de la reprise des épaules, le contrôle géométrique sous Blender a repris les calculs de la touche de [src/throw.ts](../src/throw.ts). Pour chaque personnage et chaque bras, il compare les triangles du bras et du torse sur 21 positions entre le début et la fin de l’armé, respiration neutre et épaule relevée de 4,5 cm. Les maillages se croisent aux 252 positions testées. Ce contrôle écarte une séparation complète des pièces dans ces poses. Il ne suffit pas à valider le rendu sous tous les angles.
 
-Les rendus de contrôle de face, de dos, de profil et en foulée ont permis de corriger les mèches, les tempes, les coudes, les encolures et les raccords entre les t-shirts amples et les shorts. Les contrôles dans Blender ne remplacent pas les essais du jeu sur téléphone. Lors des versions 0.3 et 0.4, une vérification complémentaire de 2 400 positions de hanche, comprenant des échantillons du cycle de [course](../src/stride.ts), n’a relevé aucune intersection du short mobile avec le t-shirt. Ces contrôles portent sur des positions échantillonnées. Toute nouvelle animation doit être vérifiée aux angles extrêmes et pendant ses transitions. Les doigts sont sculptés dans une main décontractée et ne disposent pas d’articulations individuelles animables. Les prochaines améliorations possibles sont un pivot de cheville pour les frappes, un placement des pieds en fonction du sol et un niveau de détail simplifié pour les appareils les plus modestes.
+Les rendus de contrôle de face, de dos, de profil et en foulée ont permis de corriger les mèches, les tempes, les coudes, les encolures et les raccords entre les t-shirts amples et les shorts. Les contrôles dans Blender ne remplacent pas les essais du jeu sur téléphone. Lors des versions 0.3 et 0.4, une vérification complémentaire de 2 400 positions de hanche, comprenant des échantillons du cycle de [course](../src/stride.ts), n’a relevé aucune intersection du short mobile avec le t-shirt. Ces contrôles portent sur des positions échantillonnées. Toute nouvelle animation doit être vérifiée aux angles extrêmes et pendant ses transitions. Les prochaines améliorations possibles sont un pivot de cheville pour les frappes, un placement des pieds en fonction du sol et un niveau de détail simplifié pour les appareils les plus modestes.
 
 ## Illustration de l’accueil et archives
 
-L’accueil de la 0.4 utilise [le duel illustré](../public/duel-anime.webp), avec [sa source PNG](../art/duel-anime.png). Les personnages du match restent des modèles animés en 3D.
+L’accueil de la 0.4 utilisait [le duel illustré](../public/duel-anime.webp), avec [sa source PNG](../art/duel-anime.png). Les personnages du match restent des modèles animés en 3D.
 
-La première composition du duel en 3D est archivée dans [art/duel.blend](../art/duel.blend). Aïcha y conduit la balle du pied droit tandis que Loïc la rattrape sur la gauche. [Le script du duel](../scripts/duel.py) utilise les constructeurs de personnages en vigueur au moment de l’exécution. Le relancer avec la 0.4 produirait une nouvelle variante et remplacerait la scène archivée. La version conservée dans Blender permet de revoir la composition antérieure sans reconstruction.
+La première composition du duel en 3D est archivée dans [art/duel.blend](../art/duel.blend). Aïcha y conduit la balle du pied droit tandis que Loïc la rattrape sur la gauche. [Le script du duel](../scripts/duel.py) utilise les constructeurs de personnages en vigueur au moment de l’exécution. Le relancer avec la 0.5 produirait une nouvelle variante et remplacerait la scène archivée. La version conservée dans Blender permet de revoir la composition antérieure sans reconstruction.

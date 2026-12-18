@@ -3,6 +3,7 @@ import type { Player } from './match'
 
 type Limb = {leg: GraphNode, shin: GraphNode, upper: GraphNode, lower: GraphNode}
 type Motion = Pick<Player, 'id'|'x'|'z'|'vx'|'vz'>
+type Ball = Readonly<{x:number,y:number,z:number}>
 type Rig = {
   entity: GraphNode, body: GraphNode, head: GraphNode, limbs: Limb[], stride: number, run: number
 }
@@ -39,6 +40,18 @@ function solve(lengthSq:number, up:number, forward:number) {
     hi=lo
     lo=Math.max(0,lo-12)
   }
+  // Quand un virage ou une accélération épuisent l'extension du genou,
+  // conserver le point le plus proche de l'arc. Le talon se libère au lieu
+  // d'inverser brutalement la jambe vers l'autre branche de la solution.
+  if(lo===0&&error(lo)>0){
+    hi=count-1
+    while(hi-lo>2){
+      const step=Math.floor((hi-lo)/3)
+      if(error(lo+step)<error(hi-step))hi-=step
+      else lo+=step
+    }
+    return (lo+hi)*.5
+  }
   while (hi-lo>1) {
     const m=(hi+lo)>>1
     if (error(m)>0) hi=m
@@ -54,14 +67,21 @@ function foot() {
 function state(r:Rig,p:Motion,clock:number) {
   return {
     player:p, phase:(r.stride/tau%1+1)%1, speed:Math.hypot(p.vx,p.vz),
-    clock, x:p.x, z:p.z, feet:[foot(),foot()], lean:0, drive:0, possession:0
+    clock, x:p.x, z:p.z, feet:[foot(),foot()], lean:0, drive:0, possession:0,
+    headTurn:0, chest:0, touch:0,ballAcross:0,ballAlong:0
   }
 }
 // Trajectoires de la jambe libre dans le plan de course. Les angles absolus
 // évitent de cumuler la flexion du bassin et du genou. Un huitième du retour
 // sépare chaque pose. La réception revient sur la semelle calculée ci-dessus.
-const thighArc=[-3,13,4,-14,-49,-73,-61,-39,-32]
-const calfArc=[56,60,89,105,79,41,9,-13,-5]
+const thighArc=[17,28,14,-15,-49,-73,-61,-39,-32]
+const calfArc=[49,52,85,104,80,41,9,-13,-5]
+// Amplitude, retard du coude, ouverture des bras. Ces écarts sont conservés
+// entre deux matchs pour rendre les silhouettes reconnaissables en mouvement.
+const style=[
+  [1.02,.08,0],[.95,-.06,-1],[1.03,.14,2],
+  [1.05,-.04,1],[.98,.05,-2],[.96,.16,3]
+]
 const ramp=(v:number)=>smooth(clamp(v,0,1))
 function keyframe(values:number[],t:number){
   const u=8*t,i=Math.min(7,Math.floor(u)),s=u-i
@@ -73,7 +93,26 @@ const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3()
 const bodyInv = new Quat(), swing = new Quat(), orient = new Quat(), local = new Quat()
 
-export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,owns:boolean,phase?:number) {
+// Cible commune à la petite touche et au tir. La pointe remplace la
+// cheville absente du modèle. La loi des cosinus fournit les deux angles
+// absolus dans le plan de la chaussure. La cuisse fléchit vers l'avant.
+const toeLength=Math.hypot(.407,.19),toeOffset=Math.atan2(.19,.407)
+export function aimToe(rest:Vec3,lateral:number,down:number,z:number,out:Vec3,weight=1){
+  const across=clamp(lateral,-.31,.31)
+  const a=Math.sqrt(rest.lengthSq()-across*across),b=toeLength
+  const d=clamp(Math.hypot(down,z),Math.abs(a-b)+.008,a+b-.004)
+  const axis=Math.atan2(-z,down)
+  let thigh=axis-Math.acos(clamp((d*d+a*a-b*b)/(2*a*d),-1,1))
+  if(weight<1){
+    const start=Math.atan2(-out.z,-out.y)
+    thigh=start+(thigh-start)*weight
+  }
+  out.set(across,-Math.cos(thigh)*a,-Math.sin(thigh)*a)
+  return (axis+Math.acos(clamp((d*d+b*b-a*a)/(2*b*d),-1,1))+toeOffset)*deg
+}
+
+export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,owns:boolean,
+  phase?:number,ball?:Ball,dribblePhase?:number) {
   let s=memory.get(r.entity)
   if (phase!==undefined || !s || s.player!==p || clock<s.clock || clock-s.clock>dt+.04 ||
       Math.hypot(p.x-s.x,p.z-s.z)>.18+8*dt) {
@@ -89,16 +128,28 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   const h=clamp(dt,0,.08)
   // Un départ bas, puis le redressement au freinage. La rotation du corps
   // commence par le regard et se dissipe sur plusieurs appuis après le virage.
-  const effort=clamp((speed-s.speed)/1.4,-1,1)
-  s.drive+=(effort-s.drive)*(1-Math.exp(-13*h))
+  const effort=clamp((speed-s.speed)/.84,-1,1)
+  s.drive+=(effort-s.drive)*(1-Math.exp(-15*h))
   s.lean+=(clamp(wrap(turn)*1.7,-1,1)-s.lean)*(1-Math.exp(-17*h))
+  s.chest+=(s.lean-s.chest)*(1-Math.exp(-11*h))
+  s.headTurn+=(clamp(wrap(turn)*2.3,-1,1)-s.headTurn)*(1-Math.exp(-30*h))
   s.possession+=(Number(owns)-s.possession)*(1-Math.exp(-18*h))
   s.speed+=(speed-s.speed)*(1-Math.exp(-23*h))
   const pace=s.speed, active=smooth(clamp(pace/1.05,0,1))
   const run=smooth(clamp((pace-.55)/4.9,0,1))
   const control=s.possession
   const sprint=ramp((pace-1.34)/3.48)
-  const cadence=(.82+.203*pace-.046*Math.max(0,pace-5.8)+.16*run+.165*control+.09*Math.abs(s.lean))*Math.sqrt(clamp(pace/.38,0,1))
+  const walk=active*(1-run)
+  const [power,lag,width]=style[p.id]??style[0]
+  let cadence=(.79+.21*pace-.051*Math.max(0,pace-5.8)+.16*run+.165*control+.09*Math.abs(s.lean))*Math.sqrt(clamp(pace/.38,0,1))
+  // À pleine vitesse recaler progressivement la touche sur le creux de
+  // l'aller-retour du ballon. Le pied le plus proche du geste prend la main.
+  if(owns&&ball&&dribblePhase!==undefined){
+    const freq=pace*2.3/tau
+    const gap=dribblePhase/tau+.835-s.phase-h*freq
+    const delta=gap-.5*Math.round(gap*2)
+    cadence+=(freq+clamp(delta*5,-.28,.34)-cadence)*ramp((pace-3.2)/1.7)*control
+  }
   s.phase=(s.phase+h*cadence)%1
   s.clock=clock
   s.x=p.x
@@ -108,32 +159,45 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   // Les deux pieds ont une demi-période de décalage. L'appui raccourcit
   // à mesure que la foulée s'allonge. Il reste un bref envol au sprint.
   const distance=pace/Math.max(.001,cadence)
-  const span=.686-.18*control-.05*Math.abs(s.lean)
+  const span=.686-.18*control-.05*Math.abs(s.lean)+.076*sprint
   const duty=distance<.0001 ? .58 : span*(1-Math.exp(-.58*distance/span))/distance
   const support=distance*duty
-  const touch=.087-(.066+.039*control)*active+support*.45
+  const touch=.087-(.066+.039*control)*active+support*.45-.036*walk-.044*s.drive*active-.043*sprint
   const pulse=Math.cos(2*r.stride-tau*duty)
   const rhythm=Math.cos(r.stride+1.47)
   const breath=Math.sin(2.65*clock+p.id)
   const steering=s.lean*active
   const drive=s.drive*active
-  const bend=4.8+5*active+11*run+2.7*control+9*drive+1.2*breath-1.7*pulse*active
-  const bank=-steering*(8+9*run)-rhythm*active*(2.8+1.3*run)
-  const yaw=(3.3+8*run)*rhythm*active+7*steering+1.4*breath*(1-active)
+  const sway=Math.sin(r.stride-.54)
+  const bend=4.8+3*active+13*run+2.7*control+12*drive+1.2*breath-2.25*pulse*active
+  const bank=-(.7*steering+.3*s.chest*active)*(9+10*run)+sway*active*(3.3+1.1*run)
+  const yaw=(5.8+6*run)*Math.cos(r.stride+1.21)*active+8*s.chest*active+1.4*breath*(1-active)
   // Le bassin reste bas pendant l'amorti, remonte entre deux appuis.
   const pelvis=.899-.042*active-.025*run-.015*control*(1-active)-(.015+.018*run)*pulse*active
-              +.003*breath*(1-active)-.027*Math.abs(steering)-.024*Math.abs(drive)
+              +.003*breath*(1-active)-.027*Math.abs(steering)-.027*Math.abs(drive)
+              +.023*walk*(1-control)
   const origin=r.entity.getLocalPosition()
   r.entity.setLocalPosition(origin.x,pelvis-.91,origin.z)
   r.body.setLocalEulerAngles(bend,yaw,bank)
-  r.head.setLocalEulerAngles(-bend*.75+5.5*control+breath*.9+1.25*active*Math.sin(2*r.stride),
-    -yaw*.81+14*steering+2.8*(1-active)*Math.sin(clock*.94+p.id),-bank*.74)
   const torso=r.body.getLocalRotation()
   bodyInv.copy(torso).invert()
   r.entity.getLocalRotation().transformVector(Vec3.FORWARD,forward)
   // PlayCanvas définit FORWARD sur -Z. Le GLB regarde vers +Z.
   const heading=Math.atan2(-forward.x,-forward.z)
   const sn=Math.sin(heading),cs=Math.cos(heading)
+  // Conserver le dernier contact en coordonnées locales quelques centièmes
+  // de seconde. Le changement de propriétaire ne tire pas la jambe en arrière.
+  if(ball&&owns){
+    s.ballAcross=(ball.x-p.x)*cs-(ball.z-p.z)*sn
+    s.ballAlong=(ball.x-p.x)*sn+(ball.z-p.z)*cs
+  }
+  const {ballAcross,ballAlong}=s
+  const near=owns&&ball?ramp((ballAlong-.24)/.18)*ramp((.9-ballAlong)/.18)*
+    ramp((.42-Math.abs(ballAcross))/.22)*ramp((.42-ball.y)/.18):0
+  s.touch+=(near-s.touch)*(1-Math.exp(-28*h))
+  const look=s.touch*(.6+.4*Math.sin(4.8*clock+p.id))
+  r.head.setLocalEulerAngles(-bend*.78+4*control+5*look+breath*.9+1.25*active*Math.sin(2*r.stride),
+    -yaw*.81+16*s.headTurn+20*look*ballAcross+3.8*(1-active)*Math.sin(clock*.94+p.id),-bank*.74)
   for(let k=0;k<2;k++) {
     const {leg,shin,upper,lower}=r.limbs[k]
     const side=k===0?1:-1, phase=(s.phase+k*.5)%1
@@ -146,9 +210,11 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     const returnArc=sweep*(1-2*t)/(1+(11+13*control)*sweep*smooth(t))
     const travel=t===0 ? touch-distance*phase :
       touch-support*(1-smooth(t))-(distance-support)*returnArc
-    const u=travel+(.012*side+(side<0 ? .095*control : 0))*(1-active)
-    const lift=(.087+.218*run)*arc*arc*(1+.41*Math.cos(t*Math.PI))*active
-    const lane=side*(.146-.025*run-.024*control+.016*arc+.061*Math.abs(steering))
+    const u=travel+(.012*side+(side<0 ? .144*control : 0))*(1-active)
+    const lift=(.061+.244*run)*arc*arc*(1+.41*Math.cos(t*Math.PI))*active
+    const tap=active*control*s.touch*ramp((t-.51)/.22)*ramp((1-t)/.125)
+    let lane=side*(.136-.015*run-.024*control+.016*arc+.061*Math.abs(steering))
+    lane+=clamp(ballAcross+side*.054-lane,-.085,.085)*tap
     const x=p.x+lane*cs+u*sn, z=p.z-lane*sn+u*cs
     const toe=heading+side*(.07-.035*run-.13*control)
     const stance=t===0 && speed>.012
@@ -186,10 +252,11 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     knee.set(lateral,height[i]+f*(height[i+1]-height[i])-up,
              longitudinal+roll[i]+f*(roll[i+1]-roll[i]))
     let shinAngle=(j-zero)*increment*deg
-    if (t>0 && sprint>0) {
+    if (t>0 && (sprint>0||walk>0)) {
       // Après la poussée, la cuisse part derrière, le talon remonte en premier.
       // Le genou mène ensuite le retour, puis le pied s'ouvre pour poser le talon.
-      const weight=sprint*ramp(t/.185)*ramp((.885-t)/.24)
+      const extension=.32*walk*ramp((.37-t)/.22)
+      const weight=(sprint+(1-sprint)*extension)*ramp(t/.185)*ramp((.885-t)/.24)
       const angle=Math.atan2(-knee.z,-knee.y)
       const target=(keyframe(thighArc,t)+control*(ramp((t-.36)*4)*7-3))/deg
       const thigh=angle+(target-angle)*weight
@@ -213,6 +280,19 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
         }
       }
     }
+    if(tap>.0001){
+      // Pointe de la chaussure au bord de la sphère. La cible est relevée
+      // pendant le retour puis redescend avant que le pied ne se verrouille.
+      const y=.112+.065*ramp((.89-t)/.23)
+      const bx=ballAcross*cs+ballAlong*sn,bz=ballAlong*cs-ballAcross*sn
+      const along=bx*a+bz*b
+      const across=(bx+p.x-foot.x)*b-(bz+p.z-foot.z)*a
+      const front=along-Math.sqrt(Math.max(.01,.217**2-across**2-(.2115-y)**2))
+      const hipOffset=(foot.x-p.x)*a+(foot.z-p.z)*b-longitudinal
+      const z=clamp(front-hipOffset,.18,.51)
+      const shinTarget=aimToe(rest,lateral,pelvis+hip.y-y,z,knee,tap)
+      shinAngle+=(shinTarget-shinAngle)*tap
+    }
     swing.setFromDirections(rest.normalize(),knee.normalize())
     orient.setFromAxisAngle(Vec3.UP,wrap(foot.yaw-heading)*deg)
     local.mul2(bodyInv,orient).mul(swing)
@@ -224,15 +304,18 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
 
     // Le coude recule franchement en poussée. Sur le retour, l'avant-bras
     // se replie plus tard et la main remonte devant la poitrine, vers l'axe.
-    const beat=side*rhythm*active
-    const delayed=side*Math.cos(r.stride+1.02)*active
+    const beat=side*(rhythm-.064*Math.sin(3*r.stride))*active
+    const delayed=side*Math.cos(r.stride+.99-lag)*active
     const inward=Math.max(0,-beat)
-    const pump=20+32*run+6*Math.abs(drive)-4*control
-    const flare=3+2.5*active+6*control+11*Math.abs(steering)+4*inward
-    upper.setLocalEulerAngles(-5+beat*pump+9*Math.max(0,beat)*run+2*breath*(1-active),
-      -side*(5+8*inward+6*run)-6*steering,side*flare-7*steering)
-    lower.setLocalEulerAngles(-19-24*active-31*run+13*delayed+7*Math.max(0,delayed)*run-4*breath*(1-active),
-      -side*(7+8*inward),-side*(1+5*run))
+    const pump=(17+37*run+7*Math.abs(drive)-4*control)*power
+    const flare=2+width+1.5*active+6*control+13*Math.abs(s.chest)+5*inward
+    const shrug=side*Math.sin(r.stride+.77)*active
+    upper.setLocalPosition(side*.205,.404+.004*breath+.012*shrug+.006*drive,
+      -(.015-.004*walk)*beat+.008*steering*side)
+    upper.setLocalEulerAngles(-4+11*walk+beat*pump+16*Math.max(0,beat)*run+2*breath*(1-active),
+      -side*(4+7*inward+6*run)-6*steering,side*flare-9*steering)
+    lower.setLocalEulerAngles(-19-7*active-51*run+3*walk+(8+10*run)*delayed+26*Math.max(0,beat)*run-4*breath*(1-active),
+      -side*(6+8*inward+5*delayed),-side*(1+4*run+4*shrug))
   }
 }
 
