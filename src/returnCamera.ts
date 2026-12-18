@@ -7,8 +7,8 @@ export function returnLens(m:Match,ratio:number){
   if(!r)return null
   const child=m.attendants[r.child],server=m.attendants[r.server],taker=m.players[m.restartPlayer]
   const pass=fade(r.flight),second=r.spare?fade((r.elapsed-.15)/.52):0
-  const x=child.x+(server.x-child.x)*second
-  const z=child.z+(server.z-child.z)*second
+  const x=r.self?taker.x:child.x+(server.x-child.x)*second
+  const z=r.self?taker.z:child.z+(server.z-child.z)*second
   const weight=fade(r.elapsed/.41)*fade((r.duration-r.elapsed)/(r.skipped?.31:.38))
   const portrait=ratio<.98
   // À la prise, garder l'enfant et la balle au centre. Ouvrir le cadre en vol.

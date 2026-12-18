@@ -110,3 +110,7 @@ Validé sur les dix penalties. Sensation d'arrêt 4, visée 4, rythme 4, ambianc
 ### 0.9 · Étape 5
 
 Validé sur pièces. Lisibilité 4, utilité 4, clavier 4, manette 5, tactile 4. Le passement reste discret. Pour les dix phases par support, sélection et repère jugés cohérents 10/10, aucune surprise relevée. Confort estimé sans appareil physique. Les schémas et le chevron ont encore été agrandis et les prises renouvelées.
+
+### 0.9 · Étape 6
+
+Deux passages. À la première projection le flanc des bus de Buenos Aires et de Londres était illisible, note de crédibilité graphique 3. Après rotation des véhicules, crédibilité 4, continuité 5 et traversée visible 4 en contrechamp. Le public cache une partie de la rue en vue principale. Les dix prises proches et dix lointaines donnent 4 pour le choix, le geste et le charme des enfants. Le 9 masque brièvement une remise et la coupe à 2,5 s précède parfois le retour complet.

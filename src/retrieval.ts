@@ -1,5 +1,6 @@
 // Le mouvement hors du terrain suit la même horloge que les relances (120 Hz).
 // Seuls la simulation de l'hôte et le rendu lisent ces personnages, jamais les collisions.
+import {planPickup,collect,type Method,type Pickup} from './pickup.ts'
 import type {Match, Pitch, Player} from './match.ts'
 
 type Point={x:number,z:number}
@@ -12,7 +13,8 @@ export type Attendant=Position & {
 }
 export type Retrieval={
   child:number,server:number,elapsed:number,duration:number,spare:boolean,skipped:boolean,
-  catch:number,flight:number,original:Sphere|null
+  catch:number,flight:number,original:Sphere|null,
+  self:boolean,method:Method|null,childDuration:number,bend:number
 }
 const step=1/120
 const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x))
@@ -107,6 +109,7 @@ export class Delivery {
   private durationRun:number
   private release:number
   private destination:Sphere
+  private self:Pickup|null
   private quick?:{time:number,from:ReturnType<typeof origins>,progress:number}
   constructor(m:Match,from:ReturnType<typeof origins>){
     const {pitch,attendants,ball}=m
@@ -132,11 +135,15 @@ export class Delivery {
     const duration=clamp(this.release+flight+.19,1.55,2.98)
     // Le pivot se déroule dans le temps de la remise d’origine, sans modifier le pas de reprise.
     if(m.restartKind==='throw')this.release-=.09
-    this.view={child:closest.id,server:server.id,elapsed:0,duration,spare:far,skipped:false,
-      catch:0,flight:0,original:far?{...b}:null}
+    const rail=border(pitch,landing)
+    this.self=planPickup(m,b,from.players[to.id],duration,{x:rail.x+.36*rail.fx,z:rail.z+.36*rail.fz})
+    const self=!!this.self
+    this.view={child:closest.id,server:self?closest.id:server.id,elapsed:0,duration:this.self?.duration??duration,
+      spare:far&&!self,skipped:false,self,method:this.self?.method??null,childDuration:duration,bend:0,
+      catch:0,flight:0,original:far&&!self?{...b}:null}
     closest.phase='run'
     closest.bend=closest.raise=0
-    if(far){
+    if(far&&!self){
       server.phase='throw';server.speed=0;server.bend=0;server.raise=0
       face(server,to)
     }
@@ -160,6 +167,7 @@ export class Delivery {
     const t=v.elapsed
     const u=this.quick?smooth((t-this.quick.time)/(v.duration-this.quick.time)):smooth(t/(v.duration-(m.restartKind==='throw'?.75:.37)))
     for(const p of m.players){
+      if(this.self&&!this.quick&&p.id===m.restartPlayer)continue
       const source=(this.quick?.from??this.from).players[p.id]
       settle(p,source,this.end.players[p.id],u)
     }
@@ -168,8 +176,14 @@ export class Delivery {
     let pos:Sphere
     if(this.quick){
       v.flight=u
+      v.bend*=1-u
       v.catch=lerp(this.quick.progress,1,smooth((u-.55)/.45))
       pos=between(this.quick.from.ball,this.destination,u,.32)
+    }else if(this.self){
+      pos=collect(m,this.self,this.from.ball,this.end.ball,t)
+      const stepAside=.16*Math.sin(Math.PI*clamp(t/v.duration))**2
+      run(m.pitch,c,this.start+(this.path>=0?1:-1)*stepAside)
+      face(c,pos)
     }else{
       const progress=clamp(t/this.durationRun)
       // Accélération sur 14 % du parcours, freinage sur 22 %, allure stable entre les deux.

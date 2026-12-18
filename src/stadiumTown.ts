@@ -1,3 +1,4 @@
+import {routes,locateTraffic,streetClock} from './traffic.ts'
 import * as pc from 'playcanvas'
 import type { Match } from './match.ts'
 import type { Stadium } from './stadiums.ts'
@@ -50,27 +51,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     if(optional)fx.push(node)
     moves.push((t,age,p,m)=>{if(node.enabled)step(node,t,age,p,m)})
     return node
-  }
-  // Une interpolation cubique raccorde les portions d'une rue. Les véhicules
-  // franchissent le bord hors champ avant de revenir. Une seule géométrie par convoi.
-  function transit(type:Parameters<typeof transport>[0],col:number,z:number,y:number,period:number,phase:number,steep=0){
-    const train=type==='rail'
-    if(type==='moto'||train)shared.push(type)
-    const bus=type==='bus'||type==='double'
-    const pilot=localPerson(root,{role:bus||train?'driver':'rider',x:0,y:0,z,yaw:PI/2})
-    motion(transport(type,col),type,(node,t)=>{
-      const s=cycle(t/period+phase),x=(s-.5)*(train?112:82)
-      const hill=steep*(s*s*(3-2*s))
-      const az=train?0:-3*cos(x*.24)*PI/180
-      const u=train?12.95:bus?2.59:-.18,lateral=train||bus?.39:0
-      const v=y+hill+.018*sin(x*3.5),w=z+(train?0:.3*sin(x*.24))
-      node.setLocalPosition(x,v,w)
-      pilot.x=x+u*cos(az)+lateral*sin(az)
-      pilot.z=w-u*sin(az)+lateral*cos(az)
-      pilot.y=v+(train||bus?1.19:.92)
-      pilot.yaw=PI/2+az
-      node.setLocalEulerAngles(0,train?0:-3*cos(x*.24),steep*6*s*(1-s)*.7)
-    })
   }
   function sign(x:number,y:number,z:number,w:number,text:string,bg:string){
     shopSign(app,root,x,y,z,w,text,bg)
@@ -129,16 +109,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     for(let x=-34;x<35;x+=4)g.box(x,.08,-17.67,1.93,.03,.074,cream)
     g.box(0,.133,-16.1,68,.24,.16,0x978676)
   }
-  function walkers(z=-20){
-    for(const i of [0,1]){
-      const passer=localPerson(root,{role:'passer',x:0,y:0,z:z-.41*i,yaw:-PI/2})
-      moves.push(t=>{
-        passer.x=34-68*cycle(.58+t/47)+i*.81
-        passer.y=.056*Math.abs(sin(5.4*t+i))
-        passer.yaw=-PI/2+.13*sin(t+i)
-      })
-    }
-  }
   function stall(x:number,z:number,color:number){
     shared.push("Auvent de marché")
     vendor(g,x,z,color)
@@ -174,7 +144,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     }
   }
   if(id==='biyem'){
-    transit('moto',0xdc4a2f,-18.1,.02,17,.31)
     stall(1.94,-16.86,0x21968b)
   }
   if(id==='douala'){
@@ -245,7 +214,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       for(const s of [-1,1])g.rod([x+s*w/2,0,z],[x+s*w/2,y+.11,z],.067,0x65392c,.048)
     }
     palm(-11.7,-20,6.8);palm(11.76,-20,7.73)
-    walkers(-18.94);transit('moto',0xe84d35,-16.92,.09,15,.43);transit('moto',0x66aaec,-18.01,.09,19,.61)
   }
   if(id==='dschang'){
     water(-20.2,0x499eae)
@@ -317,7 +285,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       }
     }
     sign(-8.2,2.43,-17.79,3.9,'MARCHÉ   A','#96371e')
-    transit('moto',0x1d896c,-17.19,.01,22,.33)
     const mist=new Scenery()
     for(let i=0;i<12;i++)mist.oval(-26+4*i,.39+.21*random(),-27-random(),2.65,.059,.3,0x89b4ae,6)
     motion(mist,'Brume du lac',(e,t)=>e.setLocalPosition(3.2*sin(.14*t),.22*sin(.58*t),0),true)
@@ -416,14 +383,11 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         g.rod([u+.51,5.19,-17.14],[u+1,4.55,-17.14],.073,0x235353)
       }
     }
-    g.box(2,4.83,-19,150,.82,3.53,0x47796f)
-    g.box(2,5.23,-19,150,.11,3.95,0x8ba699)
-    for(const s of [-1,1])g.box(2,5.35,-18.98+s*.81,150,.13,.11,iron)
+    g.box(2,4.83,-19,360,.82,3.53,0x47796f)
+    g.box(2,5.23,-19,360,.11,3.95,0x8ba699)
+    for(const s of [-1,1])g.box(2,5.35,-18.98+s*.81,360,.13,.11,iron)
     sign(-3,3.64,-18.04,2.09,'DUPLEIX','#17345c')
-    transit('rail',0x279b89,-18.98,5.43,17,.43)
-    transit('cycle',0xdb523b,-16.85,.1,19,.68)
     portals(3.89,-15.82,12,true)
-    walkers(-15.58)
     for(const s of [-1,1]){
       const y=small?2.63:3.96
       g.box(s*(X+1.98),y*.5,0,.127,y,.13,iron)
@@ -461,7 +425,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         e.setLocalEulerAngles(0,0,21*cos(t+i))
       })
     }
-    transit('moto',0x1099ad,-19,.048,13,.59,1.43)
     for(let k=0;k<24;k++){
       const p=(j:number,z:number):XYZ=>{
         const u=j/24
@@ -505,18 +468,12 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     for(let i=-2;i<=2;i++)lit.box(-2+i*.18,1.065,-17.92,.102,.22,.11,0xffce78)
     for(const u of [2.86,5.14])g.rod([u,2.42,-17.85],[u,2.42,-19.98],.048,iron)
     sign(4,2.42,-17.8,3.28,'VICOLO  AZZURRO','#1569af')
-    transit('scooter',0x4bbaab,-16.81,0,16,.35)
   }
   if(id==='buenos'||id==='london'){
     const london=id==='london'
     stop()
     row([-29,-21,-13,-5,3,11,19,27],london?-24:-22,7.8,london?5:1)
-    transit(london?'double':'bus',london?0xe60924:0x983345,-17.78,.05,london?28:22,.39)
     if(london){
-      for(let k=0;k<2;k++){
-        const walker=localPerson(root,{role:'passer',x:0,y:0,z:-20.79,yaw:PI/2})
-        moves.push(t=>{walker.x=-31+62*cycle(t/39)+k;walker.y=.042*Math.abs(sin(t*7))})
-      }
       g.box(0,.084,-Z-.12,2*X,.16,.12,iron)
       for(const s of [-1,1]){
         for(const half of [-1,1])g.at(s*(X+2.21),0,.5*half*(Z+3.1),-s*PI/2,()=>fence(0,3.71,(Z-3.1)*.5,iron))
@@ -628,19 +585,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         e.setLocalScale(1,fly>=1?0.001:1,1)
       },true)
     }
-    shared.push("Quadrupède")
-    const dog=new Scenery(),fur=london?0xc36533:0x916246
-    dog.oval(0,.41,0,.46,.19,.16,fur)
-    dog.oval(.36,.6,0,.21,.174,.15,fur)
-    dog.rod([-.37,.39,0],[-.79,.68,0],.064,fur,london?.133:.034)
-    for(const s of [-1,1]){
-      dog.rod([.28,.72,s*.086],[.24,.91,s*.103],.07,iron,.01)
-      for(const u of [-1,1])dog.rod([u*.28,.36,s*.085],[u*.34,.05,s*.085],.053,fur)
-    }
-    motion(dog,london?'Renard':'Chien',(e,t)=>{
-      e.setLocalPosition(-31+62*cycle(t/22+.54),.07*Math.abs(sin(t*8)),london?-16.42:-15.01)
-      e.setLocalEulerAngles(0,0,6*sin(t*8))
-    },true)
   }
   if(id==='tokyo'){
     // Les voies traversent la perspective en contrebas de l’autre toit.
@@ -650,15 +594,14 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       lit.box(x+1.18,6+i%5,-29.6,.105,8,.13,i%2?0xf64e9b:0x14ecf4)
     }
     g.box(0,.24,-Z-3.81,49,.57,.45,iron)
-    g.box(0,.16,-23,144,.31,2.18,0x304368)
-    for(const s of [-1,1])g.box(0,.34,-23.1+s*.81,144,.089,.115,0x506493)
+    g.box(0,.16,-23,360,.31,2.18,0x304368)
+    for(const s of [-1,1])g.box(0,.34,-23.1+s*.81,360,.089,.115,0x506493)
 
     for(const s of [-1,1]){
       g.at(s*(X+6.96),0,0,-s*PI/2,()=>fence(0,4.72,Z+.5,0x276677))
       lit.box(s*(X+6.96),4.72,0,.085,.08,2*Z+1,0x38c9d9)
       lit.box(s*X*.5,4.72,-Z-3.77,X,.075,.08,0xf95fbc)
     }
-    transit('rail',0x34568c,-23.1,.393,19,.57)
     for(const s of [-1,1]){
       const x=.82+2.23*s,z=-Z-3.68
       g.box(x,2.36,z,.142,4.72,.19,0x242e49)
@@ -668,12 +611,6 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     g.box(.82,3.08,-Z-3.606,5.42,1.13,.113,0x282c46)
     lit.box(.82,3.64,-Z-3.59,5.42,.049,.062,0x54d6e7)
     sign(.82,3.08,-Z-3.52,5.28,'池袋     •     NIGHT  03','#1e3464')
-    const jet=new Scenery()
-    jet.oval(0,0,0,1.38,.11,.14,cream)
-    jet.rod([-.3,0,-1.13],[.15,0,0],.13,cream)
-    jet.rod([-.3,0,1.13],[.15,0,0],.13,cream)
-    jet.face(0xfa4971,[-1.1,0,0],[-.72,0,0],[-1.22,.48,0])
-    motion(jet,'Avion',(e,t)=>e.setLocalPosition(-32+64*cycle(t/35+.18),8.32+2*sin(t*.23),-26),true,glow)
   }
   // Contrechamp des caméras basses. La caméra de match culmine à z ≈ 29.
   // Les constructions de la rive sud commencent derrière cette limite.
@@ -777,6 +714,76 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       g.box(s*(X+6.96),2.36,-Z-3.77,.14,4.72,.14,iron)
     }
   }
+  // Une chaussée en contrechamp. Le rail conserve son propre tablier.
+  const paths=routes[id]
+  const quay=id==='kribi'
+  g.box(0,.03,22,360,.17,10.9,quay?0x966844:0x514b51)
+  g.box(0,.083,quay?22:26,360,.18,quay?7.9:3.8,quay?0xc69b68:0xb29b85)
+  for(let i=-11;i<=11;i++){
+    if(quay)g.box(i*4,.174,22,.04,.002,7.8,0x684736)
+    else g.box(i*4,.117,21.5,1.9,.004,.079,cream)
+  }
+  for(const route of paths){
+    const {kind,color,speed}=route
+    const rail=kind==='rail',big=rail||kind==='bus'||kind==='double'
+    if(kind==='walk'){
+      const actor=localPerson(root,{role:'passer',x:0,y:route.y,z:route.path,yaw:PI/2,speed,color})
+      moves.push(t=>{
+        const p=locateTraffic(route,t)
+        actor.x=p.x;actor.yaw=p.turn
+      })
+      continue
+    }
+    if(kind==='plane'){
+      const jet=new Scenery()
+      jet.oval(0,0,0,1.38,.11,.14,color)
+      jet.rod([-.3,0,-1.13],[.15,0,0],.13,cream)
+      jet.rod([-.3,0,1.13],[.15,0,0],.13,cream)
+      jet.face(0xfa4971,[-1.1,0,0],[-.72,0,0],[-1.22,.48,0])
+      motion(jet,'Avion',(e,t)=>e.setLocalPosition(locateTraffic(route,t).x,route.y,route.path),false,glow)
+      continue
+    }
+    if(kind==='dog'){
+      const dog=new Scenery()
+      dog.oval(0,.41,0,.46,.19,.16,color)
+      dog.oval(.36,.6,0,.21,.174,.15,color)
+      dog.rod([-.37,.39,0],[-.79,.68,0],.064,color,id==='london'?.133:.034)
+      for(const s of [-1,1])dog.rod([.28,.72,s*.086],[.24,.91,s*.103],.07,iron,.01)
+      const body=motion(dog,id==='london'?'Renard':'Chien',(e,t)=>{
+        const p=locateTraffic(route,t)
+        e.setLocalPosition(p.x,p.y+.042*Math.abs(sin(t*8)),p.z)
+        e.setLocalEulerAngles(0,route.reverse?180:0,4*sin(t*8))
+      })
+      for(const phase of [-1,1]){
+        const legs=new Scenery()
+        for(const s of [-1,1])legs.rod([s*.28,0,s*phase*.085],[s*.28,-.33,s*phase*.085],.053,color)
+        const node=legs.build(app,body,'Pattes',solid,false)
+        moves.push(t=>{node.setLocalPosition(0,.36,0);node.setLocalEulerAngles(0,0,phase*23*sin(t*10))})
+      }
+      continue
+    }
+    const pilot=localPerson(root,{role:big?'driver':'rider',x:0,y:0,z:route.path,yaw:PI/2,cycle:kind==='cycle'})
+    const body=motion(transport(kind,color),kind,(node,t)=>{
+      const {x,y,z}=locateTraffic(route,t)
+      node.setLocalPosition(x,y,z)
+      pilot.x=x+(route.reverse?-1:1)*(rail?12.95:big?2.59:-.18)
+      node.setLocalEulerAngles(0,route.reverse?180:0,0);pilot.yaw=route.reverse?-PI/2:PI/2;pilot.z=z+(big?(route.reverse?-.39:.39):0);pilot.y=y+(big?1.19:.92)
+      if(pilot.cycle)pilot.crank=x*1.53
+    })
+    // Rayons et repères du moyeu rigides sur les essieux, sans animer la carrosserie.
+    for(let axle=rail?-1:0;axle<=(rail?1:0);axle++)for(const s of [-1,1]){
+      const rim=new Scenery(),r=big?.46:.34
+      for(const face of [-1,1]){
+        const z=big?(face>0?1.14:-.96):face*.025
+        rim.box(0,0,z,big?.398:.615,.032,.02,0xd5dfdc)
+        rim.box(0,0,z,.032,big?.398:.615,.019,0x95adb9)
+        rim.box(r*.37,0,z,.055,.044,.026,amber)
+      }
+      const node=rim.build(app,body,'Moyeu',solid,false)
+      node.setLocalPosition(axle*9.21+s*(rail?2.79:big?2.077:.63),r,0)
+      moves.push(t=>node.setLocalEulerAngles(0,0,locateTraffic(route,t).wheel*(route.reverse?-1:1)*180/PI))
+    }
+  }
   const details=placeLayers({g,wind,lit,id,X,Z,random,motion})
   if(['biyem','douala','buenos','dschang','kribi'].includes(id)){
     const dust=new Scenery()
@@ -819,6 +826,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         }
       }
       const t=reduced?Math.floor(time*24)/24:time
+      if(m)streetClock.set(m,t)
       breeze.setValue(t)
       if(id==='tokyo'){
         const k=.94+.06*sin(6*t)+.045*sin(2.43*t)

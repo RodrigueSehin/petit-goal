@@ -100,3 +100,11 @@ J'ai réservé E et P à Geste et Gardien, Y et B pour le second clavier. Le tra
 ### 0.9 · Étape 5
 
 Les vingt situations auditées passent de 11 à 20 choix attendus. La prise en compte des trajectoires et des intentions manuelles modifie les 48 journaux par rapport à 080 et 20 scores sur 24 dans chaque série. Conservation des témoins historiques et actualisation des témoins de la version. Un premier test à deux navigateurs a dépassé l’attente de 25 s au salon. Les deux passages complets suivants ont abouti sans relever le délai.
+
+### 0.9 · Étape 6
+
+Les voies et les trottoirs de la desserte sont distincts, au sud du terrain. Les rails du nord sont prolongés. Un chemin ne se referme qu’au-delà de ±160 m. Les intervalles indiqués par les plans de quartier sont des minima pour permettre cette sortie. F8 en développement superpose les largeurs et les deux points hors champ. Les oiseaux tournent au lieu de revenir en pleine vue. Le bruit des véhicules suit la circulation.
+
+À 4,5 m/s, deux fois 4,5 m plus la prise de 0,45 s donnent 2,45 s. Maintien du seuil strict, avec comparaison du trajet réel à la remise de l’enfant. La projection est limitée à 720 ms. Le gardien accompagne au pied un ballon bas qui roule encore à plus de 1,5 m/s. Sur 180 matchs, 74 prises directes sur 691. Les témoins sont recalculés puisque les temps et le contrôle changent. Les tests de remise et de jeu à deux restent actifs.
+
+LN a demandé d’utiliser la session ElevenLabs. Les 150 prises du public ont été préparées en 17 lots sur le site et intégrées sans clé. Le registre public ne comporte aucun solde de compte. Total cumulé de 1 968 crédits, dont 7 pour une nouvelle prise en japonais. Aucun envoi pendant un match.

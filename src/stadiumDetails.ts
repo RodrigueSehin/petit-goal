@@ -330,7 +330,6 @@ export function transport(kind:'rail'|'bus'|'double'|'moto'|'cycle'|'scooter',co
       for(let i=0;i<12;i++){
         const at=(a:number):XYZ=>[x+.315*sin(a*PI/6),.34+.315*cos(a*PI/6),0]
         g.rod(at(i),at(i+1),bike?.026:.054,iron,bike?.026:.054,4)
-        if(i%3===0)g.rod([x,.34,0],at(i),.015,0x989598,.015,3)
       }
       g.rod([x,.34,0],[s*.37,.91,0],.041,color)
       g.rod([x,.34,0],[0,.47,0],.042,iron)

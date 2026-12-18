@@ -5,7 +5,7 @@ import type { Entity } from 'playcanvas'
 // y désigne l'assise pour wall, rider et driver, sinon le sol sous les pieds.
 export type LocalPerson={
   role:'vendor'|'passer'|'wall'|'rider'|'driver'
-  x:number,y:number,z:number,yaw:number
+  x:number,y:number,z:number,yaw:number,speed?:number,cycle?:boolean,crank?:number,color?:number
 }
 const roster=new WeakMap<Entity,LocalPerson[]>()
 export function localPerson(root:Entity,person:LocalPerson){

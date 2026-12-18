@@ -11,7 +11,7 @@ const [tag='apres',jobs='buts,rue,penalty,defense,sorties,buts-marques,menu',sel
 const cities=selection.split(','),has=k=>jobs.split(',').includes(k)
 const cache=mkdtempSync(join(tmpdir(),'pg9-'))
 const plugin={name:'plateau-local',enforce:'pre',transform(src,id){
-  if(id.endsWith('/scene.ts'))return src.replace('preserveDrawingBuffer:false','preserveDrawingBuffer:true').replace('return {app,frame,','return {cam,rigs,shadows,ball,ring,app,frame,')
+  if(id.endsWith('/scene.ts'))return src.replace('preserveDrawingBuffer:false','preserveDrawingBuffer:true').replace('return {app,frame,','return {setTime:t=>{clock=t},cam,rigs,shadows,ball,ring,app,frame,')
   if(id.endsWith('/main.ts'))return src.replace('duo.afterLoad()',`duo.afterLoad()
   if(location.search.includes("plateau9")){
     scene.app.autoRender=false
@@ -89,12 +89,17 @@ function draw({city,kind,n,i,rate,angle,view,device}){
   }
   m.update(1/120,input)
  }
+ if(kind==='desserte'||kind==='rue')s.setTime?.(i/rate-1/rate)
  const opts={view,quiet:false,guardView:m.spot?.team===1,approach:m.spot?.strike>0?Math.max(0,1-(m.spot.strike-m.spot.tick)/72):0,...(kind==='buts-marques'?{preview:i/rate,previewVariant:n%5}:{})}
  s.frame(m,1/rate,opts)
  function point(x,y,z,u,v,w,fov){cam.camera.fov=fov;cam.setPosition(x,y,z);cam.lookAt(u,v,w)}
  if(angle==='derriere')point(30,4.3,3,20,1,0,49)
  if(angle==='profil')point(21,3,10,22.7,1.15,0,51)
  if(trick)point(.8,1.86,4.6,.45,.72,0,42)
+ if(kind==='desserte'||kind==='rue'){
+   a.t0??=performance.now()
+   if(kind==='desserte')point(0,3.9,7,0,1.65,22,43)
+ }
  if(kind==='rue')point(0,4,6,0,2,-19,39)
  app.autoRender=false;app.renderNextFrame=false;app.render()
  const c=app.graphicsDevice.canvas
@@ -145,6 +150,7 @@ try{
    }
    await resize(640,360)
  }
+ if(has('desserte'))for(const city of cities)await film(city,'desserte',1,30,8,'passants/'+city)
  if(has('rue'))for(const city of cities)await film(city,'rue',1,30,6,'passants/'+city)
  if(has('penalty'))await film('biyem','penalty',10,tag==='avant'?6:7,10,'penalty')
  if(has('lecture'))await film('biyem','penalty',3,6,10,'gardien')

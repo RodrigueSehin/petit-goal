@@ -2,7 +2,7 @@ import {GraphNode,Vec3,Quat,VertexIterator,SEMANTIC_POSITION,SEMANTIC_BLENDWEIGH
  type Entity} from 'playcanvas'
 import {FootLock} from './grounding.ts'
 type Motion={vx:number,vz:number}
-type Stance={x:number,z:number,yaw:number,planted:boolean,phase:number,braking:boolean}
+type Stance={x:number,z:number,yaw:number,planted:boolean,phase:number,braking:boolean,pivot?:boolean}
 export type Height=(x:number,z:number)=>number
 export const planted=new WeakMap<GraphNode,Stance>()
 export const steps=new WeakSet<object>()
@@ -110,7 +110,7 @@ export class Contact extends FootLock {
   this.ankle.copy(foot.getPosition())
   const floor=ground(this.ankle.x,this.ankle.z)
   const raw=bottom(this.vertices,foot,toe)-floor
-  const standing=fixed||free&&pace<.03
+  const standing=fixed||free&&pace<.03&&!pose?.pivot
   const contact=standing||(pose?pose.planted:raw<.012&&raw>-.095)
   const kept=this.locked&&dt>=0&&dt<=.12
   const brake=pose?.braking||this.speed-pace>.12

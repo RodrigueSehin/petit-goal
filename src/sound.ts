@@ -1,3 +1,4 @@
+import {streetClock,streetNoise,routes,locateTraffic} from './traffic.ts'
 import { steps } from './sole.ts'
 import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
@@ -13,26 +14,6 @@ type Group={source:AudioBufferSourceNode; gain:GainNode; panner:StereoPannerNode
 
 const rand = (low: number, high: number) => low + Math.random() * (high - low)
 const pan = (x: number) => Math.max(-0.6, Math.min(0.6, x / 24))
-
-// Une moto dans la rue derrière le terrain. Le régime monte légèrement puis
-// la hauteur descend au passage. Le roulement est filtré pour rester lointain.
-function motorcycle(ctx: AudioContext) {
-  const rate = 12000
-  const clip = ctx.createBuffer(1, 4 * rate, rate)
-  const data = clip.getChannelData(0)
-  let phase = 0, road = 0
-  for (let i = 0; i < data.length; i++) {
-    const t = i / rate
-    const distance = (t - 2) * 1.65
-    const hz = 90 + 13 * Math.sin(t * 0.87) + 1.4 * Math.sin(t * 12)
-    phase += 2 * Math.PI / rate * (hz - 5 * Math.tanh(3 * distance))
-    road += 0.24 * (rand(-1, 1) - road)
-    const motor = 0.37 * Math.sin(phase) + 0.28 * Math.sin(2 * phase) + 0.13 * Math.sin(3 * phase)
-    const envelope = Math.sin(Math.PI * t / 4) / Math.sqrt(1 + distance * distance)
-    data[i] = envelope * (motor + 0.32 * road)
-  }
-  return clip
-}
 
 /** Effets, ambiance et répliques locales. Le jeu reste utilisable sans Web Audio. */
 export class Sound {
@@ -65,7 +46,6 @@ export class Sound {
   private unlockEvents?: AbortController
   private output?: GainNode
   private noise?: AudioBuffer
-  private engine?: AudioBuffer
   private buffers = new Map<string, AudioBuffer>()
   private loading=new Set<string>()
   private sources = new Set<AudioScheduledSourceNode>()
@@ -75,7 +55,6 @@ export class Sound {
   private inGame = false
   private clock = 0
   private nextChirp = 0
-  private nextTraffic = 0
   private nextStep = 0
   private nextHit = 0
   private called=false
@@ -151,7 +130,16 @@ export class Sound {
     try{
       const resource=this.url('tribunes/'+filename)
       const res=await fetch(resource,{mode:'same-origin',redirect:'error'})
-      if(res.ok)this.buffers.set(key,await ctx.decodeAudioData(await res.arrayBuffer()))
+      if(res.ok){
+        const clip=await ctx.decodeAudioData(await res.arrayBuffer())
+        // Égaliser les niveaux au décodage, sans modifier les masters du cache.
+        const a=clip.getChannelData(0)
+        let sum=0,peak=0
+        for(const value of a){sum+=value*value;peak=Math.max(peak,Math.abs(value))}
+        const gain=Math.min(2,.92/(peak||1),.135/Math.sqrt(sum/a.length||1))
+        for(let i=0;i<a.length;i++)a[i]*=gain
+        this.buffers.set(key,clip)
+      }
     }catch{/* Le chœur synthétique reste disponible hors ligne. */}
     finally{this.loading.delete(key)}
   }
@@ -231,7 +219,6 @@ export class Sound {
     bed.gain.setTargetAtTime(1, ctx.currentTime, 0.24)
     bed.connect(this.buses!.crowd)
     this.bed = bed
-    this.nextTraffic = this.clock + rand(15, 27)
     const place=this.current?.stadium.id??'biyem'
     for(const cue of reactions)for(let i=0;i<3;i++)void this.load(place+'-'+cue+'-'+i,ctx)
     const {wind:base}=CHANTS[place]
@@ -275,28 +262,7 @@ export class Sound {
     }
   }
 
-  private traffic() {
-    const ctx = this.context!
-    const id=this.current?.stadium.id??'biyem'
-    const rate=CHANTS[id].traffic
-    if(!rate){this.nextTraffic=Infinity;return}
-    if(id==='paris'||id==='tokyo'){
-      this.ownCrowd=true
-      // Joints de rail en déplacement stéréo et freinage harmonique.
-      for(let k=0;k<24;k++)this.hiss(-.75+k*.06,k*.104,480+(k%2)*260,.029,.179)
-      this.tone(.38,1.04,id==='paris'?487:528,344,.009,1.62,.41)
-      this.ownCrowd=false
-      this.nextTraffic=this.clock+rand(22,34);return
-    }
-    const clip = this.engine ??= motorcycle(ctx)
-    const bike = ctx.createBufferSource()
-    bike.buffer = clip
-    bike.playbackRate.value = rate * rand(0.93, 1.08)
-    const side = Math.random() < 0.5 ? -0.64 : 0.64
-    this.route(bike, side, undefined, this.bed, clip.duration / bike.playbackRate.value).gain.value = 0.014
-    bike.start()
-    this.nextTraffic = this.clock + rand(36, 61)
-  }
+
 
   private effect(source: AudioScheduledSourceNode, x: number, at: number, level: number,
     attack: number, tail: number, filter?: BiquadFilterNode) {
@@ -424,6 +390,32 @@ export class Sound {
     this.nextEffort=this.clock+.75
   }
 
+  private lastStreet=-1
+  private passing(m:Match){
+    const time=streetClock.get(m)
+    if(time===undefined||time===this.lastStreet)return
+    const prev=this.lastStreet
+    this.lastStreet=time
+    if(prev<0||time-prev>.4||!this.mix.effects)return
+    for(const r of routes[m.stadium.id]){
+      const [hz,volume]=streetNoise(r.kind)
+      if(!volume)continue
+      const {x,z}=locateTraffic(r,time)
+      const direction=r.reverse?-1:1
+      if(x*direction>=-5&&locateTraffic(r,prev).x*direction<-5){
+        for(let i=0;i<5;i++){
+          const delay=i*2.5/r.speed,pan=spatialPan(x+2.5*i*direction,z)
+          const gain=volume*(1-.26*Math.abs(i-2))
+          if(r.kind==='cycle'){if(i===1||i===2)this.tone(pan,delay,hz,hz*.98,gain,.24)}
+          else{
+            this.hiss(pan,delay,hz*1.8,gain,.48,.15)
+            this.tone(pan,delay,hz*(1.06-i*.02),hz*(1.04-i*.02),gain*.62,.43,.1)
+          }
+        }
+      }
+    }
+  }
+
   update(m: Match, dt: number,charge=0) {
     if (!this.inGame || this.paused) return
     this.clock += Math.max(0, Math.min(0.25, dt))
@@ -437,6 +429,7 @@ export class Sound {
       }
       return
     }
+    this.passing(m)
     for(const {panner,x,z} of this.calls)panner.pan.setTargetAtTime(spatialPan(x,z),this.context.currentTime,.04)
     const x = pan(m.ball.x)
     if(m.series.intro&&!this.called){
@@ -510,8 +503,6 @@ export class Sound {
         this.tone(y, 0, 2590, 3560, 0.006, 0.18, 0.035)
         this.tone(y, 0.15, 3250, 2330, 0.005, 0.21, 0.028)
       }
-      if (this.clock >= this.nextTraffic && this.inGame && this.bed && !m.shootout && !m.restartKind &&
-        !m.events.length && this.clock >= (this.caption?.until ?? 0) && !this.calls.size) this.traffic()
     }
   }
 }

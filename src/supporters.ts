@@ -120,7 +120,7 @@ export function streetActor(person:LocalPerson,index:number,seats:Seat[]):Seat{
   const dye=seats[(index*7+4)%36]
   return {...template,local:person,id:peopleCount+index,model:18+index,slot:-1,skirt:false,
     hair:vehicle?'cap':wall?'crop':template.hair,habit:wall||vehicle?'sit':'talk',
-    phase:dye.phase,colors:[dye.colors[0],template.colors[1],dye.colors[5],...dye.colors.slice(3)]}
+    phase:dye.phase,colors:[dye.colors[0],person.color??template.colors[1],dye.colors[5],...dye.colors.slice(3)]}
 }
 
 // Une ligne RGBA par personne. 16 os de trois vecteurs ligne, 16 pigments,
@@ -205,8 +205,8 @@ export function poseFan(data:Float32Array,p:Seat,s:Pose,t:number,dt:number,
   const call=p.habit==='phone'?clamp(.6+.89*sin(beat*.62))*(1-action):0
   const nibble=p.habit==='peanuts'||p.habit==='drink'?clamp(sin(beat*.53)*2-1)*(1-action):0
   const seat=drive||local?.role==='wall'?1:p.habit==='sit'?clamp(.54+sin(beat*.32))*(1-action):0
-  const run=runner?clamp(runner.speed/3.5):walk?.64:0
-  const bend=runner?.bend??0,raise=runner?.raise??0,step=runner?.stride??(walk?t*5.7+phase:0)
+  const run=runner?clamp(runner.speed/3.5):walk?(local.speed??0)/2.4:0
+  const bend=runner?.bend??0,raise=runner?.raise??0,step=runner?.stride??(walk?t*2.4*3.76+phase:0)
   const heading=Math.atan2(bx-p.x,bz-p.z)-p.yaw
   const gaze=clamp(Math.atan2(sin(heading),cos(heading)),-.97,.97)
   const lag=1-Math.exp(-clamp(dt,0,.16)*p.follow)
@@ -251,8 +251,9 @@ export function poseFan(data:Float32Array,p:Seat,s:Pose,t:number,dt:number,
     const flight=clamp((cycle-.25)/.75),arc=sin(PI*flight)
     const travel=.25*PI/3.76-cycle*TAU/3.76+flight*flight*(3-2*flight)*TAU/3.76
     const ankleX=side*(.155-.045*run+.033*bend)*wide
-    const ankleY=(.094+.26*run*arc*arc)*tall+jump
-    const ankleZ=.023*side*tall+run*travel
+    const crank=(local?.crank??0)+(side===1?PI:0)
+    const ankleY=local?.cycle?.01+.147*sin(crank):(.094+.26*run*arc*arc)*tall+jump
+    const ankleZ=local?.cycle?.19+.147*cos(crank):.023*side*tall+run*travel
     const hx=hipX+side*.1*wide,hy=hipY,hz=hipZ
     const dy=hy-ankleY,dz=hz-ankleZ,length=sqrt(dy*dy+dz*dz)||1
     const fold=sqrt(max(.0006,tall*tall*(p.skirt?.392:.399)**2-length*length*.25))/length

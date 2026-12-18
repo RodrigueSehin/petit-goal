@@ -204,7 +204,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     },(e,t)=>{e.setLocalPosition(3.6,4.29,-17.02);e.setLocalEulerAngles(0,0,-t*6)})
     drift('Pigeons du viaduc',m=>{
       for(let n=0;n<5;n++)for(const s of [-1,1])m.face(iron,[n,.17*n,0],[n+.26*s,.32+n*.17,0],[n,.17*n,.26])
-    },(e,t)=>e.setLocalPosition(28-t*3.17%59,7+sin(t*2),-16.09))
+    },(e,t)=>e.setLocalPosition(18*cos(t*.18),9+.64*sin(t*2),-16.09+1.1*sin(t*.18)))
     drift('Feuilles de platane',m=>{
       for(let n=0;n<36;n++)m.oval(random()*38-19,random()*1.24,0,.09,.032,.07,0xd39148,4)
     },(e,t)=>e.setLocalPosition(sin(t),.36-.25*sin(t*2),edge))
@@ -284,7 +284,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     },(e,t)=>e.setLocalPosition(1.65+.11*sin(t*3),3.91+t*.48%.46,-18.73))
     drift('Hirondelles',m=>{
       for(let i=0;i<4;i++)for(const s of [-1,1])m.face(iron,[i,0,i],[i+s*.36,.12,i-.09],[i,.026,i+.23])
-    },(e,t)=>e.setLocalPosition(-24+48*(t/17%1),7.82+sin(t*2),-17.49))
+    },(e,t)=>e.setLocalPosition(19*sin(t*.2),8.36+.65*sin(t*2),-16.35+cos(t*.2)))
   }
   if(id==='buenos'){
     mark(-11,1,-22,6,0xffd094);mark(1,1,-16,5,0xeb8939);mark(16,2,-22,8,0xfed277)
@@ -309,7 +309,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     }
     drift('Poussière de la route',m=>{
       for(let i=0;i<12;i++)m.oval(-i*.27,.12*random(),random()*.46,.25,.087,.22,0xbd9362,5)
-    },(e,t)=>e.setLocalPosition(-3+82*((t/22+.39)%1-.5),.13+.053*sin(t*7),-16.92))
+    },(e,t)=>e.setLocalPosition(-3+.9*sin(t*.63),.13+.053*sin(t*7),-16.92))
     drift('Graines au vent',m=>{
       for(let i=0;i<25;i++)m.oval(random()*39-19,random()*1.56,0,.076,.026,.037,0xffebbe,4)
     },(e,t)=>e.setLocalPosition(1.91*sin(t*.76),.44+.25*cos(t*2),-15.12))
@@ -342,7 +342,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         m.rod([i,1.14,0],[i,1.97,0],.021,iron)
         m.rod([i,1.81,0],[i,2.07,0],.61,i?red:0xefbd47,.045,8)
       }
-    },(e,t)=>e.setLocalPosition(-31+62*(t/39%1),.042*sin(t*7),-20.79))
+    },(e,t)=>e.setLocalPosition(-7+.05*sin(t*.9),.042*sin(t*7),-20.79))
   }
   if(id==='tokyo'){
     mark(-13,2,edge,9,0x46cefe,.32);mark(0,3,edge,6,0xe64cf3,.32);mark(13,1,edge,8,0xe23998,.34)

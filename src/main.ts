@@ -47,6 +47,9 @@ function promptHtml(id:string,html:string){
   fragments.set(id,html)
   el(id).innerHTML=html
 }
+if(import.meta.env.DEV)window.addEventListener('keydown',e=>{
+  if(e.code==='F8'&&!e.repeat)document.body.toggleAttribute('data-routes')
+})
 const localDev=import.meta.env.DEV&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 const rules=[...modes]
 const params=new URLSearchParams(location.search)

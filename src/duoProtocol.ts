@@ -67,7 +67,7 @@ const header=55,playerBytes=13
 export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,flipped=false){
   const retrieval=m.retrieval
   const moving=m.attendants.filter(c=>c.phase!=='idle')
-  const extra=moving.length||retrieval?2+10*moving.length+(retrieval?4:0)+(retrieval?.original?6:0):0
+  const extra=moving.length||retrieval?2+10*moving.length+(retrieval?4:0)+(retrieval?.self?2:0)+(retrieval?.original?6:0):0
   const view=new DataView(new ArrayBuffer(header+playerBytes*m.players.length+extra))
   let i=0
   const byte=(v:number)=>view.setUint8(i++,clamp(Math.round(v),0,255))
@@ -101,11 +101,12 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
   // Uniquement les enfants en mouvement, y compris pendant leur retour.
   // L'invité n'a pas à rejouer la sortie si la première trame s'est perdue.
   if(extra){
-    byte(moving.reduce((mask,c)=>mask|(1<<c.id),0))
+    byte(moving.reduce((mask,c)=>mask|(1<<c.id),retrieval?.self?retrieval.method==='foot'?128:64:0))
     const r=retrieval
     byte(r?(1+r.child)|(r.server<<3)|(r.spare?64:0)|(r.skipped?128:0):0)
     if(r){
       byte(r.elapsed*80);byte(r.duration*80);byte(r.catch*255);byte(r.flight*255)
+      if(r.self){byte(r.childDuration*80);byte(r.bend*255)}
       if(r.original){pos(r.original.x);pos(r.original.y);pos(r.original.z)}
     }
     for(const c of moving){
@@ -163,16 +164,20 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
   m.retrieval=null
   let mask=0
   if(i<bytes.byteLength){
-    mask=byte()
+    // Les six bits bas désignent les enfants visibles, les deux bits hauts
+    // portent le choix de l'hôte (0 enfant, 1 mains, 2 pied).
+    const bits=byte(),role=bits>>6,self=role>0
+    mask=bits&63
     const info=byte(),child=(info&7)-1,server=(info>>3)&7,spare=!!(info&64)
     const count=m.attendants.filter(c=>mask&(1<<c.id)).length
-    if(mask>=64||!mask||bytes.byteLength!==i+count*10+(info?4:0)+(spare?6:0))return null
+    if(role===3||self&&(!info||spare||child!==server)||!mask||bytes.byteLength!==i+count*10+(info?4:0)+(spare?6:0)+(self?2:0))return null
     if(info){
       if(!kind||child<0||child>=6||server>=6||!(mask&(1<<child))||!(mask&(1<<server)))return null
       const elapsed=byte()/80,duration=byte()/80,catching=byte()/255,flight=byte()/255
       if(!duration||elapsed>duration)return null
       const original=spare?{x:pos(),y:pos(),z:pos()}:null
-      m.retrieval={child,server,elapsed,duration,spare,skipped:!!(info&128),catch:catching,flight,original}
+      const childDuration=self?byte()/80:duration,bend=self?byte()/255:0
+      m.retrieval={self,method:self?(role===1?'hands':'foot'):null,childDuration,bend,child,server,elapsed,duration,spare,skipped:!!(info&128),catch:catching,flight,original}
     }
   }
   for(const c of m.attendants){
@@ -237,7 +242,7 @@ export class Playback {
       }
       const a=game.retrieval,b=next.retrieval
       if(a&&b&&a.child===b.child){
-        for(const k of ['elapsed','catch','flight'] as const)a[k]+=(b[k]-a[k])*mix
+        for(const k of ['elapsed','catch','flight','bend'] as const)a[k]+=(b[k]-a[k])*mix
       }
       for(const k of ['x','y','z'] as const)game.ball[k]+=(next.ball[k]-game.ball[k])*mix
     }

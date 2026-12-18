@@ -1,3 +1,5 @@
+import {gate,routes} from './traffic.ts'
+import {pickupPose} from './pickupPose.ts'
 import {trickPose} from './trickPose'
 import {trickFrame} from './gestes.ts'
 import { listenFrom } from './terrace'
@@ -257,7 +259,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
       goalLabel.dataset.scorer=names[hero]
     }
-    const holdId=m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
+    const holdId=!delivery?.self&&m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
     const wide=view===1
     const penalty=!intro&&(!!s||m.shootout||m.penaltyActive)
     if(s)taker=s.player
@@ -404,6 +406,19 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
+      if(delivery?.self&&m.restartPlayer===i){
+        r.angle=Math.atan2(p.fx,p.fz)
+        pickupPose(r,p,b,delivery)
+        for(const [j,wrist] of r.wrists.entries()){
+          wrist?.setLocalEulerAngles(0,0,0)
+          r.grip(j,delivery.method==='hands'?.21*(1-delivery.catch):.21)
+        }
+        r.mood(clock,0,.42,0,false,false,r.down)
+        const soles=r.cloth?.(p,first?.2:dt,r.stride,true,true)
+        if(metrics&&soles&&i===m.active)metrics.sample(soles)
+        shadows[i].setPosition(p.x,.012,p.z)
+        continue
+      }
       const hold=holdId===i, toss=m.thrower===i?m.throwTime/.34:0
       const caught=m.owner===i?m.catchPose:0
       const keep=i!==demo&&atGoal(i)&&!m.keeperRoaming(i)&&!hold&&m.owner!==i&&m.restartPlayer!==i&&p.kick<=0
@@ -630,6 +645,30 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     pos.set(a.x,holdId===a.id?2.65:2.29,a.z)
     cam.camera!.worldToScreen(pos,projected)
     listenFrom(cam.getPosition(),cam.right)
+    if(import.meta.env.DEV&&document.body.hasAttribute('data-routes')){
+      const overlay=flare
+      if(overlay){
+        overlay.save()
+        overlay.fillStyle='#08252cea';overlay.fillRect(8,83,314,106)
+        overlay.font='bold 12px system-ui';overlay.fillStyle='#ffdd45'
+        overlay.fillText('F8   •   −160 m                  0                  +160 m',17,100)
+        for(const [index,r] of routes[m.stadium.id].entries()){
+          const y=112+index*19
+          overlay.fillStyle='#ffe66d';overlay.fillRect(23,y,280,1)
+          overlay.fillRect(20,y-3,6,7);overlay.fillRect(301,y-3,6,7)
+          overlay.fillStyle='#fff';overlay.fillText(r.kind+'  '+r.speed+' m/s',29,y+12)
+        }
+        overlay.restore()
+      }
+      for(const r of routes[m.stadium.id]){
+        const color=new pc.Color(1,.93,.09)
+        for(const side of [-1,1]){
+          const z=r.path+side*r.radius
+          app.drawLine(new pc.Vec3(-gate,r.y+.13,z),new pc.Vec3(gate,r.y+.13,z),color,false)
+          app.drawLine(new pc.Vec3(side*gate,r.y,z),new pc.Vec3(side*gate,r.y+6,z),color,false)
+        }
+      }
+    }
     protect(m,clock)
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
