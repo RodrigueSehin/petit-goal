@@ -13,6 +13,6 @@ export function guidePage(tab:number){
     '<p>'+label+'</p><ul>'+commands.map(([a,label])=>'<li><span>'+label+'</span>'+guideGlyph(mode,a)+'</li>').join('')+'</ul>'+
     '<section class="coach"><b>★  Le geste du quartier</b><p>Maintiens '+guideGlyph(mode,'shoot')+' pendant 0,58 s pour ta spéciale. Elle revient après 12 s. Dans Équipes, choisis un portrait pour voir son geste.</p>'+
     '<b>GARDIEN VOLANT</b><p>Passe en retrait à Yvan, puis avance avec '+guideGlyph(mode,'move')+'. Après un arrêt à la main, passe, dégage ou utilise '+(mode==='touch'?'<b class="finger">Poser</b>':guideGlyph(mode,'swap'))+' pour poser le ballon. Après 3 s il le pose seul. Dès qu’il le perd, il revient au but.</p></section>'+
-    '<p>Tu joues en vert vers la droite. La passe change de joueur. En touche, oriente et passe. Au péno, déplace le gardien ou vise avec gauche et droite.</p>'+
+    '<p>Sur grand terrain, tu joues avec trois joueurs de champ et Yvan dans la cage. Sur petit terrain, vous êtes trois sans gardien. Les Verts attaquent vers la droite. La passe change de joueur. En touche, oriente et passe. Au péno, déplace le gardien ou vise avec gauche et droite.</p>'+
     (tab===3?'<div>Côté du stick<button id="stickSide"></button></div><div>Taille des boutons<button id="buttonSize"></button></div>':'')
 }

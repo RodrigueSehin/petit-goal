@@ -45,8 +45,8 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 #team{position:absolute;top:50%;left:max(4vw,env(safe-area-inset-left));transform:translateY(-50%);display:flex;flex-direction:column;gap:1.25vh}
 .portrait{background:radial-gradient(#fffca4,#0be0a5 70%);overflow:hidden}
 #team button{width:min(10vh,8vw);height:min(10vh,8vw);border-radius:21%;transform:skew(-4deg)}
-#team button:nth-child(n+4){background:radial-gradient(#fffca4,#f9543c 70%)}
-#team button:nth-child(4){margin-top:1.1vh}
+#team:not(.fullSquads) button:nth-child(n+4),#team.fullSquads button:nth-child(n+5){background:radial-gradient(#fffca4,#f9543c 70%)}
+#team:not(.fullSquads) button:nth-child(4),#team.fullSquads button:nth-child(5){margin-top:1.1vh}
 #team button[aria-pressed=true]{transform:translateX(16%) scale(1.09);border-color:var(--sun);box-shadow:0 .2em 0 var(--edge),0 0 0 2px var(--edge)}
 #team button:hover{border-color:white}
 .nameplate button{font:600 2.1em/1 Barlow}
@@ -143,7 +143,7 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
   #tools button{height:3.35em;min-width:3.35em}
   #team{top:auto;bottom:3.6%;flex-direction:row;gap:1vw;left:50%;transform:translateX(-50%)}
   #team button{width:min(13.55vw,8vh);height:min(13.55vw,8vh)}
-  #team button:nth-child(4){margin:0 0 0 1.4vw}
+  #team:not(.fullSquads) button:nth-child(4),#team.fullSquads button:nth-child(5){margin:0 0 0 1.4vw}
   #team button[aria-pressed=true]{transform:translateY(-12%) scale(1.06)}
   .nameplate{bottom:calc(6% + min(13.55vw,8vh));gap:.5em;font-size:min(3.5vw,1.7vh)}
   #activeCard{bottom:auto;top:calc(max(2.8vh,env(safe-area-inset-top)) + 64px);font-size:clamp(9px,2.37vw,13px);left:max(5vw,calc(env(safe-area-inset-left) + 12px));padding-right:.9em}
@@ -299,4 +299,13 @@ header,footer{left:max(5vw,env(safe-area-inset-left))}
 @media(orientation:landscape) and (max-height:520px){
   #demo{bottom:4vh;right:4vw;width:min(27vw,44vh)}
   .replay #demo{height:3em}
+}
+
+#greens.fullSquads i,#reds.fullSquads i{width:30.25%}
+@media(min-aspect-ratio:1001/1000){
+  #team.fullSquads{top:55%;gap:.8vh}
+  #team.fullSquads button{height:min(9vh,8vw);width:min(9vh,8vw)}
+}
+@media(orientation:portrait){
+  #team.fullSquads button{width:min(10.4vw,8vh);height:min(10.4vw,8vh)}
 }

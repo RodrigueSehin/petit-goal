@@ -4,6 +4,10 @@ import {enableAnalytics} from '../src/analytics.ts'
 import {glyph,hints,commands} from '../src/glyphs.ts'
 import {guidePage,devices} from '../src/guide.ts'
 import {setupFullscreen} from '../src/fullscreen.ts'
+import {Match} from '../src/match.ts'
+import {names,squadOrder,roster} from '../src/roster.ts'
+import {SIGNATURES} from '../src/signatures.ts'
+import {portraits} from '../src/portraits.ts'
 import {Practice} from '../src/training.ts'
 
 test('Touches • un gabarit commun dans les commandes et les indications de match',()=>{
@@ -91,4 +95,47 @@ test('Téléphone • le plein écran reste facultatif et suit les sorties du na
     assert.equal(attributes.href,'#max')
     assert.equal(attributes['aria-label'],'Plein écran')
   }
+})
+
+test('Galerie • cartes du menu, chargeur et effectifs restent synchronisés à chaque changement de mode',()=>{
+  const nodes={}
+  const mock=()=>({
+    dataset:{},attributes:{},children:[],style:{setProperty(){}},classList:{toggle(){}},
+    setAttribute(k,v){this.attributes[k]=v},replaceChildren(...buttons){this.children=buttons}
+  })
+  globalThis.document={getElementById:id=>nodes[id]??=mock(),createElement:mock}
+  try {
+    let selected=-1
+    const gallery=roster(id=>{selected=id})
+    assert.equal(new Set(portraits).size,8)
+    assert.equal(new Set(SIGNATURES.map(v=>v.name)).size,8)
+    for(const rule of ['timed','three','sunday','mini','timed']){
+      const m=new Match({difficulty:1,control:'team',rule})
+      const order=squadOrder(m.hasKeepers)
+      gallery.arrange(m.hasKeepers)
+      const n=m.players.length
+      assert.equal(order.length,n)
+      assert.equal(nodes.team.children.length,n)
+      assert.equal(nodes.greens.innerHTML.split('<svg').length-1,n/2)
+      assert.equal(nodes.reds.innerHTML.split('<svg').length-1,n/2)
+      for(const [slot,id] of order.entries()){
+        const expectedTeam=Number(slot>=n/2)
+        assert.equal(m.players[id].team,expectedTeam)
+        assert.equal(m.isKeeper(id),m.hasKeepers && (slot+1)%(n/2)===0)
+        const card=nodes.team.children[slot]
+        assert.equal(card.attributes['aria-label'],names[id])
+        assert.equal(card.innerHTML,portraits[id])
+        assert.doesNotMatch(card.innerHTML,/undefined|NaN/)
+        card.onclick()
+        assert.equal(selected,id)
+        gallery.display(id)
+        assert.equal(nodes.name.textContent,names[id])
+        assert.equal(nodes.technique.textContent,SIGNATURES[id].name)
+        assert.match(nodes.club.textContent,expectedTeam?/ROUGES/:/VERTS/)
+        assert.equal(gallery.cycle(id,1),order[(slot+1)%n])
+        assert.equal(gallery.cycle(id,-1),order[(slot+n-1)%n])
+      }
+      assert.ok(order.includes(gallery.cycle(7,0)))
+    }
+  } finally {delete globalThis.document}
 })

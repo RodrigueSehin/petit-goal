@@ -4,13 +4,13 @@
 
 ## Sélection et galerie
 
-Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. Dans **Équipes**, choisir un portrait, parcourir les six joueurs avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
+Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. Dans **Équipes**, choisir un portrait, parcourir les huit joueurs sur grand terrain ou les six sur petits buts avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
 
-**Commandes** propose les onglets Clavier, PS5, Xbox et Tactile. Les pictogrammes sont construits sur une grille de 36 × 36 unités. Leur taille varie selon le panneau, mais reste identique pour les touches du clavier et de la manette dans une même vue. Les noms accessibles complètent chaque dessin. Les flèches horizontales ou le stick changent de périphérique. Les flèches verticales font défiler les explications. Le bouton de lumière et la touche N agissent dès l’accueil.
+**Commandes** propose les onglets Clavier, PS5, Xbox et Tactile. Les pictogrammes sont construits sur une grille de 36 × 36 unités. Leur taille varie selon le panneau, mais reste identique pour les touches du clavier et de la manette dans une même vue. Les noms accessibles complètent chaque dessin. Les flèches horizontales ou le stick changent de périphérique. Les flèches verticales font défiler les explications. Le bouton de lumière et la touche N agissent dès l’accueil. La [transition](eclairage.md) dure 3,2 s. Un nouvel appui inverse son sens.
 
 ## Dans la cour de Mado
 
-- Le bouton **Entraînement** entre directement dans le premier défi. Les boutons **Refaire** (T) et **Suivant** (R) relancent l’atelier ou passent au prochain. **Jeu libre** retire le chrono et conserve le 3 contre 3.
+- Le bouton **Entraînement** entre directement dans le premier défi. Les boutons **Refaire** (T) et **Suivant** (R) relancent l’atelier ou passent au prochain. **Jeu libre** retire le chrono et conserve le 3 contre 3 avec un gardien supplémentaire par équipe.
 - Pour accéder à un exercice précis, ouvrir Pause, puis choisir son nom. Avec une manette, sélectionner avec haut ou bas, valider avec Croix ou A. Le guide des [six exercices](revision-05.md) donne chaque objectif et son critère de réussite.
 
 ## Engagement protégé
@@ -42,7 +42,7 @@ Dans les menus, la manette envoie une impulsion de navigation avec le stick gauc
 
 ## Grands buts
 
-Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ.
+Dans le 2-0 du dimanche et La Santé, les Verts alignent LN, Aïcha et Nono devant Yvan. Brice garde la cage de Loïc, Mélissa et Grâce. À l’engagement, LN peut servir Aïcha (↑ + J), Nono (↓ + J) ou Yvan (← + J). La permutation en défense reste sur les joueurs de champ.
 
 **Passe en retrait.** Au coup d’envoi de La Santé, oriente vers ta cage et appuie sur Passe (← + J, stick gauche + Croix sur PS5 ou A sur Xbox). Dès la réception, dirige Yvan comme LN. Le sprint sert à accélérer. Tant que tu gardes la direction de la passe vers ta propre cage, Yvan évite de rentrer dans ses filets. Recentre le stick pour pouvoir reculer volontairement.
 
