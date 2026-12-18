@@ -15,13 +15,14 @@ const el=(id:string)=>document.getElementById(id)!
 // Pourcentages écrits d'avance : la jauge ne construit aucune chaîne en jeu.
 const PCT=Array.from({length:101},(_,i)=>i+'%')
 
-// Entiers et drapeaux seulement : rien ici n'est un flottant de fermeture.
+// Entiers et drapeaux seulement : les durées sont dans le tableau `wait`.
 let reduced=false,shown=true,away=false
 let goalPhase=0
-let teamPhase=0,teamClub=-1,teamSide=-1,teamEnd=0,teamMatch:Match|null=null
+let teamPhase=0,teamClub=-1,teamSide=-1,teamMatch:Match|null=null
 let cardPhase=0,cardStart=0,cardTick=0,cardY=-1,cardRight=false,cardMatch:Match|null=null
 // Carte pendant un arrêt de jeu : dernière lecture de l'horloge, durée de l'arrêt (ms), pas ajoutés.
-const wait=new Float64Array(3)
+// Puis l'heure où le bandeau d'équipe aura fini de sortir.
+const wait=new Float64Array(4)
 /** Arrêt de jeu toléré avant que l'horloge réelle ne prenne le relais, en ms. */
 const ARRET=100
 let gaugeColor='',gaugeLoad=-1,gaugeLoading=false
@@ -54,10 +55,10 @@ export function annonceBut(m:Match,age:number,nom:string,variant:number,reduit:b
   const flash=el('goalFlash')
   if(!phase){goalPhase=0;flash.hidden=true;return}
   if(!goalPhase){
-    const away=m.scorer===1
-    el('shout').textContent=away?'Ils marquent !':CRIS[variant]??CRIS[0]
+    const theirs=m.scorer===1
+    el('shout').textContent=theirs?'Ils marquent !':CRIS[variant]??CRIS[0]
     el('scoreFlash').textContent=nom+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
-    flash.classList.toggle('red',away)
+    flash.classList.toggle('red',theirs)
     flash.style.setProperty('--fx-teinte',club(m.scorer).accent)
   }
   goalPhase=phase
@@ -82,9 +83,9 @@ export function annonceEquipe(m:Match){
     state(box,'entre')
   }else if(teamPhase===1){
     // La sortie se joue après le ralenti du combo : en temps réel.
-    teamPhase=2;teamEnd=performance.now()+SORTIE*1000
+    teamPhase=2;wait[3]=performance.now()+SORTIE*1000
     state(el('teamAction'),'sort')
-  }else if(teamPhase===2&&performance.now()>=teamEnd){
+  }else if(teamPhase===2&&performance.now()>=wait[3]){
     teamPhase=0
     el('teamAction').hidden=true
   }
