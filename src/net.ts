@@ -21,6 +21,12 @@ export function ballDepth(half:number,h:number,y:number,t:number,pulse:number){
 }
 const goalDuration=1.12
 const postDuration=.84
+// Force du tir qui vient d'entrer, de 0 (ballon poussé) à 1 (frappe lourde).
+// À 0,5 la poche et les ondes sont celles de référence. Les effets de but
+// la règlent à chaque but (src/vfx/familles/buts.ts) ; ce n'est que de
+// l'animation, la simulation ne la lit jamais.
+let force=.5
+export function netForce(value=.5){force=Number.isFinite(value)?clamp(value,0,1):.5}
 
 /**
  * Déformation visuelle amortie. Chaque cage garde son propre temps de choc.
@@ -129,7 +135,9 @@ export class GoalNet {
     const size=min(1,.49+w*.284)
     const tail=smooth(((rim?postDuration:goalDuration)-(rim?time:t))/.19)
     const decay=struck ? exp(-time*(rim?5.25:3.45))*tail : 0
-    const pulse=goal&&struck ? 1.12*size*decay*sin(10.75*time) : 0
+    // Un tir fort creuse plus et fait courir une onde plus ample sur le fond, le toit et les flancs.
+    const pocket=goal ? .86+.28*force : 1, ringGain=goal ? .7+.6*force : 1, sides=goal ? .75+.5*force : 1
+    const pulse=goal&&struck ? 1.12*size*pocket*decay*sin(10.75*time) : 0
     // La traverse et les deux montants pivotent au niveau du sol.
     const vibration=rim ? sin(time*44)*decay : 0
     // Limiter la course de la barre sur les grands montants.
@@ -162,9 +170,9 @@ export class GoalNet {
           // ensuite autour du point d'impact en une onde plus large.
           const ring=(1-weight)*exp(-r*.74)*ripple
           dx=pin*(rim ? .30*(.56*weight*ripple+ring) :
-            pulse*weight+.21*size*ring)
+            pulse*weight+.21*size*ringGain*ring)
         } else {
-          const wave=(rim?.31:ripple>0?.255:.06)*ripple*size*(.22+.78*weight)*edge
+          const wave=(rim?.31:ripple>0?.255:.06)*sides*ripple*size*(.22+.78*weight)*edge
           // Coutures communes au toit et aux flancs. Le pied reste au sol.
           dz=wave*u*u*u*smooth(py/.20)
           dy+=wave*v*v*v*netDepth(w,1)

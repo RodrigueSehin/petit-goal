@@ -395,6 +395,30 @@ moments.push(
   {nom:'camera-frappe',famille:'camera',duree:2.2,params:{x:3,sprint:true,t:.7,sur:'kick',secousse:'light',champ:'light'},
     scene:avecTenue(frappe),attendu:['kick'],note:'Frappe : secousse légère et resserrement léger, sans arrêt'})
 CLES.push('camera-poteau','camera-but')
+// Séance vue du gardien : les Rouges tirent, on plonge du bon côté et à la bonne hauteur.
+function penaltyGardien(b,p){
+  const m=b.match({clubs:[0,1],graine:p.graine})
+  m.kickoffPending=false
+  b.ouvre(m)
+  m.startShootoutForTesting()
+  m.series.first=1
+  b.chaque((i,t,g)=>{
+    const s=g.spot
+    if(!s||s.team!==1||s.strike<0||s.tick<s.strike-6||s.dive){b.penalty=null;return}
+    const w=2*s.shot.v-1
+    b.penalty={dive:{u:Math.abs(s.shot.u)<1/3?0:Math.sign(s.shot.u),v:Math.abs(w)<1/3?0:Math.sign(w)}}
+  })
+}
+moments.push({nom:'penalty-gardien',famille:'penalties',prelude:6.9,duree:5.6,params:{graine:2},scene:penaltyGardien,attendu:['save'],
+  note:'Vue du gardien : la caméra est derrière la cage, le filet au premier plan'})
+// Famille « interface » : les mêmes scènes avec l'option « Réduire les effets ».
+// Les annonces d'écran doivent alors fondre au lieu de bouger.
+const reduit=scene=>new Function('b','p',`import('/src/shootout/desk.ts').then(d=>{d.preferences.motion=true});(${scene})(b,p)`)
+moments.push(
+  {nom:'reduit-but',famille:'interface',duree:3.4,params:{x:11,vz:.9,t:.5,gardienFige:true,celebration:1},scene:reduit(frappe),attendu:['kick','goal'],
+    note:'« Réduire les effets » : le bandeau de but et le carton « BUT ! » fondent, sans glisser'},
+  {nom:'reduit-speciale',famille:'interface',duree:2.6,params:moment('thunder').params,scene:reduit(speciale),attendu:['boost'],
+    note:'« Réduire les effets » : la carte de spéciale fond, la jauge ne s’épaissit plus par à-coup'})
 
 // Famille « jeu » : geste technique qui passe son adversaire. Les prises
 // « gestes » d'origine laissent le rival à plus de deux mètres : le geste
@@ -411,3 +435,19 @@ function gesteReussi(b,p){
 moments.push(...[['crochet','cut',3],['passement','step',3],['roulette','spin',3],['petit-pont','bridge',3],['feinte-de-frappe','fake',3]].map(([nom,g,graine])=>(
   {nom:nom+'-reussi',famille:'gestes',duree:3,params:{geste:g,rival:g==='bridge'?4.4:4.9,graine},scene:gesteReussi,attendu:['trick'],
     note:'Geste gagné face à un adversaire à portée : le retour de la famille « jeu »'})))
+
+// Famille « buts » : but décisif (égalisation à 2 min 52, voir src/vfx/familles/buts-regles.ts).
+// Le terrain d'atelier arrête le chrono : on rend au match son horloge et un
+// score de 1-2 pendant le vol du ballon, gardien encore figé.
+function decisif(b,p){
+  const m=b.match({clubs:[p.club??0,p.club?0:1],graine:p.graine??7})
+  b.cour(m,0,p.x??11,p.z??0)
+  b.place(m,1,-3,-6);b.place(m,6,-5,6.5)
+  b.place(m,3,14,-9);b.place(m,4,14,9);b.place(m,7,5,-9.5);b.fige(m,3,4,5,7)
+  const t=p.t??.5
+  b.script([{de:0,a:t,e:{x:1}},{de:t,e:{shoot:true,x:1,z:p.vz??0}}])
+  b.a(t+(p.vol??.3),m=>{m.training=false;m.elapsed=Math.round((p.minute??172)*120);m.score[0]=1;m.score[1]=2})
+  if(p.celebration!==undefined)b.celebration=p.celebration
+  b.ouvre(m)
+}
+moments.push({nom:'but-decisif',famille:'buts',duree:5.6,params:{x:11,vz:.9,t:.5,celebration:0},scene:decisif,attendu:['kick','goal'],planche:true})

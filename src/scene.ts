@@ -23,7 +23,7 @@ import { attention, expression,gaze } from './expression'
 import { animateNeighborhood } from './neighborhood'
 import { grip,throwPose,throwFeet } from './throw'
 import { courtyard } from './courtyard'
-import { nextCelebration } from './goalShow'
+import { matchCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
 import { createVfx } from './vfx/index.ts'
@@ -232,7 +232,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const a=m.players[m.active]
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(!delivery&&m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
-      variant=preview===undefined?nextCelebration(variant,celebrationVariants.length):previewVariant
+      variant=preview===undefined?matchCelebration(variant,celebrationVariants.length,m):previewVariant
       const team=m.players.filter(p=>p.team===m.scorer&&!m.isKeeper(p.id))
       hero=m.goalPlayer>=0&&!m.isKeeper(m.goalPlayer)&&m.players[m.goalPlayer]?.team===m.scorer?m.goalPlayer:
         team.sort((u,v)=>Math.hypot(u.x-b.x,u.z-b.z)-Math.hypot(v.x-b.x,v.z-b.z))[0].id
