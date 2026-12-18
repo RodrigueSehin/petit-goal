@@ -81,3 +81,35 @@ Mesures du 18 décembre 2026 sur le poste du prompt 6 (Linux x86_64, 2 cœurs pa
 Rapport avec le Mac : la recherche tissu donne un facteur 2,1 entre cette machine au calme et le Mac de LN pour le solveur d'avant (0,073 ms contre 0,035). Sous la charge des essais ci-dessus, le facteur mesuré est de 4,5 à 6 (cumul de départ 0,34 à 0,46 ms ici, 0,077 ms sur le Mac). En appliquant le rapport des moyennes (×1,3 à 1,4) au p95 du Mac (0,177 à 0,266 ms), l'estimation est de 0,25 à 0,37 ms au 95ᵉ percentile, sous le budget de 0,5 ms. C'est une estimation : la valeur est à mesurer sur le Mac avec `npm run bench-cloth`.
 
 Le niveau lointain coûte encore 0,046 ms de plus qu'au départ : pilotes et bords d'ombre y restent calculés.
+
+## Après intégration des cinq chantiers (étape 5 du prompt 6)
+
+Le banc passe maintenant à la couche corps le contexte du jeu (vitesse, phase de foulée, horloge, geste libre, coupure à la première image seulement) : contre-rotation, clavicules, retards et report de poids font leur vrai travail. Avant ce changement chaque image était traitée comme une coupure.
+
+Mesure du 19 décembre 2026 sur le poste du prompt 6, seul sur la machine (Linux x86_64, Xeon 2,1 GHz, 2 cœurs, charge moyenne 1,6, Node 22.23). **Pas sur le Mac.** Temps écoulés, millisecondes par image pour huit joueurs, trois lancements.
+
+| Détail | Calcul | Moyenne | 95ᵉ centile |
+|---|---|---:|---:|
+| Proche | Corps, ressorts, particules et correctifs | 0,283 à 0,295 | 0,357 à 0,389 |
+| Proche | Matrices de toutes les articulations | 0,119 à 0,123 | 0,165 à 0,174 |
+| Proche | Corps, tissu et matrices | 0,403 à 0,418 | 0,500 à 0,546 |
+| Lointain | Corps, ressorts et correctifs | 0,209 à 0,227 | 0,255 à 0,314 |
+| Lointain | Corps, tissu et matrices | 0,315 à 0,342 | 0,375 à 0,456 |
+
+Sur la même machine, le code d'avant le prompt 6 (`2075ba7`) donnait 0,137 à 0,181 ms de moyenne et 0,193 à 0,225 ms au 95ᵉ centile pour le cumul proche : le cumul a été multiplié par 2,3 à 3,0.
+
+Conversion vers le Mac de LN, deux méthodes, aucune n'est une mesure :
+
+- par le rapport des machines (2,1 d'après la recherche tissu, 1,8 à 2,35 d'après les moyennes d'avant : 0,137 à 0,181 ms ici pour 0,077 ms sur le Mac) : 0,21 à 0,30 ms au 95ᵉ centile ;
+- par le rapport des moyennes appliqué au 95ᵉ centile relevé sur le Mac (0,177 à 0,266 ms × 2,3 à 3,0) : 0,41 à 0,80 ms. Cette méthode est pessimiste, le 95ᵉ centile du Mac venant surtout de pauses qui ne grandissent pas avec la charge.
+
+Le budget de 0,5 ms au 95ᵉ centile n'est donc **pas démontré** : il tient selon la première méthode, pas selon la seconde. À mesurer sur le Mac avec `npm run bench-cloth`.
+
+Hors banc, mesurés par les chantiers sur ce poste (machine alors chargée) et à ajouter par image : simulation des cheveux des huit coiffures les plus chargées 0,04 ms, regard et expressions 0,023 ms au 95ᵉ centile, étage du gardien 0,09 ms par gardien quand il pose (0,022 ms au repos).
+
+Ce que coupe le niveau léger (au-delà de 26 m, ou téléphone à quatre cœurs logiques ou moins) : les 16 particules de l'ourlet et le plastron (−0,07 ms pour huit joueurs), les cartes de mèches (huit appels de dessin), la forme corrective du coude. Il garde les pilotes des os de tissu, les ombres de contact, les chaînes de cheveux, l'ombre des paupières (calculée dans le fragment) et le recul des globes.
+
+Tailles : `motion.glb` 1 813 440 octets (budget 2,6 Mo ; somme avec `anims.glb` et `town.glb` 4 710 132 octets, plafond du test 4,9 Mo). Fichier autonome `npm run portable` : 12,32 Mo, contrôlé par `node scripts/controle-portable.mjs` en 1 280 × 800, 844 × 390 et 390 × 844. 66 os par personnage ; 17 386 triangles affichés au niveau proche (18 455 pour un gardien), 13 800 au niveau léger, plus 1 247 à 2 358 pour la coiffure. Sommes de contrôle du banc : 109 423 488 et 50 431 903 ; SHA-256 du modèle mesuré `948c1460ad00695b2e8d9e03bd09097b775095ec32c2df397380c386d6fc9d1d` (avant la simplification des maillages légers qui garde les couleurs ; elle ne change pas le nombre de triangles).
+
+Cadence sur téléphone Android de milieu de gamme : non mesurée. Le poste n'a ni téléphone ni processeur graphique.
+
