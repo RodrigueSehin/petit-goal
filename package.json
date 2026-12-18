@@ -10,7 +10,8 @@
   "preview": "vite preview --host 127.0.0.1",
   "test": "node --experimental-strip-types --test tests/*.test.mjs",
   "duo": "node scripts/duo.mjs",
-  "portable": "npm run build && node scripts/portable.mjs"
+  "portable": "npm run build && node scripts/portable.mjs",
+  "renders": "node scripts/renders.mjs"
  },
  "dependencies": {
   "@fontsource/anton": "5.3.1",
@@ -25,6 +26,8 @@
   "ws": "8.23.1"
  },
  "devDependencies": {
+  "playwright-core": "^1.59.1",
+  "sharp": "^0.35.5",
   "typescript": "5.9.3",
   "vite": "7.3.8"
  },

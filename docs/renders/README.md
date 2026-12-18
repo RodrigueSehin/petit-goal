@@ -1,0 +1,13 @@
+# Banc de comparaison du moteur
+
+Point de départ `f9f7603` avant le changement de tenues. Le dossier `avant` contient le rendu du code de ce commit, extrait avec `git archive`. La seule instrumentation de Vite active la lecture du canevas WebGL et expose les caméras de la scène au pilote local. Elle ne s'exécute pas à la construction du jeu.
+
+Installer les dépendances et Chromium avec `npm ci` puis `npx playwright-core install chromium` ou définir `CHROME_PATH`. Lancer `npm run renders`. Pour la référence, extraire le commit dans un répertoire séparé relié aux dépendances courantes, puis utiliser `npm run renders -- --root ../reference --tag avant`. Pour une prise isolée, utiliser par exemple `--lot tenues,pieds` ou `--lot stades --villes biyem,kribi`. Le paramètre `--suite` permet de ne pas recalculer les fichiers déjà présents.
+
+## État initial
+
+Le GLB animé pèse 1 829 320 octets. Le jeu de départ ne porte aucun dossard chiffré, soit 0 pixel pour le numéro. Il n’a ni doublure de patron ni ressort de tissu mesurable. La scène expose 12 emplacements nommés pour les prises de vues du public. Le salon précédent demande une opération réseau au joueur.
+
+Les 272 images sont des sorties PlayCanvas et des captures de l’interface dans Chromium. Les deux formats sont 1 920 × 1 080 et 390 × 844 pixels. Les angles fixes incluent la face, le dos, le profil, le trois-quarts, le buste et les pieds, puis la vue de jeu normale. Les gestes posés servent à inspecter les contacts. Ils ne constituent pas une mesure d'un match continu. La graine de simulation vaut 73. Les huit emplacements d'effectif et quatre clubs sont représentés. La prise de vue commune utilise l’éclairage par défaut. L’ordre des vues détermine l’horloge du décor.
+
+Les images de contrôle restent dans la documentation. Garder les sources hors de `public/`.
