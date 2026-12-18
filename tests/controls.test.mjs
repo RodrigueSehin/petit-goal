@@ -39,7 +39,7 @@ beforeEach(() => {
   globalThis.HTMLElement = Element
   stick = new Element()
   nub = new Element()
-  actions = Object.fromEntries(['pass', 'shoot', 'swap', 'sprint'].map(a => [a, new Element(a)]))
+  actions = Object.fromEntries(['through', 'lob', 'pass', 'shoot', 'swap', 'sprint'].map(a => [a, new Element(a)]))
   globalThis.document = Object.assign(new EventTarget(), {
     hidden: false,
     querySelector: selector => selector === '#nub' ? nub : stick,
@@ -229,4 +229,47 @@ test('la manette détectée dans un onglet en arrière-plan ne le pilote pas',()
   focus=true
   const next=controls.read()
   assert.deepEqual([next.shoot,next.pass,next.shootHeld],[false,false,true])
+})
+
+test('profondeur, lob, vue et heure répondent une seule fois par appui', () => {
+  for (const [code, action] of [['KeyU', 'lob'],['KeyI', 'through'],['KeyV', 'camera'],['KeyN', 'timeOfDay']]) {
+    key(code)
+    assert.equal(controls.read()[action], true)
+    assert.equal(controls.read()[action], false)
+    up(code)
+  }
+  for (const name of ['DualSense', 'Xbox']) {
+    const pad=gamepad(name)
+    pads=[pad]
+    controls.read()
+    for (const [index,action] of [[2,'lob'],[3,'through'],[5,'camera']]) {
+      pad.buttons[index].pressed=true
+      const state=controls.read()
+      assert.ok(state[action] && !state.pass && !state.confirm && !state.shoot)
+      assert.equal(controls.read()[action],false)
+      pad.buttons[index].pressed=false
+      controls.read()
+    }
+  }
+  pointer(stick, 10, 96, 50)
+  for (const action of ['through', 'lob']) {
+    pointer(actions[action],11)
+    const state=controls.read()
+    assert.ok(state[action] && !state.pass && state.x > 0.94)
+    emit(window,'pointerup',{pointerId:11})
+    assert.equal(controls.read()[action],false)
+  }
+})
+
+test('une passe interrompt le tir en charge sans laisser de frappe en attente',()=>{
+  for(const action of ['pass','through','lob']){
+    const power=new Charge(), m=new Match()
+    const held={x:0,z:0,shoot:true,shootHeld:true,pass:false,swap:false,sprint:false}
+    const cmd=power.apply(m,held,.08)
+    assert.ok(power.value>0 && !cmd.shoot)
+    const next=power.apply(m,{...held,shoot:false,[action]:true},.08)
+    assert.ok(next[action] && !next.shoot && !next.boost && !power.value)
+    const release=power.apply(m,{...held,shoot:false,shootHeld:false},.08)
+    assert.ok(!release.shoot)
+  }
 })

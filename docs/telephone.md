@@ -7,7 +7,7 @@ Le lanceur est facultatif. Il envoie au téléphone la version autonome du jeu s
 1. Connecte le Mac et le téléphone au même réseau Wi-Fi privé et de confiance.
 2. Dans le dossier du projet, double-clique sur **Jouer-sur-telephone.command**. Terminal affiche un code QR et une adresse locale temporaire. Tu peux agrandir la fenêtre pour voir le code en entier.
 3. Scanne le code avec l’appareil photo du téléphone. Ouvre le lien dans Safari ou Chrome, garde la fenêtre du Mac ouverte et attends la fin du chargement. En cas de problème de lecture du QR, recopie l’adresse exacte, avec le port et les lettres majuscules du chemin.
-4. Tourne le téléphone en paysage. Utilise le joystick et les boutons du jeu. Si le navigateur restreint la manette ou le plein écran sur une adresse HTTP, les commandes tactiles restent la méthode de référence.
+4. Tourne le téléphone en paysage. Dans Commandes, choisis le pouce qui dirigera le stick et la taille des boutons. Le jeu propose Percée et Lob dès que les Verts ont la balle. Les boutons deviennent translucides lorsque l’action passe derrière eux. Si le navigateur restreint la manette ou le plein écran sur une adresse HTTP, les commandes tactiles restent la méthode de référence.
 5. Une fois la page chargée, **Ctrl + C** dans Terminal coupe le partage. La page déjà ouverte reste jouable tant qu’elle reste chargée. Relance le fichier de commande et scanne le nouveau code pour recharger plus tard.
 
 Le lien expire au bout de 15 minutes. Une autre personne sur le même sous-réseau qui possède ce lien peut aussi récupérer une copie pendant ce délai. Garde le QR privé. Le transfert utilise HTTP en clair. Évite les réseaux publics ou partagés avec des inconnus. Le lanceur ne modifie aucune règle du pare-feu ou du routeur.

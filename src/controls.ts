@@ -2,16 +2,16 @@ import type { Input } from './match'
 
 type Axis = -1 | 0 | 1
 type Vector = { x: number; z: number }
-type Trigger = 'pass' | 'shoot' | 'swap' | 'pause'
-type Touch = { element: HTMLElement; action: 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
+type Trigger = 'through' | 'lob' | 'camera' | 'timeOfDay' | 'pass' | 'shoot' | 'swap' | 'pause'
+type Touch = { element: HTMLElement; action: 'through' | 'lob' | 'stick' | 'pass' | 'shoot' | 'swap' | 'sprint' }
 type Pad = 'ps' | 'xbox'
 
 export type ControlsState = Input & {
-  shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
+  camera: boolean; timeOfDay: boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
 const trigger: Partial<Record<string, Trigger>> = {
-  KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
+  KeyI: 'through', KeyU: 'lob', KeyV: 'camera', KeyN: 'timeOfDay', KeyJ: 'pass', KeyK: 'shoot', Space: 'shoot', KeyL: 'swap', Escape: 'pause',
 }
 const motion = new Set([
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
@@ -19,7 +19,7 @@ const motion = new Set([
 ])
 const neutral = { x: 0, z: 0 }
 const strength = (v: Vector) => Math.hypot(v.x, v.z)
-const emptyEdges = () => ({ pass: false, shoot: false, swap: false, pause: false })
+const emptyEdges = () => ({ through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
 
 function vector(x: number, z: number, dead = 0): Vector {
   const length = Math.hypot(x, z)
@@ -54,12 +54,15 @@ function sample(g: Gamepad) {
     : vector(g.axes[0] ?? 0, g.axes[1] ?? 0, 0.18)
   const pass = button(0)
   const shoot = button(1)
+  const through = button(3)
+  const lob = button(2)
+  const camera = button(5)
   const swap = button(4)
   const sprint = button(7, 0.27)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, pass, shoot, swap, sprint, pause,
-    engaged: !!(pass || shoot || swap || sprint || pause || strength(stick) > 0),
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), stick, pass, shoot, through, lob, camera, swap, sprint, pause,
+    engaged: !!(pass || shoot || through || lob || camera || swap || sprint || pause || strength(stick) > 0),
   }
 }
 
@@ -96,7 +99,7 @@ export class Controls {
     if (stick) this.bind({ element: stick, action: 'stick' })
     for (const element of document.querySelectorAll<HTMLElement>('[data-action]')) {
       const action = element.dataset.action
-      if (action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
+      if (action === 'through' || action === 'lob' || action === 'pass' || action === 'shoot' || action === 'swap' || action === 'sprint') {
         this.bind({ element, action })
       }
     }
@@ -204,6 +207,10 @@ export class Controls {
       x: axis.x, z: axis.z,
       shootHeld: down('KeyK') || down('Space') || this.held('shoot') || !!activePad?.shoot,
       pass: edges.pass || confirm, shoot: edges.shoot || back,
+      through: edges.through || (!!activePad?.through && !old?.through),
+      lob: edges.lob || (!!activePad?.lob && !old?.lob),
+      camera: edges.camera || (!!activePad?.camera && !old?.camera),
+      timeOfDay: edges.timeOfDay,
       swap: edges.swap || (!!activePad?.swap && !old?.swap),
       sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,
       pause: edges.pause || (!!activePad?.pause && !old?.pause),
