@@ -5,6 +5,8 @@ import { celebrate } from './celebration'
 import { createEffects } from './effects'
 import type { Caption } from './sound'
 import { protectPlay } from './visibility'
+import { makeInk } from './ink'
+import { penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
 import { stridePose } from './stride'
 import { makePitch } from './pitch'
@@ -71,6 +73,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     glb(app,'players.glb').then(p=>{stage(pct+=34,pct===60?'On ouvre le quartier…':'On place le ballon…');return p}),
     glb(app,'neighborhood.glb').then(n=>{stage(pct+=34,pct===60?'Les équipes se préparent…':'On place le ballon…');return n})])
   const animate=animateNeighborhood(neighborhood)
+  const dress=makeInk(players)
+  let anime=true
+  const style=(enabled:boolean)=>{anime=enabled;dress(anime)}
   const effects=createEffects(cam.camera!)
   const protect=protectPlay(cam.camera!)
   const rigs=Array.from({length:6},(_,i)=>rig(players,i))
@@ -78,7 +83,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const offer=document.querySelector<HTMLElement>('#offer')!
   let pace=0,pan=0,wideMix=0,sideMix=0
   const pos=new pc.Vec3(),projected=new pc.Vec3()
-  let spotClock=0, lensTime=0, hero=0, trackX=0,trackZ=0,clock=0,wasMenu=true,hitY=0, start:Match|null=null, lastRestart:string|null=null
+  let spotClock=0,taker=-1, lensTime=0, hero=0, trackX=0,trackZ=0,clock=0,wasMenu=true,hitY=0, start:Match|null=null, lastRestart:string|null=null
   app.start()
   const heldBall=new pc.Vec3()
   const goalLabel=document.getElementById('cue')!
@@ -125,6 +130,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const holdId=m.restartKind==='throw'?m.restartPlayer:-1
     const wide=view===1
     const penalty=m.shootout||m.penaltyActive
+    if(penalty&&m.restartKind==='penalty'){taker=m.restartPlayer;spotClock=0}
+    else if(penalty)spotClock+=dt
+    else {taker=-1;spotClock=0}
+    const inSpot=penalty&&!goal
+    const atGoal=(id:number)=>inSpot?m.keeper===id:m.isKeeper(id)
+    dress(anime,atGoal(2)?2:atGoal(0)?0:-1,atGoal(5)?5:-1)
     ring.enabled=!goal&&!penalty
     tip.hidden=goal||penalty
     const focus=first?1:1-Math.exp(-7.3*dt)
@@ -163,13 +174,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         cam.setRotation(new pc.Quat().slerp(target,cam.getRotation(),weight))
       }
     }
-    if(penalty&&!goal){
-      // Longue focale sur l’axe de la cage. Le gardien, le ballon et les deux
-      // montants restent ensemble à l’image pendant la course d’approche.
-      const side=Math.sign(b.x)
-      cam.camera!.fov=portrait?clamp(12/ratio,14.2,33):Math.max(10.35,12/ratio)
-      cam.setPosition(-side*6.9,4.65,side*.3)
-      cam.lookAt(side*11.95,.74,0)
+    const end=Math.sign(b.x)
+    if(inSpot){
+      const lens=penaltyLens(ratio)
+      cam.camera!.fov=lens.fov
+      cam.setPosition(end*(14-lens.distance),lens.eye,0)
+      cam.lookAt(end*14,lens.target,0)
     }
     if(goal&&!close){
       cam.camera!.fov=portrait?54:35
@@ -183,8 +193,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(!close)for(const [i,p] of m.players.entries()){
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
-      const run=i===m.keeper?0:r.run
-      const keep=m.keeper===i, hold=m.restartPlayer===i&&m.restartKind==='throw', toss=m.thrower===i?m.throwTime/.34:0
+      const hold=m.restartPlayer===i&&m.restartKind==='throw', toss=m.thrower===i?m.throwTime/.34:0
+      const caught=m.owner===i?m.catchPose:0
+      const keep=atGoal(i)&&!hold&&m.owner!==i&&m.restartPlayer!==i&&p.kick<=0
+      const run=keep?0:r.run
       r.stride+=dt*(5+v*1.77)
       const stride=Math.sin(r.stride)*run
       const turn=Math.atan2(p.fx,p.fz)-r.angle
@@ -195,19 +207,27 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const breath=Math.sin(clock*2.65+i)
       const stance=keep?1:hold?0:.32+.14*breath
       const pose=hold||toss>0?throwPose(m.throwWindup,toss,breath):null
-      const reach=keep&&spotClock>0?Math.sin(Math.min(1,spotClock/.48)*Math.PI)*clamp(p.vz*.19,-1,1)*Math.sign(b.x):0
+      const dive=keep?m.keeperDive(i):0
+      const reach=keep&&inSpot&&spotClock>0?Math.sin(Math.min(1,spotClock/.45)*Math.PI)*clamp(p.vz*.19,-1,1)*end:dive*(i<3?-1:1)
       const lift=hold?0:-.105*stance-.07*bend-.063*stride*stride+.028*run
-      const stepIn=penalty&&m.restartPlayer===i?approach:0
-      const wind=Math.sin(Math.PI*stepIn)
-      const plant=stepIn*stepIn*(3-2*stepIn)
-      const leanIn=penalty&&!goal&&p.kick>0?Math.max(0,1-spotClock/.1)**2*Math.sign(p.x):0
-      r.entity.setLocalPosition(p.x+.23*plant*Math.sign(b.x),lift-.07*Math.abs(reach)-.042*wind,p.z+(.31*plant-.14*leanIn)*Math.sign(b.x))
-      r.entity.setLocalEulerAngles(0,r.angle*180/Math.PI,0)
+      const shooting=inSpot&&i===taker
+      const waiting=shooting&&m.restartKind==='penalty'
+      const entry=waiting?penaltyRun(approach,ratio):null
+      const wind=entry?.bank??0
+      const followShot=shooting&&!waiting?Math.exp(-8*spotClock):0
+      const px=entry?end*(10.7-entry.back):p.x+.03*end*followShot
+      const pz=entry?end*entry.z:p.z+.14*end*followShot
+      const bounce=entry?.step??0
+      r.entity.setLocalPosition(px,lift-.065*Math.abs(reach)-.025*wind+.045*bounce*bounce,pz)
+      const heading=entry?end*Math.PI/2+entry.yaw:r.angle
+      if(entry)r.angle=heading
+      r.entity.setLocalEulerAngles(0,heading*180/Math.PI,0)
       const tilt=pose?pose.tilt:5+10*wind+run*14+13*bend+9*stance+8*strain
-      const bank=keep?24*reach+p.vz*Math.sign(b.x)*1.15:4*stride-8*strike+Math.sin(turn)*run*8
+      const bank=keep?-37*reach-p.vz*(i<3?-1:1)*1.15:4*stride-8*strike+Math.sin(turn)*run*8
       r.body.setLocalEulerAngles(tilt,9*stride-11*strain-17*wind+16*strike,bank)
+      if(caught)r.entity.getWorldTransform().transformPoint(pos.set(0,1.18+.02*breath,.407),heldBall)
       if(hold&&pose)r.entity.getWorldTransform().transformPoint(pos.set(0,pose.height,pose.depth),heldBall)
-      r.head.setLocalEulerAngles(hold?-tilt-7:-tilt*.58+1.8*breath,-6*stride,-bank*.58)
+      r.head.setLocalEulerAngles(hold?-tilt-7:-tilt*.58+1.8*breath,entry?-27*entry.yaw:-6*stride,-bank*.58)
       r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4))
       // Petits ressorts amortis. Les mèches suivent la rotation du crâne avec retard.
       if(r.hair){
@@ -226,27 +246,34 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       r.limbs.forEach(({leg,shin,upper,lower},k)=>{
         const side=k===0?1:-1, step=stride*side
         const knee=run*Math.max(0,Math.cos(r.stride)*side)
-        const volley=k?strike*64+45*bend-33*strain:-9*strike
+        const volley=(shooting?k===0:k===1)?strike*64+45*bend-33*strain:-9*strike
         const flex=7+stance*38
         let thigh=-tilt-flex*.51+step*40-9*run-20*knee-volley
         let calf=flex+57*knee+11*run+11*strike+strain*(k?41:0)
         let arm=-2-43*step-7*run, elbow=-24-43*run-11*breath
         let spread=4+run*8+strike*37+strain*23
-        if(stepIn>0){
-          thigh+=k?wind*32-23*plant:-22*wind
-          calf+=k?wind*44:wind*6
-          arm+=side*wind*36
-          spread+=wind*34
-        }else if(leanIn>0&&k){
-          thigh-=23*leanIn
+        if(entry){
+          const u=entry.strike
+          thigh+=side*(8*(1-approach)+33*bounce)+(k? -8*wind : 19*entry.pull-26*u)
+          calf+=Math.max(0,side*bounce)*29+(k?wind*9:entry.pull*40)
+          arm+=side*wind*31
+          spread+=wind*20+u*27
+        }else if(followShot&&k===0)thigh-=26*followShot
+        if(keep){
+          const moving=Math.min(1,Math.abs(p.vz)*.32)
+          const shuffling=moving*Math.sin(15*clock)
+          thigh+=shuffling*side*12
+          calf+=Math.max(0,side*shuffling)*12
+          arm=-26+5*breath-14*moving
+          spread=32+moving*18+Math.abs(reach)*43
+          elbow=-31+17*Math.abs(reach)
         }
-        if(keep){arm=-26+5*breath;spread=28+Math.abs(p.vz)*4+Math.abs(reach)*34;elbow=-31+15*Math.abs(reach)}
         if(toss>0){
           const u=1-toss
           arm=-22-105*toss;elbow=-18+8*Math.sin(Math.PI*u);spread=-6+13*u
           thigh=-tilt-7+side*9;calf=15
         }
-        leg.setLocalEulerAngles(thigh,-side*4,side*(keep?16:6)-bank*.63)
+        leg.setLocalEulerAngles(Math.max(-96,thigh),-side*4,side*(keep?16:6)-bank*.63)
         shin.setLocalEulerAngles(calf,0,0)
         upper.setLocalPosition(side*.205,.404+(hold?.045:.045*toss),0)
         if(hold)grip(upper,lower,side,heldBall,r.entity.getRotation())
@@ -254,6 +281,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
           upper.setLocalScale(1,1,1);lower.setLocalScale(1,1,1)
           upper.setLocalEulerAngles(arm,-side*7,side*spread)
           lower.setLocalEulerAngles(elbow,side*8,0)
+          if(caught){
+            const restA=upper.getLocalRotation().clone(),restB=lower.getLocalRotation().clone()
+            grip(upper,lower,side,heldBall,r.entity.getRotation())
+            for(const [bone,rest] of [[upper,restA],[lower,restB]] as const){
+              bone.setLocalRotation(new pc.Quat().slerp(rest,bone.getLocalRotation(),caught))
+              bone.setLocalScale(1,follow(1,bone.getLocalScale().y,caught),1)
+            }
+          }
           if(toss>.42 && pose){
             const endA=upper.getLocalRotation().clone(),endB=lower.getLocalRotation().clone()
             const target=r.entity.getWorldTransform().transformPoint(pos.set(0,pose.height,pose.depth))
@@ -266,20 +301,24 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
           }
         }
       })
-      if(!penalty&&!keep&&!hold&&toss<=0&&p.kick<=0&&p.lunge<=0&&!strain&&!goal){
+      if(!penalty&&!keep&&!caught&&!hold&&toss<=0&&p.kick<=0&&p.lunge<=0&&!strain&&!goal){
         stridePose(r,p,turn,clock,dt,m.owner===i)
       }
-      const crossesCamera=(penalty&&!goal&&Math.abs(p.x)<9)||goal
+      const crossesCamera=(inSpot&&!shooting&&i!==m.keeper)||goal
       r.entity.enabled=!crossesCamera
       shadows[i].enabled=!crossesCamera;shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)
     }
     ball.enabled=!close
     const bx=goal?sign*(14.42+Math.min(1,lensTime/.065)*.36+wave-Math.max(0,lensTime-.23)*.75):b.x
-    const by=goal?clamp(hitY-2.1*Math.max(0,lensTime-.15)**2,.222,m.crossbar-.26):Math.max(.21,b.y)
+    const size=inSpot?.26:.423
+    ball.setLocalScale(size,size,size)
+    const by=goal?clamp(hitY-2.1*Math.max(0,lensTime-.15)**2,.222,m.crossbar-.26):Math.max(size*.5,b.y-(inSpot?.05:0))
     const bz=goal?clamp(b.z,.26-m.goalHalfWidth,m.goalHalfWidth-.26):b.z
     if(holdId>=0)ball.setPosition(heldBall)
+    else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
     else ball.setPosition(bx,by,bz)
     ball.rotate(b.vz*dt*245,0,-b.vx*dt*245)
+    shadows[6].setLocalScale(size*1.48,1,size*1.3)
     shadows[6].enabled=!close;shadows[6].setPosition(bx,.016,bz)
     ring.setPosition(a.x,.034,a.z)
     pos.set(a.x,holdId===a.id?2.65:2.29,a.z)
@@ -300,6 +339,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   function showcase(id:number,dt:number){
     app.autoRender=true
     clock+=dt;animate(clock,false);updateGrass(clock)
+    dress(anime)
+    ball.setLocalScale(.423,.423,.423)
+    shadows[6].setLocalScale(.62,1,.55)
     frames.enabled=players.enabled=ball.enabled=true
     ring.enabled=false
     rigs.forEach((r,k)=>{r.entity.enabled=shadows[k].enabled=k===id})
@@ -328,5 +370,5 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     wasMenu=true
   }
-  return {app,frame,showcase,timeOfDay}
+  return {app,frame,showcase,timeOfDay,style}
 }

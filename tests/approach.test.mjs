@@ -13,7 +13,7 @@ test('la direction est verrouillée dès le premier appui et le ballon attend le
   for (const hz of [30,60,120,144]){
     const m=fresh(),a=new Approach()
     let fired=0
-    for(let frame=0;frame<hz*.37;frame++){
+    for(let frame=0;frame<hz*(STEP_IN+.14);frame++){
       const cmd=a.apply(m,frame===0?{...neutral,x:1,shoot:true}:neutral,1/hz)
       m.update(1/hz,cmd)
       if(m.events.includes('kick')){
@@ -37,4 +37,16 @@ test('pas de transfert de la visée à la revanche, au gardien ou au jeu courant
   assert.equal(a.apply(next,left,.1),left)
   const direct={...neutral,shoot:true}
   assert.equal(a.apply(new Match(),direct,.1),direct)
+})
+
+test('la cible reste verrouillée entre deux pas physiques au-delà de 120 Hz',()=>{
+  for(const hz of [144,165,240])for(let offset=0;offset<9;offset++){
+    const m=fresh(), a=new Approach()
+    for(let i=0;i<offset+hz;i++){
+      const cmd=a.apply(m,i===offset?{...neutral,x:1,shoot:true}:neutral,1/hz)
+      m.update(1/hz,cmd)
+      if(m.events.includes('kick'))break
+    }
+    assert.ok(m.penaltyAim>0 && m.ball.vz>0, hz+' Hz, image '+offset)
+  }
 })
