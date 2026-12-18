@@ -1,4 +1,6 @@
-# Du menu à la relance · Version 0.3.0
+# Archive 0.3.0 · Du menu à la relance
+
+Cette page décrit la version précédente. La version actuelle est détaillée dans [les nouveautés 0.4](revision-04.md).
 
 Sur la place de Biyem-Assi, le premier match se joue à trois sans gardien attitré. Le jeu démarre en style **Animé**, avec le son coupé. Appuyer sur **Jouer** suffit. Une flèche vers la droite conduit au **2-0 du dimanche**, avec un gardien dans chaque équipe.
 
@@ -17,7 +19,7 @@ Le niveau se choisit directement sous la règle. Le style et la difficulté sont
 
 ## 2. Passer de l’illustration au personnage
 
-- Le dessin du duel Aïcha–Loïc a été généré avec assistance à partir d’un rendu du jeu. Son [PNG transparent](../art/duel-anime.png) alimente [la couverture animée](../public/duel-anime.webp). La deuxième couverture est le [rendu Blender](../public/duel.webp) des personnages révisés. Les deux sont incluses dans le fichier autonome.
+- Le dessin du duel Aïcha–Loïc a été généré avec assistance à partir d’un rendu du jeu. Son [PNG transparent](../art/duel-anime.png) alimente [la couverture animée](../public/duel-anime.webp). La deuxième couverture est le [rendu Blender](../art/duel-classique.webp) des personnages révisés. Les deux sont incluses dans le fichier autonome.
 - Les [portraits](portraits.md) ont chacun leurs tracés vectoriels. **Équipes** permet de sélectionner une tête pour observer son modèle en pied. Les six membres gardent les mêmes traits dans les deux styles. Le bouton **Style**, V ou R1/RB dans la galerie permet une comparaison immédiate.
 - Sur le terrain, [ink.ts](../src/ink.ts) transforme l’éclairage du modèle en paliers et dessine un liseré sur les faces vues de biais. Les ombres, les rotations du crâne et les mouvements des mèches restent calculés en 3D. Le style classique retrouve les matériaux à dégradés continus. Les deux styles gardent les couleurs distinctives des gardiens.
 - Le [travail Blender](personnages.md) sépare l’ourlet du t-shirt, le haut du short lié au bassin et les jambes qui suivent les cuisses. Les manches couvrent le haut des bras. Le contrôle de 2 400 positions de hanche n’a pas révélé de traversée du t-shirt. Il reste utile de refaire la vérification à chaque nouvelle pose. Les vêtements sont articulés et ne simulent pas les forces dans chaque fibre.

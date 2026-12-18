@@ -4,7 +4,7 @@
 
 ## Sélection et galerie
 
-Le jeu propose Petit Goal à chaque chargement. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. **Style** bascule entre Animé et 3D. Dans **Équipes**, choisir un portrait, parcourir les joueurs avec les flèches et changer le rendu avec le bouton de style, V, R1 ou RB.
+Le jeu démarre sur La Santé avec gardiens. Choisir la règle avec les flèches, la difficulté avec les trois boutons puis Jouer. Dans **Équipes**, choisir un portrait, parcourir les six joueurs avec les flèches et sélectionner **Voir le geste** pour revoir la spéciale. Sur manette, Croix ou A lance ou ferme la démonstration. Le bouton Fermer et la fin du ralenti ramènent à la fiche.
 
 ## Sur le terrain
 
@@ -17,6 +17,7 @@ Le jeu propose Petit Goal à chaque chargement. Choisir la règle avec les flèc
 | Changer de vue | V | R1 | RB | Caméra |
 | Alterner jour et soirée | N | Icône de lune | Icône de lune | Lune |
 | Tirer ou tenter un tacle | K ou Espace | Rond | B | Bouton de tir |
+| Spéciale quand la jauge est pleine | Maintenir K ou Espace | Maintenir Rond | Maintenir B | Maintenir Tir ou Dégager |
 | Changer de défenseur | L | L1 | LB | Bouton de changement |
 | Accélérer | Maintenir Maj | Maintenir R2 | Maintenir RT | Maintenir le bouton de sprint |
 | Pause | Échap | Options | Menu | Commande de l’interface |
@@ -29,7 +30,7 @@ Dans les menus, la manette envoie une impulsion de navigation avec le stick gauc
 
 ## Grands buts
 
-Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ. Oriente une passe en retrait pour trouver Yvan. Sur une prise, le contrôle revient au gardien. Oriente puis utilise Passe ou Tir pour dégager. Le délai est de trois secondes après un contrôle et de quatre sur un six mètres. Le gardien ne charge pas de tir spécial.
+Dans le 2-0 du dimanche et La Santé, les Verts comprennent deux joueurs de champ et Yvan dans la cage. Brice garde celle des Rouges. La permutation en défense reste sur les joueurs de champ. Oriente une passe en retrait pour trouver Yvan. Sur une prise, le contrôle revient au gardien. Oriente puis utilise Passe ou Tir pour dégager. Le délai est de trois secondes après un contrôle et de quatre sur un six mètres. Le chevron vert menthe et le message de relance annoncent le partenaire visé. Le gardien peut déclencher sa spéciale en maintenant la touche de tir ou le bouton Dégager. La dernière direction reste valable si le bouton et le stick sont relâchés ensemble.
 
 ## Tactile et gestes
 

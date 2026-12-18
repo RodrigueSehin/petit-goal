@@ -6,14 +6,14 @@ Les dessins reprennent les coiffures, les teintes de peau et les t-shirts de la 
 
 | Indice | Personnage | Détails distinctifs |
 | --- | --- | --- |
-| 0 | Junior | Torsades dressées vers l’arrière, sourire en coin, t-shirt turquoise profond |
+| 0 | LN | Torsades dressées vers l’arrière, sourire en coin, t-shirt turquoise profond |
 | 1 | Aïcha | Chignon bouclé, foulard jaune noué sur le côté, sourire ouvert, t-shirt menthe |
 | 2 | Yvan | Mèches tombantes à pointes ambrées, taches de rousseur, sourcil relevé et t-shirt bleu turquoise |
 | 3 | Loïc | Boucles libres sur le front, regard concentré et t-shirt corail |
 | 4 | Mélissa | Queue de cheval haute, tresses perlées, clin d’œil et t-shirt framboise |
 | 5 | Brice | Coupe courte aux pointes cuivrées, large sourire et t-shirt rouge orangé |
 
-Les trois partenaires s’orientent légèrement vers la droite et leurs adversaires vers la gauche. Dans la galerie, les portraits sont regroupés par équipe. La fiche du joueur contrôlé et l’apparition pendant le boost réutilisent ces tracés. Les blancs des yeux, les reflets dans les iris et les grandes masses de cheveux aident à distinguer les regards à 48 pixels.
+Les trois partenaires s’orientent légèrement vers la droite et leurs adversaires vers la gauche. Dans la galerie, les portraits sont regroupés par équipe. Le chargeur les présente de chaque côté du ballon. Chaque fiche comporte le nom de la spéciale, une explication et la commande **Voir le geste**. La fiche du joueur contrôlé et l’apparition pendant le boost réutilisent ces tracés. Les blancs des yeux, les reflets dans les iris et les grandes masses de cheveux aident à distinguer les regards à 48 pixels.
 
 ## Affichage
 
