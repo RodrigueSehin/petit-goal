@@ -125,7 +125,7 @@ export function drape(root:GraphNode){
  }
  const long=[Math.hypot(...HAUT),Math.hypot(...HAUT)+Math.hypot(...BAS)]
  // Capsules du corps, dans le repère de leur os puis dans celui de Body.
- const bassin={a:new Vec3(),b:new Vec3(),r:.125},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
+ const bassin={a:new Vec3(),b:new Vec3(),r:.14},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
  const yaw=new Spring(.09),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
  const penche=new Quat(),qDrape=new Quat(),pDrape=new Vec3(),qBuste=new Quat(),pBuste=new Vec3()
  let pret=false,avance=0
@@ -196,8 +196,10 @@ export function drape(root:GraphNode){
 
  function capsules(){
   // Bassin et short, ventre et reins, côtes : capsules transversales.
+  // Celle du bassin dépasse le short de 15 mm : posée à sa surface (rayon 0,125), elle laissait l'ourlet entrer
+  // dans le dos du short quand le buste se redresse en course (24 poses de course sur 925, étages du corps actifs).
   const qP=pelvis.getLocalRotation(),tP=pelvis.getLocalPosition()
-  qP.transformVector(vA.set(.07,.02,0),bassin.a).add(tP);qP.transformVector(vA.set(-.07,.02,0),bassin.b).add(tP)
+  qP.transformVector(vA.set(.075,.02,0),bassin.a).add(tP);qP.transformVector(vA.set(-.075,.02,0),bassin.b).add(tP)
   const qS=spine.getLocalRotation()
   qS.transformVector(vA.set(.055,0,0),ventre.a).add(tSpine);qS.transformVector(vA.set(-.055,0,0),ventre.b).add(tSpine)
   qBuste.transformVector(vA.set(.075,-.04,0),cotesCage.a).add(pBuste);qBuste.transformVector(vA.set(-.075,-.04,0),cotesCage.b).add(pBuste)
