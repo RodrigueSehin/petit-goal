@@ -2,6 +2,8 @@ import {Vec3,Quat,type GraphNode} from 'playcanvas'
 import type {Match,Player} from './match.ts'
 import {BALL_RADIUS,diveTime,keeperAt,type Spot} from './shootout/physics.ts'
 import {handOffset} from './throw.ts'
+import {corpsDe} from './corps/index.ts'
+import {noter} from './corps/gardien.ts'
 
 type Limb={leg:GraphNode,shin:GraphNode,upper:GraphNode,lower:GraphNode}
 type Rig={entity:GraphNode,body:GraphNode,head:GraphNode,limbs:Limb[];grip?:(hand:number,w:number)=>void}
@@ -336,5 +338,7 @@ export function poseKeeper(r:Rig,m:Match,p:Player,clock:number,heldBall:Vec3,fre
     l.lower.setLocalEulerAngles(-30+16*f.block,side*8,0)
     if(f.glove>0)reachPalm(l,side,target,yaw,f)
   }
+  // Le corps (src/corps/gardien.ts) reçoit la lecture de l'image, sans rien décider.
+  noter(corpsDe(r.entity),{genre:'jeu',m,p,f,cible:target,tenu:heldBall})
   return true
 }

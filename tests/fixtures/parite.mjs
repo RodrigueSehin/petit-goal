@@ -77,6 +77,8 @@ export function ancien(id){
 export function nouveau(id){
  const s=sample(id)
  const r=habiller(id,s.entity,s.get,s.corps)
+ // La parité se mesure étages au repos : le corps du gardien a son propre banc (tests/gardien.test.mjs).
+ s.corps.memoire.gardien.actif=false
  r.echantillon=s
  r.debut=()=>s.corps.reprendre()
  r.finir=(dt,libre,etat)=>s.corps.appliquer(dt,{id,horloge:0,vitesse:{x:0,z:0},allure:r.run,phase:r.stride,virage:0,cap:r.angle,regard:null,libre,etat})
