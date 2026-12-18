@@ -1,5 +1,20 @@
 # Personnages de Petit Goal
 
+## Génération en 0.6.0
+
+Les [onze équipes](equipes.md) occupent huit emplacements animés. Le modèle jouable a des os communs pour les membres, les poignets, les pieds et les vêtements. La tête et les cheveux conservent un nom de nœud propre à chacun des huit emplacements pour le pilotage des expressions. La coque pondérée est assemblée depuis les pièces source, sans transfert automatique de proximité Blender. [Visages et coupes](visages-cheveux.md) décrit la personnalisation.
+
+Après `npm ci`, avec Node 22.22 disponible dans le PATH de Blender, lancer depuis la racine du projet les commandes suivantes.
+
+```sh
+blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
+blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/neighborhood.py
+```
+
+La première commande reconstruit le modèle source, les cinq clips, le GLB compressé de jeu et `art/motion.blend`. Le test dans un répertoire vide a reproduit à l’octet près les trois GLB des joueurs. Blender a signalé un échec d’écriture de la vignette dans son cache et a bien sauvegardé les deux projets. Pour le décor déjà exporté, `node scripts/compress-town.mjs` suffit.
+
+## Notes antérieures et détails de construction
+
 Les huit modèles originaux ont été créés le 18 décembre 2026 sous Blender 5.3.1. Les deux équipes mixtes partagent les mêmes pivots et les mêmes proportions de jeu. Une coiffure, une taille de chignon ou une couleur de tenue ne doivent modifier ni les contacts avec le ballon ni les capacités sportives.
 
 ## Effectifs selon le terrain

@@ -1844,3 +1844,14 @@ if __name__=='__main__':
     check_fit(range(CAST_SIZE))
     export()
     if '--' in sys.argv: preview(*sys.argv[sys.argv.index('--')+1:])
+
+    # Compiler la version livrée et importer aussi une copie modifiable dans Blender.
+    import runpy, subprocess, tempfile
+    subprocess.run(['node','--experimental-strip-types','scripts/clips.mjs'],cwd=BASE,check=True)
+    compiler=['node',str(BASE/'scripts/motion-glb.mjs')]
+    subprocess.run(compiler,cwd=BASE,check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        model=str(Path(tmp)/'editable.glb')
+        subprocess.run(compiler+[model],cwd=BASE,check=True)
+        sys.argv=['blender','--',model,str(BASE/'art/motion.blend')]
+        runpy.run_path(str(BASE/'scripts/studio.py'),run_name='__main__')

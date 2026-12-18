@@ -1,0 +1,102 @@
+import { AnimCurve,AnimData,AnimTrack,AnimEvents,ANIM_BLEND_1D,INTERPOLATION_LINEAR,Quat,type Entity } from 'playcanvas'
+
+// Poses originales en place. Le paramètre temporel normalisé est le même que
+// celui du solveur d’appui, y compris après un changement de direction.
+const gaits=['Idle','Walk','Jog','Run','Sprint']
+const points=[0,1.35,3.1,4.35,5.8]
+const trajectories=[
+ [-4,-3,-2,-3,-4,-5,-6,-5,-4],
+ [6,-9,-16,-10,5,19,25,18,6],
+ [4,-22,-34,-23,-2,28,42,31,4],
+ [4,-34,-48,-36,-4,39,58,46,4],
+ [5,-43,-57,-46,-3,48,71,52,5]
+]
+const elbows=[
+ [-20,-19,-18,-18,-20,-21,-22,-22,-20],
+ [-21,-26,-32,-34,-29,-21,-16,-16,-21],
+ [-42,-56,-68,-66,-55,-32,-26,-32,-42],
+ [-57,-74,-85,-87,-72,-48,-33,-38,-57],
+ [-62,-83,-96,-99,-82,-48,-29,-38,-62],
+]
+export function authoredClip(level:number){
+ const times=Array.from({length:61},(_,i)=>i/60)
+ const curves:AnimCurve[]=[],values:AnimData[]=[]
+ const key=(p:number[],t:number)=>{
+   const k=t*8,i=Math.floor(k)%8,u=k%1,a=p[(i+7)%8],b=p[i],c=p[i+1],d=p[(i+2)%8]
+   return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*b-3*c+d-a)))
+ }
+ const track=(path:string,f:(t:number)=>[number,number,number])=>{
+   const q=new Quat(),data=times.flatMap(t=>{q.setFromEulerAngles(...f(t));return [q.x,q.y,q.z,q.w]})
+   const target={entityPath:path.split('/'),component:'graph',propertyPath:['localRotation']}
+   curves.push(new AnimCurve([target],0,values.length,INTERPOLATION_LINEAR))
+   values.push(new AnimData(4,data))
+ }
+ for(const side of [1,-1]){
+  const s=side>0?'L':'R',off=side>0?0:.5,arm='Body/Arm'+s,fore=arm+'/Forearm'+s
+  track(arm,t=>[key(trajectories[level],t+off),-side*(4+level*2.5),side*(4+level+Math.sin(t*6.28)*3)])
+  track(fore,t=>[key(elbows[level],t+off),-side*(4+level*2),-side*(1+level)])
+  track(fore+'/Hand'+s,t=>[6+level*2*Math.cos(2*Math.PI*(t+off-.09)),side*3,side*(1+level)])
+ }
+ track('Body/Spine/Chest',t=>[1.2*Math.cos(t*4*Math.PI),Math.sin(t*2*Math.PI)*level*2.2,level*Math.cos(t*2*Math.PI)])
+ return new AnimTrack(gaits[level],1,[new AnimData(1,times)],values,curves,
+   new AnimEvents(level?[{name:'footstep',time:0,foot:'L'},{name:'footstep',time:.5,foot:'R'}]:[]))
+}
+let clips:AnimTrack[]=[]
+// Les pistes de rotation sont lues une fois. Le GLB ne contient aucune translation racine.
+export function readClips(bytes:ArrayBuffer){
+ const data=new DataView(bytes),size=data.getUint32(12,true)
+ if(data.getUint32(0,true)!==0x46546c67||bytes.byteLength!==data.getUint32(8,true))throw Error('Clips incomplets')
+ const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,size)))
+ const samples=(index:number,n:number)=>{
+   const a=doc.accessors[index],v=doc.bufferViews[a.bufferView]
+   return new AnimData(n,Array.from(new Float32Array(bytes,28+size+(v.byteOffset??0),n*a.count)))
+ }
+ const paths:string[][]=[]
+ function visit(index:number,path:string[]){
+   const node=doc.nodes[index]
+   paths[index]=[...path,node.name]
+   for(const child of node.children??[])visit(child,paths[index])
+ }
+ visit(0,[])
+ clips=gaits.map((name,i)=>{
+   const clip=doc.animations[i]
+   if(clip.name!==name)throw Error('Allure manquante '+name)
+   const curves:AnimCurve[]=[],outputs:AnimData[]=[]
+   for(const {target,sampler} of clip.channels){
+     const path={entityPath:paths[target.node],component:'graph',propertyPath:['localRotation']}
+     curves.push(new AnimCurve([path],0,outputs.length,INTERPOLATION_LINEAR))
+     outputs.push(samples(clip.samplers[sampler].output,4))
+   }
+   return new AnimTrack(name,1,[samples(clip.samplers[0].input,1)],outputs,curves,new AnimEvents(clip.extras.events))
+ })
+ return clips
+}
+export function movementGraph(entity:Entity){
+ // Le composant est échantillonné explicitement, une fois par pose. Un second
+ // passage moteur après la correction des bras annulerait les lancers en touche.
+ entity.addComponent('anim',{enabled:false,activate:true})
+ const anim=entity.anim!
+ anim.loadStateGraph({parameters:{speed:{name:'speed',type:'FLOAT',value:0}},layers:[{
+   name:'Base',states:[{name:'START'},{name:'Locomotion',defaultState:true,loop:true,speed:1,
+    blendTree:{type:ANIM_BLEND_1D,parameter:'speed',syncAnimations:true,
+     children:gaits.map((name,i)=>({name,point:points[i],speed:1}))}}],
+   transitions:[{from:'START',to:'Locomotion',time:0}]
+ }]})
+ const layer=anim.baseLayer!
+ for(const clip of clips)layer.assignAnimation('Locomotion.'+clip.name,clip,1,true)
+ layer.play('Locomotion')
+ const arms=['ArmL','ForearmL','ArmR','ForearmR'].map(name=>entity.findByName(name)!)
+ const previous=arms.map(()=>new Quat()),current=new Quat()
+ let pace=0
+ return (v:number,phase:number,dt:number,turn:number)=>{
+   pace+=(v-pace)*(1-Math.exp(-18*dt))
+   anim.setFloat('speed',Math.max(0,Math.min(5.8,pace)))
+   for(let i=0;i<4;i++)previous[i].copy(arms[i].getLocalRotation())
+   layer.activeStateCurrentTime=phase%1
+   layer.update(0,true)
+   const ease=.66-.22*Math.min(1,Math.abs(turn))
+   for(let i=0;i<4;i++){
+     arms[i].setLocalRotation(current.slerp(previous[i],arms[i].getLocalRotation(),ease))
+   }
+ }
+}
