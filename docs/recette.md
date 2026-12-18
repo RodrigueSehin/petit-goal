@@ -1,4 +1,4 @@
-# Recette de Petit Goal 0.5.0
+# Recette de Petit Goal 0.5.1
 
 Édition du 18 décembre 2026. Les contrôles ci-dessous portent sur la version installée dans le dossier du Bureau. Les réglages de présentation ont aussi été examinés au fil de la réalisation sur une copie de travail. Le [plan comparatif](references.md) relie les changements aux deux jeux observés.
 
@@ -6,8 +6,8 @@
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm run portable` sous Node 22.22.2 | Vérification TypeScript et compilation Vite réussies. Un HTML autonome de 17,80 Mo, deux GLB, vingt extraits MP3 dont dix-neuf utilisés et les notices de licences. |
-| `PETIT_GOAL_SOAK=1 npm test` | 177 tests réussis, aucun échec, aucune omission. Un de ces tests exécute 180 matchs simulés de trois minutes avec une impulsion à chaque engagement des Verts et une demande de passe 0,8 s après les prises en main du gardien humain. |
+| `npm run portable` sous Node 22.22.2 | Vérification TypeScript et compilation Vite réussies. Un HTML autonome de 20,42 Mo, deux GLB, vingt extraits MP3 dont dix-neuf utilisés et les notices de licences. |
+| `PETIT_GOAL_SOAK=1 npm test` | 192 tests réussis, aucun échec, aucune omission. Un de ces tests exécute 180 matchs simulés de trois minutes avec une impulsion à chaque engagement des Verts et une demande de passe 0,8 s après les prises en main du gardien humain. |
 | Match | Trois niveaux, passes et interceptions, contrôle orienté, accélération, changement de joueur, trois formats de cage, frappes chargées, sorties, règles de victoire, séances et penalties isolés. [Mesures du moteur](simulation.md). |
 | Tacles | Vérification des deux camps, de l’ordre des contacts et de 360 orientations. Un défenseur qui joue la balle garde le bénéfice d’un choc quasi simultané. La décision reste une règle du jeu à ajuster sur des situations contestées. |
 | Bras et jambes | 121 instants de préparation de touche sur chaque ligne pour les deux paumes, avec une tolérance de 1 cm au bord du ballon. Tests sur les semelles du GLB, les virages et la reprise de course. L’élan du penalty est testé à 30, 60, 120 et 144 images par seconde simulées. |
@@ -19,13 +19,20 @@
 La compilation sur le Bureau et celle de préparation ont donné la même empreinte SHA-256 pour le HTML autonome.
 
 ```text
-8b1a57a6cc7e3d079f21aaac5924817a8917129779524b54a08c128178832191
+bc1dc0e86ada26a7ea2f5cadb5529bb15957050ff62c3c3bebaafacb8ae02812
 ```
 
-## Contrôles propres à la révision 0.5
+## Contrôles de la révision 0.5.1
+
+- Les [tests d’effectifs](../tests/teams.test.mjs) comptent trois joueurs de champ de chaque côté dans les quatre modes. La Santé et le 2-0 du dimanche ajoutent Yvan et Brice aux buts. Vérification de l’engagement, de la relève, des remises en jeu, des séances et du jeu libre. Les trois partenaires sont sélectionnables à la relance sur 1 080 cas à 144 Hz.
+- En navigateur, les deux libellés du mode et la galerie correspondent au terrain sélectionné. La combinaison ↓ + J à l’engagement transfère le contrôle à Nono et affiche la Rasante. Le retour de stick au neutre pendant une seule image est testé après réception par Yvan dans huit directions à 30, 60 et 144 Hz.
+- Sur le terrain, la transition a atteint une part de nuit de 0,52 avant une inversion manuelle vers le jour. Après inversion, une lecture à 0,31 confirme le passage par des valeurs intermédiaires. Aucun redémarrage du match. Les [contrôles de lumière](eclairage.md) complètent cet essai.
+- La [campagne de stabilité](simulation.md) relève 538 relances reçues par la cible sur 568, dont 380 sur 390 en contrôle d’équipe. Les 7 680 comparaisons de surfaces des huit personnages ne signalent aucune traversée des vêtements sur les poses échantillonnées dans Blender.
+
+## Historique des contrôles de la révision 0.5
 
 - Essai en navigateur à 1 152 × 765. LN donne en retrait avec gauche + J. Yvan reçoit et sort de la surface avec la flèche droite seule. Le ballon perdu laisse la cage exposée. Dans cet essai les Rouges marquent et LN reprend le contrôle pour l’engagement.
-- À 844 × 390 avec les commandes tactiles, l’exercice 03 démarre ballon en main. Après un appui sur Poser, le bouton Dégager redevient Tir, les passes Lob et Percée reparaissent et une direction déplace Yvan. Les [34 tests des gardiens](../tests/keepers.test.mjs) couvrent notamment le retour en courant et la conduite au-delà du milieu.
+- À 844 × 390 avec les commandes tactiles, l’exercice 03 démarre ballon en main. Après un appui sur Poser, le bouton Dégager redevient Tir, les passes Lob et Percée reparaissent et une direction déplace Yvan. Les [tests des gardiens](../tests/keepers.test.mjs) couvrent notamment le retour en courant et la conduite au-delà du milieu.
 - Conseil de rotation visible à 320 × 568 et 390 × 844. À 844 × 390, le conseil disparaît. Le bouton Plein écran entre et sort du mode demandé dans le navigateur de test. La disponibilité native, les encoches et les gestes simultanés restent à contrôler sur téléphone physique.
 
 - Quatre tests du moteur couvrent l’attente au milieu, l’exécution du premier geste, le réengagement après un but adverse et le coup d’envoi automatique des Rouges. Dans le navigateur, le passage jour/nuit conserve LN et le chrono à 3:00. La passe avec J lance le jeu et donne le contrôle à Aïcha.
@@ -33,7 +40,7 @@ La compilation sur le Bureau et celle de préparation ont donné la même emprei
 
 - Les [six ateliers](../tests/training.test.mjs) ont été parcourus avec des entrées clavier simulées aux trois difficultés et à 30, 60 et 144 images par seconde. La lecture des consignes laisse Yvan en attente et quatre minutes de jeu libre ne déclenchent aucun arrêt au chrono.
 - Le [test de la cour](../tests/stride.test.mjs) reconstruit les pivots du GLB et compare les neuf contacts à la surface des chaussures. Le point échantillonné le plus proche du centre du ballon est à moins de 4 mm de la surface attendue lors de chaque contact. Le seuil de régression est de 10 mm. La boucle se referme et le milieu de chaque arc vérifie la chute sous la gravité.
-- Le [banc gardiens](simulation.md) produit 92, 112 et 138 arrêts sur les mêmes 204 trajectoires par niveau. Une relance des Verts rejoint son destinataire 900 fois sur 940, dont 500 sur 509 en mode équipe sur le banc de simulation. Ces mesures portent sur des scénarios fixes. Les tests exercent également la sortie au pied, la passe, le tir, l’interception, le repli et la tentative de tir dans une cage vide.
+- Le [banc gardiens](simulation.md) produit 92, 112 et 138 arrêts sur les mêmes 204 trajectoires par niveau. Cette série correspond à l’ancien effectif à six. Ces mesures portent sur des scénarios fixes. Les tests exercent également la sortie au pied, la passe, le tir, l’interception, le repli et la tentative de tir dans une cage vide.
 - Les 5 760 comparaisons de surfaces dans Blender échantillonnent les poses de course et de célébration. Le lecteur de PlayCanvas décode les positions et normales des expressions et des mains. Voir [personnages](personnages.md).
 - En navigateur, contrôle du menu en 1 024 × 640, 390 × 844 et 844 × 390. La première passe laissait le volet sur une partie de LN en paysage. Le cadre a été décalé. Les essais sur la cour, le duel avec Brice, le guide tactile et la pause ont guidé la seconde passe. Les plans Course, Élan, Péno, Filet, Éclat et Le trio ont été ouverts en atelier.
 
@@ -61,7 +68,7 @@ Ces manipulations reprennent aussi les essais de la version précédente. Les p�
 2. Comparer le cadrage en trois quarts, la vue large, la vue de côté et l’éclairage de soirée. Le changement d’heure conserve les silhouettes sur le terrain. L’horizon et les lampadaires sont visibles en vue basse. Le chevron de passe et le marqueur jaune sont distincts.
 3. Sur une fenêtre de 844 × 390, activer la disposition inversée et les grandes commandes. Passer en 390 × 844 et contrôler la séparation du score, des outils et des commandes. Après ajustement, reprendre la version autonome en 812 × 375, stick à gauche. Les boutons des deux passes supplémentaires se retirent hors possession. Les silhouettes et le ballon peuvent toujours passer sous les commandes, désormais translucides lors du recouvrement.
 4. En Mini Goal, observer une sortie latérale, la balle tenue en position haute, le retour au jeu, l’appel « Ah, le poteau ! », la pause et le retour au menu.
-5. Sur le serveur de développement du Mac, `?touche=face` puis Jouer conduit à la touche sur la ligne opposée. `?penos=1` puis Jouer ouvre la séance avec le gardien et les deux poteaux en vue. `?atelier=1` permet d’inspecter les poses sans minuterie. Le plan Glisse réunit la buteuse et ses deux partenaires. La pose Filet illustre le creux au point d’impact.
+5. Sur le serveur de développement du Mac, `?touche=face` puis Jouer conduit à la touche sur la ligne opposée. `?penos=1` puis Jouer ouvre la séance avec le gardien et les deux poteaux en vue. `?atelier=1` permet d’inspecter les poses sans minuterie. Le plan Glisse réunit le personnage qui a marqué et ses partenaires. La pose Filet illustre le creux au point d’impact.
 6. Une manette PlayStation a été signalée connectée par le navigateur pendant les essais de la version 0.2. La coupure et la reconnexion, les gâchettes et la latence doivent encore être évaluées en conditions réelles. Les tests Xbox utilisent un périphérique simulé.
 
 ## Limites et prochain essai

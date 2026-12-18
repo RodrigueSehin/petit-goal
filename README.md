@@ -2,13 +2,13 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.5.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Une personne dirige les trois Verts contre les trois Rouges contrôlés par l’ordinateur. Le moteur tourne entièrement sur l’appareil.
+**Version 0.5.1 · 18 décembre 2026 · Prototype sous licence propriétaire.** Un 3 contre 3 sur un terrain de quartier inspiré de Biyem-Assi, à Yaoundé. Tu diriges les Verts contre les Rouges contrôlés par l’ordinateur. Le 3 contre 3 compte uniquement les joueurs de champ. Le moteur tourne entièrement sur l’appareil.
 
 ![Petit Goal](src/logo.svg)
 
-[Les nouveautés 0.5](docs/revision-05.md) présentent la cour animée, le gardien volant, la course et les six défis. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien dans chaque trio.
+[Les nouveautés 0.5.1](docs/revision-05.md) présentent la cour animée, le gardien volant, la course et les six défis. **Jouer** lance par défaut **La Santé**, trois minutes sur 42 × 24 m avec un gardien supplémentaire dans chaque équipe.
 
-**Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
+**Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
@@ -24,6 +24,8 @@ Sur ce Mac, le projet se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`.
 ## Jouer
 
 En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
+
+Appuie sur **N** ou touche la lune ou le soleil pour [changer la lumière](docs/eclairage.md). Le passage par le crépuscule dure 3,2 secondes. Tu peux inverser le mouvement à tout instant, sans interrompre le jeu.
 
 Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
 
@@ -56,7 +58,9 @@ Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le 
 | La Santé | 5,80 × 2,60 m, avec gardien | 3 minutes, quel que soit le score intermédiaire. |
 | Mini Goal | 1,65 × 0,85 m, sans gardien | Première équipe à 3 buts. |
 
-Sur les grands buts, chaque trio comprend deux joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges.
+Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges.
+
+**Trois solutions au coup d’envoi sur grand terrain.** Avec LN, combine ↑ + J pour Aïcha, ↓ + J pour Nono ou ← + J pour Yvan. En face, Grâce rejoint Loïc et Mélissa. Sur petits buts, Yvan et Brice jouent dans le champ à la place de Nono et Grâce.
 
 **Passe en retrait.** Au coup d’envoi de La Santé, oriente vers ta cage et appuie sur Passe (← + J, stick gauche + Croix sur PS5 ou A sur Xbox). Dès la réception, dirige Yvan comme LN. Le sprint sert à accélérer. Tant que tu gardes la direction de la passe vers ta propre cage, Yvan évite de rentrer dans ses filets. Recentre le stick pour pouvoir reculer volontairement.
 
@@ -64,7 +68,7 @@ Sur les grands buts, chaque trio comprend deux joueurs de champ et un gardien. Y
 
 **Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
 
-Les quatre frappes et les deux passes spéciales se déclenchent après 0,58 s et demandent ensuite 12 secondes de jeu pour se recharger.
+Les six frappes et les deux passes spéciales se déclenchent après 0,58 s et demandent ensuite 12 secondes de jeu pour se recharger.
 
 **Séance**. À égalité au bout des trois minutes dans les deux modes chronométrés, chaque équipe tire trois fois. Ensuite, la mort subite se joue par paires, avec une limite de dix tirs par équipe. Les scores de séance et de match restent distincts.
 
