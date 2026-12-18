@@ -78,7 +78,7 @@ export const dureeReaction=(seconds:number,goal:boolean)=>goal?Math.min(seconds,
 /**
  * Compose une réaction dans la réserve courante, pour le camp des Verts
  * (moitié gauche de la tribune ; la partition se retourne pour les
- * Rouges). `stadium` : rang dans STADIUMS ; `level` : 0,4 pour un montant,
+ * visiteurs). `stadium` : rang dans STADIUMS ; `level` : 0,4 pour un montant,
  * 1 pour un but ordinaire, 2,4 pour un but décisif ; `goal` : la réaction
  * suit un but ; `variant` change les tirages. Les teintes du camp sont
  * les marqueurs 2 à 4 de la palette. Rend le nombre de pièces posées.

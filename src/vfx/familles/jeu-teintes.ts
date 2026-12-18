@@ -9,7 +9,7 @@ import type { At } from '../catalogue.ts'
 /** Blanc cassé des impacts neutres (poteau, barre). */ export const CREME=tint('#fff7e0')
 /** Repère armé (combo commandé). */ export const OR=tint('#ffdf59')
 /** Repère de passe. */ export const PALE=tint('#f5fff3')
-/** Visée de touche. */ export const JAUNE=tint('#ffea72')
+/** Visée de touche. */ export const TOUCHE=tint('#ffea72')
 
 const clarte=(c:number[])=>.3*c[0]+.59*c[1]+.11*c[2]
 const vivacite=(c:number[])=>{const hi=Math.max(...c),lo=Math.min(...c);return hi?(hi-lo)/hi:0}
@@ -33,8 +33,8 @@ export function auClub(at:At,rang:number){
 }
 export const teintes=P
 /** Teintes fixes dans un tableau typé, pour le dessin à chaque image : rang × 3. */
-export const FIXES=new Float32Array([...CREME,...OR,...PALE,...JAUNE])
-export const F_CREME=0,F_OR=3,F_PALE=6,F_JAUNE=9
+export const FIXES=new Float32Array([...CREME,...OR,...PALE,...TOUCHE])
+export const F_CREME=0,F_OR=3,F_PALE=6,F_TOUCHE=9
 /** Écrit dans un brouillon de particule la teinte rangée en `o` dans `table`. */
 export function peint(d:{r:number;g:number;b:number},table:Float32Array,o:number){
   d.r=table[o];d.g=table[o+1];d.b=table[o+2]

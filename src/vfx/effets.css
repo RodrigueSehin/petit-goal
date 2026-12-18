@@ -53,7 +53,7 @@
 #teamAction[data-fx=sort] b{animation:fx-sort var(--fx-sortie) ease-in both}
 
 /* Bandeau de but : un tiers bas, mince. Il laisse voir le ballon dans le
-   filet puis le buteur, et rend sa place au carton « BUT ! ». */
+   filet puis le buteur, et rend sa place au panneau « BUT ! ». */
 #goalFlash{
   position:absolute;left:-2%;right:-2%;bottom:max(3.6%,env(safe-area-inset-bottom));height:var(--fx-bandeau);
   box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:.5em;
@@ -123,7 +123,7 @@
     linear-gradient(90deg,var(--accent,var(--fx-soleil)) calc(var(--load,0%) - .5em),var(--fx-creme) 0 var(--load,0%),var(--fx-creux) 0)
 }
 
-/* Carton « BUT ! » de la célébration : même plaque que les annonces. */
+/* Panneau « BUT ! » de la célébration : même plaque que les annonces. */
 #cue.glory:before{border-radius:.06em;--fx-teinte:var(--sun)}
 
 /* Mouvements coupés : fondus à la place, et plus aucun saut. Les deux

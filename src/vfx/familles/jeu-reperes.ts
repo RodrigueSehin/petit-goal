@@ -6,7 +6,7 @@ import { PLANE,KEY,NORMAL } from '../pool.ts'
 import { glyph,CLAIR } from '../atlas.ts'
 import { ANNEAU_FIN,CHEVRON,DISQUE,ONDE,inked,flat } from '../formes.ts'
 import { effet,type Ctx } from '../catalogue.ts'
-import { CREME,teintes,rangDuClub,FIXES,F_OR,F_PALE,F_JAUNE } from './jeu-teintes.ts'
+import { CREME,teintes,rangDuClub,FIXES,F_OR,F_PALE,F_TOUCHE } from './jeu-teintes.ts'
 import { seme } from './jeu-sol.ts'
 
 const TAU=Math.PI*2
@@ -108,10 +108,10 @@ export function touche(ctx:Ctx){
   if(!a||!b)return
   const dx=b.x-a.x,dz=b.z-a.z,len=Math.sqrt(dx*dx+dz*dz)
   if(len<1.6)return
-  file(ctx,TIRET,a,b,FIXES,F_JAUNE,2)
+  file(ctx,TIRET,a,b,FIXES,F_TOUCHE,2)
   const d=plat(ctx,CHEVRON)
   d.x=b.x-dx/len*.78;d.y=.045;d.z=b.z-dz/len*.78;d.size=d.grow=.56;d.rot=Math.atan2(-dz,dx)
-  d.r=FIXES[F_JAUNE];d.g=FIXES[F_JAUNE+1];d.b=FIXES[F_JAUNE+2]
+  d.r=FIXES[F_TOUCHE];d.g=FIXES[F_TOUCHE+1];d.b=FIXES[F_TOUCHE+2]
   ctx.pool.add()
 }
 

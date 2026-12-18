@@ -110,8 +110,8 @@ export const carte={
       y=Math.max(bottom(el('tools')),timer.offsetLeft>innerWidth/2?bottom(timer):0)
     }else{
       // Le portrait déborde de la fiche du porteur : on passe sous lui.
-      const card=el('activeCard'),face=el('face')
-      y=Math.max(bottom(el('meters')),card.offsetHeight&&card.offsetTop<innerHeight/2?Math.max(bottom(card),card.offsetTop+bottom(face)):0)
+      const fiche=el('activeCard'),face=el('face')
+      y=Math.max(bottom(el('meters')),fiche.offsetHeight&&fiche.offsetTop<innerHeight/2?Math.max(bottom(fiche),fiche.offsetTop+bottom(face)):0)
     }
     y=Math.round(y)
     if(y!==cardY){
