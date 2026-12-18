@@ -95,8 +95,8 @@ function keyframe(values:number[],t:number){
   return b+.5*s*((c-a)+s*((2*a-5*b+4*c-d)+s*(3*(b-c)+d-a)))
 }
 /** Suite du mouvement après un arrêt et un départ : durée de la trace en secondes, vitesse qui vaut 1, effets en mètres et en degrés. */
-export const FREIN={duree:.3,vitesse:5.5,bassin:.04,dos:7}
-export const ELAN={duree:.26,vitesse:5.5,bassin:.02,dos:4}
+export const FREIN={duree:.36,vitesse:5.5,bassin:.065,dos:9}
+export const ELAN={duree:.3,vitesse:5.5,bassin:.035,dos:6}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
 const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3()

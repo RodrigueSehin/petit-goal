@@ -32,8 +32,9 @@ export const CLAVICULE={
  levier:.187
 }
 
-/** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : vers l'avant, écartés, coude ouvert. */
-export const SUITE={avant:6,ecart:14,coude:0}
+/** Bras à l'arrêt, en degrés pour un arrêt à pleine vitesse : un peu vers l'avant, écartés, coude refermé (la
+ * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
+export const SUITE={avant:8,ecart:22,coude:20}
 type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
@@ -62,6 +63,8 @@ export function poser(c:Corps,ctx:Contexte){
  const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage
  const gain=1-(1-CLAVICULE.foulee)*t.foulee
  const frein=tenue?0:Math.min(1,c.demande.foulee.frein)
+ // Le coude ne se referme que s'il est ouvert : en pleine course il l'est déjà (vitesse lissée de la foulée).
+ const garde=tenue?0:Math.min(1,Math.max(c.demande.foulee.frein,.8*c.demande.foulee.elan))*clamp(1-c.demande.foulee.vitesse/3.2,0,1)
  for(let k=0;k<2;k++){
   const side=k?-1:1,r=c.repos.bras[k],w=pose.ecrit.bras[k],b=pose.bras[k],s=m.cotes[k]
   s.prise+=((tenue?1:0)-s.prise)*(neuf?1:fraction(dt,.05))
@@ -85,12 +88,12 @@ export function poser(c:Corps,ctx:Contexte){
   qK.mul2(qC,pose.clavicules[k])
   qC.transformVector(r.clavicule,tK).add(tC)
   qK.transformVector(v.sub2(w.p,r.ancrage),epaule).add(tK)
-  // Bras porté par le buste. À l'arrêt, les bras continuent vers l'avant et s'écartent, le coude s'ouvre.
+  // Bras porté par le buste. À l'arrêt et à la relance, les bras s'écartent et le coude reste fermé.
   b.p.copy(epaule)
   b.q.mul2(qC,w.q)
-  if(frein>1e-3){
+  if(frein>1e-3||garde>1e-3){
    b.q.mul(qA.setFromEulerAngles(-SUITE.avant*frein,0,side*SUITE.ecart*frein))
-   b.avant.q.mul(qA.setFromEulerAngles(SUITE.coude*frein,0,0))
+   b.avant.q.mul(qA.setFromEulerAngles(-SUITE.coude*garde,0,0))
   }
   if(s.prise<1e-3)continue
   // Poignet et coude écrits par le jeu, allongement compris.

@@ -25,7 +25,7 @@ const lisse=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 /** Vitesses des cinq allures du graphe de locomotion, en m/s. */
 export const ALLURES=[0,1.35,3.1,4.35,5.8]
 /** Demi-amplitudes en degrés, par allure. Départ : Pontzer 2009, Preece 2016, Nagahara 2017, grossies pour la distance de jeu. */
-export const AMPLITUDES={thorax:[0,9,15,18,20],bassin:[0,7,6,8,10]}
+export const AMPLITUDES={thorax:[0,9,17,21,23],bassin:[0,7,6,8,10]}
 /** Instant du cycle (0 = pose du pied gauche) où le thorax est le plus tourné vers la gauche : épaule droite en avant, bras gauche au plus loin derrière. */
 export const INSTANT_THORAX=.74
 export function parAllure(table:number[],v:number){
@@ -48,7 +48,7 @@ export const GESTES={touche:.55,frappe:.5}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
-export const SUITE={frein:12,elan:9}
+export const SUITE={frein:16,elan:12}
 /** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */
 export const COU={tangage:.61,lacet:.35,roulis:.67}
 /** Parts du lacet du regard données à la colonne et au buste. */
@@ -88,7 +88,9 @@ export function poser(c:Corps,ctx:Contexte){
  // Respiration : 25 cycles par minute au repos, jusqu'à 46 après un sprint.
  const pousse=lisse((brut-3.4)/2.2)
  m.effort=neuf?0:clamp(m.effort+dt*(pousse/5-(1-pousse)*m.effort/7),0,1)
- m.phaseSouffle=neuf?2.65*ctx.horloge+ctx.id:m.phaseSouffle+dt*(2.65+2.2*m.effort)
+ // Une coupure repart du point neutre de la respiration : une pose échantillonnée seule est celle du jeu, sans
+ // soulèvement. Chaque joueur a ensuite son rythme, de 24 à 28 cycles par minute, et les souffles se désaccordent.
+ m.phaseSouffle=neuf?0:m.phaseSouffle+dt*(2.5+.11*(ctx.id*3%5)+2.2*m.effort)
  m.souffle=Math.sin(m.phaseSouffle)
  const ampleur=(1-.75*actif)*(1+2.2*m.effort)*(e.celebration||e.duel?.4:1)
  m.soulevement=clamp(2.2*ampleur*m.souffle,-4,8)

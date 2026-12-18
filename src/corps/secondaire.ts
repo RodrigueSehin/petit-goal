@@ -17,7 +17,7 @@ const tour=(a:number)=>a-360*Math.round(a/360)
 /** Flexion minimale du coude en degrés : jamais d'hyperextension. */
 export const PLI_MIN=5
 /** Retard de l'avant-bras : part de la durée du cycle, bornes en secondes. */
-export const RETARD={cycle:.035,min:.012,max:.03,ecartMax:20}
+export const RETARD={cycle:.035,min:.012,max:.03,ecartMax:10}
 /** Main : degrés de flexion du poignet par degré par seconde de l'avant-bras, plafond, demi-vie. */
 export const MAIN={gain:.012,plafond:11,demiVie:.035}
 
