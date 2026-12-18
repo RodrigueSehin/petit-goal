@@ -1,3 +1,4 @@
+import {delivered} from './delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match, side } from '../src/match.ts'
@@ -115,6 +116,7 @@ function outside(m, owner, line, edge) {
   Object.assign(m.ball, {x,z,[line]:edge * (limit + 0.17)})
   tick(m)
   assert.deepEqual(m.events,['out'])
+  delivered(m)
 }
 
 test('touches et corners, deux appels distincts pour Nono et Grâce, gardiens en place', () => {
@@ -144,6 +146,7 @@ test('six mètres, le couloir central atteint Nono des deux côtés de la cage',
     Object.assign(m.ball, {x:-21.17,z:4*edge})
     tick(m)
     assert.equal(m.restartKind,'goalKick')
+    delivered(m)
     assert.equal(m.passPreview(1,0),6)
     tick(m,{pass:true,x:1})
     assert.equal(m.receiver,6)

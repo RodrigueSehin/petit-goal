@@ -1,5 +1,6 @@
 // Simulation autonome. Les distances sont en mètres, les durées en secondes.
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
+import { attendants, Delivery, origins, returnHome, type Attendant, type Retrieval } from './retrieval.ts'
 import { SIGNATURES } from './signatures.ts'
 import { type Flight,passFlight,shotFlight,bendFlight,bounceFlight } from './specials/flight.ts'
 import { type Move,begin,carry,carryOffset } from './specials/play.ts'
@@ -103,6 +104,9 @@ function spawn(id: number, attack: Side): Player {
 export class Match {
   readonly options: MatchOptions
   readonly players: Player[]
+  readonly attendants: Attendant[]
+  retrieval: Retrieval | null = null
+  private delivery?: Delivery
   get stadium(){ return stadiumById(this.options.stadium) }
   readonly ball: Body & { y: number; vy: number } = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0 }
   readonly score: [number, number] = [0, 0]
@@ -241,7 +245,7 @@ export class Match {
   private get versus() { return this.options.duo === 'versus' }
 
   get secondBoost() {
-    return this.secondActive >= 0 && this.owner === this.secondActive && this.phase === 'play' &&
+    return !this.retrieval && this.secondActive >= 0 && this.owner === this.secondActive && this.phase === 'play' &&
       !this.shootout && !this.penaltyActive && (this.versus ? this.awayCooldown : this.boostCooldown) <= 0 &&
       (!this.restartKind || (this.restartKind === 'goalKick' && this.isKeeper(this.secondActive)))
   }
@@ -273,7 +277,7 @@ export class Match {
   }
 
   get canBoost(): boolean {
-    return this.phase === 'play' && this.owner === this.active && green(this.owner) &&
+    return !this.retrieval && this.phase === 'play' && this.owner === this.active && green(this.owner) &&
       !this.shootout && !this.penaltyActive && this.boostCooldown <= 0 &&
       (!this.restartKind || (this.restartKind === 'goalKick' && this.isKeeper(this.active)))
   }
@@ -291,6 +295,7 @@ export class Match {
     this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
     this.trainingSpeed = Array<number>(count).fill(1)
     this.pitch = this.hasKeepers ? PITCH : options.rule === 'mini' ? MINI_PITCH : SMALL_PITCH
+    this.attendants = attendants(this.pitch)
     this.goalHalfWidth = this.pitch.goalHalfWidth
     this.crossbar = this.pitch.crossbar
     if (this.hasKeepers || options.duo) this.restart(0)
@@ -446,6 +451,7 @@ export class Match {
 
   private step(keys: Input) {
     if (this.phase === 'end') return
+    returnHome(this)
     if(this.series.intro){
       if(this.series.tick())this.penalty(this.series.first)
       return
@@ -483,6 +489,15 @@ export class Match {
     }
     if (this.penaltyFlight || this.restartKind === 'penalty') {
       this.playPenalty(keys)
+      return
+    }
+    if(this.delivery){
+      const skip=keys.pass||keys.shoot||keys.swap||this.secondKeys.pass||this.secondKeys.shoot||this.secondKeys.swap
+      if(this.delivery.tick(this,skip)){
+        if(this.retrieval?.skipped)this.restartTime=Math.min(.95,this.restartTime)
+        this.delivery=undefined
+        this.retrieval=null
+      }
       return
     }
     if (this.restartKind) {
@@ -559,7 +574,21 @@ export class Match {
     this.events.length = 0
     this.ball.x = 0
     this.ball.z = edge * (this.Z + R)
-    return this.crossedLine(1)
+    // L’atelier expose les poses de lancer à partir de la réception.
+    this.out('throw',0)
+    return true
+  }
+
+  // Le banc de rendu peut aussi montrer la remise sur le terrain clôturé.
+  startRetrievalForTesting(kind:Exclude<RestartKind,'penalty'>='throw',edge:1|-1=-1,spare=false) {
+    if(this.phase!=='play' || this.restartKind || this.shootout)return false
+    const lateral=kind==='throw',dir=kind==='goalKick'?-1:1
+    const x=lateral?this.X*.24:dir*(this.X+R)
+    const z=lateral?edge*(this.Z+R):edge*6.6
+    Object.assign(this.ball,{x,z,y:spare?3.7:R,vx:lateral?0:dir*5.4,vz:lateral?edge*6:0,vy:0})
+    this.events.length=0
+    this.out(kind,0,true)
+    return true
   }
 
   private settleMatch() {
@@ -663,7 +692,15 @@ export class Match {
     Object.assign(this.ball, { vx: 0, vz: 0, vy: 0, y: R })
   }
 
+  private stopDelivery() {
+    if(!this.delivery)return
+    for(const c of this.attendants)if(c.phase!=='idle')c.phase='return'
+    this.retrieval=null
+    this.delivery=undefined
+  }
+
   private resumePlay() {
+    this.stopDelivery()
     this.lockedThrow = null
     this.throwAim = -1
     this.calls.length = 0
@@ -673,7 +710,8 @@ export class Match {
     this.restartPlayer = this.restartTeam = -1
   }
 
-  private out(kind: Exclude<RestartKind, 'penalty'>, team: Side) {
+  private out(kind: Exclude<RestartKind, 'penalty'>, team: Side, retrieve=false) {
+    const before=retrieve ? origins(this) : null
     this.spot=null
     const b = this.ball
     const solo = this.options.control === 'solo'
@@ -745,6 +783,11 @@ export class Match {
     this.active = this.options.control==='solo' ? 0 : team === 0 ? id : this.nearest(0, b, -1, true)
     if (this.versus) this.secondActive = team === 1 ? id : this.nearest(1, b, -1, true)
     else if (this.options.duo) this.secondActive = this.nearest(0, b, this.active, true)
+    if(before){
+      this.delivery=new Delivery(this,before)
+      this.retrieval=this.delivery.view
+      if(kind==='throw')this.restartTime=Math.min(this.restartTime,5.48-this.retrieval.duration)
+    }
   }
 
   private throwTarget(p:Player,x:number,z:number,long:boolean,human:boolean) {
@@ -1117,7 +1160,7 @@ export class Match {
 
   /** Même sélection que la passe réelle, sans engager le geste. */
   passPreview(dx: number, dz: number, forSecond = false): number {
-    if (this.phase !== 'play' || (this.restartKind && this.restartKind !== 'goalKick') || this.penaltyActive ||
+    if (this.retrieval || this.phase !== 'play' || (this.restartKind && this.restartKind !== 'goalKick') || this.penaltyActive ||
         (forSecond ? this.secondActive < 0 || this.secondActive !== this.owner : this.active !== this.owner || !green(this.owner))) return -1
     return this.choosePass(this.players[this.owner],
       Number.isFinite(dx) ? clamp(dx, -1, 1) : 0, Number.isFinite(dz) ? clamp(dz, -1, 1) : 0)
@@ -1275,6 +1318,7 @@ export class Match {
   }
 
   private resetGuards() {
+    this.stopDelivery()
     this.preparation=undefined
     this.moves.fill(null)
     this.flight=undefined
@@ -1763,12 +1807,12 @@ export class Match {
     }
     // Les lignes appartiennent au terrain. Attendre la sortie du ballon entier.
     if (Math.abs(b.z) >= this.Z + R) {
-      this.out('throw', lastTeam === 0 ? 1 : 0)
+      this.out('throw', lastTeam === 0 ? 1 : 0, true)
     } else if (Math.abs(b.x) >= this.X + R) {
       const attacking = b.x > 0 ? 0 : 1
       if (this.inGoalMouth()) this.goal(attacking)
-      else if (lastTeam === attacking) this.out('goalKick', attacking === 0 ? 1 : 0)
-      else this.out('corner', attacking)
+      else if (lastTeam === attacking) this.out('goalKick', attacking === 0 ? 1 : 0, true)
+      else this.out('corner', attacking, true)
     } else return false
     return true
   }
@@ -1942,7 +1986,7 @@ export class Match {
   // pendant la passe, avant que le receveur ait touché le ballon.
   chargeTarget(second=false){
     const i=second?this.secondActive:this.active
-    if(i<0||this.phase!=='play'||this.shootout||this.penaltyActive)return -1
+    if(this.retrieval||i<0||this.phase!=='play'||this.shootout||this.penaltyActive)return -1
     if(second?this.secondBoost:this.canBoost)return i
     if(this.restartKind||this.awaitingKickoff)return -1
     const team=side(i),s=this.techniques[i]

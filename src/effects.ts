@@ -31,7 +31,7 @@ export function createEffects(cam:pc.CameraComponent,rigs:{entity:pc.Entity;head
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
     if(reset||m.restartKind){tracks.length=0;dust=[];trail=[];left=0;stroke=-1}
     const b=m.ball, p=m.players[m.active]
-    if(!goal && m.restartKind==='throw' && m.throwAim>=0 && !m.throwWindup){
+    if(!goal && !m.retrieval && m.restartKind==='throw' && m.throwAim>=0 && !m.throwWindup){
       const from=m.players[m.restartPlayer],to=m.players[m.throwAim]
       const a=project([from.x,.045,from.z]),b=project([to.x,.045,to.z])
       const length=Math.hypot(b.x-a.x,b.y-a.y)

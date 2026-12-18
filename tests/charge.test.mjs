@@ -1,3 +1,4 @@
+import {delivered} from './delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/match.ts'
@@ -11,6 +12,7 @@ function keeperBall() {
   Object.assign(m.ball, { x: -m.pitch.halfLength - 0.17, z: 4 })
   m.update(1 / 120)
   assert.equal(m.restartKind, 'goalKick')
+  delivered(m)
   return m
 }
 

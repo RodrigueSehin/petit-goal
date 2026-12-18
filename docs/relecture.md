@@ -41,3 +41,9 @@ Tour 2 **validé**. Volumes 4, séparation 5, détails 4, finition 4, naturel 4.
 ## 9. Regard et mouvement
 
 Expression, yeux, cheveux, naturel. Tour 1 **à reprendre**, 4 / 3 / 4 / 3. En profil, iris effacé et second œil dépassant le nez. Tour 2 **validé**, 4 / 4 / 4 / 4 sur [quatre poses et leurs détails](renders/visages/yeux). Iris, pupille et reflet contenus dans le visage. Menton et mèches encore anguleux en très gros plan. Le nouveau cadrage en portrait permet également de lire le numéro sur le maillot lui-même.
+
+## 10. Public et ramasseurs
+
+**Public validé** sur les 120 comparaisons, avec échantillonnage des dix films. Finition par rapport aux joueurs 4, variété 5, accord avec la ville 4, vie au repos 4, réactions 4, absence de rangée clonée 4. Mains et ombres restent plus simples que celles des joueurs.
+
+**Remise**. Lisibilité, geste, contact, intégration, rythme. Tour 1 **à reprendre**, 3 / 4 / 2 / 4 / 3. La numéro 10 masque le lancer. Tour 2 **à reprendre**, 4 / 4 / 2 / 4 / 3. Le profil montre que la joueuse tourne le dos à la réception. Tour 3 **validé** à Biyem, 5 / 4 / 4 / 4 / 4. Réception de face au niveau du buste, puis pivot, avec un retour au plan large encore rapide.

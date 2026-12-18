@@ -1,3 +1,4 @@
+import {delivered} from './delivery.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vec3} from 'playcanvas'
@@ -47,6 +48,7 @@ test('180 touches, bon camp, position, double appel, visée synchronisée et ré
     m.crossedLine(1-team)
     assert.equal(m.restartKind,'throw')
     assert.equal(m.restartTeam,team)
+    const delivery=delivered(m)
     const from=m.players[m.restartPlayer]
     assert.ok(Math.hypot(from.x-x,from.z-edge*m.pitch.halfWidth)<.5)
     const calls=m.players.filter(p=>p!==from&&!m.isKeeper(p.id)&&p.team===team)
@@ -61,7 +63,7 @@ test('180 touches, bon camp, position, double appel, visée synchronisée et ré
     m.update(step,team?idle():keys,team?keys:idle())
     let tick=61
     for(;tick<=720&&m.restartKind;tick++)m.update(step)
-    peak=Math.max(tick/120,peak)
+    peak=Math.max((delivery+tick)/120,peak)
     assert.equal(m.restartKind,null)
     assert.equal(m.receiver,target)
     const aim={...m.players[target]}

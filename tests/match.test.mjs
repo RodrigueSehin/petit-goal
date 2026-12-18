@@ -1,3 +1,4 @@
+import {delivered,watchDelivery} from './delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BOOST_COOLDOWN, CELEBRATION, DURATION, Match, PITCH, SMALL_PITCH } from '../src/match.ts'
@@ -430,7 +431,7 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
         for (let seed = 0; seed < 30; seed++) {
           const m = create({ control, difficulty, seed, rule: 'timed' })
           let awaiting = -1, touchStart = -1
-          const lineup = m.players.slice()
+          const lineup = m.players.slice(),checkDelivery=watchDelivery()
           for (let frame = 0; frame < 360 * 60 && m.phase !== 'end'; frame++) {
             const previous = m.owner
             assert.equal(m.players.length,8)
@@ -440,6 +441,7 @@ if (process.env.PETIT_GOAL_SOAK === '1') {
             // secondes. Commander explicitement une relance après chaque arrêt.
             const release = m.keeperRelease > 0 && m.keeperRelease <= 2.2
             m.update(1 / 60, release ? input({pass:true}) : firstTouch(m))
+            checkDelivery(m,frame)
             assert.ok(!m.events.includes('card') && !m.events.includes('foul'))
             if(m.events.includes('penalty'))assert.ok(m.shootout)
             if(m.restartKind==='throw'){
@@ -490,6 +492,7 @@ function sendOut(m, owner, boundary, sign) {
   assert.deepEqual(m.events, ['out'])
   assert.equal(m.owner, m.restartPlayer)
   assert.equal(m.players[m.owner].team, m.restartTeam)
+  delivered(m)
 }
 
 test('deux lignes de touche, horloge arrêtée et lancer à la main vers un partenaire', () => {
@@ -502,11 +505,11 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
     assert.ok(m.players[thrower].z * edge > m.pitch.halfWidth)
     assert.equal(m.ball.y, 1.85)
     const time = m.time
-    const pos = { ...m.ball }
+    const pos = { ...m.ball }, delay = m.restartTime
     advance(m, 2, { z: 1 })
     assert.equal(m.time, time)
     assert.deepEqual(m.ball, pos)
-    assert.ok(m.restartTime > 1.9 && m.restartTime < 2.1)
+    assert.ok(Math.abs(m.restartTime-(delay-2))<1e-7)
     assert.equal(m.throwWindup, 0)
     m.update(1 / 120, input(edge > 0 ? { pass: true } : { shoot: true }))
     assert.deepEqual(m.events, [])
@@ -546,10 +549,11 @@ test('deux lignes de touche, horloge arrêtée et lancer à la main vers un part
   }
 })
 
-test('touche humaine automatique après 4 s et reprise autonome de l’IA', () => {
+test('touche humaine automatique en moins de 6 s, ramassage compris, et reprise autonome de l’IA', () => {
   const m = create()
   sendOut(m, 5, 'z', 1)
-  advance(m, 3.93)
+  assert.ok(m.restartTime<=4 && m.restartTime>=2.5)
+  advance(m, m.restartTime-.07)
   assert.equal(m.restartKind, 'throw')
   assert.deepEqual(advance(m, 0.1), [])
   assert.ok(m.throwWindup > 0 && m.throwWindup < 0.1)

@@ -22,3 +22,15 @@ node --experimental-strip-types scripts/reference.mjs --neutral > tests/fixtures
 Pendant la campagne, un joueur sans commande en individuel ramenait souvent la balle au lanceur immobile, le long de la ligne. Une nouvelle glissade la ressortait aussitôt. Le choix automatique privilégie désormais le partenaire le plus libre après le compte à rebours. Après un arrêt, le gardien autonome cherche aussi un appui plus court si sa première cible est le joueur humain immobile à plus de 14,5 m et qu’il n’a pas demandé la balle. Une demande explicite reste prioritaire.
 
 Le protocole passe à 3 pour empêcher une ancienne version d’interpréter les octets de l’esquive et de la cible de touche comme des informations disciplinaires. L’en-tête et la taille des instantanés restent inchangés.
+
+## Ramasseurs
+
+Le chemin périphérique à 1,35 m laisse un passage entre les lignes et les spectateurs. Le trajet suit les coins pour éviter tout raccourci sur le terrain. Les personnages ne font pas partie des joueurs contrôlables et ne participent à aucune collision. La prise de balle, le redressement et la relance se lisent sur le même pas de 120 Hz que le match. La caméra mélange progressivement le plan du terrain et celui du bord de touche. L’option mouvement réduit conserve le suivi ordinaire.
+
+Un ballon au-dessus de 3,30 m, à plus de 18 m/s ou qui exige plus de 12,5 m de détour appelle une seconde balle. Ce choix garde la remise sous les trois secondes. Pour les autres sorties, la course, le geste et le vol se partagent 1,55 à 2,98 s. La commande de passage ramène le délai restant à 340 ms avant arrondi au pas du moteur.
+
+Les tests des relances attendent désormais la réception effective par le lanceur. Les deux journaux de référence sont régénérés avec les commandes ci-dessus, car la présentation de la remise décale les événements. Le protocole 4 ajoute les poses des enfants en mouvement aux seuls instantanés qui en ont besoin, avec un maximum de 231 octets.
+
+### Réception face au ramasseur
+
+Le premier essai de pivot ajoutait 230 ms à la remise. Ce décalage suffisait à changer des décisions de jeu malgré le chrono arrêté. Le ramasseur lâche maintenant le ballon 90 ms plus tôt, les mains du lanceur l'attendent à 1,22 m et la rotation occupe les 340 dernières millisecondes de la remise. Le test de réception couvre chaque côté avec le ballon en jeu et avec un ballon de réserve. Les 48 historiques du lot ramasseurs passent sans régénération après ce réglage.

@@ -192,7 +192,11 @@ function nav(x:number,y:number,confirm:boolean){
   else if(confirm)el(opts[choice]).click()
   highlight()
 }
-window.addEventListener('pointerdown',()=>{showFocus=false;highlight()})
+let skipReturn=false
+window.addEventListener('pointerdown',event=>{
+  showFocus=false;highlight()
+  if(state==='play' && game.retrieval && !(event.target as Element)?.closest('button,[data-action],#stick,#duoStick'))skipReturn=true
+})
 window.addEventListener('keydown',e=>{
   if(state==='play'&&ends.step==='results'&&!e.repeat){
     if(duo.shared&&e.code==='KeyF'){e.preventDefault();rematch(2);return}
@@ -366,10 +370,10 @@ function hud(target=-1){
   }
   const cmd=relaunch?keeperChoices:restart==='penalty'?(team===mySide?move+' Vise  ·  '+key+' pour tirer':game.keeper>=0?move+' Garde le but':'Tir adverse'):(team===mySide?restart==='throw'?move+' Vise · '+pass+' Court · '+key+' Long':move+' Oriente et passe '+pass:'À '+club(team===1?1:0).short)
   const engagement=game.awaitingKickoff&&!el('tools').hidden
-  promptHtml('restart',count>0||game.phase!=='play'||(practice&&practice.step!==freePlay&&release>0)||game.throwWindup>0||duo.progress(game,approach)>0?'':game.missTime>0?'Tir manqué !':engagement?(duo.mode?(game.owner===game.active?'Or':'Cyan')+' engage  ·  ':'À toi d’engager  ·  ')+move+' ou '+pass:release>0?keeperChoices+'  ·  '+Math.ceil(release)+' s':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
+  promptHtml('restart',count>0||game.phase!=='play'||(practice&&practice.step!==freePlay&&release>0)||game.throwWindup>0||duo.progress(game,approach)>0?'':game.retrieval?action+'  ·  '+(phone?'Touche pour passer':pass+' Passer'):game.missTime>0?'Tir manqué !':engagement?(duo.mode?(game.owner===game.active?'Or':'Cyan')+' engage  ·  ':'À toi d’engager  ·  ')+move+' ou '+pass:release>0?keeperChoices+'  ·  '+Math.ceil(release)+' s':restart?action+'  ·  '+cmd+'  ·  '+Math.ceil(game.restartTime)+' s':'')
   playerCard(game,spot,watching);duo.hud(game,players)
   const cd=mySide===1?game.duoPose.away:game.boostCooldown
-  el('power').hidden=!!(spot||(restart&&!relaunch)||count>0||game.phase!=='play'||game.missTime)
+  el('power').hidden=!!(game.retrieval||spot||(restart&&!relaunch)||count>0||game.phase!=='play'||game.missTime)
   const who=game.chargeTarget(duo.secondSeat),skill=SIGNATURES[who>=0?who:watching]
   const hint=cd<=0&&(skill.kind==='defence'||skill.condition==='rush'||skill.condition==='line')?'Maintiens Tacle sans ballon':cd>0?Math.ceil(cd)+' s':power.value?'Charge…':game.owner!==watching?'Prête':relaunch&&phone?'Maintiens Dégager':'Maintiens '+key
   promptHtml('charge',skill.name+' · '+hint)
@@ -567,6 +571,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
         advanceShow()
         input.confirm=input.pass=false
       }
+      if(game.retrieval && (skipReturn||input.confirm))input.swap=true
+      skipReturn=false
       if(duo.skipReplay)film.skip()
       if(input.camera&&!el('camera').hidden)el('camera').click()
       if(input.timeOfDay)el('dusk').click()

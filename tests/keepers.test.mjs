@@ -1,3 +1,4 @@
+import {delivered} from './delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match, PITCH } from '../src/match.ts'
@@ -267,6 +268,7 @@ function sendOut(m, team, edge, lateral = false) {
   Object.assign(m.ball, { x: lateral ? 2 : edge * (PITCH.halfLength + PITCH.radius - 0.01), z: lateral ? edge * (PITCH.halfWidth + PITCH.radius - 0.01) : 4 })
   tick(m)
   assert.deepEqual(m.events, ['out'])
+  delivered(m)
 }
 
 test('les sorties de but reviennent aux gardiens, y compris en individuel', () => {
@@ -532,6 +534,7 @@ test('les relances à 144 Hz visent le bon couloir et les joueurs rejoignent la 
             Object.assign(m.ball, { x: -m.pitch.halfLength - 0.17, z: edge * 4 })
             tick(m)
             assert.equal(m.restartKind, 'goalKick')
+            delivered(m)
             const target = m.passPreview(x, z)
             assert.equal(target, z === 0 ? 6 : z === edge ? 0 : 1)
             m.update(1 / 144, {

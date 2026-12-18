@@ -1,7 +1,8 @@
 import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
+import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 
-export const PROTOCOL = 3
+export const PROTOCOL = 4
 export const GAME_VERSION = '0.7.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
@@ -64,7 +65,10 @@ const header=55,playerBytes=13
 // Instantané complet et indépendant. Une perte ne casse jamais les suivants.
 // Vitesses du ballon en 1/3 m/s, des joueurs en 1/14 m/s, positions au millimètre.
 export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,flipped=false){
-  const view=new DataView(new ArrayBuffer(header+playerBytes*m.players.length))
+  const retrieval=m.retrieval
+  const moving=m.attendants.filter(c=>c.phase!=='idle')
+  const extra=moving.length||retrieval?2+10*moving.length+(retrieval?4:0)+(retrieval?.original?6:0):0
+  const view=new DataView(new ArrayBuffer(header+playerBytes*m.players.length+extra))
   let i=0
   const byte=(v:number)=>view.setUint8(i++,clamp(Math.round(v),0,255))
   const axis=(v:number)=>view.setInt8(i++,clamp(Math.round(v),-127,127))
@@ -94,10 +98,27 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
     byte((p.dodge??0)*600);byte((p.slide??0)*240)
     byte((p.jump?128:0)|((p.tackleFoot??1)<0?64:0)|clamp(Math.round((p.stumble??0)*60),0,63))
   }
+  // Uniquement les enfants en mouvement, y compris pendant leur retour.
+  // L'invité n'a pas à rejouer la sortie si la première trame s'est perdue.
+  if(extra){
+    byte(moving.reduce((mask,c)=>mask|(1<<c.id),0))
+    const r=retrieval
+    byte(r?(1+r.child)|(r.server<<3)|(r.spare?64:0)|(r.skipped?128:0):0)
+    if(r){
+      byte(r.elapsed*80);byte(r.duration*80);byte(r.catch*255);byte(r.flight*255)
+      if(r.original){pos(r.original.x);pos(r.original.y);pos(r.original.z)}
+    }
+    for(const c of moving){
+      byte(childPhases.indexOf(c.phase))
+      pos(c.x);pos(c.z);axis(Math.atan2(c.fz,c.fx)*40)
+      byte(c.speed*20);byte(c.bend*255);byte(c.raise*255);byte(c.stride*40)
+    }
+  }
   return view.buffer
 }
 export function decodePacket(m:Match,bytes:ArrayBuffer){
-  if(bytes.byteLength!==header+playerBytes*m.players.length)return null
+  const core=header+playerBytes*m.players.length
+  if(bytes.byteLength<core||bytes.byteLength>core+72||bytes.byteLength===core+1)return null
   const view=new DataView(bytes)
   let i=0
   const byte=()=>view.getUint8(i++),axis=()=>view.getInt8(i++)
@@ -139,6 +160,34 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
     const pose=byte()
     p.jump=!!(pose&128);p.tackleFoot=tackle&128?(pose&64?-1:1):0;p.stumble=(pose&63)/60
   }
+  m.retrieval=null
+  let mask=0
+  if(i<bytes.byteLength){
+    mask=byte()
+    const info=byte(),child=(info&7)-1,server=(info>>3)&7,spare=!!(info&64)
+    const count=m.attendants.filter(c=>mask&(1<<c.id)).length
+    if(mask>=64||!mask||bytes.byteLength!==i+count*10+(info?4:0)+(spare?6:0))return null
+    if(info){
+      if(!kind||child<0||child>=6||server>=6||!(mask&(1<<child))||!(mask&(1<<server)))return null
+      const elapsed=byte()/80,duration=byte()/80,catching=byte()/255,flight=byte()/255
+      if(!duration||elapsed>duration)return null
+      const original=spare?{x:pos(),y:pos(),z:pos()}:null
+      m.retrieval={child,server,elapsed,duration,spare,skipped:!!(info&128),catch:catching,flight,original}
+    }
+  }
+  for(const c of m.attendants){
+    if(!(mask&(1<<c.id))){
+      if(c.phase!=='idle')Object.assign(c,attendants(m.pitch)[c.id])
+      continue
+    }
+    const phase=childPhases[byte()]
+    if(!phase||phase==='idle')return null
+    c.phase=phase
+    c.x=pos();c.z=pos()
+    const yaw=axis()/40
+    c.fx=Math.cos(yaw);c.fz=Math.sin(yaw)
+    c.speed=byte()/20;c.bend=byte()/255;c.raise=byte()/255;c.stride=byte()/40
+  }
   return {seq,ack,approach,round}
 }
 
@@ -178,6 +227,17 @@ export class Playback {
         const t=next.players[p.id]
         p.x+=(t.x-p.x)*mix;p.z+=(t.z-p.z)*mix
         p.vx+=(t.vx-p.vx)*mix;p.vz+=(t.vz-p.vz)*mix
+      }
+      for(const c of game.attendants){
+        const q=next.attendants[c.id]
+        if(c.phase==='idle' && q.phase==='idle')continue
+        for(const k of ['x','z','speed','raise','bend'] as const)c[k]+=(q[k]-c[k])*mix
+        const delta=q.stride-c.stride
+        c.stride+=Math.atan2(Math.sin(delta),Math.cos(delta))*mix
+      }
+      const a=game.retrieval,b=next.retrieval
+      if(a&&b&&a.child===b.child){
+        for(const k of ['elapsed','catch','flight'] as const)a[k]+=(b[k]-a[k])*mix
       }
       for(const k of ['x','y','z'] as const)game.ball[k]+=(next.ball[k]-game.ball[k])*mix
     }

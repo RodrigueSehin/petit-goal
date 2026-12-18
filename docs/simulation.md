@@ -109,7 +109,7 @@ Les règles suivantes sont des choix de jeu à faire essayer aux équipes de qua
 | --- | --- |
 | Ballon entièrement sorti par le côté | Touche à l’équipe opposée à celle du dernier contact, à la hauteur de la sortie. Choisir un partenaire et presser la passe pour un lancer à deux mains. Le tir donne un lancer plus tendu. |
 | Ballon entièrement sorti au fond hors cage | Sortie de but si l’attaque l’a touché en dernier. Corner côté sortie si le dernier contact vient de la défense. La passe remet au pied vers le partenaire visé, le tir envoie un centre plus levé et rapide. |
-| Aucune commande de remise | Choix automatique après 4 s pour une remise humaine. L’IA choisit en 1,2 à 1,65 s. Une touche ajoute ensuite 0,48 s de préparation au lancer. La mise en place est immédiate. Deux partenaires de champ se proposent sur un corner ou une touche. Les gardiens restent en place. |
+| Aucune commande de remise | Choix automatique après 4 s pour une remise humaine. L’IA choisit en 1,2 à 1,65 s. Une touche ajoute ensuite 0,48 s de préparation au lancer. Le ramassage dure au plus 3 s. La décision humaine en touche tient compte de ce temps pour reprendre dans les 6 s. Deux partenaires de champ se proposent sur un corner ou une touche. Les gardiens restent en place. |
 | Séance de tirs au but | Après un nul au chrono, tirage du premier camp, jusqu’à trois tirs chacun puis mort subite par paires. |
 | Spéciale | Maintenir Tir jusqu’au seuil du geste. Les commandes sont suspendues pendant les penalties et les séances. |
 
@@ -139,6 +139,12 @@ Lors d’une prise, le ballon accompagne le geste vers les mains puis redescend 
 En grand but, le centre du ballon peut passer au-dessus des mains du gardien et sous la barre. Une frappe ordinaire prend davantage de hauteur avec la distance, jusqu’à une vitesse verticale initiale de 6,35 m/s. Dans l’axe, la portée en hauteur du gardien s’arrête à 1,83 m. En bout de plongeon, elle descend à 1,52 m, pour une portée latérale de 1,08 m du côté engagé. Les petites cages gardent leurs trajectoires plus basses.
 
 Le premier contrôle amortit l’écart entre la balle et le pied sur plusieurs pas. Les partenaires laissent passer le ballon destiné à un autre joueur. Les adversaires peuvent intercepter s’ils se placent sur la trajectoire. Un ballon rapide ou qui arrive dans leur dos limite leur portée passive. Un adversaire placé directement dans le couloir peut notamment couper Flèche. À la sortie du terrain, le moteur réorganise les joueurs pour la remise arrêtée. Après un corner, le tireur revient sur le terrain pendant les 280 ms qui suivent le centre.
+
+## Ramassage
+
+Six enfants se répartissent les quatre côtés à 1,35 m des lignes. Après une sortie, le plus proche court puis ralentit et se baisse. La balle repart vers les mains du lanceur ou les pieds du gardien ou du tireur de corner. Sur un ballon très haut, très rapide ou hors de portée, un second enfant sert une balle de remplacement pendant la récupération de la première. Les joueurs rejoignent leurs places pendant le même mouvement de caméra.
+
+Une pression sur Passe ou un tap accélère la remise. Le geste de touche reste à choisir pendant 950 ms, puis le lanceur joue automatiquement. À deux, les deux joueurs peuvent abréger le ramassage. L’hôte choisit l’enfant et transmet les poses du retour par le protocole 4. Les [tests de ramassage](../tests/ramasseurs.test.mjs) contrôlent le délai, les limites du terrain et le mouvement de caméra.
 
 ## Déroulement d’une touche
 
@@ -232,11 +238,11 @@ Lancer `PETIT_GOAL_SOAK=1 npm test` pour ajouter 180 matchs au chrono. À chaque
 
 | Contrôle | Profil adverse | Buts verts | Buts rouges | Relances vertes réussies |
 | --- | ---: | ---: | ---: | ---: |
-| Équipe | 0 | 0 | 281 | 155 / 157 |
-| Équipe | 1 | 0 | 501 | 158 / 165 |
-| Équipe | 2 | 0 | 409 | 57 / 59 |
-| Individuel | 0 | 86 | 95 | 61 / 70 |
-| Individuel | 1 | 50 | 280 | 93 / 96 |
+| Équipe | 0 | 0 | 282 | 158 / 160 |
+| Équipe | 1 | 0 | 498 | 150 / 159 |
+| Équipe | 2 | 0 | 405 | 54 / 55 |
+| Individuel | 0 | 89 | 94 | 61 / 70 |
+| Individuel | 1 | 48 | 280 | 96 / 99 |
 | Individuel | 2 | 3 | 322 | 33 / 35 |
 
 Ce test de stabilité ne mesure ni l’équilibre face à des humains ni les performances graphiques. Le contrôle équipe bascule sur le porteur, qui reste alors immobile dans ce scénario. En individuel, les trois coéquipiers verts jouent de façon autonome.

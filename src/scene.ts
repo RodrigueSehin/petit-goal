@@ -1,4 +1,5 @@
 import {paintDraft} from './squads.ts'
+import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
 import { rays } from './specials/rays'
 import {fade,type Take} from './shootout/cinema'
@@ -107,6 +108,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
   const pitch=makePitch(app,names.length)
   const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=pitch
+  const lostBall=ball.clone()
+  ball.parent!.addChild(lostBall)
+  lostBall.enabled=false
   const partnerRing=ring.clone()
   const secondMat=ring.render!.material!.clone() as pc.StandardMaterial
   secondMat.emissive.set(0,.87,1);secondMat.diffuse.set(.1,.73,1);secondMat.update()
@@ -165,10 +169,17 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt
     const X=m.pitch.halfLength
     updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id)
-    animate(clock,!menu && m.phase==='goal',menu?undefined:m)
+    animate(clock,!menu && m.phase==='goal',menu?undefined:m,demo>=0)
     const ratio=innerWidth/innerHeight
     const portrait=ratio<.98
     const b=m.ball
+    const delivery=m.retrieval
+    lostBall.enabled=!menu&&!!delivery?.original
+    if(delivery?.original){
+      const old=delivery.original
+      lostBall.setLocalScale(.423,.423,.423)
+      lostBall.setPosition(old.x,Math.max(.2115,old.y),old.z)
+    }
     let hit:ReturnType<typeof displayContact>=null
     if(menu){
       metrics?.hide()
@@ -191,7 +202,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     for(let i=m.players.length;i<rigs.length;i++)rigs[i].entity.enabled=shadows[i].enabled=false
     const goal=demo<0&&m.phase==='goal'&&!s, sign=s?(s.team?-1:1):m.scorer===0?1:-1
     const a=m.players[m.active]
-    const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(m.restartKind&&lastRestart!==m.restartKind)
+    const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(!delivery&&m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
       variant=preview===undefined?nextCelebration(variant,celebrationVariants.length):previewVariant
       const team=m.players.filter(p=>p.team===m.scorer)
@@ -224,7 +235,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
       goalLabel.dataset.scorer=names[hero]
     }
-    const holdId=m.restartKind==='throw'?m.restartPlayer:-1
+    const holdId=m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
     const wide=view===1
     const penalty=!intro&&(!!s||m.shootout||m.penaltyActive)
     if(s)taker=s.player
@@ -238,8 +249,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(inSpot)dress(keeper?.team===0?keeper.id:-1,keeper?.team===1?keeper.id:-1)
     else if(m.hasKeepers)dress(2,5)
     else dress()
-    ring.enabled=!goal&&!penalty
-    tip.hidden=goal||penalty
+    ring.enabled=!goal&&!penalty&&!delivery
+    tip.hidden=goal||penalty||!!delivery
     const focus=first?1:1-Math.exp(-7.3*dt)
     const lens=first?1:1-Math.exp(-6*dt)
     wasMenu=false
@@ -286,6 +297,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       cam.setPosition(new pc.Vec3().lerp(origin,cam.getPosition(),outletMix))
       cam.setRotation(new pc.Quat().slerp(dirA,cam.getRotation(),outletMix))
     }
+    if(delivery && !quiet && !reduced.matches) followReturn(cam,m,ratio)
     if(holdId>=0||m.throwTime>0){
       const th=m.players[holdId>=0?holdId:m.thrower]
       const fade=holdId>=0?Math.min(1,m.throwWindup*3.3):Math.min(1,m.throwTime*3.8)
@@ -365,7 +377,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))
-      const hold=m.restartPlayer===i&&m.restartKind==='throw', toss=m.thrower===i?m.throwTime/.34:0
+      const hold=holdId===i, toss=m.thrower===i?m.throwTime/.34:0
       const caught=m.owner===i?m.catchPose:0
       const keep=i!==demo&&atGoal(i)&&!m.keeperRoaming(i)&&!hold&&m.owner!==i&&m.restartPlayer!==i&&p.kick<=0
       const run=keep||hold?0:r.run
@@ -379,6 +391,11 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const breath=Math.sin(clock*2.65+i)
       const stance=keep?1:hold?0:.32+.14*breath
       const pose=hold||toss>0?throwPose(m.throwWindup,toss,breath):null
+      if(delivery && hold && pose){
+        const u=fade((delivery.elapsed-delivery.duration+.30)/.30)
+        pose.height=follow(1.22,pose.height,u)
+        pose.depth=follow(.46,pose.depth,u)
+      }
       const dive=keep?m.keeperDive(i):0
       const reach=keep&&inSpot&&spotClock>0?Math.sin(Math.min(1,spotClock/.45)*Math.PI)*clamp(p.vz*.19,-1,1)*end:dive*(p.team===0?-1:1)
       const lift=hold&&pose?-pose.crouch:-.105*stance-.07*bend-.063*stride*stride+.028*run
@@ -447,6 +464,13 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         if(hold&&pose){
           throwFeet(r.body,r.limbs[k],side,pose.crouch)
           grip(upper,lower,side,heldBall,r.entity.getRotation())
+          if(delivery && delivery.catch<1){
+            const reach=delivery.catch
+            for(const [node,angle] of [[upper,-21],[lower,-33]] as const){
+              node.setLocalRotation(new pc.Quat().slerp(new pc.Quat().setFromEulerAngles(angle,0,0),node.getLocalRotation(),reach))
+              node.setLocalScale(1,follow(1,node.getLocalScale().y,reach),1)
+            }
+          }
         }
         else{
           upper.setLocalScale(1,1,1);lower.setLocalScale(1,1,1)
@@ -525,7 +549,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const bz=netTime?clamp(b.z,.26-m.goalHalfWidth,m.goalHalfWidth-.26):b.z
     if(transition)ball.setPosition(follow(b.x,end*m.pitch.spot,transition),.11,follow(b.z,0,transition))
     else if(s)ball.setPosition(b.x,Math.max(.11,b.y),b.z)
-    else if(holdId>=0)ball.setPosition(heldBall)
+    else if(holdId>=0 && (!delivery||delivery.flight>=1))ball.setPosition(heldBall)
     else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
     else if(hit)ball.setPosition(hit.x,hit.y,hit.z)
     else ball.setPosition(bx,by,bz)
@@ -561,6 +585,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   // La galerie utilise les vrais maillages du match, à un mètre du centre.
   function showcase(id:number,dt:number){
+    lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
     clock+=dt;animate(clock,false);updateGrass(clock)
@@ -605,7 +630,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const small=!match.hasKeepers
     updateGrass(clock,small,match.stadium.id)
     animate(clock,false,match)
-    players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
+    lostBall.enabled=players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
     for(const shadow of shadows)shadow.enabled=false
     frames.enabled=true
     const width=Math.min(1,2*canvas.height/canvas.width),height=canvas.width*width/(2*canvas.height)
