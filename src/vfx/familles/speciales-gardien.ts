@@ -100,7 +100,9 @@ export function gardeTenue(ctx:Ctx,id:number,e:Effet,age:number,saved:boolean){
   if(!tenu[id])return false
   const b=m.ball
   const near=(b.x-k.x)*(b.x-k.x)+(b.z-k.z)*(b.z-k.z)<16
-  if(age>=s.duration||saved&&near&&(style===RUSH||style===READ)){tenu[id]=0;return false}
+  if(age>=s.duration){tenu[id]=0;return false}
+  // La Sortie et l'Œil finissent sur l'arrêt : gardeArret les éteint après avoir joué le sien.
+  if(saved&&near&&(style===RUSH||style===READ))return true
   const dir=k.team?-1:1,pool=ctx.pool
   const moved=sqrt((k.x-lx[id])*(k.x-lx[id])+(k.z-lz[id])*(k.z-lz[id]))
   lx[id]=k.x;lz[id]=k.z;chemin[id]+=moved

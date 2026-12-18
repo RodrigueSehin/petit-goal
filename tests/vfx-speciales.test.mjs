@@ -318,6 +318,29 @@ test('les sons : départ et arrivée pour le champ, « gardien » pour les gardi
   }
 }))
 
+test('un arrêt pendant une parade : le motif claque une fois, la Sortie et l’Œil s’éteignent',()=>campaign(()=>{
+  const onde=cellNamed('onde')
+  for(const id of ['rush','grip','read']){
+    const s=catalog.find(t=>t.id===id),heard=[]
+    let saved=-1,last=-1,shake=0
+    const {log,m}=joue(s,{log:true,frames:240,each(game,engine,f){
+      for(let i=0;i<cues.count;i++)heard.push(nomDuSon(cues.id[i]))
+      cues.count=0
+      if(game.events.includes('save')&&saved<0){saved=f;shake=engine.feel.trauma}
+    }})
+    assert.ok(saved>0,id+' : le tir est arrêté')
+    assert.equal(heard.filter(n=>n==='gardien').length,2,id+' : départ puis arrêt')
+    const stop=log.filter(d=>d.frame===saved)
+    assert.ok(stop.filter(d=>d.cell===onde).length>=2&&stop.some(d=>d.cell===MARQUES[rangDe(id)]),id+' : arcs repoussés et marque à l’arrêt')
+    assert.ok(stop.length<=14)
+    assert.ok(shake>0,id+' : secousse à l’arrêt')
+    for(const d of log)last=Math.max(last,d.frame)
+    if(id==='grip')assert.ok(last>saved+30,'le Filet reste tendu après l’arrêt')
+    else assert.ok(last<=saved+1,id+' s’éteint sur l’arrêt (dernière forme image '+last+', arrêt image '+saved+')')
+    void m
+  }
+}))
+
 test('trois spéciales enchaînées tiennent les plafonds, dans les deux qualités',()=>campaign(()=>{
   for(const [level,device] of [['high',desk],['low',phone]]){
     const kit=moteur(level,device),budget=BUDGETS[level]
