@@ -81,7 +81,7 @@ export function impact(ctx:Ctx,x:number,z:number,from:number,to:number,life:numb
   // Deux étoiles : celle du club déborde sous la blanche et dit qui agit.
   for(let k=0;k<2;k++){
     const d=ctx.pool.draft(),s=k?1:1.3
-    d.cell=IMPACT;d.mode=PLANE;d.x=x;d.y=k?.052:.046;d.z=z;d.size=from*s;d.grow=Math.min(1.2,to*s);d.life=life;d.step=24;d.fadeOut=.3
+    d.cell=IMPACT;d.mode=PLANE;d.x=x;d.y=k?.052:.046;d.z=z;d.size=from*s;d.grow=Math.min(1.8,to*s);d.life=life;d.step=24;d.fadeOut=.3
     d.rot=rot+(k?0:.63);d.priority=KEY
     if(k){d.r=CREME[0];d.g=CREME[1];d.b=CREME[2]}else{d.r=r;d.g=g;d.b=b}
     ctx.pool.add()
@@ -92,7 +92,7 @@ function trait(ctx:Ctx,x:number,y:number,z:number,ux:number,uy:number,uz:number,
   r:number,g:number,b:number){
   const d=ctx.pool.draft()
   d.cell=TRAIT_VITESSE;d.mode=AXIS;d.ax=ux;d.ay=uy;d.az=uz;d.x=x;d.y=y;d.z=z
-  d.size=.4;d.grow=.14;d.long=long/.4;d.life=life;d.delay=delay;d.step=24;d.fadeOut=.3;d.priority=NORMAL
+  d.size=.5;d.grow=.18;d.long=long/.5;d.life=life;d.delay=delay;d.step=24;d.fadeOut=.3;d.priority=NORMAL
   d.r=r;d.g=g;d.b=b
   ctx.pool.add()
 }
@@ -126,11 +126,11 @@ function eclats(ctx:Ctx,cell:number,n:number,x:number,y:number,z:number,ux:numbe
  */
 effet('jeu.frappe',(ctx,at)=>{
   const bx=at.x-at.dx*.34,bz=at.z-at.dz*.34
-  impact(ctx,bx,bz,.4,.92,.1,at.r,at.g,at.b)
+  impact(ctx,bx,bz,.7,1.38,.12,at.r,at.g,at.b)
   // Les traits naissent là où le ballon vient de passer, jamais devant lui.
   const px=-at.dz,pz=at.dx
   for(let k=-1;k<=1;k+=2)
-    trait(ctx,at.x+at.dx*.7+px*.34*k,Math.max(.12,at.y+at.dy*.7),at.z+at.dz*.7+pz*.34*k,at.dx,at.dy,at.dz,1.1,.2,.04,at.r,at.g,at.b)
+    trait(ctx,at.x+at.dx*.7+px*.34*k,Math.max(.12,at.y+at.dy*.7),at.z+at.dz*.7+pz*.34*k,at.dx,at.dy,at.dz,1.6,.22,.04,at.r,at.g,at.b)
   seme(ctx,at.id,bx,bz,-at.dx,-at.dz,ctx.n(3),1.3,NORMAL)
   ctx.feel.shake('light')
 })
@@ -140,7 +140,7 @@ effet('jeu.poteau',(ctx,at)=>{
   // `at.x,at.z` : le montant. L'étoile se décale du côté opposé au ballon
   // (`dy` : écart en z du ballon au montant) et vers l'arrière de la cage.
   const side=at.dy>=0?1:-1
-  etoile(ctx,ECLAT,at.x-at.dx*.18,y+.15,at.z+side*.32,.3,.85,.1)
+  etoile(ctx,ECLAT,at.x-at.dx*.18,y+.2,at.z+side*.42,.5,1.15,.12)
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,.9,.22,0,1.2,CREME[0],CREME[1],CREME[2])
   arc(ctx,at.x+at.dx*.6,y,at.z,at.dx,0,1.2,.26,.05,2,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,y,at.z,at.dx,0,4.5,2.2,.36,CREME[0],CREME[1],CREME[2])
@@ -149,7 +149,7 @@ effet('jeu.poteau',(ctx,at)=>{
 /** Transversale : même éclat, la barre sonne de part et d'autre du choc (deux traits le long d'elle), éclats qui tombent. */
 effet('jeu.barre',(ctx,at)=>{
   // Au-dessus de la barre, côté opposé au ballon qui retombe dessous (`dz` : hauteur de la barre moins celle du ballon).
-  etoile(ctx,ECLAT,at.x-at.dx*.18,at.y+(at.dz>=0?.34:-.34),at.z,.3,.85,.1)
+  etoile(ctx,ECLAT,at.x-at.dx*.18,at.y+(at.dz>=0?.44:-.44),at.z,.5,1.15,.12)
   for(let s=-1;s<=1;s+=2)trait(ctx,at.x+at.dx*.16,at.y+.12,at.z+s*1.15,0,0,1,1.1,.24,.03,CREME[0],CREME[1],CREME[2])
   eclats(ctx,GRAIN,ctx.n(5),at.x+at.dx*.2,at.y,at.z,at.dx,0,2.4,-.6,.36,CREME[0],CREME[1],CREME[2])
   ctx.feel.stop('light');ctx.feel.shake('light')
@@ -165,13 +165,13 @@ effet('jeu.arret',(ctx,at)=>{
   d.cell=ANNEAU_FIN;d.mode=FACE;d.x=at.x;d.y=y;d.z=at.z;d.size=1.2;d.grow=1.02;d.life=.24;d.step=24;d.fadeOut=.3;d.priority=KEY
   d.r=at.r;d.g=at.g;d.b=at.b
   ctx.pool.add()
-  etoile(ctx,ECLAT,at.x+at.dx*.6,y,at.z,.3,.84,.1)
+  etoile(ctx,ECLAT,at.x+at.dx*.7,y,at.z,.5,1.15,.12)
   eclats(ctx,LOSANGE,ctx.n(5),at.x+at.dx*.5,y,at.z,at.dx,0,3.6,2.4,.4,at.r2,at.g2,at.b2)
   ctx.feel.stop('light')
 })
 /** Tacle debout réussi : étoile au sol sous le ballon, gerbe du sol vers le porteur. `dx,dz` : du tacleur vers le porteur. */
 effet('jeu.tacle',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.4,.92,.1,at.r,at.g,at.b)
+  impact(ctx,at.x,at.z,.6,1.3,.12,at.r,at.g,at.b)
   seme(ctx,at.id,at.x+at.dx*.3,at.z+at.dz*.3,at.dx,at.dz,ctx.n(6),1.7,NORMAL)
   ctx.feel.shake('light')
 })
@@ -216,7 +216,7 @@ effet('jeu.geste',(ctx,at)=>{
   d.cell=GESTES[at.id]??CROCHET;d.mode=PLANE;d.x=at.x+at.dx*.5+px*.75*side;d.y=.05;d.z=at.z+at.dz*.5+pz*.75*side
   // La rotation couche le dessin le long de la course ; le côté le retourne.
   d.rot=cap(at.dx,at.dz)+(side<0?Math.PI:0);d.long=side<0?-1:1
-  d.size=.6;d.grow=1.15;d.life=.28;d.step=24;d.fadeOut=.25;d.priority=KEY;d.r=at.r;d.g=at.g;d.b=at.b
+  d.size=.9;d.grow=1.6;d.life=.28;d.step=24;d.fadeOut=.25;d.priority=KEY;d.r=at.r;d.g=at.g;d.b=at.b
   ctx.pool.add()
   eclats(ctx,CROIX,ctx.n(2),d.x,.2,d.z,at.dx,at.dz,2.4,1.6,.28,CREME[0],CREME[1],CREME[2])
 })

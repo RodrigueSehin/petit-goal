@@ -22,11 +22,14 @@ void main(){
 const fragment=`
 uniform sampler2D uAtlas;
 uniform vec3 uInk;
+uniform float pgNight;
 varying vec2 vUv;
 varying vec4 vColor;
 void main(){
   vec4 m=texture2D(uAtlas,vUv);
-  vec3 tint=vColor.rgb;
+  // La nuit, les teintes sombres et neutres (poussière, impacts) remontent
+  // vers le clair : sur un sol éteint elles disparaissaient.
+  vec3 tint=mix(vColor.rgb,vColor.rgb*.62+vec3(.38,.36,.32),pgNight*.55);
   vec3 base=mix(tint,mix(tint,vec3(1.,.975,.88),.76),m.g);
   base=mix(base,tint*vec3(.55,.44,.64),m.b);
   gl_FragColor=vec4(mix(uInk,base,m.r),m.a*vColor.a);

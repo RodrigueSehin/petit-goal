@@ -12,6 +12,7 @@ import { seme } from './jeu-sol.ts'
 import { plat,cap } from './jeu-reperes.ts'
 import { T,rang,entre } from './jeu-hasard.ts'
 import { impact } from './jeu-contacts.ts'
+import { MOTIF } from './buts-formes.ts'
 
 const TAU=Math.PI*2
 // Cinq motifs de ruban manquaient au vocabulaire commun. Le sillage avance vers la droite.
@@ -160,7 +161,7 @@ function gerbe(ctx:Ctx,club:number,n:number,x:number,y:number,z:number,ux:number
  */
 effet('jeu.combo',(ctx,at)=>{
   const bx=at.x-at.dx*.3,bz=at.z-at.dz*.3
-  anneau(ctx,bx,bz,.6,1.4,.42,0,at.r,at.g,at.b)
+  anneau(ctx,bx,bz,.8,2,.42,0,at.r,at.g,at.b)
   // Les trois autres combos finissent par une frappe puissante, qui pose déjà son étoile.
   if(at.id===0)impact(ctx,bx,bz,.3,.72,.1,at.r2,at.g2,at.b2)
   // Les chevrons partent devant, à plat : deux en file pour l'une-deux, un seul
@@ -188,7 +189,14 @@ effet('jeu.combo',(ctx,at)=>{
   ctx.feel.punch('light')
 })
 /** Marque d'un des trois joueurs au départ du combo d'équipe. `scale` : diamètre final, `power` : retard. */
-effet('jeu.equipe.marque',(ctx,at)=>anneau(ctx,at.x,at.z,.6,at.scale,.5,at.power,at.r,at.g,at.b))
+effet('jeu.equipe.marque',(ctx,at)=>{
+  anneau(ctx,at.x,at.z,.6,at.scale,.5,at.power,at.r,at.g,at.b)
+  // Le motif du club, posé au sol au centre : sans lui, l'anneau ressemblait à celui du receveur.
+  const d=ctx.pool.draft()
+  d.cell=MOTIF+at.id;d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=Math.min(1.4,at.scale*.6);d.life=.55;d.delay=at.power
+  d.step=12;d.fadeOut=.15;d.priority=KEY;d.r=at.r2;d.g=at.g2;d.b=at.b2
+  ctx.pool.add()
+})
 /** Départ du combo d'équipe, sous le premier joueur : ronde du motif du club, éclats du sol, resserrement fort. `id` : club, `scale` : sol. */
 effet('jeu.equipe.depart',(ctx,at)=>{
   gerbe(ctx,at.id,ctx.n(6),at.x,.06,at.z,1,0,3.2,4.2,.52,.5)
@@ -199,6 +207,10 @@ effet('jeu.equipe.depart',(ctx,at)=>{
 effet('jeu.equipe.relais',(ctx,at)=>{
   const t=at.id*6
   anneau(ctx,at.x,at.z,.5,1.9,.4,0,teintes[t],teintes[t+1],teintes[t+2])
+  const d=ctx.pool.draft()
+  d.cell=MOTIF+at.id;d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=1.3;d.life=.4;d.step=12;d.fadeOut=.15;d.priority=KEY
+  d.r=teintes[t+3];d.g=teintes[t+4];d.b=teintes[t+5]
+  ctx.pool.add()
   gerbe(ctx,at.id,ctx.n(5),at.x,.06,at.z,at.dx,at.dz,.7,5,.46,.4)
 })
 /** Frappe finale du combo d'équipe : grand anneau au sol, étoile, gerbe du motif dans l'axe du tir. */

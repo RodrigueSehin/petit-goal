@@ -38,7 +38,7 @@ type Point={x:number;z:number}
  */
 export function file(ctx:Ctx,cell:number,a:Point,b:Point,table:Float32Array,o:number,genre:number){
   const dx=b.x-a.x,dz=b.z-a.z,len=Math.sqrt(dx*dx+dz*dz)
-  const marge=genre===2?.6:.72,size=genre===2?.46:genre===1?.32:.26
+  const marge=genre===2?.6:.72,size=genre===2?.46:genre===1?.5:.42
   // À qualité réduite, le pas s'allonge : le lien reste entier avec moins de formes.
   const step=(genre===2?.7:.78)/ctx.budget.density,room=len-marge*2
   if(room<step)return 0

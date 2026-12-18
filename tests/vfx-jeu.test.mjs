@@ -108,7 +108,7 @@ test('la hiérarchie est fermée : passe < frappe puissante < petit combo < comb
   for(const cle of ['formes','taille','duree'])for(let i=1;i<rangs.length;i++)
     assert.ok(rangs[i][cle]>rangs[i-1][cle],cle+' : '+rangs.map(r=>r[cle].toFixed(2)).join(' < '))
   // Tailles et durées des paliers de la Direction.
-  assert.ok(passe.taille<=.6&&puissante.taille<=1.2+1e-6&&petit.taille<=1.4+1e-6&&equipe.taille<=3+1e-6)
+  assert.ok(passe.taille<=.6&&puissante.taille<=1.8+1e-6&&petit.taille<=2+1e-6&&equipe.taille<=3+1e-6)
   assert.ok(passe.duree<=.4&&puissante.duree<=.4&&petit.duree<=.6)
   // Marqueurs réservés : pas d'étoile sous le palier 1, pas de motif de club sous le palier 4.
   for(const c of [IMPACT,ETOILE,ECLAT])assert.ok(!passe.cells.has(c),'une passe ne porte pas d’étoile d’impact')
@@ -277,7 +277,7 @@ test('tacle, tacle glissé, interception, duel et arrêt donnent des effets diff
     const compte={}
     for(const q of p)compte[q.cell]=(compte[q.cell]||0)+1
     signatures.set(nom,JSON.stringify(Object.entries(compte).sort())+' secousse '+(b.feel.trauma>0)+' arrêt '+(b.feel.hold>0))
-    assert.ok(p.length-avant>=3&&p.every(q=>q.size<=1.2+1e-6),nom+' : palier 1, 1,2 m au plus')
+    assert.ok(p.length-avant>=3&&p.every(q=>q.size<=1.8+1e-6),nom+' : palier 1, 1,8 m au plus')
   }
   assert.equal(new Set(signatures.values()).size,5,[...signatures].join('\n'))
   // Le tacle glissé lance sa gerbe dans le sens de la glissade.
@@ -296,7 +296,7 @@ test('poteau et transversale : impact blanc cassé, arrêt sur image et secousse
     const {p,taille}=mesure(b,m)
     assert.ok(p.some(q=>q.cell===ECLAT),nom)
     assert.ok(p.every(q=>q.r>.9&&q.g>.9&&q.b>.8),'blanc cassé')
-    assert.ok(taille<=1.2+1e-6)
+    assert.ok(taille<=1.8+1e-6)
     assert.ok(Math.abs(b.feel.hold-STOP.light)<1e-9&&Math.abs(b.feel.trauma-SHAKE.light)<1e-9,nom+' : arrêt '+b.feel.hold+', secousse '+b.feel.trauma)
   }
   const {b,m}=pret()
@@ -323,7 +323,7 @@ test('les cinq gestes ont chacun leur forme, jouée quand le joueur passe son ad
         depuis=i
         const p=vivantes(b.pool)
         assert.ok(p.some(q=>q.cell===GESTES[k]),kind)
-        assert.ok(p.every(q=>q.size<=1.2+1e-6&&q.reste<=.3+1e-6),'0,3 s au plus')
+        assert.ok(p.every(q=>q.size<=1.8+1e-6&&q.reste<=.3+1e-6),'1,8 m et 0,3 s au plus')
         assert.ok(p.every(q=>Math.hypot(q.x-m.players[0].x,q.z-m.players[0].z)<1.3),'près des pieds')
       }
       if(!m.trick)break

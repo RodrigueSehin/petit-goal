@@ -198,13 +198,13 @@ Un effet qui gêne est d'abord raccourci de moitié, ensuite seulement réduit.
 
 ### 4. Une hiérarchie à paliers fermés
 
-Plus le moment compte, plus l'effet est fort. Chaque palier a un **marqueur que les paliers inférieurs n'ont jamais**.
+Plus le moment compte, plus l'effet est fort. Les tailles des paliers 1 et 2 ont été relevées après le premier tour de relecture (1,2 et 1,4 m au départ : invisibles en vue de dessus et sur téléphone). Chaque palier a un **marqueur que les paliers inférieurs n'ont jamais**.
 
 | Palier | Moments | Taille au plus | Marqueur réservé | Caméra et temps |
 |---|---|---|---|---|
 | 0 · Ordinaire | passe, contrôle, course, ballon qui sort | 0,6 m | aucun : poussière du sol, anneau du receveur | rien |
-| 1 · Appuyé | frappe puissante, tacle réussi, interception, duel gagné, geste réussi, poteau, transversale, arrêt | 1,2 m | **étoile d'impact** et sillage court sans motif (frappe : 0,15 s) | secousse légère ; poteau, barre et arrêt : arrêt sur image léger |
-| 2 · Petit combo | une-deux, passe et frappe, profondeur et reprise, talonnade et frappe | 1,4 m | **lien** dessiné entre les deux joueurs | resserrement léger à la réussite |
+| 1 · Appuyé | frappe puissante, tacle réussi, interception, duel gagné, geste réussi, poteau, transversale, arrêt | 1,8 m | **étoile d'impact** et sillage court sans motif (frappe : 0,15 s) | secousse légère ; poteau, barre et arrêt : arrêt sur image léger |
+| 2 · Petit combo | une-deux, passe et frappe, profondeur et reprise, talonnade et frappe | 2 m | **lien** dessiné entre les deux joueurs | resserrement léger à la réussite |
 | 3 · Spéciale | les 44 signatures | 2,5 m | **sillage à motif propre et marque du joueur** | resserrement moyen au départ, arrêt sur image moyen, secousse moyenne à l'arrivée |
 | 4 · Combo d'équipe | les 11 séquences de club | 3 m | **bandeau `#teamAction` et motif du club** sur les trois relais | resserrement fort ; le ralenti à 0,6 existant |
 | 5 · But | ordinaire < sur spéciale < sur combo d'équipe < décisif | plein cadre, jeu arrêté | **confettis, tribune, bandeau `#goalFlash`** | arrêt sur image fort, secousse forte, une seule fois |

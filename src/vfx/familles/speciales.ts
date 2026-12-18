@@ -15,7 +15,7 @@ import { STRETCH,AXIS,PLANE,GLOW,AMBIENT,KEY,createPool } from '../pool.ts'
 import { createRibbons,type Ribbons,type Ribbon } from '../ribbons.ts'
 import { createFeel } from '../feel.ts'
 import { makeRng } from '../rng.ts'
-import { HALO,ANNEAU,ANNEAU_FIN,ECLAT,TRAIT_VITESSE,BOUFFEE,ETOILE,POUSSIERE } from '../formes.ts'
+import { ANNEAU,ANNEAU_FIN,ECLAT,TRAIT_VITESSE,BOUFFEE,ETOILE,POUSSIERE } from '../formes.ts'
 import { SON } from '../sons.ts'
 import { chargeAt } from '../../specials/visual.ts'
 import { compte,oublier,particleCount } from '../../specials/rays.ts'
@@ -193,12 +193,7 @@ function depart(at:At){
     d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=ECLAT;d.size=strike?1.2:.9;d.grow=strike?2.2:1.6;d.life=.1;d.step=24
     d.fadeOut=.25;d.rot=K.rng.range(0,TAU);d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
     pool.add()
-    if(K.feel.flash()){
-      d=pool.draft()
-      d.x=x-dx*.3;d.y=.28;d.z=z-dz*.3;d.cell=HALO;d.blend=GLOW;d.size=.9;d.grow=strike?1.5:1.1;d.life=.085;d.fadeOut=.5
-      d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
-      pool.add()
-    }
+    // Pas d'éclair additif au départ : placé entre le ballon et le tireur, il couvrait le tireur.
   }
   // Anneau de choc au sol.
   d=pool.draft()
@@ -209,7 +204,7 @@ function depart(at:At){
   // dribble elle n'est pas frappée : elle suit le joueur pendant tout le geste.
   if(ball){
     d=pool.draft()
-    d.x=at.r2;d.y=.064;d.z=at.b2;d.mode=PLANE;d.cell=e.marque;d.size=1.6;d.grow=2.1;d.life=.36;d.step=24;d.fadeOut=.3
+    d.x=at.r2;d.y=.064;d.z=at.b2;d.mode=PLANE;d.cell=e.marque;d.size=2;d.grow=1.1;d.life=.26;d.step=24;d.fadeOut=.12
     d.rot=at.g2;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
     pool.add()
   }

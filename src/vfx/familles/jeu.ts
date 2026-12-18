@@ -288,7 +288,7 @@ function equipe(ctx:Ctx,play:boolean){
     for(let i=0;i<3;i++){
       const p=m.players[i===0?r.source:i===1?r.relay:r.finisher]
       if(!p)continue
-      at.x=p.x;at.z=p.z;at.scale=i?1.9:2.4;at.power=i*.1
+      at.x=p.x;at.z=p.z;at.scale=i?1.9:2.4;at.power=i*.1;at.id=r.club
       ctx.play('jeu.equipe.marque',at)
     }
     const p=m.players[r.source],q=m.players[r.relay]

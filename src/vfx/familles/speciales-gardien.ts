@@ -163,10 +163,11 @@ export function gardeTenue(id:number,e:Effet,age:number,saved:boolean){
       pool.add()
     }
   }else if(style===GRIP){
-    // La nappe de mailles, tendue derrière lui : le gardien reste devant.
+    // La nappe de mailles, posée au sol entre lui et sa ligne : dressée, elle
+    // passait devant son corps vue de la caméra de dessus.
     const d=pool.draft()
-    debout(d,dir,false)
-    d.x=x-dir*NX*.5;d.y=1.08;d.z=z-NZ*.5;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=2.1*(.45+.55*open);d.long=1.15
+    d.mode=PLANE;d.ax=0;d.ay=1;d.az=0;d.rot=dir>0?HALF:-HALF
+    d.x=x-dir*1.15;d.y=.06;d.z=z;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=2.1*(.45+.55*open);d.long=1.15
     d.rot+=t%2?.035:-.035;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
     pool.add()
   }else if(style===PUNCH){
