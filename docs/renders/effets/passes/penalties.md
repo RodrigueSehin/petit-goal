@@ -64,11 +64,11 @@ Regardé : les sept clips du palier A tournés depuis le dépôt, toutes famille
 - **Nuit** : Kribi (couronne, frappe, but) et Londres (frappe, poteau) se lisent, grâce au liseré clair de la couronne et au blanc cassé des impacts.
 - **Vue du gardien** (`penalty-gardien`) : le pire instant mesuré (43 % du ballon) est la bulle du public posée sur le ballon pendant la reprise au ralenti, pas un effet de cette famille.
 
-Couverture du ballon par clip du palier A (maximum, moyenne) : `penalty-marque` 0,7 % et 0,03 % ; `penalty-arrete` 10,6 % et 0,3 % ; `penalty-poteau` 42 % et 2 % avant correction (18 % sur image fixe après) ; `penalty-gardien` 43 % (bulle du public) et 2 %. Boîte du tireur : 9 % au plus. Particules en pointe : 22 (arrêt), 24 (poteau), 16 (vue du gardien), 74 avec l'éclat de la famille « buts ».
+Couverture du ballon par clip du palier A (maximum, moyenne) : `penalty-marque` 0,7 % et 0,03 % ; `penalty-arrete` 10,6 % et 0,3 % ; `penalty-poteau` 42 % et 2 % avant correction, **17,4 % et 1,1 %** sur le clip refait ; `penalty-gardien` 43 % (bulle du public) et 2 %. Boîte du tireur : 9 % au plus. Particules en pointe : 22 (arrêt), 24 (poteau), 16 (vue du gardien), 74 avec l'éclat de la famille « buts ».
 
 ### Ce qui reste faible ou non vérifié
 
-- `penalty-poteau` du palier A a été tourné avant la correction de la bouffée ; le banc, saturé par les tournages des autres familles (charge 19 sur 2 cœurs), a refusé cinq reprises. Les images fixes d'après correction sont prises, le clip reste à refaire.
+- Le banc était saturé par les tournages des autres familles (charge 19 sur 2 cœurs, cinq prises refusées au chargement de la page) : `penalty-poteau` a été refait après correction, les autres clips du palier A datent d'avant les deux dernières retouches (bouffée de la frappe, étoile du poteau), qui ne changent rien à ce qu'ils montrent sauf la frappe sur sol dur.
 - Palier B (`penalty-arrete`, `camera-but`) et 1920 × 1080 : jugés sur images fixes et sur les clips de la copie isolée, pas refilmés depuis le dépôt pour la même raison.
 - Le penalty de match (hors séance) passe par le même `m.spot` et le même code ; il n'a pas de moment au banc et n'a pas été filmé.
 - « Réduire les effets » : vérifié par les tests (mêmes particules, aucune secousse, aucun éclair, aucun arrêt), pas à l'image : dans le jeu, `scene.ts` coupe aujourd'hui tous les effets avec cette option (voir [effets.md](../../../effets.md)).

@@ -60,4 +60,4 @@ Les effets de la séance et du penalty de match sont dessinés en 3D par [src/vf
 - **But.** Un but vu en direct est éclaté par la famille « buts », comme tout but. Si le ballon a touché le gant, le cinéma montre son ralenti et la famille « buts » ne voit pas ce but : `penalties.but` le joue alors, 0,075 s après la ligne, sans caméra ni son. Même règle pour le but décisif rejoué par la reprise.
 - **Reprise au ralenti.** Les impacts rejouent, à leur place et à la moitié de la vitesse. Ni secousse, ni éclair, ni arrêt, ni son.
 - **« Réduire les effets ».** Le cinéma coupe déjà gel, ralenti et zoom ; `feel` coupe secousse, éclair, arrêt sur image et resserrement. Les particules restent toutes (`tests/vfx-penalties.test.mjs`).
-- **Mesures** (960 × 540, palier A) : 27 particules au plus en même temps, ballon couvert à 11 % au pire pendant un arrêt.
+- **Mesures** (960 × 540, palier A) : 24 particules au plus en même temps pour cette famille, 74 avec l'éclat de but ; ballon couvert au pire à 11 % pendant un arrêt, 17 % au poteau, 18 % sur l'image de la frappe.
