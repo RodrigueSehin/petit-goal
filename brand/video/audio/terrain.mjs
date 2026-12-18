@@ -181,6 +181,8 @@ function playField(){
   shot(10.4583,-.12);net(10.8417,.37,.75)
 
   wipe(11,1)
+  // Démonstration de la leçon 9, amorcée 348 pas avant le raccord.
+  ball(11+13/120,.36,-.19);shot(11+75/120,.16,.56);net(11+140/120,.27,.52)
   wipe(14,1)
   charge(14.025,'rush',.21)
   rush(14.334,.43,.39,.64,-.29,455)
