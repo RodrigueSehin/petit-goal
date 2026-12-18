@@ -1,5 +1,9 @@
 # Journal du projet
 
+## 19 décembre 2026 · Effets spéciaux (prompt 7)
+
+Refonte de tous les effets du jeu dans un système commun, [src/vfx](../src/vfx/), sur la branche `effets-prompt-7` fusionnée ensuite dans `main`. La [fiche de la refonte](revision-effets.md) donne les étapes, les mesures et ce qui reste ; l'[audit et la direction](effets.md), la [recherche](recherche-effets.md) et les [décisions](decisions.md#effets-spéciaux-prompt-7) en donnent les raisons. Aucune règle de jeu, valeur de simulation, personnage ni message réseau n'a changé. Aucune voix générée ; aucun fichier d'image ou de son ajouté.
+
 ## 18 décembre 2026 · 0.8.0
 
 La [revue des quinze étapes](revision-08.md) précise les réalisations, les corrections de la relecture, les mesures et ce qui reste à valider sur matériel. Les [décisions](decisions.md) expliquent les changements de règles. Les jalons précédents restent ici pour l'historique.

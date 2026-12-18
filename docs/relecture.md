@@ -146,3 +146,32 @@ Validé. Lisibilité 4, envie de rejouer 4, différences 4, équité 4 et gardie
 | Partage | 5 | 5 | 5 |
 
 Le premier passage a relevé une ligne de commandes coupée et des passants discrets en match. Le second confirme que Pause et Jour/nuit sont désormais visibles ensemble. Les 336 paires de même nom du dossier de rendus, anciennes séries comprises, partagent résolution et cadence. La durée change pour les nouvelles entrées en penalty, les sorties et les deux célébrations de plus. Le visuel de partage, hors de ces paires, conserve sa largeur et passe de 890 à 909 px de haut.
+
+## Effets
+
+Relecture de la refonte des effets (prompt 7) par un agent séparé, sans contexte de développement : il reçoit [effets.md](effets.md), les clips et planches avant et après, les mesures de couverture et de son, et note onze critères sur 5 (minimum visé : 4). Le relevé complet de chaque tour est dans [renders/effets/relecture](renders/effets/relecture/).
+
+### Tour 1
+
+| # | Critère | Note |
+|---|---|---|
+| 1 | Les moments forts se sentent | 3 |
+| 2 | Ballon et joueurs visibles | 3 |
+| 3 | Un seul style | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 |
+| 5 | Minutage net | 3 |
+| 6 | Hiérarchie juste | 3 |
+| 7 | Son (d'après les mesures) | 4 |
+| 8 | Confort et réduction | 3 |
+| 9 | Téléphone et vue de dessus | 3 |
+| 10 | Nuit et stades | 3 |
+| 11 | Fluide | 4 |
+
+Corrections faites avant le tour 2 :
+
+- **Paliers 1 et 2 visibles** : étoiles d'impact de la frappe puissante, du poteau, de la barre, de l'arrêt et des tacles agrandies (1,8 m au plus au lieu de 1,2 m), tenues six images ; traits de la frappe plus longs ; formes des gestes agrandies ; lien des petits combos plus épais ; anneau du petit combo porté à 2 m. Les tailles de la direction ont été relevées en conséquence.
+- **Joueurs dégagés** : la grille du gardien « Filet » est posée au sol entre lui et sa ligne ; l'éclair additif du départ des spéciales, qui couvrait le tireur, est retiré ; l'impact du poteau naît sur le montant et non sur le ballon ; le sillage d'une spéciale est coupé net quand le ballon rebondit sur un montant ou à l'arrivée.
+- **Marques qui traînent** : la marque frappée au départ d'une spéciale dure 0,26 s au lieu de 0,36 s et finit en rétrécissant.
+- **Combo d'équipe** : le motif du club est posé au sol sous les trois joueurs et sous chaque relais, en plus de l'anneau.
+- **Nuit** : les teintes des effets remontent vers le clair la nuit (matériau commun), pour que poussière et impacts neutres ne disparaissent plus dans le sol.
+- Le banc ne mesure plus la couverture sur une image tenue par l'arrêt sur image : elle comparait l'image d'avant l'impact à l'état d'après.
