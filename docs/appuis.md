@@ -1,32 +1,30 @@
-# Appuis et conduite de balle
+# Course et conduite de balle
 
-Le 18 décembre 2026, les essais ont conduit à revoir la course des six personnages. La priorité est de lire la poussée de chaque pied, la montée du genou et le balancier opposé des bras. Le déplacement du joueur et la possession restent calculés dans [la simulation](../src/match.ts).
+Révision 0.4 du 18 décembre 2026. Les six personnages conservent les mêmes pivots, les mêmes chaussures et les mêmes longueurs de membres. La [simulation](../src/match.ts) détermine où va chaque joueur. [La scène](../src/scene.ts) oriente le modèle et appelle [stridePose](../src/stride.ts) pour animer le déplacement. Les gestes spéciaux et leurs transitions restent pilotés par la scène.
 
-## Utilisation
+## Ce qui a changé
 
-[La scène](../src/scene.ts) appelle [stridePose](../src/stride.ts) après avoir placé et orienté le joueur sur le terrain. Les gestes spéciaux gardent leurs propres réglages. La fonction reçoit le personnage, son état de jeu, le virage en radians, l’horloge et le pas de temps en secondes, puis un indicateur de possession. Elle conserve les coordonnées X et Z de la racine et règle sa hauteur, le buste, le regard et les quatre membres. Le champ `stride` transmet la phase en radians. Un état par personnage mémorise la cadence et les appuis. Une réapparition loin de la position précédente ou un changement de joueur invalide les anciens points de contact.
+Dans le passage étudié de 14,26 à 15,06 secondes, le talon se replie vite, le genou prend ensuite le relais et les bras fléchis équilibrent le virage. Les nouvelles trajectoires des personnages de Petit Goal sont dessinées à partir de ces observations. La séquence vidéo et ses personnages ne sont pas incorporés au jeu.
 
-## Déroulé du pas
+1. Au démarrage le buste se penche plus franchement. Au freinage il se redresse et le bassin descend. Une mémoire de vitesse et de virage amortit les changements de direction. Dans la courbe, le regard anticipe, les appuis s’élargissent et le bras extérieur aide à équilibrer le corps.
+2. La vitesse détermine la cadence. Les pieds sont décalés d’un demi-cycle. Au sprint à 5,8 m/s en ligne droite, chaque jambe parcourt environ 2,16 cycles par seconde. Le porteur du ballon raccourcit le geste et accélère le retour du pied. Ce changement est progressif à la prise et à la perte de balle.
+3. Pendant l’appui, le pied mémorise son emplacement et sa direction. Le tibia et la chaussure forment un seul objet dans [le GLB](../public/models/players.glb). Le profil de la semelle donne la hauteur du genou à chaque inclinaison. Son intégrale décrit l’avancée du genou pendant que la chaussure roule. La table est calculée une seule fois avec un pas de 0,005 radian. Le solveur place le genou en respectant la longueur de la cuisse.
+4. Après la poussée, les courbes `thighArc` et `calfArc` règlent séparément le recul de la cuisse, le repli du talon, la montée du genou et le déplié vers l’avant. Chaque courbe est interpolée entre neuf poses. Leur poids augmente avec la vitesse puis revient à zéro avant le contact. Dans un virage serré, une vérification du profil relève la pointe si le bassin est descendu trop bas.
+5. L’épaule et le coude suivent des rythmes légèrement décalés. Le coude recule derrière le bassin et la main opposée remonte vers la poitrine. Les épaules contrebalancent le genou en avant. Le regard et la respiration restent mobiles à l’arrêt.
 
-1. La norme de la vitesse détermine une cadence lissée. Les deux pieds sont décalés d’un demi-cycle. En marchant, le temps de contact occupe une plus grande part du cycle. En sprint, un bref envol sépare les deux appuis.
-2. À la réception, chaque pied mémorise une position et une direction sur le terrain. Le bassin descend pendant l’amorti. La rotation du buste déplace aussi les hanches, ce que la résolution prend en compte.
-3. Dans [le GLB](../public/models/players.glb), le tibia et la basket forment un même objet. Le profil inférieur de la semelle fournit la hauteur du genou en fonction de l’angle du tibia. Pour un roulement sans glissement, le déplacement horizontal du genou par radian est égal à cette hauteur. Le script intègre ce profil une fois au chargement, avec un échantillon tous les 0,005 radian.
-4. Le solveur cherche l’angle qui permet à la cuisse de rejoindre le genou sans étirer la jambe. Il choisit la solution avec le genou vers l’avant. La déviation latérale participe au calcul de la longueur disponible.
-5. Le talon se relève, le pied revient sous la hanche, le genou monte puis la jambe se déplie. Le buste s’incline à mesure que l’allure augmente. Le coude opposé accompagne l’avancée du genou.
-6. En possession, la foulée raccourcit, sa fréquence augmente et l’intérieur du pied s’oriente vers la balle. Au repos, un pied reste un peu avancé. Le regard s’abaisse. Le mouvement de la balle reste indépendant de cette pose visuelle.
+La mémoire d’appui est attachée à chaque modèle. Une téléportation, un nouveau match ou une interruption prolongée réinitialisent la référence. Le septième paramètre facultatif de `stridePose` fixe une phase en cycles pour [les célébrations](celebrations.md). Cette pose isolée laisse intacts les appuis du match.
 
-## Vérifications
+## Mesures et contrôle
 
-Depuis la racine du projet avec la version de Node indiquée dans `package.json` et les dépendances installées, lancer la commande suivante.
+Depuis la racine du projet, lancer les contrôles de mouvement et de cadrage.
 
 ```sh
 node --experimental-strip-types --test tests/stride.test.mjs
+./node_modules/.bin/tsc --noEmit
 ```
 
-[Les quatre essais](../tests/stride.test.mjs) relisent la hiérarchie et les sommets des chaussures du GLB distribué. Ils couvrent le repos des six personnages, la marche, le sprint, la conduite à 30, 60 et 120 images par seconde, les virages, l’arrêt et la reprise. À 5,8 m/s en ligne droite et 60 images par seconde, la mesure donne environ 25 % du cycle en appui par pied, un pic du genou à 73 cm du sol et 8 cm de dégagement maximal du pied le plus bas. Les chiffres concernent les modèles du jeu.
+Les [essais](../tests/stride.test.mjs) reconstruisent la hiérarchie du GLB distribué et relisent directement les sommets des chaussures. Sur deux secondes de course de Junior à 5,8 m/s et 60 images par seconde, chaque pied reste en appui environ 27 % du temps. Le genou monte à 69,5 cm. Au plus haut de l’envol, le pied le plus bas se trouve à 8,4 cm du sol. La pointe avance de 53 cm par rapport à la racine en sprint libre et de 42 cm en conduite à 5,2 m/s dans ces essais.
 
-Le test de glissement mesure la dérive horizontale d’un même sommet tant qu’il reste à moins d’un millimètre du sol. Cette mesure distingue le déroulé de la semelle du déplacement du pied entier. Pour les allures contrôlées en ligne droite à 120 images par seconde, les seuils sont de 5 mm par image et de 3 cm cumulés en deux secondes sur les deux pieds.
+Le test de glissement suit un même sommet tant qu’il reste à moins d’un millimètre du sol. En ligne droite à 120 images par seconde, la limite est de 5 mm par image et de 3 cm cumulés sur les deux chaussures en deux secondes. Les contrôles supplémentaires vérifient le talon haut et le recul du coude sur les deux côtés des six modèles, puis des virages alternés à 30, 60 et 120 images par seconde.
 
-## Limites
-
-La trajectoire suppose un terrain horizontal. Un demi-tour ou une collision peut éloigner la hanche de l’appui initial. Le programme relâche alors cet appui pour maintenir une pose atteignable. De petites corrections latérales restent possibles. Le contrôle du ballon est suggéré par le geste et ne garantit pas un contact géométrique à chaque foulée. Une évolution du modèle qui sépare les chevilles ou modifie les semelles imposera de revoir le profil et de relancer les contrôles.
+Le terrain est supposé horizontal. Un demi-tour ou une collision peut rendre l’ancien point d’appui inaccessible. L’animation le relâche pour ne pas étirer une jambe. La trajectoire visuelle du pied ne garantit pas que la chaussure touche exactement le ballon à chaque pas. Une future séparation des chevilles demandera de revoir le profil et les angles de retour.
