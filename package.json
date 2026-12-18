@@ -1,6 +1,6 @@
 {
  "name": "petit-goal",
- "version": "0.4.0",
+ "version": "0.5.0",
  "private": true,
  "license": "UNLICENSED",
  "type": "module",
@@ -15,6 +15,7 @@
   "@fontsource/anton": "5.3.1",
   "@fontsource/barlow": "5.3.1",
   "@fontsource/barlow-condensed": "5.3.1",
+  "@vercel/analytics": "^2.0.1",
   "playcanvas": "2.25.0",
   "qrcode": "1.5.4"
  },
