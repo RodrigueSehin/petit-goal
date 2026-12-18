@@ -3,28 +3,103 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#09251c"><title>Petit Goal · Football de quartier</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='28' fill='%23054a37'/%3E%3Cpath d='M30 8L35 24L52 24L38 34L43 51L30 41L16 51L22 34L8 24L25 24Z' fill='%23ffd534'/%3E%3C/svg%3E">
+<style id="pgBoot">
+body.boot{margin:0;background:#042e32}
+body.boot #loader{z-index:9999;opacity:1;visibility:visible;display:flex;align-items:center;position:fixed;inset:0;background:#042e32;color:#fff3ce;overflow:hidden}
+body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
+#loader .pgStreet{display:block;position:absolute;inset:0 0 0 auto;width:64%;height:100%}
+#loader .pgArch{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;position:absolute;inset:0 auto 0 0;width:47%;padding:2% 9% 2% 5%;background:radial-gradient(ellipse at 40% 5%,#08625599,transparent 68%),repeating-linear-gradient(123deg,#ffffff05 0 1px,transparent 2px 14px),#042e32;clip-path:polygon(0 0,100% 0,87.9% 100%,0 100%);font:700 clamp(14px,1.32vw,25px)/1.2 'Barlow Condensed',Arial,sans-serif;text-align:left}
+#loader .pgArch:before{content:'';position:absolute;inset:0;background:linear-gradient(#ffcf22 0 19%,#0acf97 19% 72%,#ff7439 72%);clip-path:polygon(98.4% 0,100% 0,88% 100%,86.3% 100%);pointer-events:none}
+#loader .pgArch img{width:100%;height:auto;margin:1.3em auto 2em;filter:drop-shadow(0 6px 0 #001d26)}
+#loader #loaderCity{letter-spacing:.17em;color:#70f4ce;font-size:.82em;text-transform:uppercase}
+#loader .pgReadout{display:flex;align-items:center;justify-content:space-between;gap:1em;text-transform:uppercase}
+#loader #percent{font:italic 900 1.35em/1 Arial,sans-serif;color:#ffd42b;white-space:nowrap}
+#loader .pgRail{width:100%;margin:1em 0 .75em;height:.62em;position:relative;background:#0a1c26;box-shadow:0 0 0 2px #e5f4d2;border-radius:.08em;transform:skewX(-12deg)}
+#loader .pgRail:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:#e5f4d2}
+#loader .pgRail #progress{height:100%;width:0;background:linear-gradient(90deg,#05b784,#fff022);transition:width .18s ease-out}
+#loader .pgArch #hint{font:600 clamp(14px,1.12vw,20px)/1.38 Barlow,Arial,sans-serif;min-height:2.8em;color:#f5e8bc;margin:.8em 0 0}
+#loader svg #spin{animation:pgBounce 1.4s infinite}
+#loader .pgTurning{animation:pgBall 2.8s linear infinite}
+#loader .pgDrop{transform-origin:470px 657px;animation:pgGround 1.4s infinite}
+@keyframes pgGround{50%{transform:scale(.56,.7);opacity:.34}}
+@keyframes pgBall{to{transform:rotate(-360deg)}}
+@keyframes pgBounce{0%,100%{transform:translateY(4px) scale(1.06,.92);animation-timing-function:cubic-bezier(.26,.55,.6,1)}50%{transform:translateY(-204px);animation-timing-function:cubic-bezier(.4,0,.74,.45)}}
+@media(max-aspect-ratio:1/1){
+ #loader .pgStreet{height:54%;width:100%;top:0;object-position:50% 60%}
+ #loader .pgArch{inset:auto 0 0;height:51%;width:100%;padding:5vh 10vw 3vh;clip-path:polygon(0 10%,100% 0,100% 100%,0 100%);font-size:clamp(14px,2vh,20px)}
+ #loader .pgArch:before{clip-path:polygon(0 10%,100% 0,100% 1.5%,0 11.5%);background:linear-gradient(90deg,#ffcf22 0 19%,#0acf97 19% 72%,#ff7439 72%)}
+ #loader .pgArch img{width:min(100%,40vh);margin:1.7vh auto 3vh}
+ #loader #loaderCity{text-align:center}
+}
+@media(max-height:470px){#loader .pgArch img{margin:.9em auto 1.3em;max-height:21vh}}
+@media(prefers-reduced-motion:reduce){#loader svg #spin,#loader .pgTurning,#loader .pgDrop{animation:none}#loader .pgRail #progress{transition:none}}
+
+</style>
 </head>
 <body data-view="home" class="boot">
 <section id="loader" aria-label="Chargement de Petit Goal" role="status">
-  <div aria-hidden="true" class="stadium"></div><div aria-hidden="true" class="field"></div>
-  <div id="venueArt" aria-hidden="true"></div>
-  <svg class="wires" aria-hidden="true" viewBox="0 0 1440 450" preserveAspectRatio="none">
-    <defs><g id="column"><path fill="#092a37" d="M-8 370L-4 0H5L9 370ZM-35 20H36V26H-35ZM-29 14h6v10h-6zM20 14h6v10h-6z"/></g></defs>
-    <use href="#column" x="160" y="155"/><use href="#column" x="1320" y="124"/>
-    <g fill="none" stroke="#0a2f38" stroke-width="2"><path d="M-80 66Q18 164 135 172Q720 348 1294 142Q1400 161 1520 52"/><path d="M-80 94Q24 185 185 172Q710 284 1344 142Q1405 149 1530 84"/></g>
-    <g fill="#ffd450"><path d="M116 167l20 6-15 19zM179 185l20 6-16 19zM1236 162l20-7-2 24z"/></g>
-    <g fill="#ff7044"><path d="M148 176l20 6-15 19zM1267 152l20-7-2 24z"/></g>
-    <g fill="#09b582"><path d="M84 157l20 6-15 19zM1203 172l20-6-2 24z"/></g>
+  <svg class="pgStreet" viewBox="0 0 880 780" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="pgAir" x2="0" y2="1"><stop stop-color="#1b9ca0"/><stop offset=".55" stop-color="#ffd47b"/><stop offset="1" stop-color="#f88b48"/></linearGradient>
+      <linearGradient id="pgClay" x2=".4" y2="1"><stop stop-color="#da6235"/><stop offset=".42" stop-color="#ffa54d"/><stop offset="1" stop-color="#b64032"/></linearGradient>
+      <linearGradient id="pgShade" x2="1" y2=".15"><stop stop-color="#073a36"/><stop offset="1" stop-color="#009f72"/></linearGradient>
+      <radialGradient id="pgLeather" cx=".36" cy=".25" r=".77"><stop stop-color="#fff"/><stop offset=".7" stop-color="#ffe7aa"/><stop offset="1" stop-color="#bd7147"/></radialGradient>
+      <pattern id="pgBrick" width="98" height="56" patternUnits="userSpaceOnUse"><path d="M0 0H98M0 28H98M45 0V28M0 28V56" stroke="#e4be83" stroke-width="2" opacity=".23"/></pattern>
+      <pattern id="pgMesh" width="23" height="22" patternUnits="userSpaceOnUse"><path d="M0 0L23 22M23 0L0 22" stroke="#fff4bd" opacity=".35"/></pattern>
+      <g id="pgHome">
+        <path fill="#df9252" d="M0 0H172V145H0z"/><path fill="#bc5e36" d="M0 0H172V21L0 36z"/>
+        <path fill="#7c3960" d="M-7 0L40-38H131L181 0Z"/><path fill="#f05532" d="M-7 0L40-38H131L96 0Z"/>
+        <path stroke="#ff9a50" stroke-width="4" d="M16-4L51-33M45-4L74-33M74-4L100-33"/>
+        <path fill="#124344" d="M18 52h38v45H18zm61-9h28v54H79zm55-17h25v62h-25z"/>
+        <path stroke="#fbc877" stroke-width="3" d="M37 52v45M90 44v54M146 26v62"/>
+      </g>
+      <g id="pgTree">
+        <path fill="#082f31" d="M0 0Q-9-164 32-267L50-251Q12-154 35 0"/>
+        <path fill="#083e36" d="M40-253Q-64-405-187-273l51-22-18 25 47-23-12 19 43-13-7 12ZM40-253Q-72-234-98-124l26-19-5 16 47-67 5 18 11-23 6 14ZM39-251Q-4-363 39-421l6 58 12-7-2 52 14-14-3 51ZM39-251Q129-377 242-294l-51 3 14 11-48-4 12 10-66-3 11 9ZM39-251Q177-263 183-128l-33-33 17 2-55-52 2 16-22-14 2 16Z"/>
+        <path fill="#087960" d="M40-253Q-69-344-177-277Q-53-384 40-253M40-253Q129-377 242-294Q128-330 40-253M40-253Q177-263 183-128Q145-228 40-253"/>
+      </g>
+    </defs>
+    <path fill="url(#pgAir)" d="M0 0H880V780H0z"/>
+    <circle cx="590" cy="238" r="158" fill="#ffd572" opacity=".38"/><circle cx="590" cy="238" r="121" fill="#fff4c4"/>
+    <path fill="#ffedb1" d="M48 195q25-30 64-20 51-83 101-13 65-12 78 24L48 202ZM613 141q22-25 52-9 24-57 75-26 29-2 47 26z"/>
+    <path fill="#61947a" d="M-5 364Q279 79 504 315Q720 119 900 269V526H0"/>
+    <path fill="#1e6c60" d="M0 280l171-40 186 57 111-36 122 65 259-71 52 36v143H0z"/>
+    <use href="#pgHome" transform="translate(115 248) scale(1.2)"/><use href="#pgHome" transform="translate(312 307) scale(.86)"/>
+    <use href="#pgHome" transform="translate(636 293) scale(1.45)"/><use href="#pgHome" transform="translate(783 243)"/>
+    <path stroke="#123d3b" stroke-width="6" d="M95 480L121 76M80 93l95 7M775 418L752 110M718 132l66-9"/>
+    <path stroke="#123d3b" stroke-width="3" fill="none" d="M-38 32L114 92Q410 235 757 123L898 78M-38 44L120 106Q430 293 757 132L903 92M-50 200Q365 112 750 127"/>
+    <use href="#pgTree" transform="translate(728 447) scale(.9)"/><use href="#pgTree" transform="translate(220 439) scale(.67)"/>
+    <path fill="#ffda77" d="M0 363l880-27v251H0z"/>
+    <path fill="url(#pgShade)" d="M0 375l880-27v242H0z"/>
+    <path fill="#ed5138" d="M0 535l829-182 51-1v24L103 589H0z"/>
+    <path fill="#ffca26" d="M0 531l723-180-82 1L0 467zM420 587l460-129v62l-196 66z"/>
+    <path fill="url(#pgBrick)" d="M0 375l880-27v247H0z"/>
+    <path fill="#0b3b38" opacity=".65" d="M0 452l301-58-172 95 137 94H0zM880 363L712 488l124-34-114 133h158z"/>
+    <path fill="url(#pgClay)" d="M0 589l880-17v208H0z"/>
+    <path fill="#902e2d" opacity=".44" d="M880 572l-431 12-325 116 464-34zM0 642l154-51L0 577z"/>
+    <path fill="none" stroke="#ffeaab" stroke-width="6" d="M142 681L768 656M284 588L73 780M683 578l171 220"/>
+    <path fill="url(#pgMesh)" d="M318 423l292-9 29 166-357 9z"/>
+    <path fill="none" stroke="#0b3838" stroke-width="15" d="M282 591l38-168 293-7 28 165M320 427l4 178m290-188 12 179"/>
+    <path fill="none" stroke="#fff4c6" stroke-width="10" d="M283 586l37-165 291-9 29 165M317 605l3-184 291-9 14 185"/>
+    <path fill="#ffce24" stroke="#073937" stroke-width="7" d="M459 454l11 29 32-1-25 21 10 31-28-18-27 20 8-32-25-19 33-2z"/>
+    <path fill="#ffeba1" opacity=".72" d="M106 726l97-10-4 6zM674 711l36-3 31 7zM702 629l77-8-12 6z"/>
+    <ellipse class="pgDrop" fill="#532428" cx="470" cy="657" rx="62" ry="11"/>
+    <g transform="translate(470 603)"><g id="spin">
+      <circle r="53" fill="url(#pgLeather)" stroke="#132a28" stroke-width="5"/>
+      <g class="pgTurning" stroke="#0b3231" fill="#0b3231" stroke-width="3">
+        <path d="M-12-15L7-20 19-3 7 15-14 10-17-6zM-52 0l13-6 6 19-12 11zM4-51l18 5-2 9-19-2zM47-19l4 20-8 5-6-19zM-13 38l23 4 4 8-27 1z"/>
+        <path fill="none" d="M7-20l3-23M19-3l22-8M-15 0l-25 4M7 15L2 42M-10-14l-20-26"/>
+      </g>
+      <path d="M-41-18q9-23 36-24" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/>
+    </g></g>
   </svg>
-  <div class="splash">
-    <div id="loaderCity" class="stamp">YAOUNDÉ &nbsp; ★ &nbsp; BIYEM-ASSI</div>
-    <img src="/src/logo.svg" alt="Petit Goal" />
-    <div class="spinner"><canvas id="spin" width="200" height="200"></canvas></div>
-    <div class="preparing"><span id="stage">On trace les lignes…</span><strong id="percent">0 %</strong></div>
-    <div class="rail" role="progressbar" aria-label="Fichiers 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
-    <p id="hint">3 contre 3 &nbsp; · &nbsp; Gardiens en plus sur grand terrain</p>
+  <div class="pgArch">
+    <div id="loaderCity">YAOUNDÉ &nbsp; ★ &nbsp; BIYEM-ASSI</div>
+    <img src="/src/logo.svg" width="616" height="181" alt="Petit Goal" />
+    <div class="pgReadout"><span id="stage">On trace les lignes…</span><strong id="percent">0 %</strong></div>
+    <div class="pgRail" role="progressbar" aria-label="Chargement du terrain" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
+    <p id="hint">Joue en une touche pour surprendre la défense.</p>
   </div>
-  <small>DÉVELOPPÉ PAR <b>LN</b></small>
 </section>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="squad" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3Q22 15 22 20"/></symbol>
