@@ -53,7 +53,7 @@ Les vitesses de référence sont en m/s. La portée, la distance de passe et la 
 | Joël · **Brume** | Frappe flottante qui vacille deux fois en vol. Profil sans rotation. | Axe ouvert · Se rapprocher du tireur | Cou-de-pied raide · brume #88C7B4 | vent vif | 16,1 m/s · 0,4 m de courbe · dispersion ×1 | 194 buts |
 | Prisca · **Pomme de pin** | Petit lob par-dessus le premier défenseur. Profil piqué court. | Partenaire à 6–10 m · Suivre le receveur | Pointe sous le ballon · pomme #995635 | toc de bois | Vitesse calculée | 296 passes |
 | Armel · **Grande envergure** | Bras déployés, portée augmentée de 25 % pendant 1,5 s. Profil déploiement des bras. | Avant une frappe haute · Tirer au ras du sol | Deux bras en croix · pin #26734A | bruissement | Sur place · 1,5 s | 162 arrêts |
-| Teddy · **Racine** | Glissade de côté, portée augmentée de 40 %. Une charge arrière reste sanctionnée. Profil allonge latérale. | Sans ballon, à hauteur du porteur · Protéger de dos | Jambe tendue de côté · racines #BE532F | craquement | 6,8 m/s · 0,72 s | — |
+| Teddy · **Racine** | Glissade de côté, portée augmentée de 40 %. Un adversaire de dos protège son ballon. Profil allonge latérale. | Sans ballon, à hauteur du porteur · Protéger de dos | Jambe tendue de côté · racines #BE532F | craquement | 6,8 m/s · 0,72 s | — |
 
 ### Les Talons de Sel · Kribi
 

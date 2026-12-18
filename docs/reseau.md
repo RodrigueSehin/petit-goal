@@ -24,7 +24,7 @@ Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de
 
 [Créer ou rejoindre](renders/deux-joueurs/apres/01-creer-rejoindre.png) · [Invitation](renders/deux-joueurs/apres/02-invitation.png) · [Liste des parties](renders/deux-joueurs/apres/03-parties.png) · [Choix du club](renders/deux-joueurs/apres/04-equipes.png)
 
-## Une séance à deux en 0.7.0
+## Une séance à deux
 
 Sur chaque appareil, une nouvelle partie propose La Santé. En face-à-face, les rôles de tireur et de gardien alternent. Chaque équipe peut classer ses quatre noms. Sur le même clavier, J1 utilise les flèches et K, J2 ZQSD et G. Après le résultat, J1 confirme la revanche avec Entrée, J2 avec F. Deux appareils doivent tous deux voter pour la revanche.
 
@@ -42,11 +42,11 @@ Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la
 
 Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Goal, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
 
-En développement et en prévisualisation Vite, [l’adaptateur de test](../server/local.mjs) limite l’accès à la boucle locale et garde les invitations en mémoire. En production, la fonction refuse les invitations si le stockage partagé manque. Voir les [choix et limites](decisions.md#jeu-à-deux-en-wi-fi).
+En développement et en prévisualisation Vite, [l’adaptateur de test](../server/local.mjs) limite l’accès à la boucle locale et garde les invitations en mémoire. En production, la fonction refuse les invitations si le stockage partagé manque. Voir les [choix et limites](decisions.md#invitations).
 
 ## Synchronisation et essais
 
-L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané selon l’effectif. L’invité interpole les poses avec 100 ms de recul et rejoue jusqu’à 150 ms de commandes non acquittées pour sa correction visuelle. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
+L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané courant selon l’effectif. En version 4 du protocole, la remise avec ramasseurs peut atteindre 231 octets. L’invité interpole les poses avec 100 ms de recul et rejoue jusqu’à 150 ms de commandes non acquittées pour sa correction visuelle. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
 
 Le [test de l’interface](../tests/deux-joueurs.test.mjs) fait jouer deux contextes Chrome sur un seul ordinateur avec un écran de bureau et une fenêtre tactile de 850 × 390. Il contrôle les trois accès à une invitation et les textes affichés. Le test compare les modules du QR au lien attendu. La lecture par une vraie caméra reste à vérifier. La suite utilise Chrome installé ou le chemin indiqué par `CHROME_PATH`. Avec `PG_DUO_CAPTURE=1`, elle actualise les quatre captures ci-dessus.
 

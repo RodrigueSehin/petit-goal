@@ -52,7 +52,7 @@ export const catalog=[
     'Pointe sous le ballon','pomme','995635','toc de bois',[-7,5,-13,-11,22],[610,240,790,1]),
   art('reach','Armel','Grande envergure','keeper','Bras déployés, portée augmentée de 25 % pendant 1,5 s.','déploiement des bras',0,'Avant une frappe haute','Tirer au ras du sol',
     'Deux bras en croix','pin','26734A','bruissement',[-8,4,0,78,-4],[187,301,1350,5],{duration:1.5,trigger:'line'}),
-  art('slide','Teddy','Racine','defence','Glissade de côté, portée augmentée de 40 %. Une charge arrière reste sanctionnée.','allonge latérale',6.8,'Sans ballon, à hauteur du porteur','Protéger de dos',
+  art('slide','Teddy','Racine','defence','Glissade de côté, portée augmentée de 40 %. Un adversaire de dos protège son ballon.','allonge latérale',6.8,'Sans ballon, à hauteur du porteur','Protéger de dos',
     'Jambe tendue de côté','racines','BE532F','craquement',[23,-26,24,-36,-21],[273,93,665,3]),
 
   art('fall','Manou','Chute de la Lobé','shot','Monte au-dessus de la barre et plonge dans les cinq derniers mètres.','plongée tardive',22,'Frappe à distance','Couper avant la montée',

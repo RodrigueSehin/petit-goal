@@ -1,3 +1,25 @@
+# Décisions de la version 0.8.0
+
+Les [quinze étapes](revision-08.md) et les [avis sur les rendus](relecture.md) rassemblent les résultats du 18 décembre 2026. Les chapitres des versions précédentes décrivent les règles à leur date.
+
+## Sur le terrain
+
+Le dernier cahier des charges retire les sanctions sur tacle, y compris les penalties de match. Les séances après un nul au chrono restent disponibles. La [protection du ballon](regles08.md) dépend de la trajectoire du pied. Le changement de joueur sert aussi à l'esquive et accélère la récupération de balle hors terrain. Ces gestes réutilisent les boutons présents sur téléphone.
+
+## Invitations
+
+L'invitation courte remplace les programmes de relais à lancer sur un ordinateur. Le serveur conserve temporairement les descriptions de connexion. Le match se joue sur les appareils et l'hôte garde l'autorité sur la simulation. La découverte des parties compare l'adresse de sortie, ce qui ne garantit pas un réseau local commun. Un VPN ou un Wi-Fi isolé peut gêner la connexion. [Mise en service et limites](reseau.md).
+
+## De la sculpture à la tenue
+
+Blender transfère les poids et conserve une source éditable. Le [patron](tenues.md), ses doublures et ses ressorts sont partagés entre les huit personnages. La déformation suit l'animation, même pendant un ralenti. Le solveur de rendu reste indépendant du résultat des matchs. La [mesure en portrait](mesures-pixels.md) sépare l'impression du rappel d'interface. La vue large reste disponible.
+
+## Quartiers et ambiance
+
+Chaque [terrain](stades/README.md) construit sa géométrie au changement de lieu. Les [spectateurs](public.md) utilisent des lots d'instances animées et trois niveaux de détail. Le son reste coupé au départ. Les textes et les appels viennent désormais des tribunes. Le [générateur facultatif](sons.md) prépare les fichiers hors du navigateur pour ne divulguer aucune clé et ne déclencher aucune dépense en jouant.
+
+---
+
 # Décisions de la version 0.7.0
 
 **18 décembre 2026.** La version 0.6.0 est intégrée sur `main` au commit `8617ee8`. Les nouvelles règles se trouvent dans `src/shootout/`, les gestes dans `src/specials/` et les écrans de fin dans `src/ui/`. Le calcul du match reste à 120 Hz. On conserve le squelette, le solveur des bras et des appuis, les visages, les stades et le transport à deux de la 0.6.0. Les travaux de capture et les essais sur téléphone restent ouverts dans [le bilan précédent](revision-06.md).

@@ -23,6 +23,12 @@ Ouvre **Pause** avec Échap, Options, Menu ou le bouton du terrain. Choisis **Co
 
 Quand les Verts ont le coup d’envoi, y compris après un but adverse, le temps et les adversaires attendent la première direction nette, la première passe ou la première frappe. Tu peux changer de caméra, de lumière et de son sans engager. Un stick au repos ne doit pas engager. La commande qui débloque le match est jouée immédiatement. Les Rouges engagent automatiquement.
 
+## Esquive et sortie de balle
+
+Quand un adversaire tente de prendre le ballon, appuyer sur **Changer** juste avant le contact. Au clavier, utiliser **L**. Sur manette, utiliser **L1** ou **LB**. Le porteur saute au-dessus de la glissade ou contourne le pied. Les fenêtres en fonction du niveau sont de 250, 200 et 150 ms.
+
+À la sortie, **Changer** accélère le retour de balle. Attendre la prise à deux mains puis viser. **Passe** privilégie un partenaire proche, **Tir** la profondeur. Le geste conserve la cible même si le stick revient au centre. [Détails du modèle](regles08.md).
+
 ## Sur le terrain
 
 | Action | Clavier | PlayStation | Xbox | Écran tactile |

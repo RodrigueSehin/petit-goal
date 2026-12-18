@@ -84,3 +84,9 @@ Le composant, son logo et les deux fichiers de police pèsent 58 220 octets. Chr
 **Validé sur un échantillon indépendant de vues fixes**. Tenue 5, appuis 4, regard 4, chargement 5, remise 4, lecture du numéro 5. Le ballon masque partiellement les mains sur les vues 3 et 4 de la remise. Le contrôle du numéro utilise le tissu, sans le rappel d’épaule. Les [mesures](mesures-pixels.md) et les tests physiques complètent cet avis.
 
 Les [272 planches](renders/README.md) reprennent chacune les deux versions du moteur. Les dossiers contiennent aussi 23 films WebM. Le contrôle avec ffprobe donne cinq secondes pour chaque film. Le jury a jugé des images, des films et des instants précis, sans certifier tous les mouvements possibles sur chaque appareil.
+
+## 15. Jeu construit
+
+La version autonome est ouverte dans Chromium depuis le fichier HTML. Le bouton Jouer donne La Santé. Après la fin du compte à rebours, une direction et la passe font avancer le compteur de 3:00 à 2:59. Échap ouvre la pause et Reprendre revient au jeu. Aucun événement d’erreur de page pendant ce parcours. Le premier essai du pilote attendait que l’élément body possède une hauteur visible alors que le jeu utilise des calques fixes. Le contrôle porte désormais sur l’état du jeu et le contenu du chrono.
+
+La [grille matérielle](reseau.md#grille-de-validation-réelle) et le [bilan](revision-08.md) consignent les contrôles non effectués.

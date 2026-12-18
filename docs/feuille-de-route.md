@@ -1,5 +1,9 @@
 # Suite de Petit Goal
 
+## 18 décembre 2026 · 0.8.0
+
+La [revue des quinze étapes](revision-08.md) précise les réalisations, les corrections de la relecture, les mesures et ce qui reste à valider sur matériel. Les [décisions](decisions.md) expliquent les changements de règles. Les jalons précédents restent ici pour l'historique.
+
 ## Priorités après 0.7.0
 
 1. Commencer par les [deux mesures graphiques du contrôle 24](revision-07.md), puis mesurer deux minutes sur un Android de milieu de gamme, en 3 contre 3 puis avec les deux gardiens. Archiver les temps de trame et la chauffe. Comparer la coupe à 90° et les reprises de volée entre les deux modèles.

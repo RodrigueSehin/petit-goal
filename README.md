@@ -2,21 +2,21 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
 
-**Version 0.7.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Version 0.8.0 · 18 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
 **[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
 ![Petit Goal](src/logo.svg)
 
-[Les 24 contrôles de la 0.7.0](docs/revision-07.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
+[Les 15 étapes de la 0.8.0](docs/revision-08.md) · [Avant et après](docs/renders/README.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
 
-Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe.
+Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **La Santé** dure trois minutes sur 42 × 24 m. En cas d’égalité, la séance de tirs au but départage les deux équipes. Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion.
 
 **Entraînement** ouvre les défis de la cour de Mado. Dans **Pause**, choisis **04 · Gardien volant** pour tester directement la sortie avec Yvan. Le **Jeu libre** donne accès à un 3 contre 3 avec gardiens sans limite de temps. Les petites cages conservent le terrain de 36 × 20 m.
 
 ## Entrer sur le terrain
 
-Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome.
+Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome. Pour les tests et les comparaisons, installer Chromium avec `npx playwright-core install chromium` ou renseigner `CHROME_PATH`. Les films de contrôle demandent aussi FFmpeg avec VP9.
 
 - Sur téléphone, ouvrir [le jeu](https://petitgoal.lndev.me/) dans le navigateur. Voir [le guide téléphone](docs/telephone.md).
 - Pour tester [les pénos](https://petitgoal.lndev.me/?penos=1), ajouter `?penos=1` à l’adresse du jeu. La présentation du nul reste visible. Avec **Dev-Petit-Goal.command** sur le Mac, le sélecteur propose aussi **Test pénos · Dev**. Les raccourcis de mise au point `?touche=face` et `?atelier=1` restent réservés à Vite en local.
@@ -37,7 +37,7 @@ Le chrono et les adversaires attendent ta première action à chaque engagement 
 
 Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Équipes**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles des tribunes restent visibles en silence.
 
-Les Verts en turquoise attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. En sortie latérale, la touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en trois quarts. Le bouton caméra passe à la vue large, puis à la vue de côté, puis revient en trois quarts. La main affiche ou masque les commandes tactiles.
+Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. En sortie latérale, la touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en trois quarts. Le bouton caméra passe à la vue large, puis à la vue de côté, puis revient en trois quarts. La main affiche ou masque les commandes tactiles.
 
 | Action | Clavier | DualSense PS5 | Xbox |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Les Verts en turquoise attaquent vers la droite. Le cercle jaune indique le pers
 | Éclairage du quartier | N | Icône de lune | Icône de lune |
 | Tir ou tacle | K ou Espace | Rond | B |
 | Spéciale en possession | Maintenir K ou Espace | Maintenir Rond | Maintenir B |
-| Changer en défense ou poser le ballon en main | L | L1 | LB |
+| Changer, esquiver ou poser le ballon | L | L1 | LB |
 | Sprinter | Maintenir Maj | R2 | RT |
 | Pause | Échap | Options | Menu |
 
@@ -64,7 +64,7 @@ Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le 
 | La Santé | 5,80 × 2,60 m, avec gardien | 3 minutes, quel que soit le score intermédiaire. |
 | Mini Goal | 1,65 × 0,85 m, sans gardien | Première équipe à 3 buts. |
 
-Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Yvan (indigo) garde le but des Verts et Brice (jaune) celui des Rouges.
+Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Avec les équipes de départ, Yvan et Brice gardent les cages. Le jeu choisit des couleurs distinctes pour les maillots de champ et les gardiens.
 
 **Trois solutions au coup d’envoi sur grand terrain.** Avec LN, combine ↑ + J pour Aïcha, ↓ + J pour Nono ou ← + J pour Yvan. En face, Grâce rejoint Loïc et Mélissa. Sur petits buts, Yvan et Brice jouent dans le champ à la place de Nono et Grâce.
 
@@ -78,7 +78,9 @@ Chaque joueur a sa spéciale. Le maintien dure 0,58 s, ou 0,25 s pour Bico. La r
 
 **Séance.** À égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Trois essais par camp, avec arrêt anticipé dès que la victoire est acquise. Si besoin, mort subite par paires jusqu’à dix essais chacun. La [feuille de match](docs/fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix.
 
-**Faute grave**. Dans chacun des quatre modes, un tacle violent dans la surface peut donner un seul penalty au joueur touché. Le moteur tient compte du premier impact, du mouvement des deux joueurs et de l’accès au ballon. Voir [les critères détaillés](docs/simulation.md). Pour les deux types de pénos, la caméra se place derrière le tireur. Le ballon est à 7 m des cages. Vise en largeur et en hauteur puis relâche entre 55 et 75 % de puissance. En défense, choisis la direction et le moment de ton plongeon. Voir les [commandes détaillées](docs/commandes.md).
+**Duels et remises.** Pour récupérer le ballon, cherche l'ouverture sur le côté. Le dos du porteur protège la balle. Quand tu as le ballon, utilise Changer juste avant le contact pour sauter ou faire un crochet. À la sortie, les ramasseurs renvoient la balle. Changer accélère la remise. À la touche, vise puis utilise Passe ou Tir pour choisir la profondeur. [Voir les gestes](docs/regles08.md).
+
+**Tirs au but.** Un tacle ne provoque plus de carton ni de penalty. La séance départage les égalités dans les deux modes au chrono. Le tir se joue à 7 m, caméra derrière le tireur. [Voir les commandes](docs/commandes.md).
 
 Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, de précision et de prise de décision. L’équipe humaine conserve les mêmes capacités.
 

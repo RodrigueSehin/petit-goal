@@ -1,5 +1,9 @@
 # Journal du projet
 
+## 18 décembre 2026 · 0.8.0
+
+La [revue des quinze étapes](revision-08.md) précise les réalisations, les corrections de la relecture, les mesures et ce qui reste à valider sur matériel. Les [décisions](decisions.md) expliquent les changements de règles. Les jalons précédents restent ici pour l'historique.
+
 ## 18 décembre 2026 · Du cadrage au premier match
 
 Ce document retrace les décisions et les vérifications de la première livraison. Pour chaque version suivante, ajouter une entrée datée qui précise la demande, les fichiers changés, la raison, les essais, le coût externe éventuel et les limites. Les documents spécialisés conservent les valeurs techniques.

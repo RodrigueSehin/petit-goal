@@ -95,3 +95,7 @@ Ces manipulations reprennent aussi les essais de la version précédente. Les p�
 - Les cheveux et les articulations sont stylisés. Les mèches sont entraînées par groupes. Le solveur de semelle gère le terrain, la collision de la balle conserve une portée simplifiée. Sur les grands virages, le pied d’appui peut se recaler.
 - Les 180 simulations contrôlent la stabilité numérique. Jouer des parties avec des débutants et des habitués reste nécessaire pour juger le rythme des récupérations et la difficulté des pénos.
 - La publication sur Internet, les droits de diffusion des prises, le jeu entre personnes distantes et les objectifs de performance sont repris dans la [feuille de route](feuille-de-route.md).
+
+## 0.8.0 · 18 décembre 2026
+
+La [revue des quinze lots](revision-08.md) contient les résultats des tests et les limites de la version. Pour les différences de silhouettes, comparer les masques de la [campagne optique](mesures-pixels.md). Pour la remise, suivre le [film de Biyem](renders/ramasseurs/biyem/apres/ramasseurs.webm) puis tester les deux côtés du terrain et les commandes de passage rapide. Les cas historiques de tacle avec avertissement sont retirés de la recette actuelle.

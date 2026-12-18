@@ -3,7 +3,7 @@ import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 
 export const PROTOCOL = 4
-export const GAME_VERSION = '0.7.0'
+export const GAME_VERSION = '0.8.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
   mode: Duel, rule: number, level: number, flipped: boolean,
