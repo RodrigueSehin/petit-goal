@@ -4,8 +4,9 @@
 //   vol         : sillage propre à la signature, derrière le ballon ;
 //   arrivée     : but, montant, gardien, partenaire ou sol.
 // Tout se déduit de ce que l'invité du Wi-Fi reçoit aussi : événements,
-// `boosted`, `boostPlayer`, positions, charge transmise. Aucune forme ne
-// dépend de la phase fine d'un geste : les horloges partent du départ.
+// `boosted`, `boostPlayer`, positions, recharge d'équipe, charge
+// transmise. Aucune forme ne dépend de la phase fine d'un geste : les
+// horloges partent du départ. L'état est module : un seul moteur à la fois.
 // Les onze gardiens ont leur famille dans speciales-gardien.ts.
 import type { Match } from '../../match.ts'
 import type { Moment } from '../moments.ts'
@@ -342,7 +343,8 @@ function arrivee(ctx:Ctx,at:At){
     // Dans le filet : la marque dressée face à la caméra, derrière la ligne.
     // Un plan parallèle au but serait vu par la tranche depuis les caméras de côté.
     const nx=x<0?-1:1
-    d.x=x+nx*.35;d.y=Math.max(1,y+.5);d.z=z;d.cell=e.marque;d.size=1;d.grow=1.6;d.life=.4;d.step=24;d.fadeOut=.3
+    // Petite : la caméra de filet est à trois mètres, et le but garde la vedette.
+    d.x=x+nx*.7;d.y=Math.max(.9,y+.45);d.z=z;d.cell=e.marque;d.size=.6;d.grow=1;d.life=.36;d.step=24;d.fadeOut=.3
     d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
     pool.add()
     d=pool.draft()
