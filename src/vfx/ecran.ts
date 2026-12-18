@@ -9,7 +9,7 @@ import type { Ctx } from './catalogue.ts'
 import type { Match } from '../match.ts'
 import { club } from '../squads.ts'
 import { plays } from '../combos.ts'
-import { CRIS,SORTIE,phaseDuBut,phaseDeCarte } from './familles/interface.ts'
+import { CRIS,SORTIE,CARTE,phaseDuBut,phaseDeCarte } from './familles/interface.ts'
 
 const el=(id:string)=>document.getElementById(id)!
 // Pourcentages écrits d'avance : la jauge ne construit aucune chaîne en jeu.
@@ -96,6 +96,9 @@ const bottom=(node:HTMLElement)=>node.offsetHeight?node.offsetTop+node.offsetHei
 export const carte={
   /** Au départ d'une spéciale, une fois le contenu de la carte rempli. */
   ouvre(m:Match){
+    // Une annonce à la fois, la plus haute l'emporte : pendant un combo
+    // d'équipe, son bandeau parle seul (sur téléphone les deux se chevauchaient).
+    if(m.rush)return
     const rush=el('rush'),b=m.ball
     // Du côté d'où vient le ballon : jamais sur la cage qu'il vise.
     const right=Math.abs(b.vx)>1?b.vx<0:b.x<0
@@ -134,6 +137,9 @@ export const carte={
       if((wait[1]+=dt)>ARRET)wait[2]+=dt*.12
     }
     wait[0]=now
+    // Une remise en jeu amène son bandeau au même endroit : la carte sort tout de suite.
+    const left=CARTE.ticks-CARTE.sortie-(tick-cardStart)
+    if(m.restartKind&&wait[2]<left)wait[2]=left
     const phase=m===cardMatch&&m.phase==='play'?phaseDeCarte(tick-cardStart+Math.floor(wait[2])):0
     if(phase===cardPhase)return
     cardPhase=phase

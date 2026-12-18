@@ -303,6 +303,28 @@ test('ecran.ts : le bandeau de but suit le temps du jeu et n’écrit que lorsqu
     m.playTick=1200+CARTE.ticks;carte.suit(m)
     assert.ok(rush.hidden)
   }
+  // Remise en jeu : son bandeau arrive au même endroit, la carte sort aussitôt.
+  {
+    const reel=performance.now
+    let horloge=9000
+    performance.now=()=>horloge
+    try{
+      m.playTick=1500;m.ball.vx=18;carte.ouvre(m)
+      m.playTick=1510;horloge+=83;carte.suit(m)
+      assert.equal(rush.dataset.fx,'entre')
+      m.restartKind='throw'
+      horloge+=16;carte.suit(m)
+      assert.equal(rush.dataset.fx,'sort','la carte sort dès la remise en jeu')
+      let images=0
+      while(!rush.hidden&&images<120){horloge+=1000/60;carte.suit(m);images++}
+      assert.ok(images>=10&&images<=28,'cachée '+images+' images plus tard')
+    }finally{performance.now=reel;m.restartKind=null}
+  }
+  // Pendant un combo d'équipe, le bandeau du combo parle seul : pas de carte.
+  m.rush={team:0,club:0,source:0,relay:1,finisher:6,stage:2,since:m.playTick}
+  m.playTick=1700;carte.ouvre(m)
+  assert.ok(rush.hidden,'aucune carte pendant un combo d’équipe')
+  m.rush=null
   // Ballon qui part vers la gauche : carte à droite, sous les outils.
   el('tools').offsetTop=15;el('tools').offsetHeight=40;el('timer').offsetLeft=123
   m.playTick=900;m.ball.vx=-18
