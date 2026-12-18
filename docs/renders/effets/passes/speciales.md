@@ -44,3 +44,28 @@ Défauts vus, par gravité ([image](speciales/passe1-faibles.webp)) :
 6. Premier jet du ruban : un point par image, donc un sillage de 7 m au motif étiré. Corrigé pendant la passe (nourri par pas d'un point), puis refilmé.
 
 Corrections décidées pour la passe 2 : motifs épaissis (griffures, grillage, racines) ; teintes sombres éclaircies vers la crème et rehaut crème systématique ; pour les dribbles et la glissade, marque tenue derrière le joueur pendant tout le geste, cadence plancher quand il avance peu, ruban plus large et plus bas ; gardiens agrandis vers 2 à 2,5 m avec une forme sur deux en crème ; une seule marque au départ ; anneau de préparation plus épais.
+
+## Passe 2 : ce que les images ont montré
+
+Regardé : `cut`, `turn`, `slide`, `rush`, `magnet`, `grip` au banc (0,9 s, puis 0,05, 0,3 et 0,6 s après le départ, six stades), puis une planche des 44 spéciales prise dans le même stade au même cadrage, 0,15 à 0,6 s après le départ selon le geste. La planche vient d'une page qui pose chaque signature sur le même joueur, sans rechargement : seul l'effet compte, pas le personnage. Elle est désaturée avec FFmpeg (`-vf format=gray`).
+
+Corrigé depuis la passe 1 :
+
+- **Motifs épaissis.** Griffures, grillage et racines redessinés : une forme plus fine que deux traits d'encre devient noire.
+- **Teintes sombres.** Une couleur dont la clarté est sous 0,56 est tirée vers la crème des rehauts (45 % au plus). La teinte reste celle du catalogue. `rush` sur le sol bleu de Londres se lit enfin, avec un front de vague sur deux en crème.
+- **Dribbles et glissade.** La marque du joueur reste posée derrière ses talons pendant tout le geste, à huit poses par seconde. Le semis a un plancher de 3 m/s. Le ruban est plus large, plus bas et dure 0,5 s. La marque du départ n'est plus frappée pour un dribble : elle ferait doublon. [Image](speciales/passe2-dribbles.webp).
+- **Gardiens.** Formes portées vers 1,5 à 2,4 m, anneau épais, deux aimants par temps, œil agrandi, balises agrandies. Les onze se distinguent par la forme seule : vague, ailes, nappe de mailles, mur, aimants, œil, leurre, chevrons, anneaux, arcs, points. Aucune ne ressemble à une frappe. [Image](speciales/passe2-gardiens.webp).
+- **Préparation.** Anneau épais, marque agrandie, un tour sur quatre en crème. La Lucarne pose aussi sa marque sur la lucarne visée, dans l'espace du but.
+- **Rubans trop maigres.** Le motif `filet` n'occupe que 40 % de la largeur du ruban : `spoon` et `skid` faisaient 12 cm. Largeurs relevées pour `spoon`, `skid`, `toe`, `thread`, `skip`, `top`, `chip`, `zig`, `clear`.
+
+Mesures au banc : ballon couvert à 0,018 au pire (`grip`, 0,3 s après le départ), porteur à 0,149 au pire (`turn`, le ruban en cercle passe devant lui).
+
+Jugement en gris ([planche](speciales/passe2-champ-gris.webp)) :
+
+- Tirs : `thunder` (brisé), `bend` (lentilles), `drive` (barre pleine), `float` (nuage), `top` (échelle de cadres), `cross` (croix), `bike` (rayons), `spiral` (torsade sombre), `spoon` (trait et ronds au sol), `half` (chevrons) se séparent par la silhouette seule. La marque frappée au sol au départ est le signe le plus sûr : elle se lit à 25 px.
+- **`dip` et `fall` se ressemblaient** : deux traits fins segmentés. Corrigé en fin de passe : `dip` ondule franchement (18 cm tous les 1,3 m), `fall` reste droit et sème trois traits de pluie verticaux par lot. À revoir sur la planche de la passe 3.
+- `outside` (vague fine) reste proche de `clear` (zigzag), mais l'un est un tir, l'autre une passe à rebond. Accepté.
+- `toe` est court et fin par nature (0,25 s de charge, 26,7 m/s) : il se reconnaît à sa brièveté plus qu'à son motif.
+- Dribbles : à cette taille le ruban se lit mal, c'est la marque tenue derrière le joueur qui porte l'identité. Faiblesse assumée en 960 × 540 ; à juger en 1920 × 1080 dans la passe 3.
+
+Reste pour la passe 3 : minutage (durée de l'étoile, de la marque, des retombées), hiérarchie face à une frappe puissante et à un but, nuit, 390 × 844, vue trois quarts, 1920 × 1080, et les clips du palier A avec la mesure de couverture sur toute la prise.

@@ -105,23 +105,33 @@ function preparation(ctx:Ctx,at:At){
   const pool=ctx.pool
   let d=pool.draft()
   // Anneau au sol : il s'élargit avec la charge, le joueur reste devant lui.
-  d.x=x;d.y=.05;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=ANNEAU_FIN
-  d.size=d.grow=1.1+.8*load;d.life=POSE+.02;d.fadeOut=0;d.alpha=.55+.4*load
-  d.r=e.r;d.g=e.g;d.b=e.b;d.rot=k*.4
+  d.x=x;d.y=.05;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=ANNEAU
+  d.size=d.grow=1.05+.75*load;d.life=POSE+.02;d.fadeOut=0;d.alpha=.7+.3*load
+  if(k%4===3){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
+  d.rot=k*.4
   pool.add()
   // La marque, posée derrière les talons : jamais sous le ballon.
   d=pool.draft()
   d.x=x-fx*RECUL_MARQUE;d.y=.055;d.z=z-fz*RECUL_MARQUE;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=e.marque
-  d.size=d.grow=.75+.75*load;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
-  d.rot=Math.atan2(-fz,fx)+(k%2?.07:-.07)
+  d.size=d.grow=.85+.75*load;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
+  d.rot=Math.atan2(-fz,fx)
   pool.add()
+  if(e.id==='top'){
+    // Lucarne : la marque se pose aussi sur la lucarne visée, la plus loin du gardien adverse.
+    const m=ctx.m,team=at.g2>.5?1:0,rival=m.players[team?2:5]
+    const corner=rival&&rival.z>0?-1:1
+    d=pool.draft()
+    d.x=(team?-1:1)*m.pitch.halfLength;d.y=m.crossbar*.84;d.z=corner*m.goalHalfWidth*.8;d.cell=e.marque
+    d.size=d.grow=.45+.35*load;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b;d.rot=k%2?.12:-.12
+    pool.add()
+  }
   // Traits qui convergent : plus nombreux quand la charge monte.
   const n=ctx.n(2+Math.round(4*load))
   for(let j=0;j<n;j++){
-    const a=ctx.rng.range(0,TAU),c=Math.cos(a),s=Math.sin(a),r0=1.15+.35*load
+    const a=ctx.rng.range(0,TAU),c=Math.cos(a),s=Math.sin(a),r0=1.25+.4*load
     d=pool.draft()
     d.x=x+c*r0;d.y=.06;d.z=z+s*r0;d.vx=vx-c*3.2;d.vz=vz-s*3.2;d.mode=PLANE;d.cell=TRAIT_VITESSE
-    d.rot=Math.atan2(s,-c);d.size=.2;d.grow=.07;d.long=3.2;d.life=.2;d.step=24;d.fadeOut=.3
+    d.rot=Math.atan2(s,-c);d.size=.24;d.grow=.08;d.long=3;d.life=.2;d.step=24;d.fadeOut=.3
     if(j%3===2){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
     pool.add()
   }
@@ -135,7 +145,7 @@ function pret(ctx:Ctx,at:At){
   pool.add()
   d=pool.draft()
   d.x=at.x-at.dx*RECUL_MARQUE;d.y=.062;d.z=at.z-at.dz*RECUL_MARQUE;d.vx=at.r2;d.vz=at.b2;d.mode=PLANE;d.cell=e.marque
-  d.size=1.5;d.grow=1.15;d.life=.16;d.step=24;d.fadeOut=.2;d.rot=Math.atan2(-at.dz,at.dx);d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
+  d.size=1.6;d.grow=1.9;d.life=.14;d.step=24;d.fadeOut=.3;d.rot=Math.atan2(-at.dz,at.dx);d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
   pool.add()
 }
 
@@ -158,7 +168,8 @@ function preparer(ctx:Ctx){
     ctx.rng.seed(91,tours[id],id)
     const at=ctx.at()
     at.x=p.x;at.z=p.z;at.dx=p.fx;at.dz=p.fz;at.r2=p.vx;at.b2=p.vz;at.power=load;at.scale=tours[id];at.id=r
-    if(e.genre>=PARADE){at.g2=p.team;gardePrepare(ctx,at)}
+    at.g2=p.team
+    if(e.genre>=PARADE)gardePrepare(ctx,at)
     else{
       if(full)pret(ctx,at)
       else preparation(ctx,at)
@@ -194,11 +205,14 @@ function depart(ctx:Ctx,at:At){
   d.x=x;d.y=.05;d.z=z;d.mode=PLANE;d.cell=ANNEAU;d.size=.8;d.grow=strike?2.4:2;d.life=.24;d.step=24;d.fadeOut=.35
   d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
   pool.add()
-  // La marque du joueur, frappée derrière l'appui : elle rétrécit au lieu de fondre.
-  d=pool.draft()
-  d.x=at.r2;d.y=.064;d.z=at.b2;d.mode=PLANE;d.cell=e.marque;d.size=1.9;d.grow=1.1;d.life=.5;d.fadeOut=.22
-  d.rot=at.g2;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
-  pool.add()
+  // La marque du joueur claque là où elle était pendant la charge. Pour un
+  // dribble elle n'est pas frappée : elle suit le joueur pendant tout le geste.
+  if(ball){
+    d=pool.draft()
+    d.x=at.r2;d.y=.064;d.z=at.b2;d.mode=PLANE;d.cell=e.marque;d.size=1.6;d.grow=2.1;d.life=.36;d.step=24;d.fadeOut=.3
+    d.rot=at.g2;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
+    pool.add()
+  }
   // Recul : traits qui repartent vers l'arrière (en cercle pour un dribble).
   const n=ctx.n(ball?7:6)
   for(let j=0;j<n;j++){
@@ -538,7 +552,11 @@ function voler(ctx:Ctx,id:number,e:Effet){
   }
 }
 
-/** Dribble ou glissade : le sillage suit le joueur, à hauteur de genou, et sème au sol. */
+/**
+ * Dribble ou glissade : le sillage suit le joueur. Ruban au ras du sol
+ * derrière lui, semis au sol, et sa marque tenue derrière ses talons
+ * pendant tout le geste, à huit poses par seconde.
+ */
 function suivre(ctx:Ctx,id:number,e:Effet){
   const m=ctx.m,p=m.players[id]
   const moved=sqrt((p.x-S[PX])*(p.x-S[PX])+(p.z-S[PZ])*(p.z-S[PZ]))
@@ -551,29 +569,32 @@ function suivre(ctx:Ctx,id:number,e:Effet){
   if(r){
     const spacing=e.longueur/(ribbons.points-2)
     r.cell=e.ruban;r.width=e.largeur;r.spacing=spacing;r.period=Math.max(1,Math.round(e.largeur*e.etire/spacing))
-    r.r=e.r;r.g=e.g;r.b=e.b;r.alpha=.96;r.life=.36;r.tail=.4;r.nose=.2
+    r.r=e.r;r.g=e.g;r.b=e.b;r.alpha=1;r.life=.5;r.tail=.4;r.nose=.16
     r.wave=e.onde;r.pitch=TAU*spacing/e.lambda;r.swirl=e.vrille;r.lift=e.hausse
+    // Assez haut pour que le bas du ruban, face à la caméra, ne passe pas sous terre.
+    const y=.1+e.largeur*.36
     if(e.id==='turn'){
       // Roulette : le ruban fait le tour du joueur. L'angle vient de l'horloge du départ, pas du geste.
       const a=age[id]*10.5
-      nourrir(ribbons,r,p.x+Math.cos(a)*.78,.34,p.z+Math.sin(a)*.78)
-    }else nourrir(ribbons,r,p.x-dx*.5,.34,p.z-dz*.5)
+      nourrir(ribbons,r,p.x+Math.cos(a)*.85,y,p.z+Math.sin(a)*.85)
+    }else nourrir(ribbons,r,p.x-dx*.55,y,p.z-dz*.55)
   }
-  S[TRAV]+=moved
+  // Un joueur qui avance peu (glissade courte) sème quand même : plancher de 3 m/s.
+  S[TRAV]+=Math.max(moved,ctx.dt*3)
   while(S[TRAV]>=e.cadence){
     S[TRAV]-=e.cadence
     ctx.rng.seed(8,I[SERIAL],I[EMIS])
     const at=ctx.at()
-    at.x=p.x-dx*(.55+S[TRAV]);at.y=.3;at.z=p.z-dz*(.55+S[TRAV]);at.dx=dx;at.dz=dz;at.scale=I[EMIS]++;at.id=e.rang
+    at.x=p.x-dx*(.6+S[TRAV]);at.y=.3;at.z=p.z-dz*(.6+S[TRAV]);at.dx=dx;at.dz=dz;at.scale=I[EMIS]++;at.id=e.rang
     semis(ctx,at)
   }
-  S[BORNE]+=ctx.dt
-  if(S[BORNE]>=.3&&I[BORNES]<3){
-    S[BORNE]=0
-    const at=ctx.at()
-    at.x=p.x-dx*1.15;at.y=.5;at.z=p.z-dz*1.15;at.dx=dx;at.dz=dz;at.scale=1;at.id=e.rang
-    marque(ctx,at)
-    I[BORNES]++
+  S[BORNE]-=ctx.dt
+  if(S[BORNE]<=0){
+    S[BORNE]=POSE
+    const d=ctx.pool.draft(),k=I[BORNES]++
+    d.x=p.x-dx*RECUL_MARQUE;d.y=.058;d.z=p.z-dz*RECUL_MARQUE;d.vx=p.vx;d.vz=p.vz;d.mode=PLANE;d.cell=e.marque
+    d.size=d.grow=k%2?1.3:1.22;d.life=POSE+.02;d.fadeOut=0;d.rot=Math.atan2(-dz,dx);d.r=e.r;d.g=e.g;d.b=e.b
+    ctx.pool.add()
   }
 }
 

@@ -27,7 +27,8 @@ const tenu=new Uint8Array(MAX)        // parade en cours
 const ox=new Float32Array(MAX),oz=new Float32Array(MAX)   // position du départ (leurre)
 const lx=new Float32Array(MAX),lz=new Float32Array(MAX)   // dernière position (distance parcourue)
 const chemin=new Float32Array(MAX)
-export function gardeReset(){horloge.fill(0);tour.fill(0);tenu.fill(0);chemin.fill(0)}
+const fronts=new Int32Array(MAX)       // rang du front de vague ou de l'onde
+export function gardeReset(){horloge.fill(0);tour.fill(0);tenu.fill(0);chemin.fill(0);fronts.fill(0)}
 
 // Un style par signature, lu une fois.
 const RUSH=1,REACH=2,GRIP=3,PUNCH=4,MAGNET=5,READ=6,FAKE=7
@@ -52,18 +53,18 @@ export function gardePrepare(ctx:Ctx,at:At){
   let d=pool.draft()
   // Ligne de garde : un arc au sol, ouvert vers le terrain.
   d.x=x+dir*(.7+.3*load);d.y=.055;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=ONDE
-  d.rot=dir>0?-HALF:HALF;d.size=d.grow=.7+.5*load;d.long=1.9;d.life=POSE+.02;d.fadeOut=0;d.alpha=.6+.35*load
-  d.r=e.r;d.g=e.g;d.b=e.b
+  d.rot=dir>0?-HALF:HALF;d.size=d.grow=.8+.5*load;d.long=1.9;d.life=POSE+.02;d.fadeOut=0;d.alpha=.7+.3*load
+  if(k%4===3){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
   pool.add()
   d=pool.draft()
-  d.x=x+dir*(1.7+.2*load);d.y=.06;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=e.marque
-  d.rot=(dir>0?0:Math.PI)+(k%2?.06:-.06);d.size=d.grow=.55+.6*load;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
+  d.x=x+dir*2;d.y=.06;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=e.marque
+  d.rot=dir>0?0:Math.PI;d.size=d.grow=.85+.75*load;d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
   pool.add()
   // Mains : deux anneaux de part et d'autre du buste, hors de la silhouette.
   for(let j=-1;j<=1;j+=2){
     d=pool.draft()
     d.x=x+j*NZ*(.62+.12*load);d.y=1.12;d.z=z-j*dir*NX*(.62+.12*load);d.vx=vx;d.vz=vz;d.cell=ANNEAU_FIN
-    d.size=d.grow=.22+.22*load;d.life=POSE+.02;d.fadeOut=0;d.r=CR;d.g=CG;d.b=CB
+    d.size=d.grow=.3+.26*load;d.life=POSE+.02;d.fadeOut=0;d.r=CR;d.g=CG;d.b=CB
     pool.add()
   }
 }
@@ -74,7 +75,7 @@ export function gardePrepare(ctx:Ctx,at:At){
  */
 export function gardeDepart(ctx:Ctx,at:At){
   const e=EFFETS[at.id],x=at.x,z=at.z,dir=at.power?-1:1,pool=ctx.pool,id=at.scale|0
-  ox[id]=lx[id]=x;oz[id]=lz[id]=z;chemin[id]=0;horloge[id]=0;tour[id]=0
+  ox[id]=lx[id]=x;oz[id]=lz[id]=z;chemin[id]=0;horloge[id]=0;tour[id]=0;fronts[id]=0
   tenu[id]=e.genre===PARADE||STYLE[e.rang]===FAKE?1:0
   // Deux arcs au sol qui s'écartent de la ligne : une porte, pas un impact.
   for(let j=0;j<2;j++){
@@ -85,8 +86,8 @@ export function gardeDepart(ctx:Ctx,at:At){
     pool.add()
   }
   const d=pool.draft()
-  d.x=STYLE[e.rang]===FAKE?x:x+dir*1.75;d.y=.06;d.z=z;d.mode=PLANE;d.cell=e.marque;d.rot=dir>0?0:Math.PI
-  d.size=1.45;d.grow=.95;d.life=STYLE[e.rang]===FAKE?.75:.5;d.fadeOut=.22;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
+  d.x=STYLE[e.rang]===FAKE?x:x+dir*2;d.y=.064;d.z=z;d.mode=PLANE;d.cell=e.marque;d.rot=dir>0?0:Math.PI
+  d.size=1.6;d.grow=STYLE[e.rang]===FAKE?1.1:2.1;d.life=STYLE[e.rang]===FAKE?.75:.4;d.step=12;d.fadeOut=.3;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
   pool.add()
 }
 
@@ -122,18 +123,19 @@ export function gardeTenue(ctx:Ctx,id:number,e:Effet,age:number,saved:boolean){
       d.y=.055;d.mode=PLANE;d.cell=e.semis;d.rot=Math.atan2(-hx,-hz);d.step=12;d.fadeOut=.35;d.life=e.vie
       d.r=e.r;d.g=e.g;d.b=e.b
       if(style===RUSH){
-        d.x=k.x+hx*.95;d.z=k.z+hz*.95;d.vx=hx*2.6;d.vz=hz*2.6;d.size=.8;d.grow=1.15;d.long=1.5
+        d.x=k.x+hx*1.05;d.z=k.z+hz*1.05;d.vx=hx*2.6;d.vz=hz*2.6;d.size=1.05;d.grow=1.5;d.long=1.6
+        if(fronts[id]++%2){d.r=CR;d.g=CG;d.b=CB}
         pool.add()
-        const n=ctx.n(2)
+        const n=ctx.n(3)
         for(let j=0;j<n;j++){
           const g=pool.draft()
           g.x=k.x+hx*1.2;g.y=.2;g.z=k.z+hz*1.2;g.vx=hx*2+ctx.rng.range(-1.4,1.4);g.vy=ctx.rng.range(2,3.6);g.vz=hz*2+ctx.rng.range(-1.4,1.4)
-          g.gravity=-12;g.mode=STRETCH;g.cell=GOUTTE;g.size=.2;g.grow=.12;g.long=1.5;g.life=.3;g.fadeOut=.3
+          g.gravity=-12;g.mode=STRETCH;g.cell=GOUTTE;g.size=.3;g.grow=.16;g.long=1.5;g.life=.34;g.fadeOut=.3
           g.r=CR;g.g=CG;g.b=CB
           pool.add()
         }
       }else{
-        d.x=k.x-hx*.7;d.z=k.z-hz*.7;d.size=.5;d.grow=.85;d.long=1.6
+        d.x=k.x-hx*.7;d.z=k.z-hz*.7;d.size=.8;d.grow=1.3
         pool.add()
       }
     }
@@ -143,19 +145,19 @@ export function gardeTenue(ctx:Ctx,id:number,e:Effet,age:number,saved:boolean){
   const x=k.x,z=k.z,vx=k.vx,vz=k.vz
   if(style===REACH){
     // Deux ailes de part et d'autre des épaules, sur le panneau de garde.
-    const size=1.05*(.5+.5*open)*(t%2?1.04:1),w=size*1.5
+    const size=e.taille*(.5+.5*open)*(t%2?1.04:1),w=size*1.5
     for(let j=-1;j<=1;j+=2){
       const d=pool.draft()
       debout(d,dir,j<0)
-      const off=j*(.34+w*.5)
-      d.x=x+NZ*off;d.y=1.34;d.z=z-dir*NX*off;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=size;d.long=1.5
+      const off=j*(.36+w*.5)
+      d.x=x+NZ*off;d.y=1.3;d.z=z-dir*NX*off;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=size;d.long=1.5
       d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
       pool.add()
     }
     if(t%3===0){
       const d=pool.draft()
       const j=t%2?1:-1
-      d.x=x+NZ*j*1.5;d.y=1.5;d.z=z-dir*NX*j*1.5;d.vy=-.4;d.gravity=-4;d.cell=BRIN;d.size=.26;d.grow=.18;d.life=.5
+      d.x=x+NZ*j*1.9;d.y=1.5;d.z=z-dir*NX*j*1.9;d.vy=-.4;d.gravity=-4;d.cell=BRIN;d.size=.36;d.grow=.24;d.life=.5
       d.rot=ctx.rng.range(0,TAU);d.spin=4*j;d.fadeOut=.3;d.r=CR;d.g=CG;d.b=CB
       pool.add()
     }
@@ -170,38 +172,40 @@ export function gardeTenue(ctx:Ctx,id:number,e:Effet,age:number,saved:boolean){
     // Le pan de mur, dressé derrière lui.
     const d=pool.draft()
     debout(d,dir,false)
-    d.x=x-dir*NX*.55;d.y=.74*(.6+.4*open);d.z=z-NZ*.55;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=1.4*(.5+.5*open);d.long=1.3
+    d.x=x-dir*NX*.6;d.y=.88*(.6+.4*open);d.z=z-NZ*.6;d.vx=vx;d.vz=vz;d.cell=e.semis;d.size=d.grow=e.taille*(.5+.5*open);d.long=1.4
     d.life=POSE+.02;d.fadeOut=0;d.r=e.r;d.g=e.g;d.b=e.b
     pool.add()
     if(t%4===1){
       const g=pool.draft()
       g.x=x+ctx.rng.range(-.8,.8);g.y=.1;g.z=z-NZ*.4;g.vy=ctx.rng.range(.8,1.6);g.gravity=-6;g.floor=.05;g.cell=GRAIN
-      g.size=.13;g.grow=.1;g.life=.5;g.rot=ctx.rng.range(0,TAU);g.fadeOut=.3;g.r=e.r;g.g=e.g;g.b=e.b
+      g.size=.2;g.grow=.14;g.life=.5;g.rot=ctx.rng.range(0,TAU);g.fadeOut=.3;g.r=e.r;g.g=e.g;g.b=e.b
       pool.add()
     }
   }else if(style===MAGNET){
-    // Cinq temps puis trois silences : des aimants au sol reviennent vers les gants.
+    // Cinq temps puis trois silences : deux aimants au sol reviennent vers les gants.
     if(t%8<5){
-      const j=t%2?1:-1,d=pool.draft()
-      const sx=x+dir*2.5,sz=z+j*1.1
-      d.x=sx;d.y=.055;d.z=sz;d.vx=(x+dir*.5-sx)/.5+vx;d.vz=(z-sz)/.5+vz;d.mode=PLANE;d.cell=e.semis
-      d.rot=dir>0?-HALF:HALF;d.size=.95;d.grow=.4;d.life=.5;d.step=12;d.fadeIn=.15;d.fadeOut=.2
-      if(t%8===4){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
-      pool.add()
+      for(let j=-1;j<=1;j+=2){
+        const d=pool.draft()
+        const sx=x+dir*3,sz=z+j*1.5
+        d.x=sx;d.y=.055;d.z=sz;d.vx=(x+dir*.7-sx)/.5+vx;d.vz=(z+j*.25-sz)/.5+vz;d.mode=PLANE;d.cell=e.semis
+        d.rot=dir>0?-HALF:HALF;d.size=e.taille;d.grow=e.taille*.45;d.life=.5;d.step=12;d.fadeIn=.15;d.fadeOut=.2
+        if(t%8===4){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
+        pool.add()
+      }
     }
     const d=pool.draft()
-    d.x=x;d.y=.05;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=ANNEAU_FIN;d.size=d.grow=1.5+(t%8<5?.2:0);d.life=POSE+.02;d.fadeOut=0
-    d.alpha=.8;d.r=e.r;d.g=e.g;d.b=e.b
+    d.x=x;d.y=.05;d.z=z;d.vx=vx;d.vz=vz;d.mode=PLANE;d.cell=ANNEAU;d.size=d.grow=1.5+(t%8<5?.25:0);d.life=POSE+.02;d.fadeOut=0
+    if(t%8<5){d.r=e.r;d.g=e.g;d.b=e.b}else{d.r=CR;d.g=CG;d.b=CB}
     pool.add()
   }else if(style===READ){
     // L'œil, au-dessus de la tête ; la pupille suit le ballon.
     let d=pool.draft()
-    d.x=x;d.y=2.28;d.z=z;d.vx=vx;d.vz=vz;d.cell=G_OEIL;d.size=d.grow=.5*(.6+.4*open);d.long=1.55;d.life=POSE+.02;d.fadeOut=0
+    d.x=x;d.y=2.4;d.z=z;d.vx=vx;d.vz=vz;d.cell=G_OEIL;d.size=d.grow=e.taille*(.6+.4*open);d.long=1.55;d.life=POSE+.02;d.fadeOut=0
     d.r=e.r;d.g=e.g;d.b=e.b
     pool.add()
     const px=Math.max(-1,Math.min(1,(b.x-x)/7)),py=Math.max(-1,Math.min(1,(b.y-1.2)/3))
     d=pool.draft()
-    d.x=x+px*.1;d.y=2.28+py*.05;d.z=z+.02;d.vx=vx;d.vz=vz;d.cell=DISQUE;d.size=d.grow=.16*(.6+.4*open);d.life=POSE+.02;d.fadeOut=0
+    d.x=x+px*.15;d.y=2.4+py*.07;d.z=z+.02;d.vx=vx;d.vz=vz;d.cell=DISQUE;d.size=d.grow=.24*(.6+.4*open);d.life=POSE+.02;d.fadeOut=0
     d.r=.08;d.g=.05;d.b=.1
     pool.add()
   }
@@ -252,8 +256,8 @@ export function gardeBalise(ctx:Ctx,at:At){
   const heading=Math.atan2(-at.dz,at.dx)
   d.x=at.x;d.y=.055;d.z=at.z;d.mode=PLANE;d.cell=e.semis;d.life=e.vie;d.step=12;d.fadeOut=.3
   d.rot=heading;d.size=e.taille;d.grow=e.taille
-  if(e.id==='bell'){d.size=.4+Math.min(.5,at.y*.14);d.grow=d.size*1.5}
-  else if(e.id==='arc'){d.rot=heading+(at.power<0?HALF:-HALF);d.long=1.7;d.size=.42;d.grow=.6}
+  if(e.id==='bell'){d.size=.6+Math.min(.5,at.y*.14);d.grow=d.size*1.5}
+  else if(e.id==='arc'){d.rot=heading+(at.power<0?HALF:-HALF);d.long=1.7;d.size=e.taille;d.grow=e.taille*1.35}
   else if(e.id==='bowl'){d.size=e.taille*(k%2?.7:1);d.grow=d.size*.6}
   else d.grow=e.taille*.75
   if(k%3===2){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}

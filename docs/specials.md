@@ -160,16 +160,16 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 | LN · **Tonnerre** | éclair brisé | 0,62 × 2,4 m, droit | éclairs | deux éclairs de côté tous les 0,9 m | éclair `thunder` |
 | Aïcha · **Banane** | ruban vrillé | 0,5 × 2,5 m, sinueux | croissants | un croissant tous les 0,8 m | ruban `bend` |
 | Loïc · **Canon** | bande pleine | 0,7 × 2,2 m, droit | ondes de choc | une onde en travers tous les 1,5 m | ondes `drive` |
-| Mélissa · **Feuille morte** | tige à pétales | 0,44 × 2,2 m, à peine ondulé | pétales | un pétale qui tombe tous les 0,55 m | pétales `dip` |
-| Naomi · **Boulè** | pointillés | 0,4 × 2 m, droit | gouttes | une goutte tous les 0,7 m, gerbe à chaque rebond | gerbe `skip` |
+| Mélissa · **Feuille morte** | tige à pétales | 0,6 × 2,2 m, sinueux | pétales | un pétale qui tombe tous les 0,55 m | pétales `dip` |
+| Naomi · **Boulè** | pointillés | 0,52 × 2 m, droit | gouttes | une goutte tous les 0,7 m, gerbe à chaque rebond | gerbe `skip` |
 | Joël · **Brume** | nuage festonné | 0,62 × 2,3 m, sinueux | bouffées | une bouffée lente tous les 0,75 m | brume `float` |
-| Manou · **Chute de la Lobé** | chapelet de gouttes | 0,46 × 2,3 m, droit | traits de pluie | deux traits verticaux tous les 0,4 m | cascade `fall` |
-| Issa · **Lucarne** | cadres carrés | 0,38 × 2 m, droit | viseurs | un viseur debout tous les 1,2 m | carré `top` |
-| Zeca · **Bico** | tiret-point | 0,28 × 1,5 m, droit | étincelles | une étincelle tous les 0,5 m, sillage court | étincelle `toe` |
+| Manou · **Chute de la Lobé** | chapelet de gouttes | 0,6 × 2,3 m, droit | traits de pluie | trois traits verticaux tous les 0,4 m | cascade `fall` |
+| Issa · **Lucarne** | cadres carrés | 0,46 × 2 m, droit | viseurs | un viseur debout tous les 1,2 m | carré `top` |
+| Zeca · **Bico** | tiret-point | 0,44 × 1,5 m, droit | étincelles | une étincelle tous les 0,5 m, sillage court | étincelle `toe` |
 | Tano · **Rabona** | croix enchaînées | 0,46 × 2,2 m, droit | croix croisées | deux croix qui se croisent tous les 0,9 m | croix `cross` |
 | Luz · **Chilena** | rayons couchés | 0,6 × 2 m, droit | étoiles | une étoile qui tourne tous les 0,7 m | soleil `bike` |
 | Ciro · **Tiraggiro** | torsade | 0,42 × 2,4 m, en vrille | perles | une perle en hélice tous les 0,3 m | spirale `spiral` |
-| Rosa · **Cucchiaio** | filet fin | 0,3 × 2,4 m, droit | ronds au sol | un rond au sol tous les 0,9 m | cuillère `spoon` |
+| Rosa · **Cucchiaio** | filet fin | 0,56 × 2,4 m, droit | ronds au sol | un rond au sol tous les 0,9 m | cuillère `spoon` |
 | Darcy · **Demi-volée** | chevrons | 0,66 × 1,7 m, droit | traits de vitesse | deux traits tous les 0,6 m, sillage court et large | flash `half` |
 | Sōta · **Trivela** | vague en S | 0,46 × 2,4 m, sinueux | losanges | un losange tous les 0,6 m | S néon `outside` |
 
@@ -177,10 +177,10 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
 | --- | --- | --- | --- | --- | --- |
-| Nono · **Relance fusée** | filet fin | 0,34 × 2,5 m, droit | poussière | une bouffée au ras du sol tous les 0,7 m | sillage `skid` |
-| Grâce · **Six mètres** | zigzag | 0,5 × 2,2 m, droit | grains | deux grains qui rebondissent tous les 0,6 m | poussière `clear` |
-| Eboa · **Nzolo** | tiret-point | 0,3 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
-| Prisca · **Pomme de pin** | écailles | 0,4 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
+| Nono · **Relance fusée** | filet fin | 0,72 × 2,5 m, droit | poussière | une bouffée au ras du sol tous les 0,7 m | sillage `skid` |
+| Grâce · **Six mètres** | zigzag | 0,58 × 2,2 m, droit | grains | deux grains qui rebondissent tous les 0,6 m | poussière `clear` |
+| Eboa · **Nzolo** | tiret-point | 0,46 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
+| Prisca · **Pomme de pin** | écailles | 0,5 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
 | Nadia · **Pagaie** | vague en S | 0,56 × 2,5 m, sinueux | coups de pagaie | une onde au sol tous les 1,3 m, un côté puis l’autre | sillage courbe `switch` |
 | Cléo · **Ligne 6** | rails | 0,5 × 2,4 m, droit | stations | un point fixe tous les mètres | rails `stop` |
 | Bia · **Tabelinha** | chevrons | 0,46 × 2 m, droit | flèches de retour | une flèche vers l’arrière tous les 0,8 m | flèches croisées `wall` |
@@ -192,14 +192,14 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
 | --- | --- | --- | --- | --- | --- |
-| Willy · **Wash** | griffures | 0,62 × 1,8 m, droit | coups de griffe | une griffe au sol tous les 0,45 m | griffures `cut` |
-| Teddy · **Racine** | racines | 0,7 × 2,2 m, droit | mottes | deux mottes tous les 0,3 m | racines `slide` |
-| Boris · **Marée** | vague en S | 0,6 × 2,2 m, sinueux | embruns | un embrun tous les 0,4 m | houle `waves` |
-| Sacha · **Roulette** | bande pleine | 0,3 × 2,4 m, droit | cercles | ruban en cercle, un rond tous les 0,5 m | cercle `turn` |
-| Nilton · **Elástico** | zigzag | 0,56 × 1,8 m, droit | spires | une spire au sol tous les 0,5 m | élastique `flip` |
-| Dante · **Gambeta** | pointillés | 0,3 × 1,6 m, droit | empreintes | une empreinte tous les 0,34 m, gauche puis droite | empreintes `zig` |
-| Jem · **Panna** | chevrons | 0,4 × 1,6 m, droit | gouttes de peinture | trois points de peinture tous les 0,4 m | graffiti `nutmeg` |
-| Rui · **Ashiura** | rails | 0,5 × 1,6 m, droit | poussière | une bouffée tous les 0,4 m | semelle `sole` |
+| Willy · **Wash** | griffures | 0,72 × 1,8 m, droit | coups de griffe | une griffe au sol tous les 0,45 m | griffures `cut` |
+| Teddy · **Racine** | racines | 0,75 × 2,2 m, droit | mottes | deux mottes tous les 0,3 m | racines `slide` |
+| Boris · **Marée** | vague en S | 0,66 × 2,2 m, sinueux | embruns | un embrun tous les 0,4 m | houle `waves` |
+| Sacha · **Roulette** | bande pleine | 0,44 × 2,4 m, droit | cercles | ruban en cercle, un rond tous les 0,5 m | cercle `turn` |
+| Nilton · **Elástico** | zigzag | 0,62 × 1,8 m, droit | spires | une spire au sol tous les 0,5 m | élastique `flip` |
+| Dante · **Gambeta** | pointillés | 0,5 × 1,8 m, droit | empreintes | une empreinte tous les 0,34 m, gauche puis droite | empreintes `zig` |
+| Jem · **Panna** | chevrons | 0,5 × 1,6 m, droit | gouttes de peinture | trois points de peinture tous les 0,4 m | graffiti `nutmeg` |
+| Rui · **Ashiura** | rails | 0,56 × 1,6 m, droit | poussière | une bouffée tous les 0,4 m | semelle `sole` |
 
 ### Gardiens
 

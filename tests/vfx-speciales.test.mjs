@@ -16,8 +16,8 @@ import { createQuality,BUDGETS } from '../src/vfx/quality.ts'
 import { makeView,makeBatch } from '../src/vfx/build.ts'
 import { familles,nomsDesEffets,cues,nomDuSon } from '../src/vfx/catalogue.ts'
 import { cellNamed,used,CELLS } from '../src/vfx/atlas.ts'
-import { PLANE,GLOW,F,STRIDE } from '../src/vfx/pool.ts'
-import { EFFETS,rangDe,TIR,PASSE,DRIBBLE,DEFENSE,PARADE,RELANCE } from '../src/vfx/familles/speciales-table.ts'
+import { PLANE,GLOW,F,STRIDE,tint } from '../src/vfx/pool.ts'
+import { EFFETS,rangDe,teinte,TIR,PASSE,DRIBBLE,DEFENSE,PARADE,RELANCE } from '../src/vfx/familles/speciales-table.ts'
 import { MARQUES } from '../src/vfx/familles/speciales-marques.ts'
 import { RETRAIT,CLE,RECHARGE,etat } from '../src/vfx/familles/speciales.ts'
 
@@ -130,8 +130,13 @@ test('chaque signature a une entrée d’effet complète, dans l’ordre du cata
     const e=EFFETS[i]
     assert.equal(e.id,s.id)
     assert.equal(rangDe(s.id),i)
-    const hex=n=>Math.round(n*255).toString(16).padStart(2,'0')
-    assert.equal(('#'+hex(e.r)+hex(e.g)+hex(e.b)).toUpperCase(),s.color.toUpperCase(),'couleur de '+s.id)
+    // La couleur du catalogue, telle quelle si elle est claire, tirée vers la crème si elle est sombre.
+    const [r,g,b]=tint(s.color),light=.3*r+.59*g+.11*b,cream=[1,.968,.878]
+    assert.deepEqual([e.r,e.g,e.b],teinte(s.color))
+    for(const [k,v] of [[e.r,r],[e.g,g],[e.b,b]].entries()){
+      if(light>=.56)assert.equal(v[0],v[1],'couleur de '+s.id)
+      else assert.ok(Math.abs(v[0]-v[1])<=.45*Math.abs(cream[k]-v[1])+1e-9,'teinte de '+s.id)
+    }
     assert.ok(e.semis>=0&&e.semis<CELLS&&e.nomSemis.length>2,s.id)
     assert.ok(e.rythme.length>8,s.id)
     assert.ok(e.taille>0&&e.taille<=2.5&&e.vie>0&&e.vie<=.8&&e.lot>=1&&e.lot<=3,s.id)

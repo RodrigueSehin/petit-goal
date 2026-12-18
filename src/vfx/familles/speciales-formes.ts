@@ -105,10 +105,10 @@ export const R_ECAILLES=strip('speciales-ecailles',c=>{
 /** Off the wall : grillage en losanges entre deux lisses. */
 export const R_MAILLE=strip('speciales-maille',c=>{
   c.lineCap='butt'
+  for(const y of [-.74,.74]){c.beginPath();c.moveTo(-1.2,y);c.lineTo(1.2,y);line(c,.2,.06)}
   c.beginPath()
-  for(const x of [-1.5,-.5,.5,1.5]){c.moveTo(x-.5,-.7);c.lineTo(x+.5,.7);c.moveTo(x-.5,.7);c.lineTo(x+.5,-.7)}
-  line(c,.14)
-  for(const y of [-.72,.72]){c.beginPath();c.moveTo(-1.2,y);c.lineTo(1.2,y);line(c,.16,.05)}
+  for(const x of [-1,0,1]){c.moveTo(x-.5,0);c.lineTo(x,-.66);c.lineTo(x+.5,0);c.lineTo(x,.66);c.closePath()}
+  c.lineJoin='miter';line(c,.2)
 })
 /** Vicolo : corde à linge, un drap et un fanion pendus d'un seul côté. */
 export const R_LINGE=strip('speciales-linge',c=>{
@@ -119,17 +119,18 @@ export const R_LINGE=strip('speciales-linge',c=>{
   c.fillStyle=ENCRE;c.fillRect(-1,-.8,2,.26)
   c.fillStyle=FOND;c.fillRect(-1,-.72,2,.1)
 })
-/** Wash : trois griffures obliques. */
+/** Wash : trois griffures obliques, épaisses : plus fines, il n'en resterait que l'encre. */
 export const R_GRIFFES=strip('speciales-griffes',c=>{
   tile(c,[-.66,0,.66],x=>{
-    c.beginPath();c.moveTo(x-.42,.86);c.quadraticCurveTo(x+.12,.2,x+.4,-.86);c.quadraticCurveTo(x-.1,.06,x-.42,.86);c.closePath();inked(c)
+    c.beginPath();c.moveTo(x-.5,.9);c.quadraticCurveTo(x-.02,.3,x+.34,-.9);c.lineTo(x+.5,-.72);c.quadraticCurveTo(x+.2,.3,x-.2,.9);c.closePath();inked(c)
+    c.beginPath();c.moveTo(x-.2,.5);c.quadraticCurveTo(x+.1,0,x+.3,-.56);c.strokeStyle=CLAIR;c.lineWidth=.07;c.stroke()
   })
 })
 /** Racine : souche sinueuse et radicelles. */
 export const R_RACINES=strip('speciales-racines',c=>{
-  const twig=(x0:number,y0:number,cx:number,cy:number,x1:number,y1:number)=>{c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(cx,cy,x1,y1);line(c,.12)}
-  twig(-.62,-.1,-.5,-.6,-.1,-.84);twig(-.1,.12,.1,.6,.56,.82);twig(.42,-.08,.6,-.5,.92,-.62);twig(-.9,.1,-.8,.5,-.5,.66)
-  c.beginPath();c.moveTo(-1.1,.06);c.bezierCurveTo(-.6,-.3,-.4,.34,0,.06);c.bezierCurveTo(.4,-.22,.6,.3,1.1,.06);line(c,.3,.08)
+  const twig=(x0:number,y0:number,cx:number,cy:number,x1:number,y1:number)=>{c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(cx,cy,x1,y1);line(c,.2)}
+  twig(-.62,-.1,-.5,-.6,-.1,-.82);twig(-.1,.12,.1,.6,.56,.8);twig(.42,-.08,.6,-.5,.92,-.6);twig(-.9,.1,-.8,.5,-.5,.64)
+  c.beginPath();c.moveTo(-1.1,.06);c.bezierCurveTo(-.6,-.3,-.4,.34,0,.06);c.bezierCurveTo(.4,-.22,.6,.3,1.1,.06);line(c,.36,.09)
 })
 
 // --- Semis propres. ---
@@ -166,10 +167,10 @@ export const G_AILE=cell('gardien-aile',c=>{
 export const G_FILET=cell('gardien-filet',c=>{
   c.save();c.beginPath();c.rect(-.82,-.82,1.64,1.64);c.clip()
   c.lineCap='butt';c.beginPath()
-  for(let k=-4;k<=4;k++){c.moveTo(k*.42-1,-1);c.lineTo(k*.42+1,1);c.moveTo(k*.42-1,1);c.lineTo(k*.42+1,-1)}
-  line(c,.07)
+  for(let k=-3;k<=3;k++){c.moveTo(k*.56-1,-1);c.lineTo(k*.56+1,1);c.moveTo(k*.56-1,1);c.lineTo(k*.56+1,-1)}
+  line(c,.1,.035)
   c.restore()
-  c.beginPath();c.rect(-.84,-.84,1.68,1.68);c.lineJoin='round';line(c,.13,.05)
+  c.beginPath();c.rect(-.84,-.84,1.68,1.68);c.lineJoin='round';line(c,.17,.06)
 })
 /** Main ferme : pan de mur, trois rangs de briques décalés. */
 export const G_MUR=cell('gardien-mur',c=>{
