@@ -190,7 +190,7 @@ function depart(ctx:Ctx,at:At){
   let d=pool.draft()
   if(ball){
     // Étoile d'impact à plat sous le ballon : il passe devant elle.
-    d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=ECLAT;d.size=strike?1.2:.9;d.grow=strike?2.2:1.6;d.life=.12;d.step=24
+    d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=ECLAT;d.size=strike?1.2:.9;d.grow=strike?2.2:1.6;d.life=.1;d.step=24
     d.fadeOut=.25;d.rot=ctx.rng.range(0,TAU);d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
     pool.add()
     if(ctx.feel.flash()){
@@ -339,26 +339,27 @@ function arrivee(ctx:Ctx,at:At){
   const hard=where===AU_GARDIEN||where===AU_MONTANT||where===CONTRE
   let d=pool.draft()
   if(where===AU_BUT){
-    // Dans le filet : la marque à plat sur le plan du but, derrière le ballon.
+    // Dans le filet : la marque dressée face à la caméra, derrière la ligne.
+    // Un plan parallèle au but serait vu par la tranche depuis les caméras de côté.
     const nx=x<0?-1:1
-    d.x=x+nx*.22;d.y=Math.max(.6,y);d.z=z;d.mode=PLANE;d.ax=nx;d.ay=0;d.az=0;d.rot=nx>0?Math.PI/2:-Math.PI/2
-    d.cell=e.marque;d.size=1.6;d.grow=1.05;d.life=.5;d.fadeOut=.25;d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
+    d.x=x+nx*.35;d.y=Math.max(1,y+.5);d.z=z;d.cell=e.marque;d.size=1;d.grow=1.6;d.life=.4;d.step=24;d.fadeOut=.3
+    d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
     pool.add()
     d=pool.draft()
-    d.x=x+nx*.2;d.y=Math.max(.6,y);d.z=z;d.mode=PLANE;d.ax=nx;d.ay=0;d.az=0
-    d.cell=ANNEAU;d.size=.7;d.grow=2.2;d.life=.26;d.step=24;d.fadeOut=.4;d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
+    d.x=x-nx*.2;d.y=.055;d.z=z;d.mode=PLANE;d.cell=ANNEAU;d.size=.7;d.grow=2.2;d.life=.26;d.step=24;d.fadeOut=.4
+    d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
     pool.add()
   }else{
     // Au sol sous le point d'arrivée : anneau, et la marque quand le geste a abouti.
     d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=hard?ECLAT:ANNEAU;d.size=hard?1:.7;d.grow=hard?2:where===AU_SOL?1.3:1.7
-    d.life=hard?.13:.24;d.step=24;d.fadeOut=.35;d.rot=rng.range(0,TAU)
+    d.life=hard?.1:.24;d.step=24;d.fadeOut=.35;d.rot=rng.range(0,TAU)
     if(hard){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
     d.priority=KEY
     pool.add()
     if(where!==AU_SOL){
       d=pool.draft()
       d.x=x-at.dx*.9;d.y=.06;d.z=z-at.dz*.9;d.mode=PLANE;d.cell=e.marque;d.size=where===RECU||where===FIN_GESTE?1.1:1.4
-      d.grow=d.size*.62;d.life=.44;d.fadeOut=.25;d.rot=Math.atan2(-at.dz,at.dx);d.r=e.r;d.g=e.g;d.b=e.b
+      d.grow=d.size*.62;d.life=.4;d.fadeOut=.25;d.rot=Math.atan2(-at.dz,at.dx);d.r=e.r;d.g=e.g;d.b=e.b
       pool.add()
     }
   }
@@ -595,6 +596,12 @@ function suivre(ctx:Ctx,id:number,e:Effet){
     d.x=p.x-dx*RECUL_MARQUE;d.y=.058;d.z=p.z-dz*RECUL_MARQUE;d.vx=p.vx;d.vz=p.vz;d.mode=PLANE;d.cell=e.marque
     d.size=d.grow=k%2?1.3:1.22;d.life=POSE+.02;d.fadeOut=0;d.rot=Math.atan2(-dz,dx);d.r=e.r;d.g=e.g;d.b=e.b
     ctx.pool.add()
+    // Caméra basse (trois quarts, côté) : la marque au sol s'écrase. On la dresse aussi derrière lui, deux fois par seconde.
+    if(!ctx.top&&k%4===1){
+      const at=ctx.at()
+      at.x=p.x-dx*1.2;at.y=.62;at.z=p.z-dz*1.2;at.dx=dx;at.dz=dz;at.scale=1.2;at.id=e.rang
+      marque(ctx,at)
+    }
   }
 }
 

@@ -230,7 +230,7 @@ export function gardeArret(ctx:Ctx){
     d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
     pool.add()
     d=pool.draft()
-    d.x=k.x+dir*1.6;d.y=.06;d.z=k.z;d.mode=PLANE;d.cell=e.marque;d.rot=dir>0?0:Math.PI;d.size=1.5;d.grow=1;d.life=.45;d.fadeOut=.25
+    d.x=k.x+dir*2;d.y=.06;d.z=k.z;d.mode=PLANE;d.cell=e.marque;d.rot=dir>0?0:Math.PI;d.size=1.6;d.grow=2;d.life=.36;d.step=12;d.fadeOut=.3
     d.r=e.r;d.g=e.g;d.b=e.b;d.priority=KEY
     pool.add()
     // Arcs repoussés vers le terrain : le tir est renvoyé, pas frappé.
@@ -273,7 +273,7 @@ export function gardeFin(ctx:Ctx,at:At){
   pool.add()
   if(!at.power)return
   d=pool.draft()
-  d.x=at.x;d.y=.06;d.z=at.z+.9;d.mode=PLANE;d.cell=e.marque;d.size=1.1;d.grow=.7;d.life=.42;d.fadeOut=.25
+  d.x=at.x;d.y=.06;d.z=at.z+.9;d.mode=PLANE;d.cell=e.marque;d.size=1.1;d.grow=.7;d.life=.4;d.fadeOut=.25
   d.r=e.r;d.g=e.g;d.b=e.b
   pool.add()
   const n=ctx.n(4)

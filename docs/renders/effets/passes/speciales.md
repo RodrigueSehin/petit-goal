@@ -69,3 +69,39 @@ Jugement en gris ([planche](speciales/passe2-champ-gris.webp)) :
 - Dribbles : à cette taille le ruban se lit mal, c'est la marque tenue derrière le joueur qui porte l'identité. Faiblesse assumée en 960 × 540 ; à juger en 1920 × 1080 dans la passe 3.
 
 Reste pour la passe 3 : minutage (durée de l'étoile, de la marque, des retombées), hiérarchie face à une frappe puissante et à un but, nuit, 390 × 844, vue trois quarts, 1920 × 1080, et les clips du palier A avec la mesure de couverture sur toute la prise.
+
+## Passe 3 : minutage, hiérarchie, nuit, petit écran
+
+Regardé : douze spéciales (`thunder`, `bend`, `switch`, `cut`, `turn`, `slide`, `rush`, `magnet`, `grip`, `reach`, `dip`, `fall`) de nuit en vue de dessus, de jour en vue trois quarts, et en 390 × 844 ; `thunder` en 1920 × 1080 à Naples (palier C du banc) ; `turn` en vue trois quarts de nuit à Dschang (palier B) ; la planche finale des 44, en couleur et en gris ; les clips du palier A.
+
+Minutage, réglé sur la direction :
+
+| Pièce | Durée | Règle tenue |
+| --- | --- | --- |
+| Étoile de départ et d'arrivée | 0,10 s, soit 6 images | forme d'impact tenue 6 images au plus |
+| Éclair additif du départ | 0,085 s, un par départ, sous `feel.flash` | cœur d'impact de 0,1 s au plus, deux éclairs par seconde |
+| Anneau de choc | 0,24 s | retombée de 0,4 s au plus |
+| Marque qui claque au départ | 0,36 s | idem |
+| Marque à l'arrivée | 0,40 s | idem |
+| Semis | 0,12 à 0,5 s | les empreintes, grains et anneaux de 0,6 à 0,7 s ont été ramenés à 0,5 s |
+| Ruban | 0,34 s en vol, 0,5 s derrière un dribbleur | rien de mou : il rétrécit par la queue |
+| Pose de préparation et de parade | 8 par seconde | cadence dessinée |
+
+Hiérarchie : étoile de 2,2 m et anneau de 2,4 m pour un tir, 1,6 m et 2 m pour une passe, pas d'étoile pour un dribble ni pour un gardien. Resserrement moyen pour tous, arrêt sur image moyen pour le champ seulement, secousse moyenne à l'arrivée sur le gardien, le montant ou un contre, légère à la réception d'une passe, aucune dans le but. Tout tient sous 2,5 m et sous quatorze formes par temps (testé).
+
+Ce que les images montrent :
+
+- **Nuit.** Les effets ne sont pas éclairés par la scène : ils ressortent mieux que de jour. Les teintes éclaircies de `reach` et de `slide` se lisent. [Image](speciales/passe3-nuit.webp).
+- **Vue trois quarts.** C'est la meilleure vue des sillages : l'éclair, le ruban vrillé, les pétales et la pluie de `fall` se lisent sans effort. La nappe de `grip` et les ailes de `reach`, dressées derrière le gardien, sont les formes les plus nettes de la famille. [Image](speciales/passe3-trois-quarts.webp).
+- **Défaut vu en vue trois quarts** : la marque posée au sol s'écrase sous une caméra basse, et un dribble n'avait qu'elle. Corrigé : hors vue de dessus, la marque est aussi dressée derrière le joueur deux fois par seconde.
+- **Défaut vu à l'arrivée dans le but** : la marque était posée sur le plan du but, donc vue par la tranche depuis les caméras de côté. Corrigé : elle est dressée face à la caméra, derrière la ligne.
+- **390 × 844.** La caméra serre davantage le ballon : les sillages y sont plus grands qu'en paysage. Les gardiens restent petits quand le ballon est loin de la cage, mais chaque forme se reconnaît. [Image](speciales/passe3-telephone.webp).
+- **1920 × 1080.** Même cadrage, traits nets, l'éclair additif du départ reste à côté du ballon. [Image](speciales/passe3-1080.webp).
+- **`dip` et `fall`** se séparent maintenant : l'un ondule et sème des pétales, l'autre file droit au-dessus d'un rideau de pluie.
+
+Planche finale : [couleur](speciales/planche-44.webp), [gris](speciales/planche-44-gris.webp). En gris, à la taille du jeu en 960 × 540 :
+
+- les onze gardiens se reconnaissent tous à la forme ;
+- les quinze tirs se séparent par la silhouette du ruban, sauf `dip` et `outside`, deux lignes sinueuses fines que seuls le semis (pétales contre losanges) et la marque départagent ;
+- `toe` et `thread` partagent le motif tiret-point, `spoon` et `skid` le filet fin : ce sont à chaque fois un tir et une passe, avec un semis différent ;
+- pour les sept dribbles et la glissade, le ruban est trop court pour porter l'identité à cette taille : c'est la marque tenue derrière le joueur qui la porte.

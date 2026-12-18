@@ -74,7 +74,7 @@ row('half',TIR,[CHEVRONS,'chevrons',.66,1.7,0,1,0,0,1.5],[TRAIT_VITESSE,'traits 
 row('outside',TIR,[VAGUES,'vague en S',.46,2.4,.14,1.9,-6,0,2],[LOSANGE,'losanges',FLOTTE,.6,1,.3,.3],'un losange tous les 0,6 m')
 // Passes de champ : dix sillages.
 row('skid',PASSE,[FILET,'filet fin',.72,2.5,0,1,0,0,1],[POUSSIERE,'poussière',TERRE,.7,1,.4,.36],'une bouffée au ras du sol tous les 0,7 m')
-row('clear',PASSE,[ZIGZAG,'zigzag',.58,2.2,0,1,0,0,2],[GRAIN,'grains',REBOND,.6,2,.2,.6],'deux grains qui rebondissent tous les 0,6 m')
+row('clear',PASSE,[ZIGZAG,'zigzag',.58,2.2,0,1,0,0,2],[GRAIN,'grains',REBOND,.6,2,.2,.5],'deux grains qui rebondissent tous les 0,6 m')
 row('thread',PASSE,[R_TIRETS,'tiret-point',.46,1.8,0,1,0,0,3],[CHEVRON,'chevrons au sol',SOL,.6,1,.42,.3],'un chevron au sol tous les 0,6 m')
 row('chip',PASSE,[R_ECAILLES,'écailles',.5,2,0,1,0,0,2.4],[BRIN,'aiguilles',CHUTE,.6,1,.36,.45],'une aiguille qui tombe tous les 0,6 m')
 row('switch',PASSE,[VAGUES,'vague en S',.56,2.5,.26,3,2,0,2],[ONDE,'coups de pagaie',SOL,1.3,1,.7,.45],'une onde au sol tous les 1,3 m, un côté puis l’autre')
@@ -88,8 +88,8 @@ row('cut',DRIBBLE,[R_GRIFFES,'griffures',.72,1.8,0,1,0,0,1.5],[TRAIT_VITESSE,'co
 row('waves',DRIBBLE,[VAGUES,'vague en S',.66,2.2,.12,1.4,4,0,2],[GOUTTE,'embruns',CHUTE,.4,1,.3,.34],'un embrun tous les 0,4 m')
 row('turn',DRIBBLE,[BANDE,'bande pleine',.44,2.4,0,1,0,0,1],[ANNEAU,'cercles',SOL,.5,1,.7,.35],'ruban en cercle, un rond tous les 0,5 m')
 row('flip',DRIBBLE,[ZIGZAG,'zigzag',.62,1.8,0,1,0,0,2],[ANNEAU_FIN,'spires',SOL,.5,1,.55,.3],'une spire au sol tous les 0,5 m')
-row('zig',DRIBBLE,[POINTILLES,'pointillés',.5,1.8,0,1,0,0,2],[PAS,'empreintes',SOL,.34,1,.4,.7],'une empreinte tous les 0,34 m, gauche puis droite')
-row('nutmeg',DRIBBLE,[CHEVRONS,'chevrons',.5,1.6,0,1,0,0,1.5],[DISQUE,'gouttes de peinture',SOL,.4,3,.18,.6],'trois points de peinture tous les 0,4 m')
+row('zig',DRIBBLE,[POINTILLES,'pointillés',.5,1.8,0,1,0,0,2],[PAS,'empreintes',SOL,.34,1,.4,.5],'une empreinte tous les 0,34 m, gauche puis droite')
+row('nutmeg',DRIBBLE,[CHEVRONS,'chevrons',.5,1.6,0,1,0,0,1.5],[DISQUE,'gouttes de peinture',SOL,.4,3,.18,.5],'trois points de peinture tous les 0,4 m')
 row('sole',DRIBBLE,[RAILS,'rails',.56,1.6,0,1,0,0,2],[POUSSIERE,'poussière',TERRE,.4,1,.4,.34],'une bouffée tous les 0,4 m')
 row('slide',DEFENSE,[R_RACINES,'racines',.75,2.2,0,1,0,0,2],[GRAIN,'mottes',REBOND,.3,2,.22,.5],'deux mottes tous les 0,3 m')
 // Gardiens : aucune forme de frappe, aucun ruban.
@@ -101,7 +101,7 @@ row('magnet',PARADE,null,[G_AIMANT,'aimants',SOL,0,2,1.3,.5],'deux aimants qui r
 row('read',PARADE,null,[G_OEIL,'œil',PORTE,0,1,.9,.14],'un œil dont la pupille suit le ballon')
 row('fake',FEINTE,null,[ANNEAU_FIN,'ronds de leurre',SOL,.5,1,.8,.4],'la marque reste sur place, un rond tous les 0,5 m de feinte')
 row('lead',RELANCE,null,[CHEVRON,'balises en chevron',SOL,1.1,1,.7,.5],'une balise au sol tous les 1,1 m')
-row('bell',RELANCE,null,[ANNEAU,'balises en anneau',SOL,2.2,1,.8,.7],'un anneau au sol tous les 2,2 m, plus grand quand le ballon est haut')
+row('bell',RELANCE,null,[ANNEAU,'balises en anneau',SOL,2.2,1,.8,.5],'un anneau au sol tous les 2,2 m, plus grand quand le ballon est haut')
 row('arc',RELANCE,null,[ONDE,'balises en arc',SOL,1.4,1,.6,.5],'un arc au sol tous les 1,4 m, tourné vers la courbe')
 row('bowl',RELANCE,null,[DISQUE,'balises en point',SOL,.9,1,.5,.5],'un point au sol tous les 0,9 m')
 

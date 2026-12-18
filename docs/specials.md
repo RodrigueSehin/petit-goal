@@ -144,14 +144,14 @@ Chaque spéciale se joue en quatre temps, dessinés en 3D par [le système d’e
 
 | Temps | Ce qu’on voit | Déclencheur |
 | --- | --- | --- |
-| Préparation | Un anneau aux pieds du joueur, sa marque au sol derrière ses talons et des traits qui convergent. Le tout grandit avec la charge, à huit poses par seconde. À pleine charge, l’anneau claque une fois. | La charge du joueur, de l’ordinateur ou de l’invité du Wi-Fi (`chargeAt`) |
-| Départ | Étoile et anneau de choc à plat sous le ballon, la marque frappée au sol, un éclair bref, des traits de recul. Resserrement moyen du champ et arrêt sur image de trois images. | Événement `boost` |
-| Vol | Le sillage de la signature : un ruban à motif, un semis rythmé au mètre et la marque du joueur laissée tous les 1,7 m. Pour un dribble ou la glissade, le sillage suit le joueur. | `boosted` et `boostPlayer` |
-| Arrivée | Dans le filet, la marque à plat sur le plan du but. Sur le gardien, le montant ou un contre, une étoile au sol et des éclats autour du ballon, avec une secousse moyenne. À la réception d’une passe, un anneau aux pieds du receveur. | Fin de `boosted`, avec `goal`, `save`, `post` ou `tackle` |
+| Préparation | Un anneau épais aux pieds du joueur, sa marque au sol derrière ses talons et des traits qui convergent. Le tout grandit avec la charge, à huit poses par seconde. À pleine charge, l’anneau claque une fois. La Lucarne pose aussi sa marque sur la lucarne visée. | La charge du joueur, de l’ordinateur ou de l’invité du Wi-Fi (`chargeAt`) |
+| Départ | Étoile et anneau de choc à plat sous le ballon, la marque qui claque au sol, un éclair bref, des traits de recul. L’étoile tient six images. Resserrement moyen du champ et arrêt sur image de trois images. | Événement `boost` |
+| Vol | Le sillage de la signature : un ruban à motif, un semis rythmé au mètre et la marque du joueur laissée tous les 1,7 m. Pour un dribble ou la glissade, le ruban suit le joueur au ras du sol et sa marque reste posée derrière ses talons pendant tout le geste. | `boosted` et `boostPlayer` |
+| Arrivée | Dans le filet, la marque dressée derrière la ligne, sans secousse : le but a la sienne. Sur le gardien, le montant ou un contre, une étoile au sol et des éclats autour du ballon, avec une secousse moyenne. À la réception d’une passe, un anneau aux pieds du receveur. | Fin de `boosted`, avec `goal`, `save`, `post` ou `tackle` |
 
 Le ballon reste visible : la tête du ruban se tient à 0,46 m derrière son centre, les semis partent plus loin encore, et tout ce qui est grand est posé à plat au sol, sous lui. Une spéciale ne dépasse pas 2,5 m ni quatorze formes par temps, hors semis.
 
-Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/specials/catalog.ts). Les 44 marques de [mark.ts](../src/specials/mark.ts) sont peintes une fois dans l’atlas des effets. La [table](../src/vfx/familles/speciales-table.ts) donne à chaque spéciale de champ un couple ruban et semis qui n’appartient qu’à elle. Trois canaux la font reconnaître sans la couleur : le motif et la silhouette du ruban, la marque, et le rythme du semis, compté en mètres pour se lire sur une image fixe.
+Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/specials/catalog.ts). Une couleur sombre est seulement tirée vers la crème des rehauts, pour rester lisible de nuit. Les 44 marques de [mark.ts](../src/specials/mark.ts) sont peintes une fois dans l’atlas des effets. La [table](../src/vfx/familles/speciales-table.ts) donne à chaque spéciale de champ un couple ruban et semis qui n’appartient qu’à elle. Trois canaux la font reconnaître sans la couleur : le motif et la silhouette du ruban, la marque, et le rythme du semis, compté en mètres pour se lire sur une image fixe.
 
 ### Tirs
 
@@ -221,7 +221,7 @@ Les onze gardiens forment une famille à part, dans [speciales-gardien.ts](../sr
 
 En Wi-Fi, tout se déduit de ce que l’invité reçoit : les événements, `boosted`, `boostPlayer`, les positions, la recharge d’équipe et la charge transmise sur un octet. Aucune forme ne dépend de la phase fine d’un geste. Chez l’invité l’événement précède l’état d’un dixième de seconde : le départ attend que la recharge de l’équipe, repartie de douze secondes, confirme l’état. Le hasard des effets est semé par le rang du départ et du lot, identique sur les deux écrans.
 
-Deux cas restent sans effet de départ, faute d’événement dans la simulation : une parade ou une glissade armée pendant le vol d’une autre spéciale, et une frappe contrée dans le quart de seconde chez l’invité.
+Un cas reste sans effet de départ, faute d’événement dans la simulation : une parade ou une glissade armée pendant le vol d’une autre spéciale. Sa préparation, elle, se voit.
 
 ## Simulation et présentation
 

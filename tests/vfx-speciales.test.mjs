@@ -4,6 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { Match,BOOST_COOLDOWN } from '../src/match.ts'
 import { setSquads,squads } from '../src/squads.ts'
 import { catalog } from '../src/specials/catalog.ts'
@@ -460,6 +461,37 @@ test('lien de mesure : le compteur d’images de traînée vit toujours, hors na
   m.boosted=false
   assert.equal(rays(m,false),false)
 }))
+
+test('lien de mesure ouvert : les images de traînée sont comptées et la réserve est chargée',()=>{
+  // `measuring` se lit à l'import, dans l'adresse de la page : un processus à part la simule.
+  const script=`
+    globalThis.location={search:'?mesure=1&particules='+process.argv[1]}
+    const {Match}=await import('./src/match.ts')
+    const rays=await import('./src/specials/rays.ts')
+    const {createEngine}=await import('./src/vfx/moteur.ts')
+    const {createQuality}=await import('./src/vfx/quality.ts')
+    const m=new Match({difficulty:1,control:'team',rule:'timed',seed:4776647})
+    m.placeForTraining(0,6,1)
+    for(const q of m.players)if(q.id!==0&&q.id!==5&&q.id!==2)Object.assign(q,{x:0,z:-10+2*q.id,think:6})
+    m.update(1/120,{x:0,z:.4,pass:false,shoot:true,swap:false,sprint:false,boost:true})
+    const engine=createEngine(createQuality('high',{mobile:false,cores:8,memory:16}))
+    let peak=0,flight=0
+    for(let f=0;f<40;f++){
+      if(f)m.update(1/60)
+      if(m.boosted)flight++
+      engine.step(m,1/60,{})
+      peak=Math.max(peak,engine.pool.count)
+    }
+    console.log(JSON.stringify({measuring:rays.measuring,count:rays.particleCount,frames:rays.trailFrames,peak,flight,refused:engine.pool.refused}))`
+  const run=n=>JSON.parse(spawnSync(process.execPath,['--experimental-strip-types','--input-type=module','-e',script,String(n)],
+    {cwd:new URL('..',import.meta.url),encoding:'utf8'}).stdout.trim().split('\n').pop())
+  const light=run(24),heavy=run(300)
+  assert.deepEqual([light.measuring,light.count,heavy.count],[true,24,300])
+  assert.ok(light.frames>=10&&light.frames<=light.flight,'images de traînée comptées : '+light.frames+' sur '+light.flight)
+  assert.equal(heavy.frames,light.frames)
+  assert.ok(light.peak<120,'charge ordinaire : '+light.peak)
+  assert.ok(heavy.peak>=light.peak+200&&heavy.peak<=BUDGETS.high.particles,'réserve chargée : '+heavy.peak+' contre '+light.peak)
+})
 
 test('rien n’écrit dans le match et aucun hasard global n’est lu',()=>campaign(()=>{
   const real=Math.random
