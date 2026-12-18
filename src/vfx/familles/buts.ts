@@ -126,7 +126,7 @@ function volee(ctx:Ctx,rank:number){
     ctx.play('buts.marque',at)
   }
   const rate=span*density*(penalty?.5:1)
-  confettis(ctx,Math.round(DEBIT[tier]*rate),tier,penalty)
+  confettis(ctx,Math.round(DEBIT[tier]*rate),tier,penalty,stadium)
   if(SERPENTINS[tier])serpentins(ctx,Math.round(SERPENTINS[tier]*rate))
   if(ETOILES[tier])pluie(ctx,Math.round(ETOILES[tier]*rate))
   // Glissade : choc des genoux, puis la gerbe posée le long du trajet.

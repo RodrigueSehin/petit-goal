@@ -12,6 +12,8 @@ export const ORDINAIRE=0,SPECIALE=1,EQUIPE=2,DECISIF=3
 export const PALIERS=['ordinaire','sur spéciale','sur combo d’équipe','décisif'] as const
 /** Durée d'un match chronométré (DURATION de match.ts) et fenêtre finale d'un but décisif, en secondes. */
 export const DUREE=180,FINALE=30
+/** Fin de vie de tous les effets d'un but, en secondes après lui : avant la reprise du jeu (3,55 s). */
+export const FIN=3.45
 
 /**
  * Un but est décisif quand il pèse sur l'issue :

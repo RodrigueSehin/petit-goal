@@ -9,12 +9,12 @@ import { HALO,CROIX,CONFETTI,LOSANGE,PETALE,GOUTTE,BOUFFEE,ETOILE } from '../for
 import { STADIUMS } from '../../stadiums.ts'
 import { SON } from '../sons.ts'
 import { DRAPEAU,SERPENTIN } from './buts-formes.ts'
-import { FIN } from './buts-fete.ts'
+import { FIN } from './buts-regles.ts'
 import { R,seme,tire } from './buts-hasard.ts'
 
 const TAU=Math.PI*2
-/** Places par moitié de tribune, et recul de la rangée derrière la touche, en mètres. */
-export const PLACES=18,RECUL_TRIBUNE=2.45
+/** Places par moitié de tribune, places du kop (les plus proches du milieu), et recul de la rangée derrière la touche, en mètres. */
+export const PLACES=18,KOP=12,RECUL_TRIBUNE=2.45
 /** Période d'un battement (poignée de papiers, bouffée de fumigène, chance de flash) et durée d'un va-et-vient de drapeau. */
 export const BATTEMENT=.42,POSE=.6
 /** Retard de la tribune sur l'action : le public réagit après 0,22 s (docs/public.md). */
@@ -46,7 +46,7 @@ const table:Record<string,Ambiance>={
   paris:ambiance('tickets de métro et écharpes',3,8,CONFETTI,three('#f6f1e2','#42779c','#9fd8c8'),1,.9,{size:.17}),
   rio:ambiance('serpentins et confettis de carnaval',3,9,CONFETTI,three('#fce34d','#248877','#057a9b'),0,.6,{other:SERPENTIN,size:.26,lift:1.1}),
   naples:ambiance('fumigènes et drapeaux',5,2,CONFETTI,none,3,.5),
-  buenos:ambiance('papelitos',2,14,CONFETTI,three('#ffffff','#9fd4f2','#f5f0dc'),0,.4,{size:.16,lift:1.2}),
+  buenos:ambiance('papelitos',2,14,CONFETTI,three('#ffffff','#9fd4f2','#f5f0dc'),0,.4,{size:.22,lift:1.4}),
   london:ambiance('écharpes et pluie soulevée',5,4,GOUTTE,three('#bfe3f2','#e6eef2','#ff9827'),0,.8,{size:.16}),
   tokyo:ambiance('bâtons lumineux et pétales',6,5,PETALE,three('#ffb7d9','#fff2f8','#d64996'),0,1.3,{sticks:true,size:.2})
 }
@@ -78,16 +78,19 @@ export const tribuneActive=()=>st[LEFT]
  */
 export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:number,serial:number,goal:boolean,tints:Float32Array){
   const m=ctx.m,p=ctx.pool,a=AMBIANCES[stadium],k=ctx.budget.crowd
-  const wide=m.pitch.halfWidth>11,space=wide?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE),first=team?PLACES:0
+  const wide=m.pitch.halfWidth>11,space=wide?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
   // Rien ne survit à la reprise : une réaction de but tient dans la célébration.
   const total=goal?Math.min(seconds,FIN-RETARD-.12):seconds
   let made=0
   seme(4001,serial+1,team+2)
+  // Le camp qui réagit se serre vers la ligne médiane, comme un kop : c'est là que regarde la caméra de
+  // célébration (le buteur fête près du milieu, devant les supporters adverses). `idx` compte les places
+  // depuis le milieu de la tribune.
   // Drapeaux (ou bâtons) : toujours aux mêmes places, un va-et-vient par pose.
   const flags=a.flags?Math.min(10,Math.max(level>=.5?1:0,Math.round(a.flags*level*k))):0
   const loops=Math.max(1,Math.round(total/POSE)),pose=total/loops
   for(let j=0;j<flags;j++){
-    const seat=first+(serial*5+j*7+(j>>1)*3)%PLACES,x=(seat-17.5)*space
+    const idx=j+(j>>1),x=(team?.5+idx:-.5-idx)*space
     for(let l=0;l<loops;l++){
       const d=p.draft(),lean=((l+j)%2?1:-1)*(.16+.05*(j%3))
       d.x=x;d.z=z-.18;d.delay=RETARD+l*pose;d.life=pose;d.fadeOut=0;d.priority=AMBIENT
@@ -116,9 +119,9 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
     tire(13)
     const delay=RETARD+(t+.6*R[12])*BATTEMENT,life=Math.min(1.2+.5*R[0],goal?FIN-.1-delay:9)
     if(life<.4)continue
-    const d=p.draft(),seat=first+(R[1]*PLACES|0),cell=j%2?a.other:a.paper
-    d.x=(seat-17.5)*space-.3+.6*R[2];d.y=1.7+.4*R[3];d.z=z+.2;d.delay=delay
-    d.vx=-1.3+2.6*R[4];d.vy=(4+2.6*R[5])*a.lift;d.vz=.2+1.3*R[6]
+    const d=p.draft(),idx=R[1]*KOP|0,cell=j%2?a.other:a.paper
+    d.x=(team?.5+idx:-.5-idx)*space-.3+.6*R[2];d.y=1.7+.4*R[3];d.z=z+.2;d.delay=delay
+    d.vx=-1.3+2.6*R[4];d.vy=(4+2.6*R[5])*a.lift;d.vz=.6+1.6*R[6]
     d.gravity=-7.4;d.drag=1.5;d.floor=.03;d.bounce=.2
     d.cell=cell;d.mode=FACE
     d.size=a.size*(.85+.4*R[7])*(cell===SERPENTIN?2.2:1);d.grow=d.size*.8
@@ -132,7 +135,7 @@ export function reagir(ctx:Ctx,stadium:number,team:number,level:number,seconds:n
   const fires=a.smoke?Math.min(a.smoke,Math.max(level>=.9?1:0,Math.round(a.smoke*Math.min(1,level)*Math.max(k,.5)))):0
   const puffs=Math.max(0,Math.floor((total-.5)/(BATTEMENT*.5))),torches=Math.max(0,Math.floor((total-.3)/BATTEMENT))
   for(let j=0;j<fires;j++){
-    const seat=first+(serial*7+3+j*6)%PLACES,x=(seat-17.5)*space
+    const idx=1+j*4,x=(team?.5+idx:-.5-idx)*space
     const hz=a.haze.length?a.haze:tints,n=a.haze.length?0:(j%2)*3
     for(let q=0;q<puffs;q++){
       tire(6)
@@ -180,7 +183,7 @@ export function tribune(ctx:Ctx,stadium:number){
   if(R[0]>=a.flash*(st[LEVEL]>1.4?1.4:st[LEVEL])*.6||!ctx.feel.flash())return
   st[SINCE]=0
   const m=ctx.m,p=ctx.pool,space=m.pitch.halfWidth>11?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
-  const x=((st[TEAM]?PLACES:0)+(R[1]*PLACES|0)-17.5)*space
+  const idx=R[1]*KOP|0,x=(st[TEAM]?.5+idx:-.5-idx)*space
   let d=p.draft()
   d.x=x;d.y=1.58;d.z=z+.25
   d.cell=HALO;d.blend=GLOW;d.size=.5;d.grow=.9;d.life=.08;d.alpha=.85;d.fadeOut=.5;d.priority=AMBIENT

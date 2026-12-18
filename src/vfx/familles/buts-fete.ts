@@ -9,13 +9,13 @@ import { FACE,STRETCH,PLANE,KEY,NORMAL,tint } from '../pool.ts'
 import { CONFETTI,BOUFFEE,BRIN,GRAIN,GOUTTE,ANNEAU_FIN,ETOILE,ONDE,TRAIT_VITESSE } from '../formes.ts'
 import { STADIUMS } from '../../stadiums.ts'
 import { ETOILE5,SERPENTIN,MOTIF,MOTIFS } from './buts-formes.ts'
-import { SPECIALE,EQUIPE,DECISIF } from './buts-regles.ts'
+import { SPECIALE,EQUIPE,DECISIF,FIN } from './buts-regles.ts'
+import { AMBIANCES } from './buts-tribune.ts'
 import { CREME,OR } from './buts-eclat.ts'
 import { R,tire } from './buts-hasard.ts'
 
 const TAU=Math.PI*2
-/** Fin de vie de toute la fête, en secondes après le but : avant la reprise du jeu (3,55 s). */
-export const FIN=3.45
+export { FIN }
 /** Confettis, serpentins et étoiles émis par seconde, par palier (qualité Élevée). */
 export const DEBIT=[32,40,48,56],SERPENTINS=[0,0,9,9],ETOILES=[0,0,0,13]
 /** Couloir laissé libre devant le buteur, en mètres de part et d'autre. */
@@ -46,9 +46,12 @@ function colour(ctx:Ctx,tier:number,u:number){
  * comme le champ de la caméra de célébration, et laisse un couloir
  * devant le buteur.
  */
-export function confettis(ctx:Ctx,count:number,tier:number,penalty:boolean){
+export function confettis(ctx:Ctx,count:number,tier:number,penalty:boolean,stadium:number){
   const p=ctx.pool,cx=lieu[0],cz=lieu[1],span=lieu[3]
   const wide=penalty?3:3.2,deep=penalty?4:5.5,front=penalty?4:1.4,big=ctx.portrait?1.15:1
+  // Les papiers du public se mêlent aux confettis du club : leur forme et leurs teintes
+  // sont celles de la tribune du stade, d'autant plus nombreux qu'elle en lance.
+  const a=AMBIANCES[stadium],every=a.tints.length?(a.papers>=12?2:a.papers>=6?3:5):0
   for(let i=0;i<count;i++){
     tire(13)
     const delay=span*(i+R[12])/count,left=FIN-lieu[2]-delay,life=Math.min(2.1+.8*R[0],left)
@@ -66,7 +69,11 @@ export function confettis(ctx:Ctx,count:number,tier:number,penalty:boolean){
     d.size=(.24+.14*R[7])*big;d.grow=d.size*.8
     d.rot=TAU*R[8];d.spin=(R[9]<.5?-1:1)*(3.5+5.5*R[10])
     d.life=life;d.fadeIn=.04;d.fadeOut=.1;d.priority=NORMAL
-    colour(ctx,tier,R[11])
+    if(every&&i%every===1){
+      const n=(R[11]*3|0)*3,cell=i%2?a.other:a.paper
+      d.cell=cell;d.long=1;d.size=(cell===SERPENTIN?.6:a.size*1.5)*(.85+.4*R[7])*big;d.grow=d.size*.8
+      d.r=a.tints[n];d.g=a.tints[n+1];d.b=a.tints[n+2]
+    }else colour(ctx,tier,R[11])
     p.add()
   }
 }
@@ -220,7 +227,7 @@ effet('buts.glissade.appui',(ctx,at)=>{
     const d=p.draft(),side=i%2?1:-1
     d.x=at.x+side*(.25+.25*R[0]);d.y=.16;d.z=at.z-.2+.45*R[1]
     d.vx=side*(1.4+1.6*R[2]);d.vy=.6+.9*R[3];d.vz=-.6+1.5*R[4];d.drag=3.4
-    d.cell=BOUFFEE;d.frames=3;d.step=12;d.size=.3;d.grow=.75+.35*s.dust;d.life=.42+.18*R[5];d.fadeOut=.2
+    d.cell=BOUFFEE;d.frames=3;d.step=12;d.size=.22;d.grow=.5+.25*s.dust;d.life=.42+.18*R[5];d.fadeOut=.2
     d.rot=-.5+R[6];d.r=s.puff[0];d.g=s.puff[1];d.b=s.puff[2];d.priority=KEY
     p.add()
   }
@@ -248,8 +255,8 @@ export function glissade(ctx:Ctx,stadium:number,from:number,to:number){
     d.delay=delay
     if(i<puffs){
       d.x=x+side*(.22+.2*R[1]);d.y=.13;d.z=z-.05-.3*R[2]
-      d.vx=side*(.6+.9*R[3]);d.vy=.4+.7*R[4];d.vz=-(.2+.7*R[5])*speed;d.drag=2.6
-      d.cell=BOUFFEE;d.frames=3;d.step=12;d.size=.22;d.grow=.5+.4*s.dust;d.life=.4+.2*R[6];d.fadeOut=.2
+      d.vx=side*(.6+.9*R[3]);d.vy=.2+.4*R[4];d.vz=-(.2+.7*R[5])*speed;d.drag=3
+      d.cell=BOUFFEE;d.frames=3;d.step=12;d.size=.16;d.grow=.34+.26*s.dust;d.life=.4+.2*R[6];d.fadeOut=.2
       d.rot=-.6+1.2*R[7];d.r=s.puff[0];d.g=s.puff[1];d.b=s.puff[2]
     }else{
       d.x=x+side*(.15+.25*R[1]);d.y=.06;d.z=z-.1+.4*R[2]

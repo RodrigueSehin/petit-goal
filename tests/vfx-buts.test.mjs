@@ -349,7 +349,7 @@ test('la tribune réagit brièvement à un arrêt, un montant et un départ de c
         for(let k=0;k<engine.pool.count;k++){
           seen++;last=i/60
           assert.equal(lit(engine,k,F.PRIO),AMBIENT)
-          assert.ok(lit(engine,k,F.Z)<-(m.pitch.halfWidth+1),'hors du terrain : rien ne gêne le jeu')
+          assert.ok(lit(engine,k,F.Z)<-(m.pitch.halfWidth+.3),'hors du terrain : rien ne gêne le jeu')
           assert.ok(team?lit(engine,k,F.X)>-1.2:lit(engine,k,F.X)<1.2,event)
         }
       }

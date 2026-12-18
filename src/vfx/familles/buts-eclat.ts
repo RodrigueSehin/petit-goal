@@ -29,17 +29,22 @@ function plan(_at:At){}
 // Le rayon s'éloigne d'autant plus qu'il est oblique : `metres` est compté le long de X.
 const CAP=.45
 
-/** Étoile d'impact évidée, tenue six images, puis sa retombée teintée qui rétrécit. */
+/**
+ * Étoile d'impact évidée, puis sa retombée teintée qui rétrécit. L'arrêt
+ * sur image du but (cinq images) tient déjà l'étoile blanche à l'écran :
+ * sa propre vie est courte, comme celle de l'éclair, pour qu'ils ne
+ * restent pas plus d'un dixième de seconde après lui.
+ */
 effet('buts.impact',(ctx,at)=>{
   const p=ctx.pool,k=at.scale,b=RECUL/Math.max(CAP,Math.abs(at.dx))
   tire(1)
   let d=p.draft()
   d.x=at.x+at.dx*b;d.y=at.y+at.dy*b;d.z=at.z+at.dz*b
-  d.cell=IMPACT;d.mode=FACE;d.size=2*k;d.grow=2.9*k;d.life=.1;d.step=24;d.fadeOut=0
+  d.cell=IMPACT;d.mode=FACE;d.size=2.2*k;d.grow=2.9*k;d.life=.07;d.step=24;d.fadeOut=0
   d.rot=TAU*R[0];d.r=CREME[0];d.g=CREME[1];d.b=CREME[2];d.priority=KEY
   p.add()
   d=p.last
-  d.delay=.1;d.life=.17;d.size=2.6*k;d.grow=1.1*k;d.rot+=.28;d.spin=1.4;d.step=24
+  d.delay=.07;d.life=.18;d.size=2.6*k;d.grow=1.1*k;d.rot+=.28;d.spin=1.4;d.step=24
   d.r=at.r2;d.g=at.g2;d.b=at.b2
   p.add()
   // Seul éclair du but : un cœur additif d'un dixième de seconde, derrière le ballon.
@@ -48,7 +53,7 @@ effet('buts.impact',(ctx,at)=>{
     d=p.draft()
     const h=.6/Math.max(CAP,Math.abs(at.dx)),size=(ctx.budget.additive>=.15?1.35:.9)*Math.min(1,k)
     d.x=at.x+at.dx*h;d.y=at.y+at.dy*h;d.z=at.z+at.dz*h
-    d.cell=HALO;d.blend=GLOW;d.size=size*.7;d.grow=size;d.life=.1;d.alpha=.95;d.fadeOut=.5
+    d.cell=HALO;d.blend=GLOW;d.size=size*.7;d.grow=size;d.life=.05;d.alpha=.95;d.fadeOut=.5
     d.r=1;d.g=.93;d.b=.72;d.priority=KEY
     p.add()
   }
