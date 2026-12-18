@@ -1,3 +1,4 @@
+import { club } from './squads.ts'
 import type { Match } from './match.ts'
 
 export function remaining(time:number){
@@ -13,8 +14,8 @@ export function matchBoard(game:Match,finished:boolean,mode:string,level:string)
   const clock=game.shootout||!timed||finished?'':remaining(game.time)
   const context=game.shootout?'Tirs au but  ·  Match '+game.score.join(' – '):mode+'  ·  '+level
   const rule=game.shootout||timed?'':'  ·  3 buts'
-  const html='<div class="tally" aria-label="Score"><span>Verts<small>Toi</small></span>'+
-    '<strong>'+a+'</strong><i>–</i><strong>'+b+'</strong><span>Rouges</span></div>'+
+  const html='<div class="tally" aria-label="Score"><span>' + club(0).short + '<small>Toi</small></span>'+
+    '<strong>'+a+'</strong><i>–</i><strong>'+b+'</strong><span>' + club(1).short + '</span></div>'+
     '<p class="caption">'+context+rule+'</p>'
   return {title,clock,html}
 }

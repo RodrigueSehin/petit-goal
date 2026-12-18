@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas'
+import { styleMesh } from './appearance.ts'
+import { club, sideOf, matchShirts } from './squads.ts'
 
 // Les pigments viennent des sommets du GLB. On conserve les normales, les ombres,
 // les plis et les déformations faciales calculés pour chaque image du jeu.
@@ -25,6 +27,11 @@ vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) 
   color+=vivid*smoothstep(.022,.043,value)*bright*vec3(.032,.017,.041);
   vec3 sunTint=clamp(dDiffuseLight/max(.09,light),.48,1.32);
   color*=mix(vec3(1.),sunTint,.43);
+  // Chaleur dans les ombres de peau, et reflet diffus près des pommettes.
+  float warm=smoothstep(.011,.095,albedo.r-albedo.g)*smoothstep(-.009,.036,albedo.g-albedo.b);
+  color+=warm*(vec3(.028,.006,.003)*(1.-fill)+vec3(.044,.025,.016)*bright*smoothstep(.48,.84,facing));
+  // Le bord des boucles accroche la lumière en contre-jour.
+  color+=smoothstep(.27,.79,band)*(1.-smoothstep(.21,.58,facing))*vivid*vec3(.035,.022,.051);
   color+=rim*vec3(.10,.055,.032)*smoothstep(.018,.095,value);
   // Préserver les contours dessinés et le blanc des yeux en contre-jour.
   color=mix(color,albedo*vec3(.53,.41,.63),1.-smoothstep(.006,.019,value));
@@ -67,19 +74,31 @@ export function makeInk(root:pc.Entity){
   }
   const parts=(root.findComponents('render') as pc.RenderComponent[]).flatMap(render=>{
     const name=render.entity.name
-    const shirt=/^P(\d+)_(?:Body|Arm[LR])$/.exec(name)
+    const match=/^P(\d+)_(.+)$/.exec(name)
+    const id=match?Number(match[1]):-1,part=match?.[2]??''
+    const cotton=/^(Body|Arm[LR]|Surface)$/.test(part)
     return render.meshInstances.map(mesh=>({
-      mesh,original:mesh.material as pc.StandardMaterial,id:shirt?Number(shirt[1]):-1
+      mesh,original:mesh.material as pc.StandardMaterial,id,cotton,previous:'',
+      paint:id<0?undefined:styleMesh(mesh,id,part)
     }))
   })
   let last=''
   return (green=-1,red=-1)=>{
-    const key=green+'/'+red
+    const pair=club(0).id+'/'+club(1).id
+    const key=pair+'/'+green+'/'+red
     if(last===key)return
     last=key
-    for(const {mesh,original,id} of parts){
-      const team=id<0?-1:id===green?0:id===red?1:-1
-      mesh.material=variant(original,team)
+    const tees=matchShirts()
+    for(const p of parts){
+      const {mesh,original,id,cotton,paint}=p
+      const team=id<0||!cotton?-1:id===green?0:id===red?1:-1
+      const palette=pair+'/'+team
+      if(palette===p.previous)continue
+      p.previous=palette
+      // Le tampon de sommets distingue les plis du coton et les pigments de peau.
+      // Sans accès au tampon, garder la variante classique du matériau.
+      if(paint)paint(team!==-1,tees[sideOf(id)])
+      mesh.material=variant(original,paint?-1:team)
     }
   }
 }

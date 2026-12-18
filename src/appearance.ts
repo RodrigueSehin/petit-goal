@@ -1,0 +1,123 @@
+import * as pc from 'playcanvas'
+import { channels, club, member, sideOf, squads, type Member, type Club } from './squads.ts'
+import { changeHair } from './haircuts.ts'
+
+const clamp=(x:number)=>Math.min(1,Math.max(0,x))
+const zone=(p:number,c:number,r:number)=>{const d=clamp(1-Math.abs(p-c)/r);return d*d*(3-2*d)}
+const builds={compact:[1.05,.95],solide:[1.09,1.04],vif:[.93,.97],élancé:[.95,1.07]}
+
+// Déplacement continu de la coque et des traits. La lumière, les paupières
+// et le dessin de la bouche sont déjà présents dans les positions d’origine.
+// Le pivot du cou et l’implantation des cheveux restent communs.
+export function sculpt(x:number,y:number,z:number,m:Member){
+  const f=m.face,a=Math.abs(x),front=clamp((z-.068)*11)
+  const lips=zone(y,.069,.039)*zone(x,0,.112)*front
+  const nose=zone(y,.133,.048)*zone(x,0,.06)*front
+  const lid=zone(y,.198,.056)*zone(a,.09,.08)*front
+  const ears=zone(y,.158,.089)*zone(a,.224,.05)*(1-front)
+  const outline=zone(y,.17,.206)
+  const width=1+.048*f.skull*outline+.106*f.jaw*zone(y,.058,.104)
+    +.046*f.cheeks*zone(y,.133,.071)+.084*f.ears*ears
+  return [
+    x*(width+.163*f.mouth*lips+.26*f.nose*nose),
+    y+.005*f.lid*lid*(a-.095)/.04+.004*f.brow*zone(y,.264,.034)*front
+      +.006*f.ears*ears+.004*f.lips*lips*Math.sin((y-.07)*71)-.006*f.jaw*zone(y,.019,.06),
+    z+.01*f.bridge*nose+.004*f.cheeks*zone(y,.126,.06)*zone(a,.11,.082)*front+.003*f.lips*lips
+  ]
+}
+
+function motif(pattern:Club['pattern'],x:number,y:number){
+  const x0=Math.abs(x)
+  switch(pattern){
+    case 'coton':return false
+    case 'revers':return x0>.235&&y<1.253
+    case 'vague':return Math.abs(y-1.239-.042*Math.sin(x*19))<.046
+    case 'sapin':return Math.abs(y-1.332+x0*.73)<.038
+    case 'horizon':return Math.abs(y-1.145)<.036||Math.abs(y-1.355)<.02
+    case 'rails':return Math.abs(x0-.111)<.026
+    case 'biais':return Math.abs(y-1.227-x*.66)<.052
+    case 'galon':return x0>.236||y>1.36
+    case 'fanions':return y>1.31&&Math.cos(x*56)>.12
+    case 'filet':return Math.cos(42*(x+y))>.78||Math.cos(42*(x-y))>.78
+    case 'éclair':return Math.abs(x+.062*Math.sin((y-1.18)*28))<.05
+  }
+}
+
+// Les GLB contiennent des couleurs linéaires quantifiées 8 ou 16 bits.
+// Restaurer les trois canaux d’origine avant chaque changement de maillot
+// évite les retouches cumulées et ne réécrit ni poids ni deltas de morph.
+const linear=(color:string)=>channels(color).map(v=>v<=10?v/3294.6:Math.pow((v/255+.055)/1.055,2.4))
+const originalTee=['#078d94','#10b9ae','#0ba6ba','#eb4842','#db3557','#fe5d47','#0aa99d','#ef394a'].map(linear)
+
+function recolor(id:number,part:string,keeper:boolean,shirt:string){
+  const side=sideOf(id),team=club(side),player=member(id)
+  const base=squads[side].players[id>=6?3:id%3]
+  const old=linear(base.skin),skin=linear(player.skin)
+  const primary=linear(keeper?(side?'#ffca25':'#8065f6'):shirt)
+  const stripe=linear(keeper?'#f5eed4':shirt===team.primary?team.secondary:team.primary)
+  const sameTeam=team.id===side&&team.primary===shirt
+  const head=part==='Head'
+  const tee=part==='Surface'||part==='Body'||part.startsWith('Arm')
+  const keeperColor=keeper&&tee
+  const component=side===0?1:0
+  return (x:number,y:number,r:number,g:number,b:number)=>{
+    if(part==='ArmL'||part==='ArmR')y+=1.359
+    else if(part==='Body')y+=.91
+    // Isoler la teinture du coton. Le pigment des contours a r=.032 et b=.030.
+    const fabric=tee&&y>.99&&(side===0?
+      (Math.min(g,b)>.026&&g>1.68*r&&b>1.29*r):
+      (r>.086&&(r>g*5.05||r>g*3.4&&b>g*1.04)&&b>g*.46&&r>b*1.5))
+    if(fabric&&(!sameTeam||keeperColor)){
+      const scale=Math.min(1.21,(component===0?r:g)/originalTee[id][component])
+      const c=motif(team.pattern,x,y)?stripe:primary
+      return [c[0]*scale,c[1]*scale,c[2]*scale]
+    }
+    // L’encre des yeux, les cordons et les accessoires ne changent pas
+    // avec la carnation. Le rapport chromatique préserve les rehauts.
+    if(sameTeam||r<.075||r<g*1.65||g<b*.6||g>r*.67||r>1.8*old[0]+.06||r<.34*old[0])return
+    if((part==='Surface'&&y<.14)||(head&&y>.32))return
+    const distance=Math.abs(g/r-old[1]/old[0])+Math.abs(b/r-old[2]/old[0])
+    if(distance>(head?.187:.119))return
+    const scale=r/old[0]
+    return [skin[0]*scale,skin[1]*scale+g-scale*old[1],skin[2]*scale+b-scale*old[2]]
+  }
+}
+
+export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
+  const buf=mi.mesh?.vertexBuffer
+  if(!buf)return
+  if(part==='Hair')return changeHair(mi,id)
+  const stream=new pc.VertexIterator(buf)
+  const pos=stream.element[pc.SEMANTIC_POSITION],col=stream.element[pc.SEMANTIC_COLOR]
+  if(!pos||!col){stream.end();return}
+  const n=buf.numVertices,scale=col.array instanceof Uint8Array?255:col.array instanceof Uint16Array?65535:1
+  const src=new Float32Array(n*6)
+  for(let i=0;i<src.length;i+=6){
+    for(let k=0;k<3;k++){src[i+k]=pos.get(k);src[i+3+k]=col.get(k)/scale}
+    stream.next()
+  }
+  stream.end()
+  return (keeper:boolean,shirt:string)=>{
+    const it=new pc.VertexIterator(buf)
+    const p=it.element[pc.SEMANTIC_POSITION],c=it.element[pc.SEMANTIC_COLOR]
+    const dye=recolor(id,part,keeper,shirt),player=member(id)
+    const [wide,tall]=builds[player.build]
+    const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
+    for(let i=0;i<src.length;i+=6){
+      const x=src[i],y=src[i+1],z=src[i+2]
+      if(part==='Head'){
+        const [a,b,d]=sculpt(x,y,z,player)
+        p.set(a,b+(tall-1)*.39*zone(y,.23,.42),d)
+      }else if(part==='Surface'){
+        const w=(wide-1)*zone(y,1.22,.36)
+        p.set(x*(1+w),y+(tall-1)*.28*zone(y,1.315,.321),z*(1+w))
+      }
+      const r=src[i+3],g=src[i+4],b=src[i+5]
+      const tone=dye(x,y,r,g,b)
+      if(tone)c.set(encode(tone[0]),encode(tone[1]),encode(tone[2]),scale)
+      else c.set(encode(r),encode(g),encode(b),scale)
+      it.next()
+    }
+    it.end()
+  }
+}

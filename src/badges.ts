@@ -1,0 +1,40 @@
+import type { Club } from './squads.ts'
+
+// Dessins en quatre encres sur les écussons, dans un repère de 80 px.
+const symbols=[
+  '<path d="M40 13l6 16 17 1-13 11 4 18-14-10-15 10 5-18-13-11 17-1z"/>',
+  '<path d="M16 25l24 11 24-11-4 12-20 9-20-9zM23 44l17 7 17-7-3 8-14 8-14-8zM40 13l8 9-8 7-8-7z"/>',
+  '<path d="M25 29Q25 18 39 18C69 19 69 52 44 57L45 47Q59 30 30 34ZM40 49L28 40V55L37 59 36 65 44 60Z"/><circle cx="34" cy="25" r="2.5" fill="var(--badge)"/><path d="M23 31Q13 30 21 13M24 29Q16 21 12 23M46 22l-4 9M57 28l-7 6M60 40l-8-2" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+  '<path d="M40 11l-16 22 9-2-13 16 8-1-9 10 19-3v11h4V53l19 3-9-10 8 1-13-16 9 2Z"/>',
+  '<path d="M18 36Q41 46 63 35L54 47H26ZM23 51h34l-7 4H30Zm10-15L49 14l3 3-14 20ZM26 26l6 4-4 5-6-5Z"/>',
+  '<path d="M24 24q0-9 16-9t16 9v20q0 5-5 5H29q-5 0-5-5ZM32 50l-8 9h6l7-9Zm17 0 8 9h-6l-7-9Z"/><path fill="var(--badge)" d="M29 23h9v12h-9Zm13 0h9v12h-9Z"/><circle cx="31" cy="42" r="2" fill="var(--badge)"/><circle cx="49" cy="42" r="2" fill="var(--badge)"/>',
+  '<path d="M39 57Q29 54 34 44C38 39 19 38 24 31Q30 23 43 24C56 27 42 40 45 47Q49 60 39 57Z"/><circle cx="27" cy="22" r="5"/><circle cx="38" cy="18" r="4"/><circle cx="47" cy="19" r="3.7"/><circle cx="53" cy="24" r="3"/><circle cx="55" cy="31" r="2.4"/>',
+  '<path d="M25 48q7-19 6-27C57 13 56 38 36 39Q55 32 49 25L43 23 35 52Z"/><path d="M47 36l-4 17Q53 46 58 46Q48 50 42 60L35 57Z"/><path stroke="currentColor" stroke-width="2.4" fill="none" d="M20 33Q17 12 40 16M54 29Q60 36 57 41"/>',
+  '<path d="M15 19Q40 30 65 18" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 22l7 1q4 8 10 0l7-1 11 8-5 10-6-4v16H28V35l-6 4-5-9z"/>',
+  '<path stroke="currentColor" stroke-width="3.9" fill="none" d="M17 17l39 37M36 16l24 23M19 36l23 22M61 17L24 54M44 16L20 39M61 36L38 58"/>',
+  '<path d="M19 39h42v6H19Zm6-10h30q6 0 7 7H19zm16-17 6 14H35zM24 48h32v4H24z"/><circle cx="28" cy="42" r="2" fill="var(--badge)"/><circle cx="52" cy="42" r="2" fill="var(--badge)"/>'
+]
+export function badge(team:Club){
+  const fg=team.id===9||team.id===10?team.secondary:team.id===1?team.accent:team.secondary
+  return `<svg viewBox="0 0 80 80" class="pgBadge" aria-hidden="true" style="--badge:${team.primary};color:${fg}">
+    <path fill="#08232c" stroke="#fff3cb" stroke-width="2" d="M6 10Q40-3 74 10L69 47Q62 65 40 77Q17 65 11 47Z"/>
+    <path fill="${team.primary}" stroke="${team.accent}" stroke-width="2" d="M11 14Q40 3 69 14L64 45Q59 60 40 71Q20 60 16 45Z"/>
+    <g fill="currentColor">${symbols[team.id]}</g><path d="M12 14Q33 6 57 11L18 48Z" fill="#ffffff16"/>
+    </svg>`
+}
+
+// Une ligne de toit propre à chaque lieu derrière le nom du terrain.
+const skyline:Record<string,string>={
+  biyem:'M18 61V35h46v26M14 35l5-12h43l6 12M21 25v9m10-9v9m10-9v9m10-9v9m10-9v9M25 49h15v12M48 61V43h10v18M12 40Q4 31 12 22C0 9 24 4 29 16Q36 4 49 18M74 61V36Q57 9 78 12V4Q103 8 84 32Z',
+  douala:'M5 60V43l16-8 14 8v17M38 60V21h16v39M35 21L46 5l11 16M44 30h4v7h-4ZM60 61V42h31v19M57 41l6-11h21l10 11M65 53h21M46 3v6',
+  dschang:'M3 48Q24 10 44 25Q66-2 96 45M17 58V24l-9 14h5L4 50h21l-6-12h4l-6-14M64 57V14L53 31h5L47 47h34L70 31h5L64 14M29 52h27M54 59h34M11 64h48',
+  kribi:'M4 13h60v8l10 3v12h18M11 17v19l-7 8m21-27-1 20-6 6m20-25 4 16 6 4m6-21 3 14 6 3M8 49h23m28-2h30M32 46q20 8 51 2l-8 9H42ZM20 62h71M54 47l17-15',
+  paris:'M1 37H97M1 43H97M14 60V43q25 0 25 17m3 0q0-17 28-17v17m7-14v14M5 32v-18h70l14 18ZM12 20h7v6h-7Zm14 0h7v6h-7Zm14 0h7v6h-7Zm14 0h7v6h-7ZM36 14l-8-9h21l-7 9',
+  rio:'M4 59V44h19V32h15V21h14V12h16v20h17v12h8v15M5 45h45V30h18m2 3v25M28 33v11m30-25h4m-5 23h6M32 52h5M11 16l10-9 9 9-8 11Z M22 27q-3 5-11 10',
+  naples:'M5 59V12H26v47m45 0V6h22v53M11 21h7v9h-7zM78 16h9v8h-9ZM6 42h18M73 43h19M26 15q11 11 45 2M32 20v14l12 3 1-15m8 0v18l12-4V21',
+  buenos:'M5 58V31H25V21h14v9h50v28M6 41h17m-18 9h18M11 32v9m7 0v8m-8 1v8M29 54V36h51l4 10v8H29Zm7-13h35m-25-4v9m13-9v9M38 57a4 4 0 1 0 8 0m23 0a4 4 0 1 0 8 0',
+  london:'M7 57V17h48l6 8v32ZM7 34h54M14 23h35M14 43h25M47 56V41h8v15M15 57a5 5 0 1 0 10 0m17 0a5 5 0 1 0 10 0M68 57V9m20 48V9M69 14l19 19-19 19M88 14L69 33l19 19',
+  tokyo:'M4 54h91M7 50V28h14V13h15v37m5 0V29h13V10h14v40m4 0V22h18v28M25 20h7m-7 9h7m-7 9h7m27-20h5m-5 7h5m-5 7h5m14-3h7m-7 7h7M61 3v7M9 62h79',
+  random:'M9 24h21q11 1 18 13t17 9h20m-8-9 8 9-8 9M9 48h13l42-24h21l-8-9m8 9-8 9'
+}
+export const postcard=(id:string)=>`<svg class="pgScene" viewBox="0 0 99 69" aria-hidden="true"><circle cx="66" cy="23" r="19" fill="#ffd66e" opacity=".26"/><path d="${skyline[id]}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`

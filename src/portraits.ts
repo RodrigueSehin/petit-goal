@@ -1,3 +1,4 @@
+import { member, sideOf, matchShirts, onSquads, squads, tone } from './squads.ts'
 // Portraits de Petit Goal. Les tracés sont dans le repère du visage de face.
 // L’ordre des huit études suit les racines P0 à P7 du modèle Blender.
 const ink='#1a1423', hair='#271f31', sheen='#504158', gloss='#896370'
@@ -335,15 +336,33 @@ const poses=[
   'translate(2 4) scale(.98) rotate(5 100 100)','translate(5 5) scale(.95) rotate(-4 100 100)'
 ]
 
-function draw(i:number) {
-  const turn=(shapes:string)=>(i<3||i===6)?shapes:group(flip,shapes)
-  const back=i===1?bun:i===4?pony:i===7?doubleBun:''
-  const width=[1,.97,.99,1.03,.97,.99,1.04,.98][i]
-  const portrait=group(poses[i],group('translate(100 0) scale('+width+' 1) translate(-100 0)',face(i)+features(i)+cuts[i]))
+const rows=cap+Array.from({length:9},(_,j)=>line(
+  'M'+(44+j*14)+' 73 Q'+(47+j*13)+' 42 '+(81+j*5)+' 28',3.5,j%2?sheen:ink
+)).join('')
+const newCuts={cornrows:rows,court:cap,taper:ln,boucles:brice,vanilles:yvan,
+  chignon:aicha,afro:loic,tresses:melissa,queue:cap,crête:nono,couettes:grace,
+  locks:ln+sideBraid()+group(flip,sideBraid())}
+function draw(id:number) {
+  const m=member(id),side=sideOf(id)
+  const shirt=matchShirts()[side]
+  // Lors d’un échange, conserver le même dessin pour les huit de Biyem.
+  const source=[0,1,2,6,3,4,5,7].find(i=>squads[sideOf(i)].players[i>=6?3:i%3]===m)
+  const base=source!==undefined
+  const i=source??(m.gender==='F'?(m.hair==='tresses'?4:m.hair==='couettes'?7:1):[0,2,3,5,6][Math.floor((m.face.jaw+1)*2.49)])
+
+  const turn=(shapes:string)=>side===0?shapes:group(flip,shapes)
+  const back=m.hair==='chignon'?bun:m.hair==='queue'||m.hair==='tresses'?pony:m.hair==='couettes'?doubleBun:''
+  const width=base?[1,.97,.99,1.03,.97,.99,1.04,.98][i]:1+m.face.skull*.062
+  const portrait=group(poses[i],group('translate(100 0) scale('+width+' 1) translate(-100 0)',face(i)+features(i)+(base?cuts[i]:newCuts[m.hair])))
   // Le style sur la racine neutralise les réglages des icônes du jeu.
   // Aucun identifiant ou lien externe lors des insertions multiples.
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%;overflow:hidden;fill:none;stroke:none;stroke-width:0;stroke-linecap:round;stroke-linejoin:round">'+
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%;overflow:hidden;fill:none;stroke:none;stroke-width:0;stroke-linecap:round;stroke-linejoin:round">'+
     turn((back?group(poses[i],back):'')+shoulders(i)+portrait)+'</svg>'
+  if(base&&shirt===squads[sideOf(i)].primary)return svg
+  const palette=[m.skin,tone(m.skin,.8),tone(m.skin,.58),tone(m.skin,1.36),shirt,tone(shirt,.57),tone(shirt,1.43)]
+  for(const [j,color] of people[i].entries())svg=svg.replaceAll(color,palette[j])
+  return svg.replaceAll(hair,m.dye).replaceAll(sheen,tone(m.dye,1.67))
 }
 
 export const portraits: string[] = people.map((_,i)=>draw(i))
+onSquads(()=>portraits.forEach((_,i)=>portraits[i]=draw(i)))

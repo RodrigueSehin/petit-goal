@@ -1,0 +1,92 @@
+// L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
+// Le quatrième joueur de chaque équipe entre pour les grandes cages.
+type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
+type Build='vif'|'élancé'|'solide'|'compact'
+type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
+type Shirt='coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
+const positions=['Pointe','Relais','Gardien','Appui'] as const
+const monk=['f6ede4','f3e7db','f7ead0','eadaba','d7bd96','a07e56','825c43','604134','3a312a','292420']
+const hex=(n:number)=>Math.min(255,Math.round(n)).toString(16).padStart(2,'0')
+export function channels(value:string){return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16))}
+export function tone(value:string,bias:number){return '#'+channels(value).map(x=>hex(x*bias)).join('')}
+
+// Le modelé de peau est réchauffé pour la palette du jeu. L'indice de
+// carnation n'intervient pas dans les traits, la carrure ni les aptitudes.
+function person([name,gender,shade,hair,build,dye]:Entry,team:number,slot:number){
+  const seed=team*4+slot
+  const vary=(k:number)=>Math.sin(seed*4.318+k*2.7+.6)*Math.cos(k+.21*seed)
+  const skin=team<2?['#ba603f','#8a4835','#d97e49','#743e30','#a05438','#793f32','#dc8658','#b96742'][seed]:
+    '#'+channels('#'+monk[shade-1]).map((v,i)=>hex(v*([1.02,.848,.752][i]+.05*vary(i))+[13,1,3][i])).join('')
+  const face={jaw:vary(1),cheeks:vary(2),nose:vary(3),bridge:vary(4),ears:vary(5),
+    lips:vary(6),mouth:vary(7),skull:vary(8),lid:vary(9),brow:vary(10)}
+  return {name,gender,role:positions[slot],skin,shade,hair,build,dye:'#'+dye,face}
+}
+export type Member=ReturnType<typeof person>
+export type Club={
+  id:number;name:string;short:string;city:string;home:string;primary:string;secondary:string;
+  accent:string;pattern:Shirt;players:Member[]
+}
+const squads:Club[]=[]
+function add(name:string,short:string,city:string,home:string,palette:[string,string,string],pattern:Shirt,players:[Entry,Entry,Entry,Entry]){
+  const [primary,secondary,accent]=palette.map(c=>'#'+c)
+  const id=squads.length
+  squads.push({id,name,short,city,home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
+}
+add('Les Verts','Verts','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
+  ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],
+  ['Yvan','M',6,'vanilles','solide','302039'],['Nono','M',8,'crête','compact','21182e']])
+add('Les Rouges','Rouges','Yaoundé','biyem',['e54732','2c365d','ffd695'],'revers',[
+  ['Loïc','M',7,'afro','solide','271e34'],['Mélissa','F',8,'tresses','vif','241932'],
+  ['Brice','M',6,'boucles','élancé','2d1d31'],['Grâce','F',6,'couettes','compact','23172d']])
+add('Camarons de New Bell','Bell','Douala','douala',['ac3631','ffefd4','49dbbc'],'vague',[
+  ['Eboa','M',8,'cornrows','compact','1e1528'],['Naomi','F',7,'tresses','élancé','692343'],
+  ['Thierry','M',9,'court','solide','281e29'],['Willy','M',6,'taper','vif','432634']])
+add('Les Pins de Foréké','Pins','Dschang','dschang',['114a31','f2c72f','dcf3af'],'sapin',[
+  ['Joël','M',9,'crête','élancé','282033'],['Prisca','F',6,'chignon','vif','342136'],
+  ['Armel','M',8,'cornrows','solide','231c27'],['Teddy','M',7,'boucles','compact','46232d']])
+add('Piroguiers de la Lobé','Lobé','Kribi','kribi',['0b629b','efc77d','66eaf2'],'horizon',[
+  ['Manou','M',7,'locks','vif','241833'],['Nadia','F',8,'couettes','compact','332132'],
+  ['Cédric','M',6,'taper','élancé','412735'],['Boris','M',9,'afro','solide','181526']])
+add('Les Rames de Dupleix','Rames','Paris','paris',['a4b2ad','084839','fb753f'],'rails',[
+  ['Issa','M',9,'taper','solide','241b29'],['Cléo','F',3,'queue','vif','86462e'],
+  ['Ziad','M',5,'boucles','élancé','38242a'],['Sacha','M',4,'court','compact','683321']])
+add('Pé no Chão do Cantagalo','Pé','Rio','rio',['ef7424','172654','ffef7b'],'biais',[
+  ['Zeca','M',8,'locks','élancé','302536'],['Bia','F',5,'chignon','vif','47202b'],
+  ['Cauê','M',6,'boucles','compact','432e26'],['Nilton','M',4,'vanilles','solide','332833']])
+add('Los Pibes de Larrazábal','Pibes','Buenos Aires','buenos',['7c2141','f8e6b4','f7a233'],'galon',[
+  ['Tano','M',4,'court','compact','30232c'],['Luz','F',5,'queue','élancé','562b26'],
+  ['Mati','M',3,'boucles','solide','6a382f'],['Dante','M',6,'afro','vif','232131']])
+add('Vicolo Azzurro','Vicolo','Naples','naples',['319ed7','ffe542','123766'],'fanions',[
+  ['Ciro','M',4,'boucles','vif','34232a'],['Rosa','F',3,'couettes','compact','542d24'],
+  ['Nino','M',5,'court','solide','30282a'],['Elio','M',7,'cornrows','élancé','322735']])
+add('Peckham Park Rovers','Park','Londres','london',['242339','fe782a','ede6d5'],'filet',[
+  ['Darcy','M',8,'afro','solide','201827'],['Reni','F',9,'tresses','élancé','302531'],
+  ['Finn','M',2,'boucles','compact','834928'],['Jem','M',7,'locks','vif','342133']])
+add('Okujō FC','Okujō','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[
+  ['Sōta','M',4,'court','vif','231b31'],['Mio','F',3,'queue','élancé','251d37'],
+  ['Haru','M',5,'taper','solide','261e2e'],['Rui','M',4,'crête','compact','453053']])
+export {squads}
+const selected:[number,number]=[0,1]
+export const getSquads=():[number,number]=>[...selected]
+export const club=(side:number)=>squads[selected[side]]
+export const sideOf=(i:number)=>i<3||i===6?0:1
+export const member=(id:number)=>club(sideOf(id)).players[id<6?id%3:3]
+const listeners=new Set<()=>void>()
+export function onSquads(change:()=>void){listeners.add(change);return ()=>listeners.delete(change)}
+export function setSquads(home:number,away:number){
+  if(![home,away].every(i=>Number.isInteger(i)&&squads[i])||home===away)return false
+  if(home!==selected[0]||away!==selected[1]){
+    selected[0]=home;selected[1]=away
+    for(const listener of listeners)listener()
+  }
+  return true
+}
+export function shirts(home:Club,away:Club){
+  const [r,g,b]=channels(home.primary)
+  const d=(c:string)=>{const [x,y,z]=channels(c);return Math.hypot(r-x,g-y,b-z)}
+  // Garder les couleurs historiques. Si les deux maillots sont proches,
+  // seule l’équipe qui se déplace passe à son coton de rechange.
+  const options=[away.primary,away.secondary,away.accent]
+  return [home.primary,d(away.primary)<114?options.sort((a,b)=>d(b)-d(a))[0]:away.primary]
+}
+export const matchShirts=()=>shirts(club(0),club(1))

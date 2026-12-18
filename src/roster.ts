@@ -1,8 +1,13 @@
+import { club, member, matchShirts, onSquads, tone } from './squads.ts'
 import { SIGNATURES } from './signatures.ts'
 import { portraits } from './portraits.ts'
 import { side, type Match } from './match.ts'
 
-export const names=['LN','Aïcha','Yvan','Loïc','Mélissa','Brice','Nono','Grâce']
+export const names=Array.from({length:8},(_,i)=>member(i).name)
+onSquads(()=>{
+  names.forEach((_,i)=>names[i]=member(i).name)
+  active=-1
+})
 const el=(id:string)=>document.getElementById(id)!
 
 // Dans les deux formats, regrouper les couleurs et afficher les gardiens en dernier.
@@ -19,6 +24,23 @@ export function roster(select:(index:number)=>void) {
     return button
   })
   let order:number[]=[]
+  onSquads(()=>{
+    for(const [i,b] of buttons.entries()){
+      b.innerHTML=portraits[i]
+      b.setAttribute('aria-label',names[i])
+    }
+    const tees=matchShirts()
+    const nodes=document.querySelectorAll?.<HTMLElement>('.score span')
+    nodes?.forEach((node,i)=>{
+      // Conserver l'indication « TOI » déjà dans la première case.
+      if(node.firstChild?.nodeType===3)node.firstChild.nodeValue=club(i).short.toUpperCase()+' '
+      const pigment=tone(tees[i],club(i).id===10?.58:.88)
+      el(i?'them':'us').style.setProperty('--md-team',pigment)
+      document.body.style.setProperty('--pg-side-'+i,pigment)
+    })
+    const full=order.length===8
+    if(order.length){order=[];arrange(full)}
+  })
   function arrange(keepers:boolean){
     const next=squadOrder(keepers)
     if(order.length===next.length)return
@@ -33,7 +55,7 @@ export function roster(select:(index:number)=>void) {
   }
   function display(id:number){
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
-    el('club').textContent=(side(id)===0?'LES VERTS':'LES ROUGES')+'   /   0'+(order.indexOf(id)+1)+' SUR 0'+order.length
+    el('club').textContent=(club(side(id)).id<2?club(side(id)).name:club(side(id)).short).toUpperCase()+'   /   0'+(order.indexOf(id)+1)+' SUR 0'+order.length
     el('name').textContent=names[id]
     const skill=SIGNATURES[id]
     el('technique').textContent=skill.name
@@ -51,8 +73,7 @@ export function roster(select:(index:number)=>void) {
 
 let active=-1,keeper=false
 let hide=0
-export function playerCard(game:Match,spot:boolean){
-  const id=game.active
+export function playerCard(game:Match,spot:boolean,id=game.active){
   const guarding=spot?id===game.keeper:game.isKeeper(id)
   el('activeCard').hidden=game.phase!=='play'||!names[id]
   if(id!==active||keeper!==guarding){
