@@ -298,9 +298,10 @@ test('Forme du coude • la section du coude est gardée de 45 à 120° de flexi
  const lignes=[]
  for(const id of [0,3,5])for(const [k,s] of ['L','R'].entries()){
   const r=sample(id),m=r.mesh('Skin'),noms=m.morph.morph.targets.map(t=>t.name),forme=noms.indexOf('Coude'+s)
-  assert.ok(forme>=12,'forme Coude'+s)
-  // Les formes du visage gardent leurs numéros.
-  assert.deepEqual(noms.slice(0,3),['Smile','Blink','Focus'])
+  assert.ok(forme>=13,'forme Coude'+s)
+  // Les formes du visage gardent leurs numéros : celles du coude viennent après les treize du chantier visage
+  // (clignement par œil et paupières qui suivent le regard compris).
+  assert.deepEqual(noms.slice(0,13),['Smile','Focus','Blink_L','Blink_R','Frown','BrowUp_L','BrowUp_R','BrowDown','Shout','Effort','Surprise','Lid_L','Lid_R'])
   r.update()
   const repos=coude(m,s)
   for(const flexion of [45,75,90,105,120]){

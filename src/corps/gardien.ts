@@ -1,7 +1,7 @@
 import {Mat4,Quat,Vec3,type GraphNode} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
 import {bras as chaineBras,jambe as chaineJambe,atteindre,type Chaine} from './ik.ts'
-import {autour,separer,Spring} from './rotations.ts'
+import {autour,separer,torsionBras,Spring} from './rotations.ts'
 import type {Match,Player} from '../match.ts'
 import type {keeperFrame,penaltyClip} from '../keeperPose.ts'
 import {progress} from '../specials/visual.ts'
@@ -152,7 +152,7 @@ export function poserMain(c:Corps,b:Membre,point:Vec3,vers:Vec3,doigts:Vec3,pole
   axe.copy(b.coude).normalize()
   const ancienne=c.pose.detorsion[b.cote>0?0:1]
   qa.copy(ancienne).conjugate().transformVector(b.manche.getLocalPosition(),va)
-  const humerus=separer(b.haut.getLocalRotation(),axe,qc,qd)*g
+  const humerus=torsionBras(b.haut.getLocalRotation(),axe)*g
   b.retenue.setLocalRotation(autour(axe,-(1-TORSION.bras)*humerus,qc))
   autour(axe,-humerus,ancienne).transformVector(va,vb)
   b.manche.setLocalPosition(vb)

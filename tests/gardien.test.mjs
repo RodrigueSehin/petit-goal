@@ -12,11 +12,14 @@ import {poserMain,paumeMonde,FLANC,LAISSE,RAYON} from '../src/corps/gardien.ts'
 import {bras} from '../src/corps/ik.ts'
 import {sample} from '../scripts/skin-sample.mjs'
 import {nouveau,image} from './fixtures/parite.mjs'
+import {joueur} from './fixtures/vivant.mjs'
 
 const tick={x:0,z:0,shoot:false,pass:false,swap:false,sprint:false}
 const deg=180/Math.PI
 function gardien(id){
- const r=nouveau(id)
+ // Comme dans le jeu : tous les étages du corps actifs (tronc, épaules, torsion répartie), contexte réel.
+ const r=joueur(id)
+ r.contexte.auto=true
  r.corps.memoire.gardien.actif=true
  r.peau=['Skin','Surface'].map(n=>r.echantillon.mesh(n))
  r.tissu=['Keeper','Shorts','Socks'].map(n=>r.echantillon.mesh(n))

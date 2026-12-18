@@ -52,7 +52,7 @@ test('Squelette • 66 os par personnage, hiérarchie cible et positions de repo
  }
 })
 
-test('Poids • os de tissu pour les seuls maillots, ni clavicule ni torsion dans les tenues, short sur le bassin',()=>{
+test('Poids • os de tissu pour les seuls maillots, ni clavicule ni torsion dans les tenues hors manche longue, short sur le bassin',()=>{
  for(let id=0;id<8;id++){
   const list=names(id),r=sample(id),used={}
   for(const part of ['Skin','Surface','Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow','Socks','SocksLow']){
@@ -65,8 +65,11 @@ test('Poids • os de tissu pour les seuls maillots, ni clavicule ni torsion dan
   for(const n of ['Drape','YokeL','YokeR','BackL','BackR','Collar','Bib'])
    for(const part of Object.keys(used))assert.equal(used[part].has(n),/^(Jersey|Keeper)/.test(part),part+' '+n)
   for(const part of ['Jersey','JerseyLow','Keeper','KeeperLow'])for(const n of used[part])assert.ok(!/^(Body|Arm[LR])$/.test(n),part+' '+n)
+  // Ni clavicule ni torsion dans les tenues, sauf l'avant-bras de la manche longue du gardien : il entoure la peau
+  // jusqu'au poignet et se répartit comme elle sur les deux os de torsion de l'avant-bras (intégration).
   for(const part of ['Jersey','JerseyLow','Keeper','KeeperLow','Shorts','ShortsLow','Socks','SocksLow'])
-   for(const n of used[part])assert.ok(!/Clavicle|Twist/.test(n),part+' '+n)
+   for(const n of used[part])assert.ok(!/Clavicle|Twist/.test(n)||/^Keeper/.test(part)&&/^ForearmTwist[12][LR]$/.test(n),part+' '+n)
+  for(const part of ['Keeper','KeeperLow'])assert.ok(used[part].has('ForearmTwist1L')&&used[part].has('ForearmTwist2R'),part)
   for(const part of ['Shorts','ShortsLow']){assert.ok(used[part].has('Pelvis'));assert.ok(!used[part].has('Body'))}
   // La peau visible suit les clavicules et les os de torsion. Le bas du
   // tronc (Pelvis, Spine) est sous le maillot et le short : retiré du modèle.

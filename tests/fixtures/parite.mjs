@@ -231,6 +231,8 @@ export function image(r,m,i,dt,clock,first,strain=0){
  const free=!dueling&&!keep&&!caught&&!hold&&!p.kick&&!p.lunge
  const etat={hold,toss:toss>0,caught:caught>0,keep,guarding:!!guarding,dueling:!!dueling,kick:p.kick>0,
   lunge:p.lunge>0,slide:!!p.slide,dive:Math.abs(dive)>.05,trick:!!m.trick&&i===m.trick.actor,run:libre&&v>1}
+ // Contexte du jeu pour un personnage posé étages actifs (tests/fixtures/vivant.mjs) qui le demande.
+ if(r.contexte?.auto){r.contexte.vitesse={x:p.vx,z:p.vz};r.contexte.horloge=clock;r.contexte.coupure=first;r.contexte.regard={x:b.x,y:b.y,z:b.z}}
  // La couche corps (ou son équivalent d'avant), puis la correction des appuis.
  r.finir(first?.2:dt,free,{gardien:keep||!!guarding,plongeon:dive,tientBallon:hold||!!caught,touche:toss,frappe:strike,charge:strain})
   if(!globalThis.SANS_APPUIS)for(const f of r.feet)f.lock.place(f.shin,f.foot,f.toe,p,first?.2:dt,free,hold||toss>0,()=>0)

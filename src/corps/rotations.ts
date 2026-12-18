@@ -3,6 +3,7 @@ import {Quat,Vec3} from 'playcanvas'
 // Outils de rotation communs à la couche corps. Aucun état, aucune allocation
 // par appel : les sorties sont fournies par l'appelant.
 const part=new Vec3()
+const reste=new Quat(),balance=new Quat(),tordu=new Quat()
 
 /** Décompose q = balancement · torsion, la torsion étant la rotation autour
  * de `axe` (unitaire, repère local de l'os). Renvoie l'angle de torsion en
@@ -19,6 +20,19 @@ export function separer(q:Quat,axe:Vec3,balancement:Quat,torsion:Quat){
  balancement.copy(torsion).conjugate()
  balancement.mul2(q,balancement)
  return 2*Math.atan2(torsion.x*axe.x+torsion.y*axe.y+torsion.z*axe.z,torsion.w)
+}
+
+/** Torsion de l'humérus, en radians : part autour de `axe` (unitaire, repère local de Arm au repos) de ce que q
+ * ajoute à sa pose de flexion-abduction, c'est-à-dire à Rz·Rx tirés de ses angles d'Euler. Une rotation écrite
+ * autour de X (flexion), de Z (abduction) ou des deux n'a donc aucune torsion, quelle que soit son amplitude, et
+ * le reste (une rotation de l'angle d'Euler Y, petite) se sépare sans point indéfini. La séparation de q entier
+ * par le plus court chemin (`separer`) trouvait une torsion dès que le bras, incliné de 20° au repos, tournait
+ * autour de X : 32° à 80° de flexion, 139° bras levés à 165° (paradoxe de Codman). La manche, qui ne reçoit pas
+ * la torsion, tournait d'autant autour du bras et traversait l'épaule à la touche. */
+export function torsionBras(q:Quat,axe:Vec3){
+ q.getEulerAngles(part)
+ reste.setFromEulerAngles(part.x,0,part.z).invert().mul(q)
+ return separer(reste,axe,balance,tordu)
 }
 
 /** Rotation de `angle` radians autour de `axe` unitaire. */

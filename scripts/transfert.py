@@ -4,7 +4,7 @@ from math import pi,cos,sin
 import bpy
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from patron import clamp
+from patron import clamp,along,PIVOTS
 
 def smooth(x):
     x=clamp(x)
@@ -119,6 +119,17 @@ def distribute(v):
             # peau qu'elle couvre : pas de poids transféré puis lissé.
             if v.get('bend') is not None:
                 v['w']=w={'Sleeve'+s:1-v['bend'],'Forearm'+s:v['bend']}
+            # La manche longue entoure l'avant-bras jusqu'au poignet : sa part de
+            # Forearm se répartit sur les os de torsion comme celle de la peau
+            # (chapeaux à 0, 1/3 et 2/3, patron.py). Pondérée sur Forearm seul,
+            # elle restait en place quand l'avant-bras tournait dedans.
+            fore=w.pop('Forearm'+s,0)
+            if fore>0:
+                t=3*clamp(along([abs(x),y,z],PIVOTS['Forearm'],PIVOTS['Hand']),0,2/3)
+                names=['Forearm'+s,'ForearmTwist1'+s,'ForearmTwist2'+s]
+                i=min(1,int(t))
+                for name,share in [(names[i],1-(t-i)),(names[i+1],t-i)]:
+                    if share>0:w[name]=w.get(name,0)+fore*share
             amount=.48*clamp((j-8)/2)
             secondary={'Cuff'+s:1}
     elif zone.startswith('leg'):

@@ -241,6 +241,8 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
     else if(!pose)arm.sleeve.setLocalPosition(arm.home)
    }
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
+   // Le poignet de la manche longue suit la pronation de l'avant-bras (src/corps/index.ts), puis bat.
+   if(pose&&pose.torsion>0)arm.cuff.setLocalRotation(twisted.mul2(pose.poignet[i],arm.cuff.getLocalRotation()))
    arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*spread)
    arm.rear.setLocalEulerAngles(arm.c.angle,0,side*spread)
   }

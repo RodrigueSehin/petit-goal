@@ -1,6 +1,7 @@
 import {GraphNode,Quat,Vec3} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
 import {Spring,fraction,separer} from './rotations.ts'
+import {REPOS} from './tronc.ts'
 import {bras as chaineBras,atteindre,type Chaine} from './ik.ts'
 
 // Épaules : clavicules automatiques, bras portés par le buste, mains tenues
@@ -96,6 +97,15 @@ export function poser(c:Corps,ctx:Contexte){
   // Les bras ne suivent qu'en partie le dos qui plonge au départ ou se cabre à l'arrêt : sans cela ils partent
   // à l'horizontale devant le joueur qui plonge, et derrière celui qui freine.
   if(Math.abs(t.dos)>1e-3)b.q.mul2(qA.setFromEulerAngles(-SUITE.retenue*t.dos,0,0),b.q)
+  // Report de poids au repos : le buste penche à l'opposé de la hanche d'appui. Un bras qui pend reste à la
+  // verticale au lieu de pencher avec lui (porté, son coude entrait de 2,4 cm dans le bas du maillot que la
+  // hanche pousse de 2 cm), et celui du côté de l'appui s'écarte de quelques degrés pour laisser passer la hanche.
+  const appui=t.appui.x
+  if(Math.abs(appui)>1e-3){
+   b.q.mul2(qA.setFromEulerAngles(0,0,REPOS.epaules*appui),b.q)
+   const hanche=Math.max(0,side*appui)
+   if(hanche>0)b.q.mul(qA.setFromEulerAngles(0,0,side*REPOS.bras*hanche))
+  }
   if(frein>1e-3||garde>1e-3){
    // Écart plafonné : en virage la foulée écarte déjà les bras de 40°.
    b.q.transformVector(v.copy(r.coude).normalize(),v)

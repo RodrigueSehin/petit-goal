@@ -86,6 +86,9 @@ def jersey(long=False):
         # Le devant du col avance de 28 mm (43 avant) : assez pour passer à
         # 15 mm des clavicules sur les côtés du V, 32 mm du sternum à sa pointe.
         depth=(rz+fold)*z*full+.028*max(0,z)**2*clamp((j-8)/2)
+        # Le dos du col recule de 4 mm : le cou élargi sous la mâchoire (patron.py)
+        # avait ramené l'ouverture de la nuque de 27 à 23 mm.
+        depth-=.004*max(0,-z)**2*clamp((j-10)/2)
         # Ombre propre sous l'aisselle et sous le bord-côte.
         shade=.92+fold*16-.16*abs(x)**6*clamp((y-1.02)/.1)*clamp((1.26-y)/.05)
         if j==10:shade=.8

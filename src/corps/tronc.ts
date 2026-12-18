@@ -46,7 +46,7 @@ export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)
 /** Gestes : part de l'inclinaison de Body que le dos ajoute en touche, part du lacet de Body que les épaules retiennent pendant la frappe. */
 export const GESTES={touche:.55,frappe:.5}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
-export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008}
+export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
 export const SUITE={frein:16,elan:12}
 /** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */

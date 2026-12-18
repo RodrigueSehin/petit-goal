@@ -1,6 +1,6 @@
 import {Quat,Vec3,type GraphNode} from 'playcanvas'
 import {nuque} from '../neck.ts'
-import {autour,composer,exprimer,separer} from './rotations.ts'
+import {autour,composer,exprimer,separer,torsionBras} from './rotations.ts'
 import * as tronc from './tronc.ts'
 import * as epaules from './epaules.ts'
 import * as secondaire from './secondaire.ts'
@@ -110,6 +110,9 @@ export type Pose={
  torsion:number
  /** Sortie : rotation à appliquer avant la rotation locale de Sleeve pour qu'elle ne suive pas la torsion du bras. */
  detorsion:[Quat,Quat]
+ /** Sortie : part de la pronation que suit le poignet de la manche longue (celle de ForearmTwist2), à appliquer
+  * avant la rotation locale de Cuff. La couche l'écrit déjà dans Cuff ; le tissu la compose avec son battement. */
+ poignet:[Quat,Quat]
 }
 export type Corps={
  /** Faux pour un modèle sans clavicules (ancien players.glb) : la couche ne fait rien. */
@@ -156,14 +159,14 @@ const qA=new Quat(),qB=new Quat(),vA=new Vec3(),axe=new Vec3(),angles=new Vec3()
 export function creerCorps(racine:GraphNode):Corps{
  const trouver=(nom:string)=>racine.findByName(nom) as GraphNode|null
  const noms=['Body','Pelvis','Spine','Chest','Neck','ClavicleL','ClavicleR','ArmL','ArmR','ArmTwistL','ArmTwistR',
-  'ForearmL','ForearmR','ForearmTwist1L','ForearmTwist1R','ForearmTwist2L','ForearmTwist2R','HandL','HandR','SleeveL','SleeveR']
+  'ForearmL','ForearmR','ForearmTwist1L','ForearmTwist1R','ForearmTwist2L','ForearmTwist2R','HandL','HandR','SleeveL','SleeveR','CuffL','CuffR']
  const os=Object.fromEntries(noms.map(n=>[n,trouver(n)])) as Record<string,GraphNode>
  os.Head=(trouver(racine.name+'_Head')??trouver('Head'))!
  const pose:Pose={
   ecrit:{bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()}},
   bras:[membre(),membre()],tete:{p:new Vec3(),q:new Quat()},
   bassin:{p:new Vec3(),q:new Quat()},colonne:new Quat(),buste:new Quat(),cou:new Quat(),
-  clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},attache:{tete:0},torsion:0,detorsion:[new Quat(),new Quat()]
+  clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},attache:{tete:0},torsion:0,detorsion:[new Quat(),new Quat()],poignet:[new Quat(),new Quat()]
  }
  const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,
   demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0}},reglages:{torsion:1,etages:true},
@@ -182,7 +185,7 @@ export function creerCorps(racine:GraphNode):Corps{
   const clavicule=os['Clavicle'+s],haut=os['Arm'+s],bas=os['Forearm'+s],main=os['Hand'+s],manche=os['Sleeve'+s]
   const tClav=clavicule.getLocalPosition().clone()
   return {clavicule,haut,bas,main,manche,tClav,clavBody:buste.clone().add(tClav),
-   retenue:os['ArmTwist'+s],tiers:[os['ForearmTwist1'+s],os['ForearmTwist2'+s]],
+   retenue:os['ArmTwist'+s],tiers:[os['ForearmTwist1'+s],os['ForearmTwist2'+s]],revers:os['Cuff'+s] as GraphNode|null,
    coude:bas.getLocalPosition().clone(),poignet:main.getLocalPosition().clone(),tManche:manche.getLocalPosition().clone()}
  })
  c.repos.colonne.copy(tSpine);c.repos.buste.copy(tChest);c.repos.cou.copy(tNeck);c.repos.tete.copy(tHead)
@@ -278,7 +281,8 @@ export function creerCorps(racine:GraphNode):Corps{
    b.bas.setLocalScale(m.avant.s)
    // Torsion du bras : la calotte de l'épaule n'en reçoit qu'une part, la manche aucune.
    axe.copy(b.coude).mul(m.s).normalize()
-   const humerus=g?separer(qL,axe,qA,qB)*g:0
+   // Mesurée contre la pose de flexion-abduction de même direction (rotations.ts), pas contre le plus court chemin.
+   const humerus=g?torsionBras(qL,axe)*g:0
    b.retenue.setLocalRotation(autour(axe,-(1-TORSION.bras)*humerus,qA))
    autour(axe,-humerus,pose.detorsion[k]).transformVector(b.tManche,vA)
    b.manche.setLocalPosition(vA)
@@ -298,6 +302,13 @@ export function creerCorps(racine:GraphNode):Corps{
   c.jeu=false
   // 5. Points d'extension, après l'écriture.
   if(etages){tronc.finir(c,ctx);epaules.finir(c,ctx);secondaire.finir(c,ctx);gardien.finir(c,ctx)}
+  // Le poignet de la manche longue suit le dernier os de torsion, quel que soit l'étage qui l'a écrit (les
+  // mains posées du gardien le réécrivent) : l'avant-bras n'est pas sur l'axe de son os (5 cm devant au
+  // poignet), et sans la pronation la peau et le gant sortaient de la manche.
+  for(const [k,b] of bras.entries()){
+   pose.poignet[k].copy(b.tiers[1].getLocalRotation())
+   b.revers?.setLocalRotation(pose.poignet[k])
+  }
  }
  c.jeu=false
  c.reprendre()

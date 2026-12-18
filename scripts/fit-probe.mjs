@@ -48,7 +48,8 @@ export function testFit(){
     if(bone.name==='Chest')r.corps.demande.buste.copy(q)
     else bone.setLocalRotation(q)
    }
-   r.apply(1/60,{libre:true})
+   // La couche corps reçoit la vitesse du joueur, comme dans scene.ts : sans elle, elle le croit au repos.
+   r.apply(1/60,{libre:true,vitesse:{x:p.vx,z:p.vz}})
    motion(p,1/60,r.stride,true)
    for(const f of feet)f.lock.place(f.shin,f.foot,f.toe,p,1/60,true,false,()=>0)
    if(match&&i<duration-1)continue
@@ -175,7 +176,7 @@ export function testGestes(){
     r.corps.reprendre()
     stridePose(r,p,0,i/60,1/60,false,g.vitesse?undefined:i/60)
     g.jeu?.(r,u,i)
-    r.apply(1/60,{libre:true})
+    r.apply(1/60,{libre:true,vitesse:{x:p.vx,z:p.vz}})
     g.corps?.(r,u,i)
     motion(p,1/60,r.stride,true)
     if(i%6!==5)continue
