@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Vec3} from 'playcanvas'
 import {Match} from '../src/match.ts'
-import {keeperFrame,poseKeeper} from '../src/keeperPose.ts'
+import {keeperFrame,poseKeeper,penaltyClip} from '../src/keeperPose.ts'
 import {poserMain,paumeMonde,FLANC,LAISSE,RAYON} from '../src/corps/gardien.ts'
 import {bras} from '../src/corps/ik.ts'
 import {sample} from '../scripts/skin-sample.mjs'
@@ -34,8 +34,8 @@ function plancher(r,listes){
 }
 // Mise en place des films du banc (scripts/personnages.mjs) : les autres
 // joueurs figés au loin par le mode entraînement, le ballon chez l'adversaire 3.
-function attente(seed=73){
- const m=new Match({difficulty:1,control:'solo',rule:'timed',seed,stadium:'biyem'})
+function attente(control='solo',seed=73){
+ const m=new Match({difficulty:1,control,rule:'timed',seed,stadium:'biyem'})
  if(m.series)m.series.intro=false
  m.training=true;m.kickoffPending=false
  for(const q of m.players){
@@ -252,6 +252,87 @@ test('Main posée • paume sur la cible au millimètre, torsion répartie ou no
    }
   }
  }
+})
+
+test('Penalty • 18 plongeons : rien sous le sol, buste relevé, main du dessus en appui, pieds posés par la correction d\'appuis',()=>{
+ const tenu=new Vec3(),bilan={peau:9,tissu:9,epaule:9,appui:[9,-9],images:0}
+ for(const u of [-1,0,1])for(const haut of [-1,0,1])for(const camp of [0,1]){
+  const m=new Match({difficulty:1,rule:'timed',control:'team',seed:52+camp})
+  m.penalty(camp)
+  const s=m.spot,r=gardien(s.keeper),o=r.corps.memoire.gardien
+  for(let j=0;j<420;j++){
+   const tireur=j===0?{...tick,shot:{u:.5*u,v:.3+.3*haut,power:.8}}:tick
+   const garde=s.tick===s.strike-11?{...tick,dive:{u,v:haut}}:tick
+   m.update(1/120,camp?garde:tireur,camp?tireur:garde)
+   if(j%2||s.strike<0)continue
+   const k=m.players[s.keeper]
+   r.debut()
+   r.entity.setLocalPosition(k.x,0,k.z)
+   r.entity.setLocalEulerAngles(0,Math.atan2(k.fx,k.fz)*deg,0)
+   r.body.setLocalEulerAngles(14,0,0);r.head.setLocalEulerAngles(-8,0,0)
+   for(const [n,l] of r.limbs.entries()){l.leg.setLocalEulerAngles(-30,0,n?-14:14);l.shin.setLocalEulerAngles(45,0,0)}
+   assert.equal(poseKeeper(r,m,k,s.tick/120,tenu,0),true)
+   r.finir(1/60,false,{gardien:true,penalty:true})
+   for(const f of r.feet)f.lock.place(f.shin,f.foot,f.toe,k,1/60,false,false,()=>0)
+   const clip=penaltyClip(s)
+   // Couché : l'épaule du dessous au-dessus du sol, la paume du dessus à plat devant la poitrine.
+   if(clip.ground>.95&&clip.standUp<.02&&!clip.pump){
+    const kb=clip.u>0?0:1
+    bilan.epaule=Math.min(bilan.epaule,r.limbs[kb].upper.getPosition().y)
+    const paume=paumeMonde(r.corps,1-kb).y
+    bilan.appui=[Math.min(bilan.appui[0],paume),Math.max(bilan.appui[1],paume)]
+   }
+   const [peau,tissu]=plancher(r,[r.peau,r.tissu])
+   bilan.peau=Math.min(bilan.peau,peau);bilan.tissu=Math.min(bilan.tissu,tissu);bilan.images++
+   assert.ok(peau>=-.004,'peau sous le sol '+peau+' u '+u+' v '+haut+' '+clip.action+' t '+clip.t)
+   assert.ok(tissu>=-.03,'tissu sous le sol '+tissu+' u '+u+' v '+haut+' '+clip.action)
+  }
+ }
+ console.log({...bilan,peau:+bilan.peau.toFixed(3),tissu:+bilan.tissu.toFixed(3),epaule:+bilan.epaule.toFixed(3),appui:bilan.appui.map(x=>+x.toFixed(3))})
+ assert.ok(bilan.epaule>.05)
+ assert.ok(bilan.appui[0]>=.005&&bilan.appui[1]<=.06,'main en appui '+bilan.appui)
+})
+
+test('Relance à la main • la paume est derrière le ballon au lâcher, le bras se tend vers la cible, retour à la garde sans saut',()=>{
+ // Comme le film gardien-relance : frappe adverse dans l'axe, prise, puis le joueur relance à la main.
+ const m=attente('team'),p=m.players[2],r=gardien(2)
+ Object.assign(m.players[3],{x:-11.5,z:.4})
+ Object.assign(m.ball,{x:-12,z:.4})
+ Object.assign(m.players[0],{x:-11,z:5.5,fx:-1,fz:0});Object.assign(m.players[1],{x:-2,z:-4,fx:-1,fz:0})
+ let pris=-1,lache=-1,ecart=9,tendu=0,saut=0,images=0
+ const avant=[null,null],courant=new Vec3()
+ for(let f=0;f<420;f++){
+  if(f===24)m.shoot(m.players[3],.2,0)
+  const tenir=m.owner===2&&m.catchPose>0
+  if(tenir&&pris<0)pris=f
+  const passe=pris>0&&f===pris+45
+  for(let k=0;k<2;k++)m.update(1/120,passe&&!k?{...tick,x:.6,z:.8,pass:true}:tick)
+  image(r,m,2,1/60,f/60,f===0)
+  if(p.kick>0&&m.owner!==2){
+   if(lache<0){
+    lache=f
+    // Première image du geste : le ballon vient de quitter les mains.
+    const b=m.ball
+    ecart=Math.abs(paumeMonde(r.corps,1).distance(courant.set(b.x,b.y,b.z))-RAYON.jeu)
+   }
+   const epaule=r.limbs[1].upper.getPosition(),coude=r.limbs[1].lower.getPosition(),main=r.get('HandR').getPosition()
+   const a=coude.clone().sub(epaule).normalize(),c=main.clone().sub(coude).normalize()
+   tendu=Math.max(tendu,180-Math.acos(a.dot(c))*deg)
+  }
+  // Continuité des bras, du geste jusqu'au retour à la garde.
+  if(lache>0&&f<lache+50)for(const [k,l] of r.limbs.entries()){
+   const ici=l.upper.getRotation().clone()
+   if(avant[k]){saut=Math.max(saut,2*Math.acos(Math.min(1,Math.abs(ici.dot(avant[k]))))*deg);images++}
+   avant[k]=ici
+  }
+  r.corps.reprendre()
+ }
+ console.log({pris,lache,ecart:+(ecart*1000).toFixed(1),tendu:+tendu.toFixed(1),saut:+saut.toFixed(1),images})
+ assert.ok(pris>0&&lache>pris,'prise puis relance')
+ // À la première image posée le ballon a déjà volé 1/60 s : la paume le suit à 6 cm près.
+ assert.ok(ecart<.06,'paume à '+ecart+' m du ballon au lâcher')
+ assert.ok(tendu>150,'bras tendu à '+tendu+'°')
+ assert.ok(saut<60,'saut de '+saut+'° entre deux images')
 })
 
 // Les 200 penalties de scripts/diagnostic-penalty.mjs (docs/penalty-apres.csv),

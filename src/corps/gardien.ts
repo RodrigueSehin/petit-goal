@@ -4,6 +4,7 @@ import {bras as chaineBras,jambe as chaineJambe,atteindre,type Chaine} from './i
 import {autour,separer,Spring} from './rotations.ts'
 import type {Match,Player} from '../match.ts'
 import type {keeperFrame,penaltyClip} from '../keeperPose.ts'
+import {progress} from '../specials/visual.ts'
 
 // Corps du gardien : garde, plongeon, réception, relevé, prise et relance.
 //
@@ -20,8 +21,8 @@ type Garde=ReturnType<typeof keeperFrame>
 type Clip=ReturnType<typeof penaltyClip>
 export type Note=
  {genre:'jeu',m:Match,p:Player,f:Garde,cible:Vec3,tenu:Vec3}|
- {genre:'penalty',f:Clip,u:number,point:Vec3,gant:number,proche:number,pris:boolean}|
- {genre:'relance',type:string,t:number,p:Player}
+ {genre:'penalty',f:Clip,gant:number,proche:number}|
+ {genre:'relance',type:string,t:number,m:Match}
 
 const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const ramp=(t:number)=>{const x=clamp(t);return x*x*(3-2*x)}
@@ -88,13 +89,23 @@ function base(a1:Vec3,a2:Vec3,b1:Vec3,b2:Vec3,out:Quat){
  return out.setFromMat4(m3).mul(qa.conjugate())
 }
 const loc=new Vec3(),contact=new Vec3(),poignet=new Vec3(),axe=new Vec3(),a1=new Vec3(),a2=new Vec3()
+const g1=new Vec3(),g2=new Vec3(),g3=new Vec3(),g4=new Vec3()
+/** Hauteur du point le plus bas du gant : boîte de 18 × 15 × 7 cm, la paume sur une face. */
+function dessousGant(b:Membre){
+ const monde=b.main.getRotation()
+ monde.transformVector(DOIGTS,g1);monde.transformVector(g2.set(0,.577,.817),g2);monde.transformVector(Vec3.RIGHT,g3)
+ b.main.getWorldTransform().transformPoint(paume(b.cote,g4),g4)
+ return g4.y+.03*b.cote*g3.y-.09*Math.abs(g1.y)-.075*Math.abs(g2.y)-.035*Math.abs(g3.y)
+}
 const voulue=new Quat(),avantQ=new Quat(),mainQ=new Quat(),hautQ=new Quat(),visee=new Vec3(),cote=new Vec3()
 /** Pose une main : le milieu de la paume sur `point`, la paume tournée vers
  * `vers` (direction monde, vers l'objet touché), les doigts vers `doigts`.
  * Le coude part du côté de `pole`. La torsion va à l'avant-bras et, quand la
  * couche la répartit (`pose.torsion`), à ses os de torsion puis à la main.
+ * `etirement` : allongement maximal des os quand la cible est hors de portée (1 = aucun).
+ * `butee` : flexion maximale du poignet en radians.
  * Renvoie l'écart restant entre la paume et `point`, en mètres. */
-export function poserMain(c:Corps,b:Membre,point:Vec3,vers:Vec3,doigts:Vec3,pole:Vec3,poids=1){
+export function poserMain(c:Corps,b:Membre,point:Vec3,vers:Vec3,doigts:Vec3,pole:Vec3,poids=1,etirement=1,butee=1.22){
  if(poids<=0)return 0
  const g=clamp(c.pose.torsion)
  avantQ.copy(b.bas.getLocalRotation());mainQ.copy(b.main.getLocalRotation());hautQ.copy(b.haut.getLocalRotation())
@@ -106,24 +117,22 @@ export function poserMain(c:Corps,b:Membre,point:Vec3,vers:Vec3,doigts:Vec3,pole
  // qu'elle est), le gant ou le coude passerait sous le sol (on remonte).
  for(let passe=0;passe<6;passe++){
   poignet.sub2(visee,contact)
-  atteindre(b.chaine,poignet,cote)
+  atteindre(b.chaine,poignet,cote,{etirement})
   // Torsion voulue de la main par rapport à l'avant-bras, autour de son axe :
   // main = torsion · balancement, la torsion remonte dans l'avant-bras.
   qb.copy(b.bas.getRotation()).conjugate().mul(voulue)
   const angle=-separer(qc.copy(qb).conjugate(),axe,qd,qa)
   const balancement=qd.conjugate()
-  // Poignet : 70° de flexion au plus.
-  const flexion=2*Math.acos(clamp(Math.abs(balancement.w),0,1)),bute=flexion>1.22
-  if(bute)balancement.slerp(Quat.IDENTITY,balancement,1.22/flexion)
+  // Poignet : 70° de flexion au plus, 86° pour une main en appui au sol.
+  const flexion=2*Math.acos(clamp(Math.abs(balancement.w),0,1)),bute=flexion>butee
+  if(bute)balancement.slerp(Quat.IDENTITY,balancement,butee/flexion)
   b.bas.setLocalRotation(qc.copy(b.bas.getLocalRotation()).mul(autour(axe,angle*(1-g),qa)))
   for(const [i,part] of TORSION.avantBras.entries())b.tiers[i].setLocalRotation(autour(axe,part*angle*g,qa))
   b.main.setLocalRotation(qc.copy(autour(axe,angle*g,qa)).mul(balancement))
   const main=b.main.getRotation()
   if(bute&&passe<3){main.transformVector(paume(b.cote,loc),contact);continue}
-  // Gant : boîte de 18 × 15 × 8 cm autour de la paume, au-dessus du sol.
-  main.transformVector(DOIGTS,va);main.transformVector(a1.set(0,.577,.817),vb);main.transformVector(Vec3.RIGHT,vc)
-  b.main.getWorldTransform().transformPoint(paume(b.cote,loc),vd)
-  const dessous=vd.y-.09*Math.abs(va.y)-.075*Math.abs(vb.y)-.04*Math.abs(vc.y)-.006
+  // Le gant reste au-dessus du sol.
+  const dessous=dessousGant(b)-.005
   if(dessous<-.001&&passe<5){visee.y-=dessous;main.transformVector(paume(b.cote,loc),contact);continue}
   if(b.bas.getPosition().y<.06&&passe<5){cote.y+=1.2;continue}
   break
@@ -134,10 +143,7 @@ export function poserMain(c:Corps,b:Membre,point:Vec3,vers:Vec3,doigts:Vec3,pole
   b.bas.setLocalRotation(qc.slerp(avantQ,bas,poids))
   b.main.setLocalRotation(qc.slerp(mainQ,main,poids))
   // La pose de départ peut avoir le gant sous le sol (ballon rasant) : la pose résolue l'emporte alors.
-  const monde=b.main.getRotation()
-  monde.transformVector(DOIGTS,va);monde.transformVector(a1.set(0,.577,.817),vb);monde.transformVector(Vec3.RIGHT,vc)
-  b.main.getWorldTransform().transformPoint(paume(b.cote,loc),vd)
-  if(vd.y-.09*Math.abs(va.y)-.075*Math.abs(vb.y)-.04*Math.abs(vc.y)<.004||b.bas.getPosition().y<.05){
+  if(dessousGant(b)<.003||b.bas.getPosition().y<.05){
    b.haut.setLocalRotation(haut);b.bas.setLocalRotation(bas);b.main.setLocalRotation(main)
   }
  }
@@ -194,10 +200,14 @@ export const memoire=()=>({
  /** Chevilles et genoux posés par le jeu, repère monde : les appuis ne bougent pas quand le bassin bouge. */
  appuis:[new Vec3(),new Vec3(),new Vec3(),new Vec3()],
  vol:null as Vol|null,
+ /** Raccord : bras de la dernière image de relance, fondus dans la garde qui suit. */
+ raccord:{t:9,q:[new Quat(),new Quat(),new Quat(),new Quat(),new Quat(),new Quat()]},
  /** Match et position simulée de l'image précédente. */
  match:null as Match|null,lieu:{x:0,z:0},
  /** Amorti du saut d'appel et balancement de la garde. */
  amorti:new Spring(.07),appel:0,
+ /** Poids du geste de spéciale en cours, de 0 à 1. */
+ geste:0,
  /** Mesures de la dernière image, pour les tests : écart paume-ballon par main (m), phase du plongeon. */
  mesure:{mains:[0,0],prise:0,phase:'' as string,ecart:0}
 })
@@ -278,7 +288,12 @@ export function poser(c:Corps,ctx:Contexte){
  mem.mesure.phase=''
  if(!n||!mem.actif||ctx.coupure){mem.vol=null;if(!n||!mem.actif)return}
  const o=mem.outils??=outiller(c)
- if(n.genre!=='jeu'){mem.vol=null;return}
+ if(n.genre!=='jeu'){
+  mem.vol=null
+  if(n.genre==='penalty')poserPenalty(c,n);else poserRelance(c,n)
+  return
+ }
+ mem.raccord.t+=ctx.dt
  const {f}=n,pose=c.pose
  // Autre match, ou gardien replacé d'un coup : le plongeon en cours n'a plus lieu d'être.
  if(mem.match!==n.m||Math.hypot(n.p.x-mem.lieu.x,n.p.z-mem.lieu.z)>1)mem.vol=null
@@ -287,11 +302,14 @@ export function poser(c:Corps,ctx:Contexte){
   j.tibia.getWorldTransform().transformPoint(j.chaine.bout,mem.appuis[2*k])
   mem.appuis[2*k+1].copy(j.tibia.getPosition())
  }
- if(mem.vol)avancer(mem,ctx.dt,n);else engager(c,mem,n)
+ // Spéciale de gardien en cours (src/specials/gesture.ts) : son geste passe
+ // devant, le corps n'engage pas de plongeon et laisse les bras.
+ const geste=mem.geste=Math.sin(Math.PI*clamp(progress(n.m,n.p.id)))
+ if(mem.vol)avancer(mem,ctx.dt,n);else if(geste<.25)engager(c,mem,n)
  const v=mem.vol
  // Garde : dos rond, épaules en avant, coudes fléchis, mains à la taille.
  const libreMains=(1-f.glove)*(1-f.held)
- const garde=libreMains*(1-f.block)*(1-clamp(f.falling))
+ const garde=libreMains*(1-f.block)*(1-clamp(f.falling))*(1-geste)
  // Amorti du saut d'appel : le bassin plonge à la retombée puis remonte.
  const retombe=mem.appel>0&&f.hop<=0?1:0
  mem.appel=f.hop
@@ -358,7 +376,7 @@ function evaluer(v:Vol,f:Garde){
   v.tangage=5
  }else{
   v.phase='relevé';v.u=clamp((t-c)/v.tr)
-  v.y=cle(v.u,[[0,FLANC],[.26,.35],[.55,.62],[.8,.74],[1,f.pelvis]])
+  v.y=cle(v.u,[[0,FLANC],[.26,.37],[.48,.68],[.8,.77],[1,f.pelvis]])
   v.roulis=cle(v.u,[[0,COUCHE.roulis],[.26,50],[.55,12],[.8,0]])
   v.contre=cle(v.u,[[0,COUCHE.pente],[.26,0]])
   v.tangage=cle(v.u,[[0,5],[.4,17],[.8,14],[1,f.tilt]])
@@ -375,6 +393,8 @@ export function finir(c:Corps,ctx:Contexte){
  const mem=c.memoire.gardien,n=mem.image
  mem.image=null
  if(!n||!mem.outils)return
+ if(n.genre==='penalty')finirPenalty(c,ctx,mem.outils,n)
+ if(n.genre==='relance')finirRelance(c,ctx,mem,n)
  if(n.genre!=='jeu')return
  const o=mem.outils,v=mem.vol,{f}=n
  mem.mesure.mains[0]=mem.mesure.mains[1]=mem.mesure.prise=0
@@ -389,8 +409,15 @@ export function finir(c:Corps,ctx:Contexte){
  // En plongeon, la cible de la parade reste en arrière du corps qui vole :
  // sitôt le ballon touché, les bras reprennent l'axe du plongeon.
  const pare=n.p.recovery>0&&n.m.lastKicker===n.p.id&&n.m.owner<0
- const prise=Math.max(f.glove,f.held)*(v&&pare?1-ramp(f.age/.09):1)
+ const prise=Math.max(f.glove,f.held)*(v&&pare?1-ramp(f.age/.09):1)*(1-.85*mem.geste)
  if(prise>.02&&!(v&&v.tenu))saisir(c,o,n.cible,prise,f,f.waiting,mem)
+ // Après une relance, les bras reviennent à la garde en 0,26 s au lieu de sauter.
+ const suite=1-ramp(mem.raccord.t/.26)
+ if(suite>0&&!v)for(const [k,b] of o.bras.entries()){
+  b.haut.setLocalRotation(q0.slerp(b.haut.getLocalRotation(),mem.raccord.q[3*k],suite))
+  b.bas.setLocalRotation(q0.slerp(b.bas.getLocalRotation(),mem.raccord.q[3*k+1],suite))
+  b.main.setLocalRotation(q0.slerp(b.main.getLocalRotation(),mem.raccord.q[3*k+2],suite))
+ }
  degager(c,o)
  regarder(o,ctx,v?v.poids:0,v)
 }
@@ -399,14 +426,12 @@ export function finir(c:Corps,ctx:Contexte){
 // rasant, buste très penché) remonte à sa hauteur, sans changer d'orientation.
 function degager(c:Corps,o:Outils){
  for(const b of o.bras){
-  const monde=b.main.getRotation()
-  monde.transformVector(DOIGTS,p1);monde.transformVector(p2.set(0,.577,.817),p3)
-  monde.transformVector(Vec3.RIGHT,normale)
-  b.main.getWorldTransform().transformPoint(paume(b.cote,loc),touche)
-  const dessous=touche.y-.09*Math.abs(p1.y)-.075*Math.abs(p3.y)-.04*Math.abs(normale.y)-.006
+  const dessous=dessousGant(b)-.005
   if(dessous>=0&&b.bas.getPosition().y>=.05)continue
-  doigts.copy(p1)
-  normale.mulScalar(-b.cote)
+  const monde=b.main.getRotation()
+  monde.transformVector(DOIGTS,doigts)
+  monde.transformVector(Vec3.RIGHT,normale).mulScalar(-b.cote)
+  b.main.getWorldTransform().transformPoint(paume(b.cote,loc),touche)
   touche.y-=Math.min(0,dessous)
   pole.sub2(b.bas.getPosition(),b.haut.getPosition()).add(HAUT)
   poserMain(c,b,touche,normale,doigts,pole)
@@ -416,6 +441,8 @@ function degager(c:Corps,o:Outils){
 // Mains en W au-dessus de la poitrine, en corbeille en dessous, de part et
 // d'autre du ballon quand il est hors de portée de la seconde main.
 const centre=new Vec3(),normale=new Vec3(),doigts=new Vec3(),pole=new Vec3(),droite=new Vec3(),devant=new Vec3(),touche=new Vec3()
+/** Flexion du poignet d'une main en appui au sol, en radians. */
+const APPUI=1.5
 /** Portée d'une paume depuis l'épaule, bras presque tendu, en mètres. */
 const PORTEE_PAUME=.565
 const appoint=new Vec3()
@@ -475,6 +502,7 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
  mem.mesure.prise=poids
 }
 
+const LIMITE_REGARD=.54
 // Regard : la tête vise le ballon, le cou prend sa part, et le haut du crâne
 // reste plus proche de la verticale que le buste couché.
 function regarder(o:Outils,ctx:Contexte,poids:number,v:Vol|null){
@@ -483,15 +511,17 @@ function regarder(o:Outils,ctx:Contexte,poids:number,v:Vol|null){
  const vers=p0.set(ctx.regard.x-tete.x,ctx.regard.y-tete.y,ctx.regard.z-tete.z)
  if(vers.lengthSq()<.04)return
  vers.normalize()
+ // Corps couché, ballon au sol tout près : le visage ne plonge pas vers la terre, il reste lisible.
+ if(vers.y<-.2){vers.y=-.2;vers.normalize()}
  const buste=o.buste.getRotation()
  const face=buste.transformVector(Vec3.BACK,p1),haut=buste.transformVector(HAUT,p2)
- // Pas plus de 55° hors de l'axe du buste.
+ // Pas plus de 31° hors de l'axe du buste : le visage reste tourné vers le jeu.
  const cos=clamp(vers.dot(face),-1,1)
- if(cos<.57){
-  const k=Math.sin(.96)/Math.sqrt(Math.max(1e-6,1-cos*cos))
-  vers.sub(p3.copy(face).mulScalar(cos)).mulScalar(k).addScaled(face,Math.cos(.96)).normalize()
+ if(cos<Math.cos(LIMITE_REGARD)){
+  const k=Math.sin(LIMITE_REGARD)/Math.sqrt(Math.max(1e-6,1-cos*cos))
+  vers.sub(p3.copy(face).mulScalar(cos)).mulScalar(k).addScaled(face,Math.cos(LIMITE_REGARD)).normalize()
  }
- haut.lerp(haut,HAUT,.55).normalize()
+ haut.lerp(haut,HAUT,.7).normalize()
  base(a1.set(0,0,1),a2.set(0,1,0),vers,haut,q0)
  q1.slerp(o.cou.getRotation(),q0,.4*poids)
  o.cou.setRotation(q1)
@@ -608,13 +638,24 @@ function voler(c:Corps,_ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'jeu'}>,v
   const descente=v.phase==='envol'?.55*ramp((v.u-.7)/.3):v.phase==='réception'?.55+.45*ramp(v.u*2):1
   if(descente>0){
    const buste=o.buste.getPosition()
-   if(!v.mainHaut||!releve)v.mainHaut=(v.mainHaut??new Vec3()).set(buste.x,.012,buste.z).addScaled(v.avant,.4).addScaled(v.dir,.02)
+   if(!v.mainHaut||!releve)v.mainHaut=(v.mainHaut??new Vec3()).set(buste.x,.012,buste.z).addScaled(v.avant,.27).addScaled(v.dir,.02)
    cibleMain.lerp(cibleMain,v.mainHaut,descente)
   }
   normale.copy(v.avant).mulScalar(mix(.8,.1,descente)).addScaled(HAUT,mix(-.2,-1,descente)).normalize()
   doigts.copy(v.avant).mulScalar(mix(.2,1,descente)).addScaled(v.dir,mix(1,.35,descente)).addScaled(HAUT,mix(.5,0,descente))
   pole.copy(v.avant).mulScalar(-.2).addScaled(HAUT,.9).addScaled(v.dir,-.5)
-  poserMain(c,dessus,cibleMain,normale,doigts,pole,w*(releve?1-ramp((v.u-.34)/.3):1))
+  poserMain(c,dessus,cibleMain,normale,doigts,pole,w*(releve?1-ramp((v.u-.34)/.3):1),1,mix(1.22,APPUI,descente))
+ }
+ // Fin du relevé : les mains quittent le sol et remontent devant la poitrine,
+ // prêtes, au lieu de pendre entre les genoux.
+ const pret=releve?Math.sin(Math.PI*clamp((v.u-.4)/.6))*.85*w:0
+ if(pret>.01)for(const b of o.bras){
+  const buste=o.buste.getPosition()
+  cibleMain.copy(buste).addScaled(v.avant,.36).addScaled(v.dir,b.cote*s*.2).addScaled(HAUT,-.2)
+  normale.copy(v.avant).addScaled(HAUT,-.5).normalize()
+  doigts.copy(HAUT).addScaled(v.avant,.8)
+  pole.copy(v.dir).mulScalar(b.cote*s*.8).addScaled(HAUT,-.7).addScaled(v.avant,-.2)
+  poserMain(c,b,cibleMain,normale,doigts,pole,pret)
  }
 }
 
@@ -633,4 +674,124 @@ function tenir(c:Corps,o:Outils,n:Extract<Note,{genre:'jeu'}>,v:Vol,mem:Memoire)
  n.tenu.lerp(v.prise,contre,ramene)
  n.tenu.lerp(n.tenu,debout,rendu)
  saisir(c,o,n.tenu,1,f,ramene*.8,mem)
+}
+
+// ───────────────────────────── penalty ─────────────────────────────
+// La simulation du tir au but (src/shootout/physics.ts) donne déjà le bassin
+// et les mains du plongeon, et keeperPose les pose : rien ne bouge de là. Le
+// corps reçoit ce qui manquait : buste relevé du sol, clavicules, tête tournée
+// vers le ballon, jambes en ciseau en l'air puis couchées, main du dessus en
+// appui. Tout se lit sur l'horloge du tir : aucun état, les ralentis et les
+// relectures rendent la même pose.
+function poserPenalty(c:Corps,n:Extract<Note,{genre:'penalty'}>){
+ const {f}=n,pose=c.pose,s=Math.sign(f.u)
+ if(!s||f.side<=0){
+  // Garde et arrêts sur place : dos rond, épaules en avant.
+  const calme=1-clamp(f.center*2)
+  pose.colonne.mul(eul(3*calme,0,0));pose.buste.mul(eul(4*calme,0,0))
+  for(const k of [0,1])pose.clavicules[k].mul(eul(0,(k?1:-1)*6*calme,(k?-1:1)*(3+10*f.high*f.center)))
+  pose.suivi.bras=pose.suivi.tete=1
+  return
+ }
+ const w=ramp(f.side/.6),air=1-f.fall,flanc=s*w*mix(5,2,f.fall)
+ pose.colonne.mul(eul(0,0,.45*flanc));pose.buste.mul(eul(-3*w*air,0,.55*flanc))
+ const kb=s>0?0:1,kt=1-kb
+ pose.clavicules[kb].mul(eul(0,0,(kb?-1:1)*17*w))
+ pose.clavicules[kt].mul(eul(0,(kt?1:-1)*8*w,(kt?-1:1)*6*w))
+ pose.suivi.bras=pose.suivi.tete=1
+}
+function finirPenalty(c:Corps,ctx:Contexte,o:Outils,n:Extract<Note,{genre:'penalty'}>){
+ const {f}=n,s=Math.sign(f.u)
+ if(s&&f.side>0){
+  const w=ramp(f.side/.8),kb=s>0?0:1,kt=1-kb
+  const lacet=o.entite.getRotation()
+  const dir=lacet.transformVector(p0.set(s,0,0),p0).clone(),avant=lacet.transformVector(Vec3.BACK,p1).clone()
+  const racine=o.entite.getPosition()
+  const posee=f.fall
+  // Jambes : ciseau en l'air, dessous tendue, genou du dessus monté.
+  for(const [k,j] of o.jambes.entries()){
+   const dessous=k===kb,e=ramp(f.loaded<.5?1:0)
+   const flexion=dessous?mix(-8,8,e*f.fall):mix(26,50,e),ecartement=dessous?-3:10,genou=dessous?mix(10,24,f.fall):mix(52,84,e)
+   j.cuisse.setLocalRotation(q0.slerp(j.cuisse.getLocalRotation(),eul(-flexion,0,j.cote*ecartement),w*(1-f.loaded)))
+   j.tibia.setLocalRotation(q0.slerp(j.tibia.getLocalRotation(),eul(genou,0,0),w*(1-f.loaded)))
+  }
+  // Couché : jambe du dessous sur le côté, pied du dessus à plat devant le bassin.
+  if(posee>0){
+   pied.set(racine.x,.105,racine.z).addScaled(dir,-.74).addScaled(avant,-.1)
+   atteindre(o.jambes[kb].chaine,pied,pole.copy(avant),{poids:w*posee,portee:.995})
+   pied.set(racine.x,.086,racine.z).addScaled(avant,.38).addScaled(dir,-.2)
+   atteindre(o.jambes[kt].chaine,pied,pole.copy(avant).addScaled(HAUT,.9).addScaled(dir,.15),{poids:w*posee,portee:.995})
+  }
+  // Ni cheville ni genou sous le sol, à l'appel comme à la réception.
+  for(const [k,j] of o.jambes.entries()){
+   j.tibia.getWorldTransform().transformPoint(j.chaine.bout,pied)
+   const garde=k===kb?.105:.09,bas=pied.y<garde,genou=j.tibia.getPosition().y<.095
+   if(!bas&&!genou)continue
+   pied.y=Math.max(pied.y,garde)
+   pole.copy(genou?HAUT:avant).addScaled(avant,.35).addScaled(HAUT,.3)
+   atteindre(j.chaine,pied,pole,{portee:.995})
+  }
+  // Main du dessus : elle n'a pas touché le ballon, elle prend appui devant la poitrine.
+  const libre=n.proche===kt?1-n.gant:1
+  const appui=w*posee*libre*(1-f.pump)
+  if(appui>.01){
+   const buste=o.buste.getPosition()
+   // Le bassin simulé reste à 25 cm du sol : l'épaule du dessus est haute, le bras s'allonge de 9 % au plus pour toucher terre.
+   const epaule=o.bras[kt].haut.getPosition()
+   cibleMain.set(epaule.x,.012,epaule.z).addScaled(avant,.16).addScaled(dir,-.04)
+   normale.copy(avant).mulScalar(.1).addScaled(HAUT,-1).normalize()
+   doigts.copy(avant).addScaled(dir,.35)
+   pole.copy(avant).mulScalar(.3).addScaled(HAUT,.5).addScaled(dir,-.8)
+   poserMain(c,o.bras[kt],cibleMain,normale,doigts,pole,appui,1.09,APPUI)
+  }
+ }
+ degager(c,o)
+ regarder(o,ctx,Math.max(.6*ramp(f.t/.1),ramp(f.side/.5))*(1-f.pump)*(1-ramp(f.standUp*1.2)*.5),null)
+}
+
+// ───────────────────────────── relance à la main ─────────────────────────────
+// keeperPose joue le geste sur 0,32 s à partir de l'instant où la simulation
+// lâche le ballon : il n'y a pas d'élan possible avant. Le corps lit donc le
+// lâcher puis l'accompagnement : la main est derrière le ballon à la première
+// image, le bras se tend vers la cible, le buste tourne, l'épaule passe devant.
+function poserRelance(c:Corps,n:Extract<Note,{genre:'relance'}>){
+ const pose=c.pose,t=clamp(n.t),tour=mix(-12,26,ramp(t*1.25)),epaule=Math.sin(Math.PI*clamp(t*1.4))
+ pose.bassin.q.mul(eul(0,.25*tour,0))
+ pose.colonne.mul(eul(3,.3*tour,0));pose.buste.mul(eul(4+4*t,.45*tour,-3*epaule))
+ pose.clavicules[1].mul(eul(0,12*epaule+6,-(6+8*epaule)))
+ pose.clavicules[0].mul(eul(0,4,2))
+ pose.suivi.bras=pose.suivi.tete=1
+}
+const lancer=new Vec3(),travers=new Vec3(),depart=new Vec3(),tendu=new Vec3(),finGeste=new Vec3()
+function finirRelance(c:Corps,ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'relance'}>){
+ const o=mem.outils!,t=clamp(n.t),b=n.m.ball,bras=o.bras[1],epaule=bras.haut.getPosition()
+ const lacet=o.entite.getRotation()
+ lancer.set(b.vx,0,b.vz)
+ if(lancer.lengthSq()<1)lacet.transformVector(Vec3.BACK,lancer)
+ lancer.normalize()
+ travers.cross(HAUT,lancer)
+ const haut=n.type==='épaule'?1:n.type==='latéral'?.35:-.6
+ // Main derrière le ballon tant qu'il est à portée, puis bras tendu vers la cible, puis il retombe en travers.
+ depart.set(b.x,b.y,b.z).addScaled(lancer,-RAYON.jeu*.95).addScaled(HAUT,.04*haut)
+ if(depart.distance(epaule)>.56)depart.sub(epaule).normalize().mulScalar(.56).add(epaule)
+ tendu.copy(epaule).addScaled(lancer,.57).addScaled(HAUT,.14*haut)
+ finGeste.copy(epaule).addScaled(lancer,.3).addScaled(travers,.2).addScaled(HAUT,-.34)
+ cibleMain.lerp(depart,tendu,ramp(t/.24))
+ if(t>.42)cibleMain.lerp(tendu,finGeste,ramp((t-.42)/.58))
+ normale.copy(lancer).addScaled(HAUT,-.25*ramp((t-.42)/.58)).normalize()
+ doigts.copy(HAUT).mulScalar(mix(haut>0?1:-.2,-.9,ramp((t-.3)/.6))).addScaled(lancer,.5)
+ pole.copy(travers).mulScalar(-.9).addScaled(HAUT,-.5).addScaled(lancer,-.3)
+ poserMain(c,bras,cibleMain,normale,doigts,pole)
+ // L'autre bras équilibre : devant le corps, coude fléchi, puis il redescend.
+ const autre=o.bras[0],epauleG=autre.haut.getPosition()
+ cibleMain.copy(epauleG).addScaled(lancer,.26).addScaled(travers,.2).addScaled(HAUT,-.22-.1*t)
+ normale.copy(travers).mulScalar(-1).addScaled(HAUT,-.4).normalize()
+ doigts.copy(lancer).addScaled(HAUT,-.3)
+ pole.copy(travers).mulScalar(.8).addScaled(HAUT,-.6).addScaled(lancer,-.4)
+ poserMain(c,autre,cibleMain,normale,doigts,pole,.8)
+ for(const [k,m] of o.bras.entries()){
+  mem.raccord.q[3*k].copy(m.haut.getLocalRotation());mem.raccord.q[3*k+1].copy(m.bas.getLocalRotation());mem.raccord.q[3*k+2].copy(m.main.getLocalRotation())
+ }
+ mem.raccord.t=0
+ regarder(o,ctx,.8,null)
 }

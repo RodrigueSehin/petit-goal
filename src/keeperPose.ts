@@ -153,7 +153,7 @@ function reachPalm(l:Limb,side:number,ball:Vec3,yaw:Quat,f:Pick<Frame,'spot'|'gl
   lower.setRotation(new Quat().slerp(bRot,twist.mul(lowerTarget),f.glove))
 }
 
-function release(r:Rig,p:Player,kind:string){
+function release(r:Rig,m:Match,p:Player,kind:string){
   const t=clamp(1-p.kick/.32),follow=Math.sin(Math.PI*t)
   const side=kind==='latéral',high=kind==='épaule'
   const yaw=r.entity.getRotation().clone()
@@ -168,6 +168,7 @@ function release(r:Rig,p:Player,kind:string){
       k&&side?-47*follow:0,(k?-1:1)*(k&&side?58:25))
     l.lower.setLocalEulerAngles(k?-9-23*t:-41,0,0)
   }
+  noter(corpsDe(r.entity),{genre:'relance',type:kind,t,m})
 }
 
 // Neuf clips paramétrés par la décision du gardien. La phase est lue sur
@@ -279,6 +280,7 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
     r.grip?.(j,f.pump)
     reachPalm(l,side,hand,yaw,{spot:true,glove:1},hand)
   }
+  noter(corpsDe(r.entity),{genre:'penalty',f,gant:glove,proche:nearest})
   return true
 }
 
@@ -302,7 +304,7 @@ export function poseKeeper(r:Rig,m:Match,p:Player,clock:number,heldBall:Vec3,fre
       state.release=distribution(b.vy+9.81*m.duoPose.age,b.y,Math.hypot(p.x-q.x,p.z-q.z))
     }
     if(!state.release||state.release==='volée')return false
-    release(r,p,state.release)
+    release(r,m,p,state.release)
     return true
   }
   state.release=''
