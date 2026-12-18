@@ -1,0 +1,88 @@
+# Journal du projet
+
+## 18 décembre 2026 · Du cadrage au premier match
+
+Ce document retrace les décisions et les vérifications de la première livraison. Pour chaque version suivante, ajouter une entrée datée qui précise la demande, les fichiers changés, la raison, les essais, le coût externe éventuel et les limites. Les documents spécialisés conservent les valeurs techniques.
+
+### 1. Cadrage initial
+
+- Le créateur veut une identité camerounaise originale et une 3D stylisée crédible. La première demande concernait uniquement l’étude de faisabilité. Le document de cadrage initial présentait « Le 2-0 » comme titre, une première expérience à quatre humains et une évolution vers le multijoueur.
+- La capture de 31 secondes a été observée localement après un délai dépassé du service vidéo. Les repères retenus sont le menu narratif au début, la caméra en déplacement vers 4 à 8 s, la profondeur autour de la touche vers 13 s et la mise en scène des buts dans le dernier tiers. Le lieu, les personnages et les modèles de ce projet sont originaux. Le jeu ne charge aucun extrait de la référence.
+- Le document de cadrage antérieur contient des hypothèses de coûts et d’effectifs. Ces montants ne constituent ni des dépenses engagées ni le budget validé de cette version. Les choix ci-dessous remplacent les hypothèses antérieures.
+
+### 2. Décisions confirmées par le créateur
+
+- Titre **Petit Goal**. « 2-0 du dimanche » et « La Santé » deviennent des modes. Les trois règles et les trois niveaux sont accessibles par deux sélecteurs indépendants.
+- Première livraison jouable à une personne, 3 contre 3 face à l’ordinateur. Le contrôle suit l’équipe avec changement automatique et manuel. Les partenaires suivent les appels de balle même sans deuxième utilisateur. Le multijoueur par invitation reste une étape ultérieure.
+- Quatre garçons et deux filles, une fille dans chaque équipe. Mélanger aussi les voix. Le créateur veut des interventions qui correspondent à la situation. La limite de synthèse acceptée pour la session est de 2 000 crédits.
+- Ajouter les manettes PlayStation et Xbox, avec une première vérification physique envisagée sur DualSense.
+- La dernière image de direction artistique remplace le choix de tenues de club. Elle appelle des vêtements du quotidien, du volume dans les cheveux et une animation soignée. La silhouette d’origine de la référence ne fait pas partie du jeu.
+
+### 3. Réalisation
+
+| Étape | Travail livré | Pourquoi |
+| --- | --- | --- |
+| Mise en place | Projet TypeScript, Vite, PlayCanvas 2.25.0, polices locales et verrou npm | Exécution dans le navigateur, aucune dépendance de calcul distante |
+| Simulation | [Match](../src/match.ts), terrain réduit, ballon libre après contact, trois niveaux et trois fins de match | Pouvoir tester la logique sans appareil graphique |
+| Quartier | [Blender](../art/neighborhood.blend), relief, boutique Chez Mado, taxi, plantations, public mixte, bancs et maisons | Produire une place fictive identifiable et garder le couloir de jeu dégagé |
+| Première passe artistique | Six joueurs articulés, d’abord en tenues sportives | Mettre au point la chaîne de création, les proportions et les pivots |
+| Révision artistique | [Personnages](../art/players.blend), tee-shirts turquoise et corail, ourlets, shorts, chaussures, accessoires et pivots de cheveux | Remplacer les maillots professionnels et distinguer les équipes par la couleur |
+| Contrôle du rendu | Vérifications des ourlets, tempes et postures de course, correction des doublures noires dans la scène de couverture | Éviter les trous de tissu et les visages occultés par les contours |
+| Menu | [Duel Blender](../art/duel.blend), panorama du quartier et galerie 3D animée | Montrer les personnages avant de commencer, sans masquer les choix de match |
+| Match en image | [Sol, cages, ballon](../src/pitch.ts), ombres de contact, caméra de suivi, plan rapproché et ressorts amortis des coiffures | Faire sentir les appuis, garder la balle lisible et identifier le personnage contrôlé |
+| Commandes | Clavier, manettes standard PS5 et Xbox, stick tactile, pause, reprise, revanche, mémorisation des réglages | Jouer seul sur le Mac et préparer l’essai mobile |
+| Voix | 4 prises ElevenLabs et 20 découpes, 19 utilisées. Nouvelle prise pour deux mots peu nets | Mixer deux timbres masculins et un féminin avec des interventions courtes. Aucun appel de synthèse pendant les matchs |
+| Distribution | Dépôt Git local initialisé, version web et HTML autonome, licence privée, notes et essais | Essai privé reproductible. Aucun dépôt distant ni publication publique |
+
+### 4. Outils, autorisations et coûts
+
+Sur le Mac, la source de travail livrée se trouve dans `/Users/lndev/Desktop/LN/Perso/petit-goal`. Une copie de préparation a servi à fabriquer et contrôler le jeu avant synchronisation dans ce dossier. Le travail de création a été exécuté par Blender 5.3.1 en arrière-plan, avec des scripts Python et des scènes séparées. Le module MCP visible dans la capture n’était pas nécessaire. Aucune extension supplémentaire n’a été installée, aucune scène ouverte par le créateur n’a été modifiée.
+
+Les outils de ce projet sont installés localement par npm. Le terminal proposait selon la session Node 20.15 ou 22.22.2. La version retenue est 22.22.2, enregistrée dans `.nvmrc`. Aucune version globale de Node n’a été remplacée.
+
+La session ElevenLabs existante a servi via le navigateur. Le solde a diminué de **400 crédits sur 2 000 autorisés**. Les fichiers bruts sont restés dans Téléchargements. Les fichiers du jeu sont les montages courts. Aucun abonnement acheté ni clé d’API enregistrée. Aucun serveur distant payant n’a été créé.
+
+### 5. Ce qui reste à faire
+
+Consulter les [résultats de recette](recette.md) et la [feuille de route](feuille-de-route.md). En particulier, la réactivité matérielle de la DualSense, le confort mobile et l’équilibrage avec de vraies personnes ne sont pas encore validés. Ne pas confondre la page de jeu servie localement avec un service public de matchs en réseau.
+
+
+## 18 décembre 2026 · Révision 0.2.0
+
+Ces décisions complètent ou remplacent celles de la première passe.
+
+### Règles et arbitrage
+
+- Les séquences de jeu vers 4 à 8 s et 11 à 16 s ont servi à étudier la perspective, la passe et la lisibilité du personnage actif. Après essai, le créateur a souhaité un autre cadrage. Le jeu démarre maintenant en trois quarts avec un suivi de la balle et une anticipation des appels. Deux autres angles restent disponibles.
+- Mini Goal devient le quatrième choix. Les remises aux deux mains, les corners et les sorties de but remplacent les rebonds de bord. Le tir spécial chargé est disponible dans les quatre modes.
+- Une séance directement accessible avait été explorée. Le créateur a retenu uniquement le départage des matchs chronométrés à égalité, avec un raccourci de test réservé au développement local. La phase de but en or disparaît. Les trois premiers tirs par camp puis la mort subite par paires sont des paramètres de cette préversion. Le plafond à dix paires évite qu’une séance puisse continuer indéfiniment.
+- Le créateur a ensuite précisé les fautes graves. Un penalty isolé peut être accordé dans chaque mode pour un tacle dangereux dans la surface. La [simulation](simulation.md) détaille l’ordre de contact, les seuils et les protections contre les décisions répétées. Le moteur n’essaie pas de deviner l’intention du défenseur.
+
+### Personnages et mise en scène
+
+- Relecture du but de la vidéo entre 20,4 et 25,9 s pour distinguer l’impact, la coupe, le saut et la retombée. La nouvelle mise en scène ajoute une glissade sur les genoux avec poussière, bras ouverts, sourire et arrivée des partenaires. Elle reprend le principe du geste observé sur la dernière image, avec les personnages de Petit Goal.
+- Après le premier essai, les deux mains ne rejoignaient pas correctement la balle et les bras la relâchaient trop tôt. Le moteur conserve désormais le choix de passe pendant la préparation. La géométrie des bras suit réellement les deux bords de la balle, puis la trajectoire parabolique prend le relais.
+- Les premières formes d’épaule arrondies ont été remplacées par des coutures et des manches plus fines. Les boucles et mèches ont été densifiées. Les postures de galerie et les plans de jeu utilisent les maillages des mêmes personnages. Le duel a été remis en scène dans Blender, avec Aïcha à droite et Loïc à gauche. Voir [personnages](personnages.md).
+- La première version du filet déformait le fond lors du but. La nouvelle géométrie étend l’onde au toit et aux côtés. Les montants réagissent aussi lorsqu’une frappe touche le cadre. Voir [filet](filet.md).
+- Aux pénos, le premier cadrage de profil a été remplacé par une vue derrière le tireur, puis une focale plus longue pour agrandir le but. Le compteur de séance est séparé du résultat à la fin du temps de jeu.
+
+### Menu, téléphone et distribution
+
+- Création du logo vectoriel, de la silhouette du quartier au chargement et d’une sphère animée aux couleurs du ballon. Le second écran annonce le mode de jeu et son niveau. La mention « Développé par LN » renvoie à [lndev.me](https://lndev.me/).
+- Le son démarre coupé, le public est atténué. Les appels restent lisibles en silence. Le public, les arbres, les fanions et des martinets sont animés. Ces modifications n’ont nécessité aucune génération de voix supplémentaire.
+- Les commandes tactiles utilisent le même protocole que le clavier et les manettes. Détection de la manette chaque image, pause à la perte de connexion et isolation des onglets sans focus.
+- Le lanceur Wi-Fi sur demande génère le QR sur le Mac avec qrcode 1.5.4. Aucun démarrage automatique. Le lanceur de développement écoute sur le Mac seulement. Voir [téléphone](telephone.md).
+- Dépôt privé [ln-dev7/petit-goal](https://github.com/ln-dev7/petit-goal). La convention demandée est de créer des commits courts en anglais et de faire un seul envoi groupé pour chaque grande évolution. Les sources, les scènes, les voix montées et les tests sont versionnés. Les dépendances installées et les copies compilées sont reproductibles et exclues de Git. Le dépôt ne sert pas le jeu sur Internet.
+
+
+## 18 décembre 2026 · Ajustements après les deux essais interactifs
+
+Les observations détaillées des deux jeux et le plan suivi sont dans [l’étude comparative](references.md). Le terrain reste un lieu fictif inspiré de Yaoundé. Les deux sites ont servi à examiner les gestes, le rythme des phases et la lecture des distances.
+
+1. La priorité a été le déplacement. Dans `match.ts`, le freinage, le demi-tour et la conduite dépendent de la vitesse et de la direction. Les partenaires se répartissent la profondeur et le soutien. Le premier pressing du niveau Débutant laisse davantage de temps. Dans `stride.ts`, la basket roule sur un point d’appui. Les [mesures](appuis.md) portent sur les semelles exportées de Blender.
+2. Trois types de passe utilisent le même choix de partenaire. Le chevron blanc anticipe la destination. `controls.ts` reçoit les commandes de chaque périphérique et `charge.ts` annule une frappe en préparation si une passe est demandée.
+3. La vue trois quarts est plus basse et le suivi est amorti. Les touches V et R1 ou RB changent d’angle. Les trois vues restent distinctes en portrait. La touche rapproche progressivement la caméra pendant le lancer. Aux pénos, le choix du tireur est mémorisé pendant le mouvement d’approche.
+4. Les matériaux de la terre, les herbes, les fleurs et les zones d’ombre ont été retravaillés dans `grass.ts`. Les collines et les nuages de `sky.ts` entourent la place. Le soir modifie le soleil, la lumière de remplissage, la brume et trois lampadaires.
+5. Le regard des spectateurs suit le ballon. Ils réagissent aux poteaux et aux frappes fortes. Le mix conserve les appels au premier plan avec quelques passages discrets de moteur en stéréo. Aucune nouvelle dépense ElevenLabs.
+6. La lecture en paysage a révélé qu’un grand bouton pouvait masquer un coéquipier. `visibility.ts` le rend translucide au passage d’un joueur ou du ballon. Le côté du stick, la taille des commandes et la lumière persistent sur l’appareil.
+7. Le raccourci local `?atelier=1` ouvre des plans de contrôle sur le terrain du jeu. La touche et le penalty ont aussi des entrées jouables en développement. La [recette](recette.md) distingue les mesures sur le moteur, les essais de navigateur et le matériel à tester.
