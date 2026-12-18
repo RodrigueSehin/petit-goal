@@ -69,7 +69,7 @@ Couverture du ballon par clip du palier A (maximum, moyenne) : `penalty-marque` 
 ### Ce qui reste faible ou non vérifié
 
 - Le banc était saturé par les tournages des autres familles (charge 19 sur 2 cœurs, cinq prises refusées au chargement de la page) : `penalty-poteau` a été refait après correction, les autres clips du palier A datent d'avant les deux dernières retouches (bouffée de la frappe, étoile du poteau), qui ne changent rien à ce qu'ils montrent sauf la frappe sur sol dur.
-- Palier B (`penalty-arrete`, `camera-but`) et 1920 × 1080 : jugés sur images fixes et sur les clips de la copie isolée, pas refilmés depuis le dépôt pour la même raison.
+- Palier B : `camera-poteau` et `camera-but` en vue trois quarts ([apres/B/jeu](../apres/B/jeu/)) et en 390 × 844 (`apres/B/portable/`, sur le disque seulement : la règle `portable/` du `.gitignore` écarte ce dossier du dépôt) viennent de la **copie isolée** de la passe 2 (`HEAD` d'alors, `feel.ts` identique à aujourd'hui, sans les effets des autres familles). Trois reprises depuis le dépôt ont échoué au chargement, la dernière avec un processus tué faute de mémoire. `penalty-arrete` du palier B et le 1920 × 1080 n'ont été jugés que sur images fixes.
 - Le penalty de match (hors séance) passe par le même `m.spot` et le même code ; il n'a pas de moment au banc et n'a pas été filmé.
 - « Réduire les effets » : vérifié par les tests (mêmes particules, aucune secousse, aucun éclair, aucun arrêt), pas à l'image : dans le jeu, `scene.ts` coupe aujourd'hui tous les effets avec cette option (voir [effets.md](../../../effets.md)).
 - La secousse de l'arrêt n'a été jugée qu'en images fixes ; son amplitude vient du calcul (3 px en 960 × 540 au contact), pas d'une mesure sur écran réel.
