@@ -261,7 +261,7 @@ function ras(c:Coiffe,haut:boolean){
  */
 /**
  * Voile du dégradé (taper) : une grille fine posée à 3 mm du crâne, des
- * tempes à la nuque, de 15 mm sous la lisière à 95 mm au-dessus. La calotte
+ * tempes à la nuque, de 12 mm sous la lisière à 95 mm au-dessus. La calotte
  * du maillage n'a qu'un rang de sommets tous les 25 à 70 mm (150 mm sur les
  * têtes de base féminines) et des rainures sculptées : peinte seule, elle
  * donnait une rampe rayée. Le voile porte le fondu sur des rangs de 6 à
@@ -269,7 +269,7 @@ function ras(c:Coiffe,haut:boolean){
  */
 function voile(c:Coiffe){
   const peindre=teinteCuir(c.m),h=c.hasard
-  const D=[-.015,-.006,0,.006,.013,.02,.028,.036,.045,.055,.07,.095]
+  const D=[-.012,-.006,-.002,.003,.008,.014,.02,.027,.034,.042,.06,.095]
   const colonnes=23,de=30,a=330
   const points:V3[][]=[],normales:V3[][]=[],couleurs:V3[][]=[]
   for(const [j,d] of D.entries()){
@@ -280,12 +280,12 @@ function voile(c:Coiffe){
       const el=Math.asin(Math.max(-.6,Math.min(.97,(y-CENTRE[1])/.262)))*180/Math.PI
       // Bords enfouis : premier et dernier rang, première et dernière colonne.
       const bord=j===0||j===D.length-1||k===0||k===colonnes-1
-      const {p,n}=surCrane(az,el,bord?-.006:j===1?.0015:.0028)
+      const {p,n}=surCrane(az,el,bord?-.008:j===1?.001:.0026)
       rp.push(p);rn.push(n)
       // Grain de cheveux ras : la densité varie d'un sommet à l'autre au milieu du fondu.
-      const g=(h()-.5)*.22*Math.sin(Math.PI*clamp01((d+.004)/.06))
-      // Sous la lisière, la peau partout (le front net des tempes s'arrête à la lisière).
-      rc.push(peindre(p[0],p[1],p[2],1,d<-.003?-1:g))
+      const g=(h()-.5)*.26*Math.sin(Math.PI*clamp01((d+.008)/.05))
+      // Rang enfoui du bas : la peau, pour se fondre dans le cou.
+      rc.push(peindre(p[0],p[1],p[2],1,j===0?-1:g))
     }
     points.push(rp);normales.push(rn);couleurs.push(rc)
   }

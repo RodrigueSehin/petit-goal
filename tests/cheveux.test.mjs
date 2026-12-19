@@ -82,11 +82,13 @@ test('Cuir chevelu • dégradés et lisières peints selon la coupe',()=>{
     const lum=c=>.299*c[0]+.587*c[1]+.114*c[2]
     // Taper : la nuque est claire à la lisière et fonce en 55 mm ; le front reste net.
     const taper=peindre('taper')
-    const nuque=[.14,.155,.17,.185].map(y=>lum(taper(0,y,-.26)))
+    const nuque=[.131,.137,.14,.155,.17].map(y=>lum(taper(0,y,-.26)))
     for(let i=1;i<nuque.length;i++)assert.ok(nuque[i]<nuque[i-1],'la nuque du taper fonce en montant')
-    assert.ok(nuque[0]>3*nuque[3])
+    // Peau 9 mm sous la lisière, cheveux ras déjà couvrants (55 %) à la lisière : pas de bande couleur peau.
+    const pt=premier('taper'),pl=lum(lineaire(pt.skin))
+    assert.ok(Math.abs(nuque[0]-pl)<.02*pl+1e-4)
+    assert.ok(nuque[2]<.6*pl)
     assert.ok(Math.abs(lum(taper(0,.2,-.26))-lum(taper(0,.4,-.2)))<1e-6,'au-dessus de 55 mm, cheveux pleins')
-    assert.ok(lum(taper(0,.4,.24))<lum(taper(0,.15,-.26))*.5)
     // Toutes les autres coupes gardent une calotte pleine et sombre, comme avant (21a26ac).
     for(const coupe of ['afro','court','crête','vanilles','queue','chignon']){
       const f=peindre(coupe)

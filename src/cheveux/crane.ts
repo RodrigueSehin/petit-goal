@@ -70,9 +70,13 @@ export function teinteCalotte(dye:string):V3{
   return t.map((v,i)=>mix(v*k,PIGMENT[i]*.8,f)) as V3
 }
 
-/** Fondu du taper : 0 à la lisière, 0,35 à 15 mm, 0,7 à 35 mm, 1 à 55 mm (d en mètres du repère tête). */
+/**
+ * Fondu du taper : des cheveux ras foncés jusqu'à la lisière (55 % de couverture
+ * au bord, 30 % à 3 mm dessous, la peau à 9 mm), pleins à 40 mm au-dessus.
+ * Jamais de bande couleur peau : le fondu se joue au ras de la nuque et des tempes.
+ */
 export function fonduTaper(d:number){
-  const P=[[-.004,0],[.015,.35],[.035,.7],[.055,1]]
+  const P=[[-.009,0],[-.003,.3],[.004,.55],[.015,.75],[.03,.92],[.04,1]]
   if(d<=P[0][0])return 0
   for(let i=1;i<P.length;i++)if(d<=P[i][0])return mix(P[i-1][1],P[i][1],(d-P[i-1][0])/(P[i][0]-P[i-1][0]))
   return 1
