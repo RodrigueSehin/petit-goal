@@ -54,7 +54,7 @@ function deform(players){
 }
 function stats(values){
  const sorted=values.slice().sort()
- return {mean:values.reduce((s,x)=>s+x,0)/values.length,p95:sorted[Math.ceil(.95*values.length)-1]}
+ return {mean:values.reduce((s,x)=>s+x,0)/values.length,median:sorted[Math.ceil(.5*values.length)-1],p95:sorted[Math.ceil(.95*values.length)-1]}
 }
 function cpuMs(){
  const {user,system}=process.threadCpuUsage()

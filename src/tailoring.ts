@@ -6,7 +6,7 @@ const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 type Motion={vx:number,vz:number}
-type Station={node:GraphNode,spring:Hinge,sin:number,cos:number}
+type Station={node:GraphNode,spring:Hinge,sin:number,cos:number,cote:number}
 
 // Hinge travaille en degrés. L’amortissement est le rapport au régime
 // critique. L’intégration semi-implicite a toujours le même pas de 1/120 s.
@@ -158,7 +158,8 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  const forward=new Vec3(),leftHem=new Vec3(),rightHem=new Vec3()
  const hems:Station[]=Array.from({length:16},(_,i)=>{
   const k=i>>1,tip=i%2===1,a=k*Math.PI/4
-  return {node:node('Hem'+k+(tip?'Tip':'')),sin:Math.sin(a),cos:Math.cos(a),
+  // `cote` : part de l'angle gardée sur les côtés (calculée une fois).
+  return {node:node('Hem'+k+(tip?'Tip':'')),sin:Math.sin(a),cos:Math.cos(a),cote:1-.91*Math.abs(Math.sin(a))**4,
     spring:new Hinge(tip?3:3.25,tip?.4:.42,25)}
  })
  const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
@@ -243,7 +244,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   if(!particles)for(let i=0;i<16;i++){
    const hem=hems[i]
    const flutter=i%2?flap*Math.sin(clock*45.24+i):0
-   const a=OURLET*clamp(hem.spring.angle+flutter,-25,25)*(1-.91*Math.abs(hem.sin)**4)
+   const a=OURLET*clamp(hem.spring.angle+flutter,-25,25)*hem.cote
    hem.node.setLocalEulerAngles(-a*hem.cos,0,a*hem.sin)
   }
   // À 32 cm sous la hanche, les deux bas du short s’écartent légèrement
