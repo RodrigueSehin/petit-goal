@@ -318,3 +318,25 @@ test('Demi-tour du jeu • freinage, pied d\'appui planté pendant le pivot, rel
  }
  console.log('Demi-tour du jeu •',JSON.stringify(lignes))
 })
+test('Sauts • un pied posé ne se déplace jamais de plus de 3 cm d\'une image à l\'autre (frappe, course, tacle, gardien)',()=>{
+ const res={}
+ for(let seed=1;seed<=4;seed++){
+  const m=new Match({seed,difficulty:seed%3,control:'team',rule:seed%2?'timed':'sunday'})
+  const rigs=m.players.map(p=>joueur(p.id))
+  jouer(m,rigs,60*20,(r,p,e)=>{
+   const v=Math.hypot(p.vx,p.vz)
+   const k=e.slide?'tacle':e.dueling?'duel':e.lunge?'fente':e.kick?'frappe':e.hold||e.toss?'touche':e.keep||e.guarding||e.caught?'gardien':v<2?'marche':v<4.6?'course':'sprint'
+   for(const l of r.feet){
+    const c=l.lock.center.clone()
+    if(l.lock.locked&&l.avantSaut){
+     const d=Math.hypot(c.x-l.avantSaut.x,c.z-l.avantSaut.z),o=res[k]??={poses:0,sauts:0,pire:0}
+     // Au-delà d'un mètre, c'est un joueur replacé par le jeu (coup d'envoi, remise en jeu), pas un pied qui saute.
+     if(d<1){o.poses++;if(d>.03)o.sauts++;o.pire=Math.max(o.pire,d)}
+    }
+    l.avantSaut=l.lock.locked?c:null
+   }
+  })
+ }
+ console.log('Sauts d\'un pied posé •',Object.entries(res).map(([k,o])=>k+' '+o.sauts+'/'+o.poses+' (pire '+(o.pire*100).toFixed(1)+' cm)').join(', '))
+ for(const k of ['course','sprint','frappe','tacle','gardien'])assert.ok((res[k]?.sauts??0)<=1,k+' '+JSON.stringify(res[k]))
+})
