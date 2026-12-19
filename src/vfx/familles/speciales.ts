@@ -210,12 +210,12 @@ function depart(at:At){
     pool.add()
   }
   // Recul : traits qui repartent vers l'arrière (en cercle pour un dribble).
-  const n=combien(ball?7:6)
+  const n=combien(ball?4:4)
   for(let j=0;j<n;j++){
     const turn=ball?K.rng.range(-.85,.85):j/n*TAU+K.rng.range(-.2,.2)
     const c=Math.cos(turn),s=Math.sin(turn),bx=-(dx*c-dz*s),bz=-(dx*s+dz*c),v=K.rng.range(5,9)
     d=pool.draft()
-    d.x=x+bx*.5;d.y=K.rng.range(.1,.4);d.z=z+bz*.5;d.vx=bx*v;d.vy=K.rng.range(.4,2.2);d.vz=bz*v
+    d.x=x+bx*.9;d.y=K.rng.range(.1,.4);d.z=z+bz*.9;d.vx=bx*v;d.vy=K.rng.range(.4,2.2);d.vz=bz*v
     d.mode=STRETCH;d.cell=TRAIT_VITESSE;d.size=.15;d.grow=.05;d.long=3.6;d.life=K.rng.range(.16,.24);d.drag=5;d.step=24
     if(j%3===1){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
     pool.add()
@@ -351,7 +351,9 @@ function arrivee(at:At){
     pool.add()
   }else{
     // Au sol sous le point d'arrivée : anneau, et la marque quand le geste a abouti.
-    d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=hard?ECLAT:ANNEAU;d.size=hard?1:.7;d.grow=hard?2:where===AU_SOL?1.3:1.7
+    // Sur un montant, le ballon revient vers le terrain : l'éclat reste du côté du montant.
+    const back=where===AU_MONTANT?.7:0
+    d.x=x-at.dx*back;d.y=.055;d.z=z-at.dz*back;d.mode=PLANE;d.cell=hard?ECLAT:ANNEAU;d.size=hard?1:.7;d.grow=hard?2:where===AU_SOL?1.3:1.7
     d.life=hard?.1:.24;d.step=24;d.fadeOut=.35;d.rot=rng.range(0,TAU)
     if(hard){d.r=CR;d.g=CG;d.b=CB}else{d.r=e.r;d.g=e.g;d.b=e.b}
     d.priority=KEY

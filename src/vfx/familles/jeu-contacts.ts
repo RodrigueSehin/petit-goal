@@ -179,7 +179,7 @@ effet('jeu.tacle',(ctx,at)=>{
 })
 /** Tacle glissé : la gerbe du sol part dans le sens de la glissade, étoile au contact. */
 effet('jeu.tacle-glisse',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.4,.92,.1,at.r,at.g,at.b)
+  impact(ctx,at.x-at.dz*.75,at.z+at.dx*.75,.6,1.3,.12,at.r,at.g,at.b)
   // La gerbe part devant le ballon et retombe à deux mètres : elle sort de sous les joueurs.
   seme(ctx,at.id,at.x+at.dx*.35,at.z+at.dz*.35,at.dx,at.dz,ctx.n(12),3,NORMAL)
   trait(ctx,at.x-at.dx*.9,.14,at.z-at.dz*.9,at.dx,0,at.dz,1.15,.2,0,at.r,at.g,at.b)

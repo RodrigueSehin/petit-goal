@@ -40,7 +40,9 @@ export function createVfx(app:pc.Application,cam:pc.Entity){
   const api={
     pool,ribbons,feel,quality,stats,ctx,engine,
     /** Masque ou montre tous les effets (mesure de couverture du banc de tournage). */
-    visible(on:boolean){shown=on;batches.visible=on;ecran.visible(on)},
+    // Rendu de mesure (banc de tournage) : au retour, l'image suivante garde ses effets
+    // même si aucune image de match n'est passée entre-temps.
+    visible(on:boolean){shown=on;batches.visible=on;ecran.visible(on);if(on)fresh=true},
     setLevel(level:Level){
       quality.set(level)
       try{localStorage.setItem(qualityKey,level)}catch{}

@@ -69,7 +69,7 @@ row('toe',TIR,[R_TIRETS,'tiret-point',.44,1.5,0,1,0,0,3],[ECLAT,'étincelles',FU
 row('cross',TIR,[R_CROIX,'croix enchaînées',.46,2.2,0,1,0,0,2],[CROIX,'croix croisées',CROISE,.9,2,.36,.3],'deux croix qui se croisent tous les 0,9 m')
 row('bike',TIR,[R_RAYONS,'rayons couchés',.6,2,0,1,0,0,2],[ETOILE,'étoiles',FLOTTE,.7,1,.44,.28],'une étoile qui tourne tous les 0,7 m')
 row('spiral',TIR,[R_TORSADE,'torsade',.62,2.4,.2,1.5,12,.2,2],[DISQUE,'perles',HELICE,.3,1,.28,.3],'une perle en hélice tous les 0,3 m')
-row('spoon',TIR,[FILET,'filet fin',.7,2.4,0,1,0,0,1],[ANNEAU,'ronds au sol',SOL,.9,1,.8,.4],'un rond au sol tous les 0,9 m')
+row('spoon',TIR,[FILET,'filet fin',.7,2.4,0,1,0,0,1],[CROIX,'croix au sol',SOL,.9,1,.7,.4],'une croix au sol tous les 0,9 m')
 row('half',TIR,[CHEVRONS,'chevrons',.66,1.7,0,1,0,0,1.5],[TRAIT_VITESSE,'traits de vitesse',FUSE,.6,2,.6,.12],'deux traits tous les 0,6 m, sillage court et large')
 row('outside',TIR,[VAGUES,'vague en S',.46,2.4,.14,1.9,-6,0,2],[LOSANGE,'losanges',FLOTTE,.6,1,.3,.3],'un losange tous les 0,6 m')
 // Passes de champ : dix sillages.

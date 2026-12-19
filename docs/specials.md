@@ -168,8 +168,8 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 | Zeca · **Bico** | tiret-point | 0,44 × 1,5 m, droit | étincelles | une étincelle tous les 0,5 m, sillage court | étincelle `toe` |
 | Tano · **Rabona** | croix enchaînées | 0,46 × 2,2 m, droit | croix croisées | deux croix qui se croisent tous les 0,9 m | croix `cross` |
 | Luz · **Chilena** | rayons couchés | 0,6 × 2 m, droit | étoiles | une étoile qui tourne tous les 0,7 m | soleil `bike` |
-| Ciro · **Tiraggiro** | torsade | 0,42 × 2,4 m, en vrille | perles | une perle en hélice tous les 0,3 m | spirale `spiral` |
-| Rosa · **Cucchiaio** | filet fin | 0,56 × 2,4 m, droit | ronds au sol | un rond au sol tous les 0,9 m | cuillère `spoon` |
+| Ciro · **Tiraggiro** | torsade | 0,62 × 2,4 m, en vrille | perles | une perle en hélice tous les 0,3 m | spirale `spiral` |
+| Rosa · **Cucchiaio** | filet fin | 0,7 × 2,4 m, droit | croix au sol | une croix au sol tous les 0,9 m | cuillère `spoon` |
 | Darcy · **Demi-volée** | chevrons | 0,66 × 1,7 m, droit | traits de vitesse | deux traits tous les 0,6 m, sillage court et large | flash `half` |
 | Sōta · **Trivela** | vague en S | 0,46 × 2,4 m, sinueux | losanges | un losange tous les 0,6 m | S néon `outside` |
 
@@ -182,7 +182,7 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 | Eboa · **Nzolo** | tiret-point | 0,46 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
 | Prisca · **Pomme de pin** | écailles | 0,5 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
 | Nadia · **Pagaie** | vague en S | 0,56 × 2,5 m, sinueux | coups de pagaie | une onde au sol tous les 1,3 m, un côté puis l’autre | sillage courbe `switch` |
-| Cléo · **Ligne 6** | rails | 0,5 × 2,4 m, droit | stations | un point fixe tous les mètres | rails `stop` |
+| Cléo · **Ligne 6** | rails | 0,66 × 2,4 m, droit | stations | un point fixe tous les mètres | rails `stop` |
 | Bia · **Tabelinha** | chevrons | 0,46 × 2 m, droit | flèches de retour | une flèche vers l’arrière tous les 0,8 m | flèches croisées `wall` |
 | Elio · **Vicolo** | corde à linge | 0,5 × 2,2 m, à peine ondulé | bouts de linge | un carré de linge tous les 0,6 m | linge `blind` |
 | Reni · **Off the wall** | grillage | 0,5 × 2,2 m, droit | losanges | un losange tous les 0,9 m, éclat au ricochet | grille `rail` |

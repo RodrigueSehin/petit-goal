@@ -219,6 +219,7 @@ effet('jeu.equipe.frappe',(ctx,at)=>{
   // Un seul grand anneau qui se referme vite : empilés, ils cachaient les jambes du tireur.
   anneau(ctx,bx,bz,3,1.2,.3,0,teintes[t],teintes[t+1],teintes[t+2])
   impact(ctx,bx,bz,.5,.92,.1,teintes[t+3],teintes[t+4],teintes[t+5])
-  gerbe(ctx,at.id,ctx.n(8),bx,.06,bz,-at.dx,-at.dz,.9,5.5,.56,.45)
+  // Peu de formes et brèves : la gerbe barrait les jambes du tireur.
+  gerbe(ctx,at.id,ctx.n(4),bx-at.dx*.5,.06,bz-at.dz*.5,-at.dx,-at.dz,.9,5.5,.5,.3)
   ctx.feel.shake('light')
 })
