@@ -65,9 +65,13 @@ export const fraction=(dt:number,tau:number)=>dt<=0?1:1-Math.exp(-dt/tau)
 export class Spring {
  x=0;v=0
  readonly half:number
- constructor(half:number){this.half=half}
+ /** Pulsation, et amortissement du dernier pas (recalculé seulement quand dt change). */
+ private w:number;private dt=NaN;private e=1
+ constructor(half:number){this.half=half;this.w=1.67835/half}
  follow(goal:number,dt:number){
-  const w=1.67835/this.half,e=Math.exp(-dt*w)
+  const w=this.w
+  if(dt!==this.dt){this.dt=dt;this.e=Math.exp(-dt*w)}
+  const e=this.e
   const a=this.x-goal,b=this.v+a*w
   this.x=goal+(a+b*dt)*e;this.v=(this.v-b*w*dt)*e
   return this.x

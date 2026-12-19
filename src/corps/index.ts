@@ -244,7 +244,9 @@ export function creerCorps(racine:GraphNode):Corps{
   const ctx=entree as unknown as Contexte
   ctx.dt=dt
   // Sans allocation : l'état et l'accélération sont des objets du personnage, remplis à chaque image.
-  ctx.etat=Object.assign(Object.assign(etat,repos),entree.etat)
+  etat.gardien=false;etat.plongeon=0;etat.tientBallon=false;etat.touche=0;etat.frappe=0;etat.charge=0;etat.tacle=0;etat.duel=false
+  etat.penalty=false;etat.celebration=false;etat.ramassage=false;etat.porteur=false;etat.ballon=null
+  ctx.etat=entree.etat?Object.assign(etat,entree.etat):etat
   ctx.coupure=!!entree.coupure
   c.exageration=exageration(ctx.loin)
   const stable=dt>0&&dt<=.12&&vitesse.connue&&!ctx.coupure
@@ -264,14 +266,16 @@ export function creerCorps(racine:GraphNode):Corps{
   // 2. Comportement d'avant la 0.10 : la nuque et la colonne suivent la
   // tête, le buste joue la piste de locomotion pendant les gestes libres.
   pose.ecrit.tete.q.getEulerAngles(angles)
-  const n=cou(dt,angles.x,angles.y,angles.z)
-  pose.cou.setFromEulerAngles(n.x,n.y,n.z)
-  pose.colonne.setFromEulerAngles(0,n.colonne,0)
-  if(ctx.libre)pose.buste.copy(c.demande.buste);else pose.buste.set(0,0,0,1)
+  // Étages actifs, tronc.ts réécrit cou, colonne et buste : seule la mémoire de la nuque avance.
+  const n=cou(dt,angles.x,angles.y,angles.z),etages=c.reglages.etages
+  if(!etages){
+   pose.cou.setFromEulerAngles(n.x,n.y,n.z)
+   pose.colonne.setFromEulerAngles(0,n.colonne,0)
+   if(ctx.libre)pose.buste.copy(c.demande.buste);else pose.buste.set(0,0,0,1)
+  }
   pose.bassin.p.set(0,0,0);pose.bassin.q.set(0,0,0,1)
   pose.clavicules[0].set(0,0,0,1);pose.clavicules[1].set(0,0,0,1)
   // 3. Points d'extension, avant l'écriture. Étages coupés, la torsion reste entière dans Arm et Forearm.
-  const etages=c.reglages.etages
   pose.suivi.bras=pose.suivi.tete=pose.attache.tete=0;pose.torsion=etages?c.reglages.torsion:0
   if(etages){tronc.poser(c,ctx);epaules.poser(c,ctx);secondaire.poser(c,ctx);gardien.poser(c,ctx)}
   // 4. Écriture : tronc, puis cou et tête, puis clavicules et bras.

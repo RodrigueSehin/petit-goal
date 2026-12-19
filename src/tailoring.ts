@@ -125,9 +125,11 @@ function contacts(root:GraphNode){
  const app=(root as Entity).findComponents?AppBase.getApplication():undefined
  // Joueur hors du champ à l'image précédente (tous ses maillots écartés par
  // le découpage) : rien à recalculer ; il le sera dès qu'il réapparaît.
+ // Les quatre nœuds de maillot, cherchés une fois (findByName parcourt tout le personnage) ; leur rendu est relu à chaque image.
+ const noeudsMaillots=['Jersey','JerseyLow','Keeper','KeeperLow'].map(key=>root.findByName(root.name+'_'+key) as Entity|null)
  const vus=()=>{
   let connu=false
-  for(const key of ['Jersey','JerseyLow','Keeper','KeeperLow'])for(const m of part(key)?.meshInstances??[]){
+  for(const n of noeudsMaillots)for(const m of n?.render?.meshInstances??[]){
    connu=true
    if(m.visibleThisFrame)return true
   }
@@ -162,7 +164,8 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
   lower:node('Forearm'+s),axis:node('Forearm'+s).getLocalPosition().clone().normalize(),home:node('Sleeve'+s).getLocalPosition().clone(),
   shorts:node('Short'+s),genou:node('Shin'+s).getLocalPosition().clone(),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,30),c:new Hinge(2.65,.47,30)}))
- const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
+ // `plie` : clé de frappe d'un maillot (quatre clés ou plus), atténuée quand les deux cuisses sont levées. Calculé une fois.
+ const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct,plie:t.name.startsWith('Kick')&&face.morph.targets.length>=4})))
  const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0,ReachL:0,ReachR:0,TwistL:0,TwistR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
  const thighLimit=barrier(clearance(0,-.321,.1165,-.4,0,.084),.22,18)
@@ -176,7 +179,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  const leger=()=>options.leger??(!!bas?.render&&bas.enabled)
  const etat:Etat={run:0,phase:0,ax:0,az:0,vent:0,claque:0,horloge:0,virage:0,penche:0}
  const long=(root.findByName(root.name+'_Keeper') as Entity|null)?.render??null
- const slide=new Vec3(),genou=new Vec3()
+ const slide=new Vec3(),genou=new Vec3(),butees=new Float64Array(16),qManche=new Quat()
  return Object.assign((p:Motion,dt:number,cycle:number,playing:boolean)=>{
   if(dt===0&&active&&playing){ombres();return}
   const skip=dt<=0||dt>.12||!active||!playing
@@ -206,6 +209,13 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   const particles=tissu?.avancer(dt,etat,light,skip)??false
   const twist=tissu?.lacet??0,co=Math.cos(twist),si=Math.sin(twist)
   if(!skip)acc+=dt
+  // Niveau léger : la butée de chaque charnière d'ourlet ne dépend que du lacet de Drape, calculée une fois par image.
+  if(!particles&&acc+1e-9>=step)for(let i=0;i<16;i+=2){
+   const hem=hems[i]
+   const x0=.256*hem.sin,z0=.176*hem.cos,x=x0*co+z0*si,z=z0*co-x0*si
+   const gap=Math.min(clearance(x,.938,z,.893,1.04,.14),clearance(x,.938,z,1.08,1.08,.137))
+   butees[i]=barrier(gap,.43,25)
+  }
   while(acc+1e-9>=step){
    acc-=step;clock+=step
    const phase=cycle-delta*acc/h
@@ -215,10 +225,8 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
     const swing=run*(4.5+15*Math.sin(phase+.42*i))
     const gravity=run*(-2.6*hem.cos)
     const goal=swing+gravity-(drive+7*breeze)*hem.cos-turn*hem.sin
-    // L'ourlet tourne avec Drape : sa position face aux capsules du bassin aussi.
-    const x0=.256*hem.sin,z0=.176*hem.cos,x=x0*co+z0*si,z=z0*co-x0*si
-    const gap=Math.min(clearance(x,.938,z,.893,1.04,.14),clearance(x,.938,z,1.08,1.08,.137))
-    const minimum=barrier(gap,.43,25)
+    // L'ourlet tourne avec Drape : sa position face aux capsules du bassin aussi (butées calculées avant la boucle).
+    const minimum=butees[i]
     const base=hem.spring.solve(goal,minimum)
     tip.spring.solve(.68*base+.32*goal+gust,minimum)
    }
@@ -247,8 +255,9 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
    const arm=arms[i],side=i?-1:1
    // La manche longue du gardien est près du bras : elle bat quatre fois moins.
    const play=keeper?.25*MANCHE:MANCHE
-   arm.sleeve.setLocalEulerAngles(play*clamp(arm.a.angle,armLimit,-armLimit),0,play*side*run*2)
-   if(pose&&pose.torsion>0)arm.sleeve.setLocalRotation(twisted.mul2(pose.detorsion[i],arm.sleeve.getLocalRotation()))
+   // Une seule écriture de la rotation : battement, puis détorsion de la manche.
+   qManche.setFromEulerAngles(play*clamp(arm.a.angle,armLimit,-armLimit),0,play*side*run*2)
+   arm.sleeve.setLocalRotation(pose&&pose.torsion>0?twisted.mul2(pose.detorsion[i],qManche):qManche)
    // Bras levé au-dessus de l'épaule : la manche courte glisse vers l'épaule
    // (60 mm à 130°) au lieu d'aller toucher l'oreille.
    if(tissu&&!keeper){
@@ -262,9 +271,9 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
     const serre=1-.5*up*clamp(tissu.devant(i)/.5)
     arm.sleeve.setLocalScale(serre,1,1)
    }
-   arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    // Le poignet de la manche longue suit la pronation de l'avant-bras (src/corps/index.ts), puis bat.
-   if(pose&&pose.torsion>0)arm.cuff.setLocalRotation(twisted.mul2(pose.poignet[i],arm.cuff.getLocalRotation()))
+   qManche.setFromEulerAngles(clamp(arm.a.angle,-7,7),0,0)
+   arm.cuff.setLocalRotation(pose&&pose.torsion>0?twisted.mul2(pose.poignet[i],qManche):qManche)
    // Poussée : jambe derrière le corps en course, le bas de la jambe du
    // short part vers l'arrière et le dehors (il s'éloigne de la cuisse).
    arm.leg.getLocalRotation().transformVector(arm.genou,genou)
@@ -299,7 +308,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
   }
   const folded=1-.63*Math.min(correct.KickL,correct.KickR)
   for(const s of shapes){
-   const weight=s.key.startsWith('Kick')&&s.face.morph.targets.length>=4?folded:1
+   const weight=s.plie?folded:1
    s.face.setWeight(s.i,correct[s.key]*weight)
   }
   lastCycle=cycle;vx=p.vx;vz=p.vz

@@ -117,6 +117,8 @@ export function drape(root:GraphNode){
  const tSpine=spine.getLocalPosition().clone(),tChest=chest.getLocalPosition().clone()
  // Particules : i < 8 à mi-hauteur, i ≥ 8 sur l'ourlet. Repos dans le repère de Drape.
  const repos=new Float64Array(2*N*3),x=new Float64Array(2*N*3),p=new Float64Array(2*N*3),cible=new Float64Array(2*N*3)
+ const acc=new Float64Array(4*N),borne=new Float64Array(2*N)
+ for(let i=0;i<2*N;i++)borne[i]=BORNE[i<N?0:1]+(i<N?0:DEVANT*Math.max(0,hems[i%N].cos))
  const elan={x:0,v:0},ancres=new Float64Array(N*3),avant=new Float64Array(N*3),foulee=new Float64Array(N),bat=new Float64Array(N),levee=[false,false]
  for(const [k,h] of hems.entries()){
   vA.add2(h.ancre,h.d0);repos.set([vA.x,vA.y,vA.z],3*k)
@@ -133,6 +135,13 @@ export function drape(root:GraphNode){
   lier(k,n+N,.5,0);lier(n,k+N,.5,0)
   lier(k,m,.1,.1);lier(k+N,m+N,.1,.1)
  }
+ // Tableaux typés : des indices entiers et des réels séparés (un indice lu comme réel ralentit l'accès au tableau).
+ const L=liens.length/5,lI=new Int32Array(L),lJ=new Int32Array(L),lL=new Float64Array(L),lE=new Float64Array(L),lC=new Float64Array(L),lW=new Float64Array(L)
+ for(let c=0;c<L;c++){
+  const i=liens[5*c],j=liens[5*c+1]
+  // La particule de mi-hauteur tient à son ancre : elle bouge moins.
+  lI[c]=3*i;lJ[c]=3*j;lL[c]=liens[5*c+2];lE[c]=liens[5*c+3];lC[c]=liens[5*c+4];lW[c]=i<N&&j>=N?.3:.5
+ }
  const long=[Math.hypot(...HAUT),Math.hypot(...HAUT)+Math.hypot(...BAS)]
  // Capsules du corps, dans le repère de leur os puis dans celui de Body.
  const bassin=capsule(.16),ventre=capsule(.115),cotesCage=capsule(.13)
@@ -143,7 +152,8 @@ export function drape(root:GraphNode){
 
  /** Pilotes des os du haut et de Drape. `leger` : sans retard ni plastron. */
  function piloter(dt:number,e:Etat,leger:boolean,coupure:boolean){
-  const k=(half:number)=>leger||coupure?1:fraction(dt,half/Math.LN2)
+  // Parts des retards de l'image, calculées une fois (sans fermeture créée à chaque image).
+  const net=leger||coupure,k07=net?1:fraction(dt,.07/Math.LN2),k08=net?1:fraction(dt,.08/Math.LN2),k09=net?1:fraction(dt,.09/Math.LN2)
   // Buste par rapport au bassin : Body → Spine → Chest.
   qBuste.mul2(spine.getLocalRotation(),chest.getLocalRotation())
   spine.getLocalRotation().transformVector(tChest,pBuste).add(tSpine)
@@ -155,7 +165,7 @@ export function drape(root:GraphNode){
   // de Drape borné à 14° : au-delà, le bas du maillot entre dans le short.
   if(leger||coupure){retard.x=retard.v=0}
   else{retard.x=clamp(retard.x-e.virage,-RC,RC);retard.follow(0,dt)}
-  penche.slerp(penche,qB.slerp(Quat.IDENTITY,qA,.3),k(.09))
+  penche.slerp(penche,qB.slerp(Quat.IDENTITY,qA,.3),k09)
   qDrape.copy(penche).mul(qB.setFromAxisAngle(Vec3.UP,clamp(yaw.x+retard.x,-.25,.25)/deg))
   pDrape.set(drape0.x+dx.x,drape0.y,drape0.z+dz.x)
   os.setLocalRotation(qDrape);os.setLocalPosition(pDrape)
@@ -175,13 +185,13 @@ export function drape(root:GraphNode){
    vA.sub2(c.epaule,tClav)
    qClav.transformVector(vA,vD)
    if(leger||coupure||vD.y>=c.haut)c.q.copy(qClav)
-   else c.q.slerp(c.q,qClav,k(.07))
+   else c.q.slerp(c.q,qClav,k07)
    c.q.transformVector(vA,vD)
    c.haut=vD.y
    c.leve=vD.y-vA.y
    // Part du bras : l'épaule du maillot monte encore un peu et avance avec lui.
    qC.setFromEulerAngles(0,-c.signe*6*devant,c.signe*monte/deg)
-   c.plus.slerp(c.plus,qC,k(.07))
+   c.plus.slerp(c.plus,qC,k07)
    c.plus.transformVector(c.d0,vD)
    c.leve+=vD.y-c.d0.y
    leve+=.5*Math.max(0,c.leve)
@@ -192,7 +202,7 @@ export function drape(root:GraphNode){
    // et battement à chaque appui en course.
    const tire=devant>0?-8*devant:-6*devant,bat=2.5*e.run*Math.sin(2*e.phase+.6)
    qC.setFromEulerAngles(bat,c.signe*tire,0)
-   c.dos.slerp(c.dos,qC,k(.08))
+   c.dos.slerp(c.dos,qC,k08)
    c.back.setLocalRotation(c.dos)
   }
   // Col : il reste sur les épaules et monte de la moitié de leur levée.
@@ -235,6 +245,11 @@ export function drape(root:GraphNode){
   levee[0]=cotes[0].cuisse.b.y-cotes[0].cuisse.a.y>-.32;levee[1]=cotes[1].cuisse.b.y-cotes[1].cuisse.a.y>-.32
   englober(bassin);englober(ventre);englober(cotesCage)
   for(const c of cotes){englober(c.capsule);englober(c.cuisse)}
+ }
+ /** Particule (indice o = 3 i) dans la sphère englobante de la capsule. */
+ const pres=(o:number,c:Capsule)=>{
+  const ex=x[o]-c.cx,ey=x[o+1]-c.cy,ez=x[o+2]-c.cz
+  return ex*ex+ey*ey+ez*ez<=c.R2
  }
  /** Sort la particule i de la capsule, avec frottement. */
  function repousser(i:number,c:Capsule){
@@ -323,6 +338,12 @@ export function drape(root:GraphNode){
   const fx=-ENTRAINEMENT*clamp(e.ax,-limite,limite),fz=-(az<0?FREIN:ENTRAINEMENT)*az-10*e.vent
   // Foulée : une valeur par pan et par image, pas par sous-pas.
   for(let k=0;k<N;k++)foulee[k]=.3+Math.sin(e.phase+.84*k)
+  // Pseudo-forces de chaque particule pour l'image (la rangée de l'ourlet est refaite à chaque sous-pas s'il bat).
+  for(let i=0;i<2*N;i++){
+   const rang=i<N?0:1,h=hems[i%N]
+   const roulis=e.run*(rang?13.5:6)*foulee[i%N]+0
+   acc[2*i]=fx+PENTE[rang]*gx+roulis*h.sin;acc[2*i+1]=fz+PENTE[rang]*gz+roulis*h.cos
+  }
   avance+=dt
   let pas=0
   const total=Math.min(3,Math.floor(avance/PAS+1e-9))
@@ -334,11 +355,13 @@ export function drape(root:GraphNode){
    // Battement à grande vitesse : seul terme qui change d'un sous-pas à l'autre.
    if(e.claque>0)for(let k=0;k<N;k++)bat[k]=17*e.claque*Math.sin(horloge*45.24+2*k)
    // 1. Ancres interpolées entre l'image précédente et celle-ci.
-   // 2. Verlet : inertie, pseudo-forces, rappel vers le repos.
+   // 2. Verlet : inertie, pseudo-forces, rappel vers le repos. Le battement ne change que la rangée de l'ourlet.
+   if(e.claque>0)for(let i=N;i<2*N;i++){
+    const h=hems[i-N],roulis=e.run*13.5*foulee[i-N]+bat[i-N]
+    acc[2*i]=fx+PENTE[1]*gx+roulis*h.sin;acc[2*i+1]=fz+PENTE[1]*gz+roulis*h.cos
+   }
    for(let i=0;i<2*N;i++){
-    const o=3*i,rang=i<N?0:1,h=hems[i%N]
-    const roulis=e.run*(rang?13.5:6)*foulee[i%N]+(rang&&e.claque>0?bat[i%N]:0)
-    const accX=fx+PENTE[rang]*gx+roulis*h.sin,accZ=fz+PENTE[rang]*gz+roulis*h.cos
+    const o=3*i,accX=acc[2*i],accZ=acc[2*i+1]
     const x0=x[o],x1=x[o+1],x2=x[o+2]
     x[o]=x0+(x0-p[o])*INERTIE+accX*PAS*PAS+RAPPEL*(cible[o]-x0)
     x[o+1]=x1+(x1-p[o+1])*INERTIE+RAPPEL*(cible[o+1]-x1)
@@ -352,14 +375,13 @@ export function drape(root:GraphNode){
     const ux=x[o]-ax,uy=x[o+1]-ay,uz=x[o+2]-az,d=Math.sqrt(ux*ux+uy*uy+uz*uz)
     if(d>1e-9){const s=long[0]/d;x[o]=ax+ux*s;x[o+1]=ay+uy*s;x[o+2]=az+uz*s}
    }
-   for(let c=0;c<liens.length;c+=5){
-    const i=3*liens[c],j=3*liens[c+1],l=liens[c+2]
+   for(let c=0;c<L;c++){
+    const i=lI[c],j=lJ[c],l=lL[c]
     const ux=x[j]-x[i],uy=x[j+1]-x[i+1],uz=x[j+2]-x[i+2],d=Math.sqrt(ux*ux+uy*uy+uz*uz)
     if(d<1e-9)continue
-    const raideur=d>l?liens[c+3]:liens[c+4]
+    const raideur=d>l?lE[c]:lC[c]
     if(!raideur)continue
-    // La particule de mi-hauteur tient à son ancre : elle bouge moins.
-    const haut=liens[c]<N&&liens[c+1]>=N,wi=haut?.3:.5,s=raideur*(d-l)/d
+    const wi=lW[c],s=raideur*(d-l)/d
     x[i]+=wi*s*ux;x[i+1]+=wi*s*uy;x[i+2]+=wi*s*uz
     x[j]-=(1-wi)*s*ux;x[j+1]-=(1-wi)*s*uy;x[j+2]-=(1-wi)*s*uz
    }
@@ -370,16 +392,18 @@ export function drape(root:GraphNode){
    }
    // 4. Capsules puis bornes autour du repos.
    for(let i=0;i<2*N;i++){
-    if(i<N){repousser(i,cotesCage);repousser(i,ventre)}
-    else repousser(i,bassin)
+    const o=3*i
+    // Test de la sphère englobante avant l'appel : la plupart des capsules sont loin.
+    if(i<N){if(pres(o,cotesCage))repousser(i,cotesCage);if(pres(o,ventre))repousser(i,ventre)}
+    else if(pres(o,bassin))repousser(i,bassin)
     // Cuisse levée (tacle glissé, frappe en course) : l'ourlet passe devant.
     // Cuisse pendante (flexion sous 37°) : trop loin de l'ourlet, pas de test.
-    if(levee[0])repousser(i,cotes[0].cuisse)
-    if(levee[1])repousser(i,cotes[1].cuisse)
+    if(levee[0]&&pres(o,cotes[0].cuisse))repousser(i,cotes[0].cuisse)
+    if(levee[1]&&pres(o,cotes[1].cuisse))repousser(i,cotes[1].cuisse)
     const k=i%N
-    if(k>=1&&k<=3)repousser(i,cotes[0].capsule)
-    else if(k>=5)repousser(i,cotes[1].capsule)
-    const o=3*i,ux=x[o]-cible[o],uy=x[o+1]-cible[o+1],uz=x[o+2]-cible[o+2],d=Math.sqrt(ux*ux+uy*uy+uz*uz),max=BORNE[i<N?0:1]+(i<N?0:DEVANT*Math.max(0,hems[k].cos))
+    if(k>=1&&k<=3){if(pres(o,cotes[0].capsule))repousser(i,cotes[0].capsule)}
+    else if(k>=5&&pres(o,cotes[1].capsule))repousser(i,cotes[1].capsule)
+    const ux=x[o]-cible[o],uy=x[o+1]-cible[o+1],uz=x[o+2]-cible[o+2],d=Math.sqrt(ux*ux+uy*uy+uz*uz),max=borne[i]
     if(d>max){
      const s=max/d
      x[o]=cible[o]+ux*s;x[o+1]=cible[o+1]+uy*s;x[o+2]=cible[o+2]+uz*s
