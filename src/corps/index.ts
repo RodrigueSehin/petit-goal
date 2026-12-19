@@ -23,6 +23,14 @@ import * as gardien from './gardien.ts'
 /** Parts de torsion. Mêmes valeurs que scripts/squelette.mjs (test `squelette`). */
 export const TORSION={bras:.25,avantBras:[1/3,2/3]}
 
+/** De loin le joueur fait 40 à 70 pixels : comme en dessin animé, les gestes s'amplifient avec la distance à la
+ * caméra. Facteur 1 jusqu'à `pres` mètres, `max` à partir de `pres + plage`, lissé. */
+export const EXAGERATION={pres:8,plage:14,max:1.6}
+export function exageration(loin:number|undefined){
+ if(loin===undefined)return 1
+ const u=Math.max(0,Math.min(1,(loin-EXAGERATION.pres)/EXAGERATION.plage))
+ return 1+(EXAGERATION.max-1)*u*u*(3-2*u)
+}
 export type Etat={
  /** Gardien sur sa ligne ou posé par keeperPose. */
  gardien:boolean
@@ -69,6 +77,8 @@ export type Contexte={
  virage:number
  /** Cap affiché en radians autour de Y. */
  cap:number
+ /** Distance à la caméra en mètres, si le jeu la donne : de loin, les gestes sont exagérés (EXAGERATION). */
+ loin?:number
  /** Point regardé, repère monde, ou null. */
  regard:{x:number,y:number,z:number}|null
  /** Geste libre : locomotion, sans duel, garde, prise, touche, penalty, frappe ni fente. */
@@ -141,6 +151,9 @@ export type Corps={
   secondaire:ReturnType<typeof secondaire.memoire>,gardien:ReturnType<typeof gardien.memoire>}
  /** Vrai entre `reprendre` et `appliquer`. */
  jeu:boolean
+ /** Exagération des gestes selon la distance à la caméra : 1 de près, jusqu'à EXAGERATION.max de loin. Calculée à
+  * chaque application ; stride.ts lit la valeur de l'image précédente. */
+ exageration:number
  /** Nombre d'applications : deux poses de suite ont des numéros qui se suivent. */
  image:number
  reprendre():void
@@ -174,7 +187,7 @@ export function creerCorps(racine:GraphNode):Corps{
   clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},attache:{tete:0},torsion:0,detorsion:[new Quat(),new Quat()],poignet:[new Quat(),new Quat()]
  }
  const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,
-  demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0,volte:0,sens:1,pivot:0,retard:0}},reglages:{torsion:1,etages:true},
+  demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0,volte:0,sens:1,pivot:0,retard:0}},reglages:{torsion:1,etages:true},exageration:1,
   repos:{colonne:new Vec3(),buste:new Vec3(),cou:new Vec3(),tete:new Vec3(),bras:[]},
   memoire:{tronc:tronc.memoire(),epaules:epaules.memoire(),secondaire:secondaire.memoire(),gardien:gardien.memoire()},
   jeu:false,image:0,reprendre(){},appliquer(){}}
@@ -233,6 +246,7 @@ export function creerCorps(racine:GraphNode):Corps{
   // Sans allocation : l'état et l'accélération sont des objets du personnage, remplis à chaque image.
   ctx.etat=Object.assign(Object.assign(etat,repos),entree.etat)
   ctx.coupure=!!entree.coupure
+  c.exageration=exageration(ctx.loin)
   const stable=dt>0&&dt<=.12&&vitesse.connue&&!ctx.coupure
   acceleration.x=stable?(ctx.vitesse.x-vitesse.x)/dt:0;acceleration.z=stable?(ctx.vitesse.z-vitesse.z)/dt:0
   ctx.acceleration=acceleration

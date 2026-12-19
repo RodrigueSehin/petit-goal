@@ -9,7 +9,7 @@ export function joueur(id,etages=true){
  r.corps.reglages.etages=etages
  r.contexte={vitesse:{x:0,z:0},horloge:0,regard:null,coupure:false}
  r.finir=(dt,libre,etat)=>r.corps.appliquer(dt,{id,horloge:r.contexte.horloge,vitesse:r.contexte.vitesse,allure:r.run,phase:r.stride,
-  virage:0,cap:r.angle,regard:r.contexte.regard,libre,coupure:r.contexte.coupure,etat})
+  virage:0,cap:r.angle,regard:r.contexte.regard,libre,coupure:r.contexte.coupure,etat,loin:r.contexte.loin??globalThis.LOIN})
  return r
 }
 /** Course en ligne droite à vitesse constante : une mesure par image, après une seconde d'élan. */

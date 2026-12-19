@@ -1,7 +1,7 @@
 import { Quat, Vec3, type GraphNode } from 'playcanvas'
 import {planted,ecarterGenou,roulis as roulisPied} from './sole.ts'
 import {corpsDe} from './corps/index.ts'
-import {lacetBassin} from './corps/tronc.ts'
+import {lacetBassin,TORSION_LOIN} from './corps/tronc.ts'
 import type { Player } from './match'
 
 type Limb = {leg: GraphNode, shin: GraphNode, upper: GraphNode, lower: GraphNode}
@@ -335,11 +335,13 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   // l'opposé dans src/corps/tronc.ts. Sans elle (ancien modèle, étages coupés), rien ne change.
   const corps=corpsDe(r.entity),vivant=!!corps?.actif&&corps.reglages.etages
   const frein=vivant?s.frein:0,elan=vivant?s.elan:0
+  // De loin (couche corps, EXAGERATION) : buste, genoux et bras plus amples.
+  const E=vivant?corps!.exageration:1
   // À l'arrêt le bassin s'assoit et le dos se cabre, au départ le corps plonge.
-  const bend=4.8+3*active+13*run+2.7*control+12*drive+1.2*breath-2.25*pulse*active-FREIN.dos*frein+ELAN.dos*elan
+  const bend=4.8+3*active+(13*run+12*drive-FREIN.dos*frein+ELAN.dos*elan)+2.7*control+1.2*breath-2.25*pulse*active
   // Lacet de Body : celui du bassin avec la couche corps, celui de tout le tronc sans elle.
   const roulis=sway*active*(3.3+1.1*run)
-  const lacet=vivant?lacetBassin(pace,r.stride):(5.8+6*run)*Math.cos(r.stride+1.21)*active
+  const lacet=vivant?(1+(E-1)*TORSION_LOIN)*lacetBassin(pace,r.stride):(5.8+6*run)*Math.cos(r.stride+1.21)*active
   if(vivant){
     const f=corps!.demande.foulee
     f.connue=true;f.lacet=lacet;f.roulis=roulis;f.vitesse=pace;f.frein=frein;f.elan=elan
@@ -350,7 +352,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   // Le bassin reste bas pendant l'amorti, remonte entre deux appuis.
   const pelvis=.899-.042*active-.025*run-.015*control*(1-active)-(.015+.018*run)*pulse*active
               +.003*breath*(1-active)-.027*Math.abs(steering)-.027*Math.abs(drive)
-              +.023*walk*(1-control)-FREIN.bassin*Math.min(1,frein)-ELAN.bassin*Math.min(1,elan)
+              +.023*walk*(1-control)-(FREIN.bassin*Math.min(1,frein)+ELAN.bassin*Math.min(1,elan))
   const origin=r.entity.getLocalPosition()
   r.entity.setLocalPosition(origin.x,pelvis-.91,origin.z)
   r.body.setLocalEulerAngles(bend,yaw,bank)

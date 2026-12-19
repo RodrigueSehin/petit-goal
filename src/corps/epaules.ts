@@ -39,6 +39,8 @@ export const CLAVICULE={
  * `retenue` : part du tangage du dos que les bras ne suivent pas. (La
  * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
 export const SUITE={retenue:.7,ecart:22,large:44,coude:26,pli:80}
+/** Part de l'angle du bras ajoutée par unité d'exagération (index.ts, EXAGERATION). */
+export const BALANCIER_LOIN=.5
 /** Tacle : ouverture en degrés ajoutée au bras d'équilibre. */
 export const TACLE={ecart:40,leve:24}
 /** Frappe : le bras opposé à la jambe de frappe s'ouvre (degrés d'écart, d'avance), l'autre recule (degrés). */
@@ -121,6 +123,12 @@ export function poser(c:Corps,ctx:Contexte){
   // Les bras ne suivent qu'en partie le dos qui plonge au départ ou se cabre à l'arrêt : sans cela ils partent
   // à l'horizontale devant le joueur qui plonge, et derrière celui qui freine.
   if(Math.abs(t.dos)>1e-3)b.q.mul2(qA.setFromEulerAngles(-SUITE.retenue*t.dos,0,0),b.q)
+  // De loin, le balancier s'amplifie : le bras tourne encore dans le plan sagittal, dans le sens où il est déjà.
+  if(c.exageration>1.001&&!tenue&&t.foulee>.01){
+   // Vers l'arrière seulement : amplifié devant, le bras tirait le maillot dans les cuisses (scripts/traversees-match.mjs).
+   const balancier=Math.min(0,Math.atan2(dir.z,-dir.y))*deg*(c.exageration-1)*BALANCIER_LOIN*t.foulee
+   b.q.mul2(qA.setFromEulerAngles(-balancier,0,0),b.q)
+  }
   // Report de poids au repos : le buste penche à l'opposé de la hanche d'appui. Un bras qui pend reste à la
   // verticale au lieu de pencher avec lui (porté, son coude entrait de 2,4 cm dans le bas du maillot que la
   // hanche pousse de 2 cm), et celui du côté de l'appui s'écarte de quelques degrés pour laisser passer la hanche.

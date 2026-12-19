@@ -335,3 +335,21 @@ test('Forme du coude • la section du coude est gardée de 45 à 120° de flexi
  assert.equal(poidsCoude(0),0);assert.equal(poidsCoude(-20),0)
  assert.ok(Math.abs(poidsCoude(COUDE.calage)-1)<1e-9&&poidsCoude(170)===COUDE.plafond&&poidsCoude(60)<poidsCoude(75))
 })
+test('De loin • le bras recule plus loin quand la caméra est à 25 m, sans traversée de plus en match',async()=>{
+ const recul=loin=>{
+  globalThis.LOIN=loin
+  let max=0
+  courir(0,5.8,{mesure(r){const a=r.get('ArmL').getPosition(),e=r.get('ForearmL').getPosition();max=Math.max(max,Math.atan2(a.z-e.z,a.y-e.y)*deg)}})
+  globalThis.LOIN=undefined
+  return max
+ }
+ const pres=recul(undefined),loin=recul(25)
+ const {traversees}=await import('../scripts/traversees-match.mjs')
+ globalThis.LOIN=25
+ const {gestes}=traversees({matchs:[[73,'timed']]})
+ globalThis.LOIN=undefined
+ console.log('De loin • bras au plus loin derrière :',pres.toFixed(0),'° de près,',loin.toFixed(0),'° à 25 m ; traversées en course',gestes.run.join('/'),', repos',gestes.repos.join('/'))
+ assert.ok(loin>pres+15,'recul '+pres+' '+loin)
+ // Mêmes plafonds que de près (tests/tenues.test.mjs).
+ assert.ok(gestes.run[0]<=7&&gestes.repos[0]<=1,JSON.stringify(gestes))
+})

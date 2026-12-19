@@ -188,7 +188,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // personnage, avant le tissu et la correction des appuis.
   const incarner=(r:typeof rigs[number],id:number,p:{vx:number,vz:number},dt:number,libre=false,virage=0,
     regard:{x:number,y?:number,z:number}|null=null,etat:Partial<Etat>={},coupure=false)=>r.corps.appliquer(dt,{id,horloge:clock,
-      vitesse:{x:p.vx,z:p.vz},allure:r.run,phase:r.stride,virage,cap:r.angle,regard:regard&&{x:regard.x,y:regard.y??1.45,z:regard.z},libre,coupure,etat})
+      vitesse:{x:p.vx,z:p.vz},allure:r.run,phase:r.stride,virage,cap:r.angle,regard:regard&&{x:regard.x,y:regard.y??1.45,z:regard.z},libre,coupure,etat,
+      loin:r.entity.getPosition().distance(cam.getPosition())})
   app.start()
   const heldBall=new pc.Vec3()
   const goalLabel=document.getElementById('cue')!

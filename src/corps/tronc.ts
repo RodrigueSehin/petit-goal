@@ -53,6 +53,10 @@ export const SUITE={frein:20,elan:14}
 export const TETE_FREIN=.45
 /** Demi-tour : part de l'écart entre le cap voulu et celui du bassin que prennent les épaules (elles devancent le
  * bassin), plafond en degrés. */
+/** Part de l'exagération de loin donnée à la contre-rotation (bassin et thorax). */
+export const TORSION_LOIN=0
+/** Part de l'exagération de loin donnée au buste qui plonge au départ et se cabre à l'arrêt. */
+export const PENTE_LOIN=0
 export const DEVANCE={part:.45,plafond:40}
 /** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */
 export const COU={tangage:.61,lacet:.35,roulis:.67}
@@ -111,7 +115,8 @@ export function poser(c:Corps,ctx:Contexte){
  c.os.Body.getLocalRotation().getEulerAngles(corps)
  const redresse=-.3*Math.max(0,corps.x-6)*w
  // La trace de l'arrêt et du départ (stride.ts) dure quelques dixièmes de seconde : le dos se cabre, puis revient.
- const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*Math.min(1,f.frein)
+ const E=c.exageration
+ const pente=(clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*Math.min(1,f.frein))*(1+(E-1)*PENTE_LOIN)
  const penche=neuf?(m.penche.x=pente,m.penche.v=0,pente):m.penche.follow(pente,dt)
  m.dos=penche
  // Lacet de la tête, dans le repère de Body : le buste et la colonne en prennent une part, avec retard.
@@ -121,7 +126,8 @@ export function poser(c:Corps,ctx:Contexte){
  m.tour+=(m.suivi-m.tour)*(neuf?1:fraction(dt,.091))
  // Contre-rotation : le thorax vise son propre lacet, Body a déjà celui du bassin.
  const devance=clamp(DEVANCE.part*f.retard*deg,-DEVANCE.plafond,DEVANCE.plafond)*f.volte
- const lacet=w*(lacetThorax(v,ctx.phase)-f.lacet)+devance
+ // La torsion du buste n'est que peu exagérée : au-delà, le col traverse le cou et le maillot se croise.
+ const lacet=w*((1+(E-1)*TORSION_LOIN)*lacetThorax(v,ctx.phase)-f.lacet)+devance
  const roulis=-1.5*f.roulis*w
  // Report de poids au repos : le bassin se décale et s'incline, les épaules penchent à l'opposé.
  // Seulement quand stride.ts vient de reposer les cuisses : elles sont contre-tournées plus bas.
