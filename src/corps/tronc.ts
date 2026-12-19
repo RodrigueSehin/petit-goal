@@ -44,7 +44,7 @@ export function lacetBassin(v:number,phase:number){
 export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)*Math.cos(phase-2*Math.PI*INSTANT_THORAX)
 
 /** Gestes : part de l'inclinaison de Body que le dos ajoute en touche, part du lacet de Body que les épaules retiennent pendant la frappe. */
-export const GESTES={touche:.55,frappe:.5}
+export const GESTES={touche:.55,frappe:.5,tacle:14,fete:9,balance:5}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
@@ -129,9 +129,14 @@ export function poser(c:Corps,ctx:Contexte){
  // sur le ballon, epaules.ts). Frappe : les épaules restent en arrière des hanches que Body ouvre.
  const jet=e.touche>0||e.tientBallon&&!e.gardien&&!e.ramassage?clamp(GESTES.touche*(corps.x-4),-14,10):0
  const contre=-GESTES.frappe*clamp(corps.y-f.lacet,-30,30)*e.frappe
- const tangage=redresse+penche+jet-1.3*ampleur*m.souffle+1.2*Math.cos(2*ctx.phase)*actif*w
- pose.colonne.setFromEulerAngles(.5*tangage,.25*(lacet+contre)+REGARD.colonne*m.tour,.4*roulis-.55*REPOS.epaules*appui)
- pose.buste.setFromEulerAngles(.5*tangage,.75*(lacet+contre)+REGARD.buste*m.tour,.6*roulis-.45*REPOS.epaules*appui)
+ // Tacle : le buste part en arrière pour équilibrer la jambe lancée. Célébration : poitrine sortie, buste qui se
+ // balance au rythme de la joie.
+ const tacle=e.duel?GESTES.tacle*e.tacle:0
+ const fete=e.celebration?GESTES.fete:0
+ const tangage=redresse+penche+jet-tacle-fete-1.3*ampleur*m.souffle+1.2*Math.cos(2*ctx.phase)*actif*w
+ const balance=e.celebration?GESTES.balance*Math.sin(3.4*ctx.horloge+ctx.id):0
+ pose.colonne.setFromEulerAngles(.5*tangage,.25*(lacet+contre)+REGARD.colonne*m.tour,.4*roulis-.55*REPOS.epaules*appui+.4*balance)
+ pose.buste.setFromEulerAngles(.5*tangage,.75*(lacet+contre)+REGARD.buste*m.tour,.6*roulis-.45*REPOS.epaules*appui+.6*balance)
  // Bassin : report de poids et bascule à deux fois la cadence (maximum avant à 28 % du cycle après la pose du pied).
  const bascule=f.connue?(1+.26*v)*Math.cos(2*ctx.phase-2*Math.PI*.56)*actif*w:0
  // Les cuisses gardent l'orientation que le jeu leur a donnée.

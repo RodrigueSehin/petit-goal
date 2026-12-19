@@ -39,6 +39,8 @@ export const CLAVICULE={
  * `retenue` : part du tangage du dos que les bras ne suivent pas. (La
  * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
 export const SUITE={retenue:.7,ecart:22,large:44,coude:26,pli:80}
+/** Tacle : ouverture en degrés ajoutée au bras d'équilibre. */
+export const TACLE={ecart:22}
 /** Bras pendant un demi-tour (stride.ts, VOLTE), dans les conventions du jeu (degrés : bras, écart, coude ; bras
  * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
  * virage tire en arrière et l'autre passe devant, en travers. */
@@ -139,6 +141,12 @@ export function poser(c:Corps,ctx:Contexte){
    const pli=Math.acos(clamp(v.dot(dir.copy(r.coude).normalize()),-1,1))*deg
    const ferme=Math.min(SUITE.coude*garde,Math.max(0,SUITE.pli-pli))
    if(ferme>1e-3)b.avant.q.mul(qA.setFromEulerAngles(-ferme,0,0))
+  }
+  // Tacle : le bras le plus écarté par duels.ts s'ouvre encore et monte, bras d'équilibre.
+  if(e.duel&&e.tacle>0){
+   b.q.transformVector(v.copy(r.coude).normalize(),v)
+   const ouvert=side*v.x
+   if(ouvert>.35)b.q.mul(qA.setFromEulerAngles(-12*e.tacle,0,side*TACLE.ecart*e.tacle))
   }
   if(s.prise<1e-3)continue
   // Poignet et coude écrits par le jeu, allongement compris.
