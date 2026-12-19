@@ -33,9 +33,9 @@ const REGLAGES:Record<string,Reglage>={
   tresses:{frequence:.75,amortissement:.24,gravite:30,air:.013,limite:58,secousse:.6},
   queue:{frequence:.9,amortissement:.26,gravite:28,air:.014,limite:55,secousse:.6},
   locks:{frequence:1.15,amortissement:.32,gravite:30,air:.01,limite:46,secousse:.55},
-  vanilles:{frequence:3,amortissement:.45,gravite:10,air:.002,limite:10,secousse:.4},
+  vanilles:{frequence:2.4,amortissement:.32,gravite:12,air:.004,limite:18,secousse:.8},
   chignon:{frequence:4,amortissement:.5,gravite:5,air:.001,limite:10,secousse:.8},
-  couettes:{frequence:3.6,amortissement:.42,gravite:6,air:.002,limite:16,secousse:1},
+  couettes:{frequence:2.8,amortissement:.3,gravite:8,air:.003,limite:24,secousse:1},
   afro:{frequence:6.5,amortissement:.8,gravite:0,air:0,limite:1.5,secousse:1},
   boucles:{frequence:5,amortissement:.65,gravite:0,air:0,limite:2.6,secousse:1},
 }
@@ -315,7 +315,7 @@ function gerbe(c:Coiffe,large:boolean){
     let proche=-1,ecart=9
     for(const g of chaines){const d=dist(c.chaines[g].points[0],chemin[3]);if(d<ecart){ecart=d;proche=g}}
     c.meche(chemin,rayons,{facettes:6,style:'vanille',ton:1.02+.3*sin(i*5),racine:.7,rond:true,
-      chaine:proche,libre:3,alea:h(),gain:proche<0?0:clamp01(1.25-ecart/.1)*(.85+.15*h())})
+      chaine:proche,libre:3,alea:h(),gain:proche<0?0:clamp01(1.3-ecart/.065)*(.85+.15*h())})
     // Quelques frisottis au pied des torsades : la racine reste crépue.
     if(i%4===1)frisottis(c,chemin[2],norme(sub(chemin[2],CENTRE)),.04+.015*h(),c.attache(-1,chemin[2]),TUILES.ressort)
     void a
