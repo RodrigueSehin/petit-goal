@@ -88,7 +88,7 @@ function state(r:Rig,p:Motion,clock:number) {
  * déclenche pas), `decel` prévoit le point d'arrêt, `lateral` et `avance` placent l'appui (m), `pied` ouvre sa
  * pointe (degrés), `avant` : rotation pendant le freinage (degrés), `pivot` : durée du pivot (s), `lache` :
  * distance bassin-appui au lâcher (m), `suit` : part de la rotation que le pied d'appui suit sur l'avant-pied. */
-export const VOLTE={freinage:22,ecart:.15,vitesse:2.4,decel:44,lateral:.15,avance:.05,pied:70,avant:35,
+export const VOLTE={freinage:22,ecart:.15,vitesse:2.4,decel:44,lateral:.22,avance:.05,pied:70,avant:35,
   pivot:.16,lache:.4,limite:.47,suit:.35,pas:.15,hauteur:.085,croise:.05,retour:.25,reprise:.14,duree:.75}
 type Appui={x:number,z:number,yaw:number}
 type Pas={de:Appui,vers:Appui,debut:number,duree:number,haut:number,suivre:boolean}
@@ -120,7 +120,7 @@ function ouvrir(s:ReturnType<typeof state>,p:Motion,hs:number,turn:number):Volte
   const j=1-k
   // L'autre pied, s'il est en l'air, se pose près du point d'arrêt, un peu en arrière.
   if(!s.feet[j].locked){
-    const q=devant({...p,x:p.x+ux*(arret-.1),z:p.z+uz*(arret-.1)},h0,-side*.12,0)
+    const q=devant({...p,x:p.x+ux*(arret-.1),z:p.z+uz*(arret-.1)},h0,-side*.17,0)
     pas[j]={de:ici(s.feet[j]),vers:q,debut:0,duree:pas[k]!.duree,haut:.04,suivre:false}
   }
   const ouvre=VOLTE.avant/deg
@@ -157,7 +157,7 @@ function avancer(v:Volte,s:ReturnType<typeof state>,p:Motion,hs:number,h:number)
   // L'autre pied passe autour quand la vitesse s'inverse, ou plus tôt si la jambe n'atteint plus son appui.
   if(!v.tourne&&!v.pas[j]&&v.tB<0&&loin(v.appuis[j])>.33){
     // Pendant le freinage, un pied resté loin derrière vient d'abord se poser près du point d'arrêt.
-    v.pas[j]={de:{...v.appuis[j]},vers:devant(v.arret,v.h0,(j?-1:1)*.12,0),debut:v.t,duree:.1,haut:.04,suivre:false}
+    v.pas[j]={de:{...v.appuis[j]},vers:devant(v.arret,v.h0,(j?-1:1)*.17,0),debut:v.t,duree:.1,haut:.04,suivre:false}
   }
   if(!v.tourne&&!v.pas[j]&&v.tB>=0){
     // Il doit être posé avant que la jambe d'appui n'atteigne plus son pied.
