@@ -113,3 +113,5 @@ Tailles : `motion.glb` 1 813 440 octets (budget 2,6 Mo ; somme avec `anims.glb` 
 
 Cadence sur téléphone Android de milieu de gamme : non mesurée. Le poste n'a ni téléphone ni processeur graphique.
 
+
+Les deux tours de corrections de la relecture (demi-tour planté sur un pied, élan de l'ourlet au freinage, bouches, garde du gardien) n'ont pas été remesurés avec ce banc : les valeurs ci-dessus sont celles de l'intégration.

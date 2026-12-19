@@ -43,16 +43,16 @@ Ce banc mesure la géométrie des os au contact. Il ne mesure ni la qualité du 
 
 La fenêtre de la simulation est courte : le plongeon s'allonge en 0,13 à 0,25 s, la parade bloque le gardien 0,31 s, puis il repart en pas chassés. Le corps affiché continue donc seul après le contact, sur une trajectoire monde, à 1,2 m au plus du gardien simulé (0,93 m mesuré). Il se presse quand la simulation le demande : nouveau tir pendant qu'il est au sol (relevé 3,2 fois plus rapide), gardien simulé qui repart (jusqu'à 1,8 fois), écart qui grandit. Si le jeu reprend le gardien pendant qu'il est à terre (ballon repris au pied, sortie), `keeperPose` ne le pose plus : le corps finit son relevé trois fois plus vite vers la pose que le jeu écrit (0,32 s mesuré, 15 cm de bassin par image au plus) au lieu de sauter du sol à la station debout. Une spéciale de gardien en cours passe devant : aucun plongeon ne s'engage et les bras restent à son geste. Sans couche corps (`?anim=legacy`, squelette sans clavicules), la pose est celle d'avant.
 
-Mesures de `node --experimental-strip-types --test tests/gardien.test.mjs` :
+Mesures de `node --experimental-strip-types --test tests/gardien.test.mjs`, relevé du 19 décembre 2026 :
 
 | Banc | Résultat |
 |---|---|
 | Garde, 130 images | Semelles à 1 mm du sol, genoux fléchis de 89 à 96°, paumes à 0,86 m, 47 cm devant le bassin |
 | Pas chassés à 2 m/s | Glissement moyen de la semelle 0,120 m/s, contre 0,140 m/s étage au repos |
-| 40 plongeons sur 107 tirs, deux gardiens | Peau, gants et chaussures au plus bas à +1 mm ; tissu à −29 mm ; écart maximal à la simulation 0,93 m ; durée 0,95 à 1,27 s |
-| 100 arrêts | Paume la plus proche du ballon : 0 mm en médiane, 1,8 mm au 9ᵉ décile, 29 mm au pire. 51 prises, deux paumes : 4,3 mm au 9ᵉ décile, 7,1 mm au pire. Ballon tenu : 0 mm |
-| 18 plongeons de penalty | Peau au plus bas à +1 mm, tissu à +7 mm, paume d'appui entre 2,0 et 4,6 cm du sol |
-| Relance | Paume à 54 mm du ballon à la première image, coude ouvert à 160° |
+| 40 plongeons sur 107 tirs, deux gardiens | Peau, gants et chaussures au plus bas à +1 mm ; tissu à −33 mm ; écart maximal à la simulation 0,94 m ; durée 1,30 à 1,45 s ; d'un genou au sol à debout en 0,25 s au moins ; 0 image où un gant masque le visage |
+| 100 arrêts | Paume la plus proche du ballon : 0 mm en médiane, 2,1 mm au 9ᵉ décile, 37 mm au pire. 51 prises, deux paumes : 4,2 mm au 9ᵉ décile, 6,9 mm au pire. Ballon tenu : 0 mm |
+| 18 plongeons de penalty | Peau au plus bas à +1 mm, tissu à +14 mm, épaule du dessous à 17 cm du sol, paume d'appui entre 2,0 et 5,8 cm du sol |
+| Relance | Paume à 43 mm du ballon au lâcher, coude ouvert à 160° |
 | 5 plongeons repris par le jeu (ballon au pied) | Relevé en 0,32 s au plus, bassin à 15 cm par image au plus, peau au-dessus du sol |
 | 200 penalties de référence, corps posé | 148 arrêts, 46 buts, 6 ratés, comme `penalty-apres.csv` |
 

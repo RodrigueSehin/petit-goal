@@ -32,10 +32,10 @@ La lecture du [guide Code My Crown, Dove et Open Source Afro Hair Library](https
 | Famille | Construction | Mouvement |
 |---|---|---|
 | Afro, boucles | masse de 46 à 52 touffes inégales (35 à 74 mm) sur une coque, frisottis sur cartes au bord | un os, frémissement (butée 1,5° et 2,6°) |
-| Chignon, couettes | pompons de touffes sur une boule | un os par pompon (butées 10° et 16°) |
-| Tresses, queue | 13 tresses ou 12 mèches qui passent par l’attache puis pendent ; la queue se resserre à l’attache (6 cm), s’ouvre puis s’effile | 6 et 5 chaînes de 3 os |
-| Locks | 28 mèches de calibres inégaux, bouts ronds, en rangs décalés | 6 chaînes de 3 os |
-| Vanilles, crête | 22 torsades à deux brins qui rayonnent du sommet, sur le chemin des coiffures d’origine (21a26ac) : gerbe large qui retombe (vanilles), étroite d’avant en arrière (crête) | vanilles : 9 chaînes de 2 os, butée 10° ; crête immobile |
+| Chignon, couettes | pompons de touffes sur une boule | un os par pompon (butées 10° et 24°) |
+| Tresses, queue | 13 tresses ou 12 mèches qui passent par l’attache puis pendent ; la queue se resserre à l’attache (6 cm), s’ouvre puis s’effile | 6 et 5 chaînes de 3 os (butées 58° et 55°) |
+| Locks | 28 mèches de calibres inégaux, bouts ronds, en rangs décalés | 6 chaînes de 3 os (butée 46°) |
+| Vanilles, crête | 22 torsades à deux brins qui rayonnent du sommet, sur le chemin des coiffures d’origine (21a26ac) : gerbe large qui retombe (vanilles), étroite d’avant en arrière (crête) | vanilles : 9 chaînes de 2 os, butée 18° ; crête immobile |
 | Court, taper | petites touffes couchées sur le dessus ; taper : 25 mèches hautes jetées vers l’avant | immobiles |
 | Nattes collées | 13 rangées en arcs du front à la nuque | immobiles |
 
@@ -45,7 +45,7 @@ La calotte du maillage de tête est repeinte par coupe (`cuirChevelu`, `src/chev
 
 ### Dégradé du taper
 
-La calotte du GLB n’a qu’un rang de sommets tous les 25 à 70 mm (150 mm sur les têtes de base féminines, emplacements 1, 4 et 7) et des rainures sculptées. Le fondu est donc porté par un voile : une grille de 23 colonnes et 12 rangs posée à 3 mm du crâne, des tempes à la nuque, de 15 mm sous la lisière à 95 mm au-dessus, rangs de 6 à 15 mm. Couleur : peau à la lisière, 35 % de cheveux à 15 mm, 70 % à 35 mm, plein à 55 mm, avec un grain de ±11 %. Le voile n’a pas de coque d’encre et ses sommets portent une fibre de −2 : le shader l’éclaire comme la peau. Ses bords plongent de 6 mm sous la surface.
+La calotte du GLB n’a qu’un rang de sommets tous les 25 à 70 mm (150 mm sur les têtes de base féminines, emplacements 1, 4 et 7) et des rainures sculptées. Le fondu est donc porté par un voile : une grille de 23 colonnes et 12 rangs posée à 3 mm du crâne, des tempes à la nuque, de 12 mm sous la lisière à 62 mm au-dessus, rangs de 4 à 16 mm, collée de plus près au-dessus des oreilles. Couverture de cheveux ras (`fonduTaper`, `src/cheveux/crane.ts`) : la peau à 9 mm sous la lisière, 30 % à 3 mm sous elle, 55 % à 4 mm au-dessus, 75 % à 15 mm, 92 % à 30 mm, pleine à 40 mm, avec un grain de ±13 %. Il n’y a donc plus de bande couleur peau : le fondu se joue sur les derniers millimètres de la nuque et des tempes. Le voile n’a pas de coque d’encre et ses sommets portent une fibre de −2 : le shader l’éclaire comme la peau. Ses bords plongent de 8 mm sous la surface.
 
 ### Chaînes, collisions, cartes
 
@@ -57,10 +57,10 @@ Au-delà de 26 m ou sur téléphone à quatre cœurs logiques ou moins, les cart
 
 ### Mesures
 
-1 330 à 2 422 triangles hors coque (taper, voile compris), 0 à 18 nœuds, 0 à 31 cartes. Tests : `tests/cheveux.test.mjs`.
+1 330 à 2 422 triangles hors coque (taper, voile compris), 0 à 18 nœuds, 0 à 31 cartes. Pointe d’une tresse : 0,215 m de retard au départ, 0,049 m de traîne en course, 0,303 m de dépassement au freinage, revenue au repos 6 s après l’arrêt. Sur 15 840 poses de gestes et les 44 implantations, les cheveux restent à 53,6 mm au moins du maillot des épaules. Simulation des huit coiffures à chaînes les plus chargées : 0,041 ms par image sur le poste de travail (rendu logiciel, deux cœurs). Tests : `tests/cheveux.test.mjs`, relevé du 19 décembre 2026.
 
 ## Ce qui reste à contrôler
 
-La variation des profils se fait dans PlayCanvas pour éviter d’embarquer 44 corps supplémentaires. Une coupe sur une autre base peut garder des détails de la coiffure courte du modèle. La calotte reste celle du modèle (casque anguleux, rainures sculptées) sous toutes les coupes sauf dans la bande du taper. Les touffes crépues gardent des facettes de près. Les vanilles bougent peu (butée 10°) : au-delà, leurs mèches éloignées des guides s’étirent.
+La variation des profils se fait dans PlayCanvas pour éviter d’embarquer 44 corps supplémentaires. Une coupe sur une autre base peut garder des détails de la coiffure courte du modèle. La calotte reste celle du modèle (casque anguleux, rainures sculptées) sous toutes les coupes sauf dans la bande du taper. Les touffes crépues gardent des facettes de près. Les vanilles bougent peu (butée 18°, étirement maximal des arêtes × 1,46) : les mèches éloignées des guides suivent moins. Le frémissement de l’afro (butée 1,5°) ne se voit pas sur les prises. L’alpha-à-couverture des cartes n’a été vu qu’en rendu logiciel, jamais sur un processeur graphique de téléphone ou d’ordinateur.
 
 Les tests de `tests/squads.test.mjs` contrôlent le nombre de profils, les teintes, les limites des maillages et le retour aux tampons initiaux sur le modèle compressé. Ils ne mesurent ni la durée GPU ni le scintillement. Vérifier de face et de dos les coupes longues à pleine course, les profils extrêmes des visages pendant la parole et les onze palettes en transition jour-nuit sur téléphone.

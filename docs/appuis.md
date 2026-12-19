@@ -63,3 +63,34 @@ Les [tests](../tests/stride.test.mjs) reconstruisent les pivots du GLB et relise
 En ligne droite à 120 images par seconde, un même sommet qui reste en contact doit glisser de moins de 5 mm par image et de 3 cm cumulés pour les deux chaussures en deux secondes. Le test de conduite isolée utilise la vraie loi de déplacement de la balle à 120 Hz. À 5,2 m/s sur trois secondes, selon le personnage et le rythme d’affichage de 30, 60 ou 120 images par seconde, il relève onze à douze rapprochements à moins de 2,35 cm de la surface visible. Les essais de frappe vérifient le pied d’appui, le passage de la pointe près du point de libération, le prolongement du geste et la reprise de course pour les huit personnages.
 
 Ces mesures concernent un terrain horizontal. Un changement de direction extrême ou une collision peut déplacer un appui. L’abandon du ballon et le début du geste dépendent de la fréquence d’affichage. Le contact visuel reste une approximation, particulièrement lorsque la balle est déjà partie au premier échantillon. Une future séparation de la cheville demandera de revoir le profil et les angles de retour.
+
+## Prompt 6 · Arrêts, demi-tours et pieds tenus
+
+Le solveur d'appuis et l'ancrage des semelles sont gardés. Le prompt 6 leur ajoute ce qui suit, sans changer ni les vitesses, ni les collisions, ni l'instant des contacts avec le ballon : tout part de la position et de la vitesse calculées par `Match`. Les constantes sont nommées entre parenthèses ; les mesures viennent de `node --experimental-strip-types --test tests/pieds.test.mjs`, relevé du 19 décembre 2026.
+
+- **Jambe au bout de sa longueur** (`APPUI`, `src/sole.ts`). Une jambe n'est jamais tendue au-delà de 99,2 % de sa longueur : quand l'appui est plus loin, le pied roule sur l'avant-pied (talon levé) ou sur le talon, jusqu'à 40°, au lieu d'étirer la cheville.
+- **Rassemblement à l'arrêt** (`PAS`). Après l'arrêt, les pieds restent 0,22 s où le freinage les a mis, talon arrière levé. Puis un pied resté à plus de 15 cm de sa place la rejoint en un pas de 0,2 s, levé de 38 mm, un pied à la fois.
+- **Appui déplacé pendant qu'il est tenu** (`REPRISE`). Quand la foulée déplace un appui tenu (demi-tour, départ arrêté, joueur poussé), le pied le rejoint en un pas de 0,1 s, levé de 22 mm, au lieu de sauter de 10 cm en une image.
+- **Suite du mouvement** (`FREIN`, `ELAN`, `src/stride.ts`). La vitesse perdue laisse une trace de 0,8 s : bassin abaissé de 12 cm et dos cabré pour un arrêt à pleine vitesse. Le départ laisse une trace de 0,3 s : bassin abaissé de 3,5 cm, buste plongé de 6°. Accroupi, les genoux s'écartent de 5 cm (`GENOUX`).
+- **Demi-tour sur pied d'appui** (`VOLTE`). Il se déclenche quand le joueur freine à plus de 22 m/s² pendant que le cap voulu s'écarte de plus de 0,15 rad. Le pied en l'air se plante au point d'arrêt prévu (v²/88 + 5 cm devant, 22 cm sur le côté du virage, pointe tournée de 70°). Le corps ne tourne que de 35° pendant le freinage, puis pivote en 0,16 s sur ce pied quand la vitesse s'inverse ; le pied d'appui tourne sur l'avant-pied, l'autre pied passe autour, et le pied d'appui part en dernier.
+- **Genoux de leur côté** (`GENOU`, `HANCHE`). Un genou reste à 7,5 cm au moins de l'axe du bassin, de son côté : sinon la jambe tourne autour de l'axe hanche-cheville, ce qui ne déplace pas la cheville. La cuisse ne suit la rotation du pied que jusqu'à 35° vers l'intérieur et 45° vers l'extérieur ; au-delà, la cheville prend le reste.
+
+| Geste, couche corps active | Images | Semelle posée | Glissement par image (pire) | Cheville étirée de plus de 2 cm | Talon ou pointe levés |
+| --- | ---: | --- | --- | ---: | ---: |
+| Repos | 14 302 | 0,8 à 1,0 mm | 0,01 mm (4 mm) | 0 | 0 % |
+| Marche | 11 370 | 0,8 à 1,0 mm | 0,44 mm (9 mm) | 4 | 1 % |
+| Course | 44 766 | 0,8 à 1,0 mm | 1,09 mm (9 mm) | 1 | 1 % |
+| Sprint | 13 154 | 0,8 à 1,0 mm | 1,52 mm (9 mm) | 0 | 1 % |
+| Frappe | 1 500 | 1,0 mm | 0,49 mm (92 mm) | 0 | 2 % |
+| Duel | 688 | 1,0 mm | 1,24 mm (83 mm) | 0 | 5 % |
+| Tacle glissé | 970 | 1,0 mm | 7,07 mm (100 mm) | 1 | 3 % |
+| Touche | 1 264 | 1,0 mm | 0,00 mm (0 mm) | 26 | 17 % |
+| Gardien | 27 186 | 1,0 mm | 1,41 mm (100 mm) | 0 | 0 % |
+
+Dans chaque geste, 100 % des semelles posées sont entre −3 et +5 mm du sol. Les glissements de 83 à 100 mm au pire sont des appuis repris par la foulée ou les pas chassés du gardien, pas des pieds qui patinent pendant un appui.
+
+- Arrêt après sprint, 16 cas : 24 pas de rassemblement, dernier pied reposé 0,58 s après l'arrêt au plus, pied levé de 38 mm au plus, cheville étirée de 3,5 mm au plus, jamais deux pieds en l'air.
+- Demi-tour synthétique (vitesse inversée en 0,08 s), 18 cas : un pied posé pendant la rotation dans 11 cas (2 avant le tour de corrections) ; pied tenu déplacé de 9 mm au pire, tourné de 6° par image au plus.
+- Demi-tour du jeu, 4 cas de la simulation : pied d'appui posé pendant 100 % du pivot, glissement de 3,2 à 4,2 mm au pire, cheville étirée de 6,9 mm au plus, corps en retard de 44 à 61° sur le cap pendant le freinage.
+
+Ce qui reste : à la touche, la cheville est étirée de plus de 2 cm sur 26 images sur 1 264 ; au demi-tour, quand le pied d'appui est planté à 22 cm sur le côté et que le corps pivote de 180°, les pieds peuvent finir croisés ([tenues.md](tenues.md#traversées-en-match)). Les prises en caméra fixe (`appuis-*`, [renders/README.md](renders/README.md#personnages-prompt-6)) servent à juger le glissement à l'œil.

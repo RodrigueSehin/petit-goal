@@ -123,18 +123,18 @@ P0
     └── P0_ThighR → P0_ShinR
 ```
 
-Les cheveux ont un pivot indépendant sous la tête. La racine des cheveux reste solidaire du crâne, les mèches libres, les tresses et les boucles peuvent suivre les accélérations avec un léger retard. [Le rendu du jeu](../src/scene.ts) pilote cet effet par des rotations limitées, sans simulation brin par brin. Le bassin est à 0,91 m. Une rotation négative autour de X avance une cuisse ou un bras, une rotation positive replie le tibia. Les mains suivent les avant-bras et les chaussures suivent les tibias. Le modèle utilise des segments rigides articulés. Il ne contient ni clips d’animation ni simulation automatique du tissu. La pose est pilotée en temps réel par le jeu.
+Les cheveux ont un pivot indépendant sous la tête. Dans le jeu, ces coiffures sculptées sont remplacées par des coupes construites à l'exécution, dont les tresses, queues, locks et vanilles pendent à des chaînes simulées à 120 Hz ([visages et cheveux](visages-cheveux.md#cheveux)). Le bassin est à 0,91 m. Une rotation négative autour de X avance une cuisse ou un bras, une rotation positive replie le tibia. Les mains suivent les avant-bras et les chaussures suivent les tibias. Le modèle utilise des segments rigides articulés. Il ne contient ni clips d’animation ni simulation automatique du tissu. La pose est pilotée en temps réel par le jeu.
 
 ## Squelette 0.10 et couche corps
 
-La hiérarchie ci-dessus est celle du modèle source `players.glb`, inchangée. Le modèle de jeu `motion.glb` a depuis le prompt 6 un squelette de 66 os par personnage, décrit par une seule table, [scripts/squelette.mjs](../scripts/squelette.mjs). Les raisons de chaque choix sont dans [decisions.md](decisions.md#squelette-détail). **Ce squelette est gelé** : les noms, les parents et les positions de repos ne changent plus.
+La hiérarchie ci-dessus est celle du modèle source `players.glb`, inchangée. Dans le modèle de jeu, `Neck` et `Head` ne sont plus deux enfants de `Body` : ils prolongent la colonne. Le modèle de jeu `motion.glb` a depuis le prompt 6 un squelette de 66 os par personnage, décrit par une seule table, [scripts/squelette.mjs](../scripts/squelette.mjs). Les raisons de chaque choix sont dans [decisions.md](decisions.md#squelette-détail). **Ce squelette est gelé** : les noms, les parents et les positions de repos ne changent plus.
 
 ```text
 Body                          racine du personnage, bassin à 0,91 m
 ├── Pelvis                    même position que Body
 │   └── ThighL/R → Shin → Foot → Toe ; Short, Rear sous Thigh
-├── Drape                     bas du maillot, à 1,219 m
-│   └── Hem0..7 → Hem*Tip
+├── Drape                     bas du maillot, à 1,219 m, piloté par src/drape.ts
+│   └── Hem0..7 → Hem*Tip     orientés par 16 particules
 └── Spine (1,07) → Chest (1,29)
     ├── ClavicleL/R           (±0,025 ; 1,355 ; 0,030), près du sternum
     │   └── ArmL/R            (±0,205 ; 1,314 ; 0)
@@ -145,8 +145,10 @@ Body                          racine du personnage, bassin à 0,91 m
     │           ├── CuffL/R
     │           └── HandL/R
     ├── Neck (1,387) → Head (1,448) → SocketL/R → Eye, Light ; Hair
-    └── YokeL/R, BackL/R, Collar, Bib      os de tissu du haut, sans poids à l'étape du squelette
+    └── YokeL/R, BackL/R, Collar, Bib      os de tissu du haut, pondérés et pilotés depuis l'étape 4
 ```
+
+Le gardien a le même squelette ; ses gants suivent les os de torsion comme la peau de la main, et sa manche longue suit `ForearmTwist1/2` et `Cuff`.
 
 ### La phase de jeu
 
@@ -200,49 +202,98 @@ Ce que fait `appliquer`, dans l'ordre :
 
 Les réglages de `pose` :
 
-| Champ | Effet | Valeur à l'étape du squelette |
-| --- | --- | --- |
-| `bassin.p`, `bassin.q` | Position et rotation locales de `Pelvis` | zéro, identité |
-| `colonne`, `buste` | Rotations locales de `Spine` et `Chest` | celles d'avant la 0.10 |
-| `cou` | Rotation de `Neck` dans le repère de `Body` | 30 % du tangage, 34 % du lacet, 31 % du roulis de la tête |
-| `clavicules[k]` | Rotation locale de `ClavicleL/R` | identité |
-| `suivi.bras`, `suivi.tete` | 0 : pose monde du jeu conservée quoi que fasse le tronc. 1 : portés par la clavicule et le cou | 0 |
-| `torsion` | 0 : torsion entière dans `Arm` et `Forearm`. 1 : répartie (25 % à la calotte, ⅓, ⅔, main), `Sleeve` et `Cuff` hors torsion | 0 |
+| Champ | Effet | Étape du squelette | Aujourd'hui (étages actifs) |
+| --- | --- | --- | --- |
+| `bassin.p`, `bassin.q` | Position et rotation locales de `Pelvis` | zéro, identité | report de poids au repos et bascule à deux fois la cadence (`tronc.ts`) |
+| `colonne`, `buste` | Rotations locales de `Spine` et `Chest` | celles d'avant la 0.10 | contre-rotation, tangage, roulis, respiration, part du regard (`tronc.ts`) |
+| `cou` | Rotation de `Neck` dans le repère de `Body` | 30 % du tangage, 34 % du lacet, 31 % du roulis de la tête (`neck.ts`) | 61 % du tangage, 35 % du lacet, 67 % du roulis entre le buste et la tête (`COU`, `tronc.ts`) |
+| `attache.tete` | 1 : `Neck` et `Head` au bout de la chaîne `Chest` → `Neck` → `Head` | 0 | 1 |
+| `clavicules[k]` | Rotation locale de `ClavicleL/R` | identité | clavicule automatique (`epaules.ts`) |
+| `suivi.bras`, `suivi.tete` | 0 : pose monde du jeu conservée quoi que fasse le tronc. 1 : portés par la clavicule et le cou | 0 | 0 pour les joueurs (les étages rendent les bras dans le repère de `Body`), 1 quand l'étage du gardien pose le corps |
+| `torsion` | 0 : torsion entière dans `Arm` et `Forearm`. 1 : répartie (25 % à la calotte, ⅓, ⅔, main), `Sleeve` et `Cuff` hors torsion | 0 | 1 (`reglages.torsion`) |
+
+`reglages.etages` à faux coupe les quatre étages et la répartition de la torsion : la couche rend alors la pose d'avant la 0.10, au bruit d'arrondi près (c'est ce que mesurent les tests de parité).
 
 Un fichier par chantier, pour que les fusions ne se croisent pas :
 
-| Fichier | Rôle | État |
-| --- | --- | --- |
-| `index.ts` | Types, fabrique, phase de jeu, ré-expression, passe de torsion | fait |
-| `rotations.ts` | Séparation balancement / torsion, composition, ressort critique `Spring` | fait |
-| `ik.ts` | Cinématique inverse à deux os avec vecteur de pôle : `bras()`, `jambe()`, `atteindre()` | fait, testé |
-| `tronc.ts` | Bassin, contre-rotation, répartition colonne-cou-tête, regard | vide |
-| `epaules.ts` | Clavicules automatiques, torsion, formes correctives | vide |
-| `secondaire.ts` | Retards de l'avant-bras et de la main, respiration | vide |
-| `gardien.ts` | Corps du gardien, appelé en dernier | vide |
+| Fichier | Rôle |
+| --- | --- |
+| `index.ts` | Types, fabrique, phase de jeu, ré-expression, passe de torsion |
+| `rotations.ts` | Séparation balancement / torsion, torsion du bras mesurée contre la flexion-abduction (`torsionBras`), ressort critique `Spring` |
+| `ik.ts` | Cinématique inverse à deux os avec vecteur de pôle : `bras()`, `jambe()`, `atteindre()` |
+| `tronc.ts` | Bassin, contre-rotation, répartition colonne-cou-tête, regard, respiration, report de poids, suite du mouvement à l'arrêt et au départ |
+| `epaules.ts` | Clavicules automatiques, bras portés par le buste, bras à l'arrêt, au demi-tour, à la frappe, au tacle, prise de la touche |
+| `secondaire.ts` | Retards de l'avant-bras et de la main, coude jamais en hyperextension, forme corrective du coude |
+| `gardien.ts` | Corps du gardien, appelé en dernier ([gardien.md](gardien.md#le-corps-du-gardien-prompt-6)) |
 
-Chaque fichier vide exporte `memoire()` (son état par personnage, rangé dans `corps.memoire`), `poser()` et `finir()`.
+Chaque étage exporte `memoire()` (son état par personnage, rangé dans `corps.memoire`), `poser()` et `finir()`.
 
 Règles pour qui pose un personnage hors de `scene.ts` (tests, scripts) : `sample(id)` de [scripts/skin-sample.mjs](../scripts/skin-sample.mjs) crée la couche et rend le personnage en phase de jeu ; `r.apply(dt,etat)` applique la couche (à appeler avant le tissu), `r.update(dt,etat,retouche)` l'applique si besoin, lit les matrices puis rend la phase de jeu. Un squelette construit à la main depuis `motion.glb`, sans couche, reste dans sa pose de repos vraie : les rotations s'y écrivent comme avant, mais pas la position locale de `Arm`.
 
-Même découpage pour le shader d'encre : `src/ink.ts` insère les morceaux de `src/encre/tissu.ts`, `yeux.ts` et `cheveux.ts` (déclarations, `lumiere`, `couleur`, autres morceaux), vides à cette étape.
+Même découpage pour le shader d'encre : `src/ink.ts` insère les morceaux de `src/encre/tissu.ts` (ombres de contact, plis), `yeux.ts` (ombre des paupières, reflet) et `cheveux.ts` (reflet anisotrope), aux points `lumiere`, `couleur` et déclarations.
 
 ### Mesures du squelette
 
-Relevées par `node --experimental-strip-types --test tests/squelette.test.mjs`.
+Relevées par `node --experimental-strip-types --test tests/squelette.test.mjs` (la parité à l'étape 3, le reste sur le code du 19 décembre 2026).
 
 | Mesure | Valeur |
 | --- | --- |
-| Parité de pose avec le squelette d'avant, 50 os communs, 43 120 poses (allures, matchs simulés, touche, gardien, penalty, célébrations) | écart de position maximal 0,021 mm (bruit d'arrondi en simple précision) ; genoux et semelles 0 mm hors gardien |
-| Pente de l'épaule du maillot, col → tête de manche | 20,0° (8,1° avant) |
-| Pente de l'épaule de la peau, base du cou → deltoïde | 17,75° (14,1° avant) |
+| Parité de pose avec le squelette d'avant, étages coupés, 50 os communs, 43 120 poses (allures, matchs simulés, touche, gardien, penalty, célébrations) | écart de position maximal 0,021 mm (bruit d'arrondi en simple précision) ; genoux et semelles 0 mm hors gardien |
+| Pente de l'épaule du maillot, col → tête de manche | 21,1° (cible 20 ± 1,5° ; 8,1° avant) ; segments successifs 19,4°, 21,7°, 60,8°, 70,3° |
+| Pente de l'épaule de la peau, base du cou → deltoïde | 17,75° (cible 18 ± 1,5° ; 14,1° avant) |
 | Clavicule à ±20°, modèle distribué | aucun triangle retourné sur les huit squelettes ; l'épaule monte de 6,4 cm |
 | Clavicule à ±20°, patron complet | 0 triangle retourné sur les quatre rotations simples, 0 à 2 sur les quatre combinées (repli de l'aisselle) |
 | Pronation de 90°, avant-bras tendu | volume perdu 14,9 % sans os de torsion, 3,7 % avec ; rayon minimal perdu 28,9 % sans, 3,5 % avec |
 | Pronation de 90°, coude plié à 60° | volume perdu 8,2 % avec os de torsion |
-| Jonction cou-tête, 1 600 poses (lacet ±70°, tangage ±20°, roulis ±10°) | arête menton-mâchoire la plus longue 80,8 mm (inchangée), 0 triangle retourné |
-| Même chose à tangage ±32° et roulis ±18° | 80 triangles retournés sur 614 400 : défaut d'avant la 0.10, laissé au chantier « corps » |
+| Jonction cou-tête, 1 600 poses (lacet ±70°, tangage ±20°, roulis ±10°) | arête menton-mâchoire la plus longue 79,2 mm (80,8 avant), 0 triangle retourné |
+| Même chose à tangage ±32° et roulis ±18° | 0 triangle retourné sur 614 400 (80 avant le cou élargi du chantier « visage ») |
 | Cinématique inverse | 0,001 mm d'écart au plus, pli minimal 20°, pose continue |
+
+## Le corps en mouvement (prompt 6)
+
+Ce que les quatre étages de `src/corps/` et les solveurs d'appuis ajoutent à la pose de jeu, pour un joueur de champ. Les nombres sont ceux du code (constantes nommées entre parenthèses) et des tests `tests/corps.test.mjs` et `tests/pieds.test.mjs`. Les raisons sont dans [decisions.md](decisions.md#personnages-prompt-6), les appuis dans [appuis.md](appuis.md#prompt-6--arrêts-demi-tours-et-pieds-tenus), le gardien dans [gardien.md](gardien.md#le-corps-du-gardien-prompt-6).
+
+### Tronc, bassin, cou et tête (`tronc.ts`)
+
+- **Contre-rotation.** `stride.ts` donne à `Body` le lacet du bassin (la hanche avance avec sa jambe) ; `Spine` et `Chest` reçoivent la différence avec le lacet voulu du thorax, à l'opposé. Demi-amplitudes visées (`AMPLITUDES`) : thorax 12, 22, 27 et 29°, bassin 8, 9, 11 et 13° à la marche, au trot, en course et au sprint. Le thorax prend 25 % de la rotation sur `Spine` et 75 % sur `Chest`.
+- **Bassin.** `Pelvis` bascule à deux fois la cadence. Au repos, le poids passe d'une jambe à l'autre (`REPOS`) : bassin incliné de 4,4° et décalé de 2 cm, épaules penchées de 5,2° à l'opposé, bassin assis de 8 mm ; les cuisses sont contre-tournées pour que les pieds ne bougent pas.
+- **Respiration.** 24 à 28 cycles par minute au repos selon le joueur, près de deux fois plus après un sprint ; elle soulève les clavicules et le buste. Une coupure repart du point neutre : une pose échantillonnée seule est celle du jeu.
+- **Suite du mouvement.** Le dos se cabre à l'arrêt et plonge au départ (`SUITE` : 20° et 14° pour un arrêt ou un départ à pleine vitesse), en plus de l'inclinaison due à l'accélération ; la tête suit 45 % du dos cabré (`TETE_FREIN`).
+- **Gestes.** Touche : le dos prolonge 55 % de l'inclinaison de `Body`. Frappe : les épaules retiennent la moitié du lacet que `Body` ouvre et le buste penche de 9° au-dessus du pied d'appui. Tacle : buste 20° en arrière. Célébration : poitrine sortie de 14°, balancement de ±9°.
+- **Demi-tour.** Les épaules devancent le bassin de 45 % de l'écart de cap, 40° au plus (`DEVANCE`).
+- **Cou et tête.** La tête est au bout de la chaîne. Le cou prend 61 % du tangage, 35 % du lacet et 67 % du roulis entre le buste et la tête (`COU`). La colonne et le buste prennent 5 % et 10 % du lacet de la tête, lissé deux fois (62 puis 91 ms). La tête plonge vers un ballon proche, 13° au plus (`REGARD.plonge`).
+
+### Clavicules et bras (`epaules.ts`)
+
+- **Clavicule automatique** (`CLAVICULE`, levier sternum → épaule de 18,7 cm) : montée de 0,15° par degré d'élévation du bras au-delà de 30° (18° au plus, 22° en célébration) ; avance de 30° et recul de 20° par unité de la composante avant de la direction du bras (recul plafonné à 14°) ; avec le balancier, montée de 12° au plus quand le bras part devant et descente de 7° au plus quand il part derrière. Gain entier pendant la foulée. Pour un gardien et au penalty, elle ne garde que la respiration : l'étage du gardien écrit ses propres clavicules.
+- **Bras portés par le buste** : le pivot du bras est au bout de la clavicule, la rotation du buste passe dans les bras.
+- **Mains tenues** : quand les mains tiennent le ballon (touche, ramassage), le poignet reste où le jeu l'a mis et le bras est résolu de nouveau par IK à deux os depuis l'épaule déplacée. À la touche, les paumes tournent autour du centre du ballon, du dessous vers les côtés, coudes écartés de 22 cm (`TOUCHE`).
+- **Arrêt** (`SUITE`) : bras écartés de 22° (44° au plus), coude refermé de 26° (80° de pli au plus), et les bras ne suivent que 30 % du tangage du dos.
+- **Demi-tour** (`VOLTE_BRAS`) : au freinage les deux bras partent devant et s'écartent de 16° ; au pivot le bras intérieur se replie en arrière (écart 20°) et le bras extérieur passe devant en travers (écart 14°).
+- **Frappe** (`FRAPPE`) : le bras opposé à la jambe de frappe s'ouvre de 48° et avance de 18°, l'autre recule de 28°. **Tacle** (`TACLE`) : le bras d'équilibre s'écarte de 40° et monte de 24°.
+
+### Avant-bras, mains, coude (`secondaire.ts`, `scene.ts`)
+
+- L'avant-bras arrive après le bras (retard de 3,5 % du cycle, entre 12 et 30 ms, écart plafonné à 10°) et la main après l'avant-bras (demi-vie 35 ms, 11° au plus). Ce sont des suivis sans dépassement : rien ne rebondit.
+- Le coude ne descend jamais sous 5° de flexion (`PLI_MIN`) : pas d'hyperextension.
+- Au sprint, le coude s'ouvre à environ 140° quand le bras passe derrière le buste et se referme à 100-106° de flexion devant. L'avant-bras tourne avec le balancier.
+- La main est entrouverte en course : poids de `Grip` 0,20 + 0,13 × allure + 0,14 × effort, au lieu d'un poing.
+- **Forme corrective du coude** (`CoudeL`, `CoudeR` de la peau) : poids qui suit la perte de section du skinning linéaire, 1 à 90° de flexion, 1,6 au plus ; coupée au niveau de détail léger.
+
+### Mesures
+
+| Mesure (`tests/corps.test.mjs`) | Valeur |
+| --- | --- |
+| Lacet bassin / thorax, demi-amplitude mesurée | marche ±8,6 / ±11,8°, trot ±10,2 / ±21,3°, course ±12,7 / ±26,0°, sprint ±14,8 / ±27,8° ; corrélation −0,66 à −0,83 ; tête ±2,0 à ±4,4° |
+| Flexion du coude par allure | repos 28 à 32°, marche 26 à 46°, trot 51 à 88°, course 41 à 101°, sprint 39 à 106° |
+| Clavicule | bras levé 18° (épaule montée de 5,7 cm), bras devant 26° (8,2 cm), bras derrière 14° ; en course montée de −4,7 à 14,4°, avance de −13,9 à 25,5° |
+| Forme du coude, section minimale sans → avec | 90° : 71 → 100 % ; 105° : 61 → 95 % ; 120° : 51 → 84 % (volume 85 → 93 %) |
+| Match simulé, 30 720 poses | pli minimal du coude 18,2°, tête / buste 74° au plus, cou / buste 32° au plus |
+| Touche | paume à 18,6 mm de la prise du jeu, part latérale de la prise 0,84 (0,76 avant), bras allongé de 35 % (21 % sans les étages) |
+| Repos | clavicule de −1,3 à 3,4°, bassin incliné de ±4,6°, semelle déplacée de 0 mm |
+| Cadence d'affichage | mêmes amplitudes à 30, 60 et 120 images par seconde (thorax 25,9 à 26,1°) |
+
+Ce qui n'est pas fait : aucune forme corrective du deltoïde ni de l'aisselle (la peau n'existe pas sous le maillot dans le modèle distribué ; le volume de l'épaule bras levé est celui du maillot) ; la marche ne change presque pas à l'œil ; la touche, la célébration et la passe changent peu. Voir [revision-personnages.md](revision-personnages.md#ce-qui-reste).
 
 ## Animation des mains
 
@@ -254,6 +305,8 @@ Les seize objets `Pn_ForearmL` et `Pn_ForearmR` portent chacun une cible de déf
 | 0,15 à 0,30 | Doigts détendus à l’arrêt |
 | 0,35 à 0,65 | Main semi-fermée pendant la course |
 | 1 | Poing fermé pour une célébration |
+
+En match, `scene.ts` donne à la course 0,20 + 0,13 × allure + 0,14 × effort, soit 0,20 au pas et environ 0,33 au sprint avant l'effort : la main reste entrouverte (0,21 + 0,39 × allure avant le prompt 6, poing presque fermé au sprint). Le modèle de jeu nomme ces clés `GripL` et `GripR`.
 
 Dans [scripts/players.py](../scripts/players.py), `forearm` construit d’un seul tenant l’avant-bras, le poignet et la paume. La fonction `hand` parcourt les mêmes sections de doigts à l’ouverture et à la fermeture. Le pouce passe devant l’index, les extrémités des quatre autres doigts reviennent vers la paume. Les ongles et les plis suivent les phalanges. Le poignet et le centre de la paume restent fixes dans les deux poses.
 
@@ -270,6 +323,8 @@ Chaque objet `Pn_Head` porte directement trois cibles de déformation. Les poids
 | 2 | `Focus` | Les yeux et les sourcils s’inclinent vers le ballon. La bouche se resserre ou esquisse un sourire en coin. |
 
 La fonction `eye` dessine une ouverture en amande. L’iris et la pupille sont découpés selon les deux bords de l’œil. Les deux reflets suivent les déformations. Lors d’un clignement, les couches colorées se rabattent derrière le trait des cils. La fonction `lips` règle l’ouverture de la bouche, l’arc des dents et la langue pour chaque humeur.
+
+Ces trois cibles sont celles du modèle source `players.glb`. Le modèle de jeu `motion.glb` en dérive treize clés de visage (`Smile`, `Focus`, `Blink_L`, `Blink_R`, `Frown`, `BrowUp_L`, `BrowUp_R`, `BrowDown`, `Shout`, `Effort`, `Surprise`, `Lid_L`, `Lid_R`), six bouches sculptées par `scripts/bouche.mjs` (`Calme`, `Souffle`, `Grimace`, `Joie`, `Moue`, `Pince`) et les deux formes du coude ; `Focus` n'y garde que les yeux et les sourcils. Les yeux dans l'orbite et le choix des bouches selon l'action sont décrits dans [tenues.md](tenues.md#visage-et-cheveux). Les paragraphes suivants valent pour `players.glb`.
 
 Pour conserver une bouche cohérente, faire décroître le sourire avant d’accentuer la concentration. Le clignement peut se superposer aux deux. Les planches de présentation montrent les poses de joie et de concentration. Le contrôle du GLB le 18 décembre a confirmé des déplacements non nuls sur les 24 cibles du visage. Selon le visage et l’expression, chaque cible déplace de 480 à 672 sommets.
 
