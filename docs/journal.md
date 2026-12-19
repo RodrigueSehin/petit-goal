@@ -1,5 +1,15 @@
 # Journal du projet
 
+## 19 décembre 2026 · Commandes en direct, Chez LN et tournage
+
+1. **Commandes → Réglages → Commandes en direct** affiche les entrées du joueur à l’écran. L’option est désactivée par défaut et son état est conservé dans `pg.showInputs`. Le [dessin des manettes](../src/ui/controllerArt.ts) et le [clavier](../src/ui/liveInputs.ts) suivent les commandes du jeu, y compris les appuis simultanés et les deux sticks. La lecture du même port évite de confondre un geste physique avec le résultat d’un combo. Le jeu laisse l’enregistrement vidéo à l’utilisateur. Les guides [français](guide/README.md) et [anglais](guide/README.en.md) expliquent le réglage.
+2. Le clic du stick gauche ne change plus l’heure en pleine course. Pour [changer la lumière](eclairage.md), utilise le clic du pavé tactile de la DualSense ou le bouton Affichage de la Xbox si le navigateur le permet. **N** et le bouton à l’écran restent disponibles. Le clic du stick droit sélectionne le gardien.
+3. [Chez LN](stades/chezln.md) devient le stade par défaut. Les choix enregistrés restent prioritaires. Un tirage indépendant à chaque chargement donne autant de chances à Chez Mado qu’à Chez LN sur l’accueil. Le décor reste stable en revenant du menu de pause. L’entraînement garde la cour de Mado et la coupe garde son tirage.
+4. La terrasse accueille deux vendeurs, des arbres et une promenade pour le vélo et le chien fauve. Un autre chien passe dans la rue. Le marquage central LN suit le ton du gazon. Les enseignes Travora, Travora Books, Tchope et Shadcn Pages partagent une texture locale. La plus petite reste à l’écart, vers la gauche. Le [script des enseignes](../scripts/terrace-signs.mjs) permet de reconstruire la texture depuis les fichiers de `art/chez-ln`.
+5. Le [script de tournage](../scripts/filme-effets.mjs) tentait de réinitialiser `facePainted` après sa suppression du jeu. Le [test de régression](../tests/filme-effets.test.mjs) lance le vrai script, ouvre une rencontre et vérifie une capture 960 × 540 au moment d’un but.
+
+Les 675 tests de `npm test` sont passés. Les essais Chromium utilisent des entrées simulées pour vérifier la DualSense, la Xbox, les touches rapides, le changement de périphérique et la déconnexion. La latence et le mappage des manettes physiques restent à vérifier sur appareil. La version produite par `npm run portable` a passé `node scripts/controle-portable.mjs` hors connexion en 1280 × 800, 844 × 390 et 390 × 844. Vite signale encore la taille du fichier JavaScript principal.
+
 ## 19 décembre 2026 · Guide en anglais
 
 Le [README](../README.md) présente le foot de quartier à travers le Cameroun et donne accès au [guide anglais](guide/README.en.md) et au [guide français](guide/README.md). L’adresse du guide français reste inchangée. Les deux versions précisent le une-deux sur chaque support, le changement d’heure à la manette, la spéciale de Zeca et la règle de mort subite en coupe. Les deux guides partagent les mêmes annexes techniques en français.

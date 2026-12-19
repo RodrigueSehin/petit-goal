@@ -63,6 +63,8 @@ Aim with the movement controls before passing or shooting. A white chevron marks
 | Sprint | Hold Shift | R2 | RT |
 | Pause | Esc | Options | Menu |
 
+To show your moves in a clip, turn on **Controls → Settings → Live inputs**. Your controller or keyboard appears at the bottom centre during a match. Buttons light up in yellow and both sticks follow your movements. The overlay moves aside during drills and penalties to keep instructions clear. Start recording with your device’s screen recorder.
+
 ### Connect a controller
 
 Connect by USB or pair over Bluetooth. Click the game page and press a controller button. A connection notice appears at the bottom of the menu if your browser recognises the standard gamepad layout.

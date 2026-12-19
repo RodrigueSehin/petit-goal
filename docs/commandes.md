@@ -26,6 +26,14 @@ Le clic du stick gauche (L3 / LS) reste libre. Si le navigateur ne reconnaît pa
 
 Maintiens Tir pour la spéciale, habituellement 0,58 s. La recharge dure 12 s. En touche, oriente puis choisis Passe pour jouer court ou Tir pour jouer long. Après une capture, passe, dégage ou pose le ballon. Le gardien pose la balle après 3 s.
 
+## Commandes en direct
+
+Dans **Commandes → Réglages**, active **Commandes en direct** depuis l’accueil ou la pause. L’option est désactivée au départ. Le navigateur mémorise ton choix dans `pg.showInputs`. Pour partager une séquence, utilise l’enregistreur d’écran de ton appareil.
+
+Le dessin remplace la barre des raccourcis pendant le jeu. Sur DualSense ou Xbox, il suit les deux sticks, leurs clics, les boutons simultanés et la pression des gâchettes que le navigateur transmet. Au clavier, seules les touches de jeu apparaissent. Sur écran tactile, les commandes habituelles restent en place. L’incrustation disparaît en pause, pendant les ralentis et en fin de match.
+
+À deux sur le même appareil, un seul dessin apparaît. La manette de J1 est prioritaire s’il y en a deux. Avec une seule manette, celle de J2 s’affiche. En Wi-Fi, chaque écran montre les commandes locales.
+
 ## Cinq gestes au pied
 
 Oriente le stick droit et relâche-le, maintiens E puis relâche-le après la direction, ou glisse dans Geste. Les directions suivent la course du porteur. Une seconde sépare les gestes. Un geste bien placé déséquilibre le rival pendant 0,42 s.

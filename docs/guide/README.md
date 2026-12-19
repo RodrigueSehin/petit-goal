@@ -69,6 +69,8 @@ Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contr�
 | Sprinter | Maintenir Maj | R2 | RT |
 | Pause | Échap | Options | Menu |
 
+Pour montrer tes gestes dans une vidéo, active **Commandes → Réglages → Commandes en direct**. En match, la manette ou le clavier apparaît en bas au centre. Les touches s’allument en jaune et les sticks suivent tes mouvements. Pendant les exercices et les pénos, le dessin se décale pour laisser les consignes visibles. Lance l’enregistrement avec l’outil de capture de ton appareil.
+
 Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le focus à la page puis appuyer sur un bouton. La mention de connexion apparaît en bas du menu si le navigateur expose le périphérique en mappage standard. Avec le stick ou la croix, monter et descendre pour changer de ligne, gauche et droite pour régler une option. Croix ou A confirme. Rond ou B revient. Un geste au clavier ou à la souris peut être nécessaire pour déverrouiller le son. En cas de problème de détection sur le fichier autonome, privilégier la version servie sur localhost dans Chrome. Voir les [commandes détaillées](../commandes.md).
 
 ### Les deux modes
