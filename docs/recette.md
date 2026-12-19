@@ -80,7 +80,7 @@ add082dd3b927554995957efee3c3bd6cd20745183eaeabceff146503a4bda03
 
 Ces manipulations reprennent aussi les essais de la version précédente. Les périphériques physiques demandent un essai séparé.
 
-1. Ouvrir la version autonome via HTTP sur la boucle locale. Le menu montre la partie de jongles de LN, Aïcha et Loïc, le logo, le niveau de difficulté et le lien LN. Le son est coupé au chargement. Le sélecteur passe de La Santé à Mini Goal en un cran vers la droite, sans option de développement.
+1. Ouvrir la version autonome via HTTP sur la boucle locale. Le menu montre la partie de jongles de LN, Aïcha et Loïc, le logo, le niveau de difficulté et le lien LN. Vérifier que le son est actif au premier match, puis le couper et recharger pour contrôler la mémorisation. Le sélecteur passe de La Santé à Mini Goal en un cran vers la droite, sans option de développement.
 2. Comparer le cadrage en trois quarts, la vue large, la vue de côté et l’éclairage de soirée. Le changement d’heure conserve les silhouettes sur le terrain. L’horizon et les lampadaires sont visibles en vue basse. Le chevron de passe et le marqueur jaune sont distincts.
 3. Sur une fenêtre de 844 × 390, activer la disposition inversée et les grandes commandes. Passer en 390 × 844 et contrôler la séparation du score, des outils et des commandes. Après ajustement, reprendre la version autonome en 812 × 375, stick à gauche. Les boutons des deux passes supplémentaires se retirent hors possession. Les silhouettes et le ballon peuvent toujours passer sous les commandes, désormais translucides lors du recouvrement.
 4. En Mini Goal, observer une sortie latérale, la balle tenue en position haute, le retour au jeu, l’appel « Ah, le poteau ! », la pause et le retour au menu.

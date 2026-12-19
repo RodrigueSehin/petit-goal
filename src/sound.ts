@@ -37,7 +37,7 @@ export class Sound {
   private nextEffort=0
   private ownCrowd=false
   private lastCall=-5
-  readonly mix:Mix={music:0,crowd:1,effects:1}
+  readonly mix:Mix={music:0,crowd:.4,effects:.8}
   setMix(next:Partial<Mix>){
     for(const key of ['music','crowd','effects'] as const){
       const value=next?.[key]

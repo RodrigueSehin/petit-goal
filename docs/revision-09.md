@@ -2,7 +2,7 @@
 
 18 décembre 2026 · [Jouer](https://petitgoal.lndev.me/) · [Commandes](commandes.md) · [Avant et après](renders/README.md) · [Relecture](relecture.md) · [Décisions](decisions.md)
 
-Le match par défaut reste **La Santé**, trois joueurs de champ et un gardien par équipe. Le premier appui met le ballon en jeu. La caméra démarre au-dessus du terrain. Le son reste désactivé au départ.
+Le match par défaut reste **La Santé**, trois joueurs de champ et un gardien par équipe. Le premier appui met le ballon en jeu. La caméra démarre au-dessus du terrain. Le son est actif au premier match et le navigateur mémorise ensuite le choix du joueur.
 
 | Étape | État | Tests réussis | Preuve |
 |---|---|---:|---|

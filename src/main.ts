@@ -93,7 +93,7 @@ function save(k:string,v:string|number){try{localStorage.setItem('pg.'+k,String(
 const pick=(k:string,d:number)=>{const n=Number(pref(k)??d);return Number.isInteger(n)&&n>=0&&n<3?n:d}
 let store:Storage|undefined
 try{store=localStorage}catch{}
-let index=initial(params,store),difficulty=pick('level',1),enabled=false,view=cameraChoice(store)
+let index=initial(params,store),difficulty=pick('level',1),enabled=pref('sound')!=='off',view=cameraChoice(store)
 
 const testThrow=localDev&&!quick&&params.get('touche')
 if(testThrow)index=PETIT_GOAL
@@ -432,7 +432,13 @@ function sound(){
   el('sound').setAttribute('aria-label',enabled?bi('Couper le son','Mute sound'):bi('Activer le son','Enable sound'))
 }
 sound()
-function toggleSound(){enabled=!enabled;audio.enable(enabled);sound();return enabled}
+function toggleSound(){
+  enabled=!enabled
+  save('sound',enabled?'on':'off')
+  audio.enable(enabled)
+  sound()
+  return enabled
+}
 el('sound').onclick=toggleSound
 el('guide').onclick=()=>panel('guide')
 el('matchGuide').onclick=()=>panel('guide')

@@ -13,10 +13,26 @@ try {
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('HTTP '+r.url().slice(0,60))})
+    await page.addInitScript(()=>{
+      // Observer le contexte du jeu sans le démarrer à sa place.
+      window.AudioContext=class extends AudioContext {
+        constructor(...args){super(...args);window.pgAudio=this}
+      }
+    })
     await page.goto(pathToFileURL(resolve('portable/Petit-Goal.html')).href)
     const start=page.locator('#start:enabled')
+    const sound=page.locator('#sound')
+    const toggleSound=()=>hasTouch?sound.tap():sound.click()
+    async function checkSound(on){
+      assert.equal(await sound.getAttribute('aria-label'),on?'Couper le son':'Activer le son')
+      assert.equal(await sound.locator('use').getAttribute('href'),on?'#speaker':'#silent')
+    }
     await start.waitFor({timeout:20000})
-    assert.equal(await page.locator('#sound').getAttribute('aria-label'),'Activer le son')
+    await checkSound(true)
+    if(target&&!hasTouch){
+      await page.locator('#loader').waitFor({state:'hidden'})
+      await page.screenshot({path:resolve(target,'Accueil.png')})
+    }
     const files=await page.evaluate(()=>Object.keys(window.__pg))
     assert.equal(files.filter(name=>name.startsWith('tribunes/')).length,150)
     assert.deepEqual(files.filter(name=>name.startsWith('models/')).sort(),['models/anims.glb','models/motion.glb','models/town.glb'])
@@ -36,6 +52,7 @@ try {
     if(hasTouch)await start.tap()
     else await start.click()
     await page.waitForTimeout(4300)
+    assert.equal(await page.evaluate(()=>window.pgAudio?.state),'running')
     await page.keyboard.down('ArrowRight')
     await page.waitForTimeout(620)
     await page.keyboard.up('ArrowRight')
@@ -53,8 +70,17 @@ try {
     if(width<500&&target)await page.screenshot({path:resolve(target,'Equipe'+suffix+'.png')})
     await page.keyboard.press('Escape')
     await players.first().waitFor({state:'hidden',timeout:3000})
+    await toggleSound()
+    await checkSound(false)
+    assert.equal(await page.evaluate(()=>localStorage.getItem('pg.sound')),'off')
+    await page.reload()
+    await start.waitFor({timeout:20000})
+    await checkSound(false)
+    await toggleSound()
+    await checkSound(true)
+    await page.waitForFunction(()=>window.pgAudio?.state==='running',null,{timeout:5000})
     assert.deepEqual(errors,[])
     await page.close()
-    console.log(width+' × '+height+' · coupe, jeu, pause, 8 fiches et reprise hors connexion OK')
+    console.log(width+' × '+height+' · coupe, jeu, pause, 8 fiches, reprise et son hors connexion OK')
   }
 }finally{await browser.close()}
