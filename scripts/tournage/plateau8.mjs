@@ -23,7 +23,7 @@ function board(ctx,m,shot){
   ctx.restore()
 }
 
-window.take=async({shot,route,mode,pass})=>{
+window.take=async({shot,route,mode,pass,from=0,to=shot.frames})=>{
   const {view,id,frames,offset=0,rate=2,light}=shot
   const game=view==='game',cup=view==='cup',cheer=view==='cheer',alternate=pass==='B'
   const pitch=el('pitch'),fx=el('effects')
@@ -133,7 +133,7 @@ window.take=async({shot,route,mode,pass})=>{
     if(view!=='penalty'||i>offset-100)draw((i-before)/120)
   }
   for(n=0;n<frames;n++){
-    const keep=mode==='master'||picks.includes(n)||mode==='motion'
+    const keep=n>=from&&n<to&&(mode==='master'||picks.includes(n)||mode==='motion')
     if(!cup)advance(offset+Math.round((n+1)*rate))
     draw(rate/120)
     const held=vfx.feel.held&&!cup
@@ -158,9 +158,9 @@ window.take=async({shot,route,mode,pass})=>{
       if(game)board(ctx,m,shot)
       const url=route+n
       const work=new Promise((ok,bad)=>c.toBlob(blob=>blob?ok(blob):bad(Error('PNG')),'image/png'))
-        .then(blob=>fetch(url,{method:'POST',body:blob})).then(r=>{if(!r.ok)throw Error('Transfer')})
+        .then(blob=>blob.arrayBuffer()).then(body=>fetch(url,{method:'POST',body})).then(r=>{if(!r.ok)throw Error('Transfer')})
       pending.push(work)
-      if(pending.length>=4)await pending.shift()
+      if(pending.length>=2)await pending.shift()
     }
     trace.push(row)
   }

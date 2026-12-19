@@ -69,9 +69,22 @@ try{
    await page.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===new URL(url).origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()})
    await page.goto(url+'?tournage&penos=1',{waitUntil:'domcontentloaded'})
    await page.waitForFunction(()=>!!window.take,null,{timeout:25000})
-   const report=await page.evaluate(data=>window.take(data),{shot,route,mode,pass})
+   const report=await page.evaluate(data=>window.take(data),{shot,route,mode,pass,from:+process.env.FROM||0,to:+process.env.TO||length})
    if(report.size.join('x')!==(raw?'3840x2160':'960x540'))throw Error('Canvas '+report.size)
    await page.close()
+   if(process.env.FROM||process.env.TO){
+     const start=+process.env.FROM||0,end=+process.env.TO||length
+     writeFileSync(join(folder,'part-'+start+'.json'),JSON.stringify({start,end,report}))
+     let next=0
+     while(next<length&&existsSync(join(folder,'part-'+next+'.json'))){
+       const part=JSON.parse(readFileSync(join(folder,'part-'+next+'.json')))
+       if(part.end<=next)throw Error('Empty interval')
+       report.trace.splice(next,part.end-next,...part.report.trace.slice(next,part.end))
+       report.peak=Math.max(report.peak,part.report.peak)
+       next=part.end
+     }
+     if(next<length)continue
+   }
    const pics=report.picks
    const mini=await Promise.all(pics.map(async(n,i)=>({input:await sharp(name(n)).resize(352,198).png().toBuffer(),left:i%3*352,top:Math.floor(i/3)*198})))
    await sharp({create:{width:1056,height:Math.ceil(mini.length/3)*198,channels:3,background:'#042729'}}).composite(mini).jpeg({quality:92}).toFile(join(out,shot.id+'.jpg'))
