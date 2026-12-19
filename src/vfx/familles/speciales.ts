@@ -13,6 +13,9 @@ import type { Moment } from '../moments.ts'
 import { famille,effet,cue,cues,type Ctx,type At } from '../catalogue.ts'
 import { STRETCH,AXIS,PLANE,GLOW,AMBIENT,KEY,createPool } from '../pool.ts'
 import { createRibbons,type Ribbons,type Ribbon } from '../ribbons.ts'
+import { build,makeBatch,makeView } from '../build.ts'
+import { uv } from '../atlas.ts'
+import { BUDGETS } from '../quality.ts'
 import { createFeel } from '../feel.ts'
 import { makeRng } from '../rng.ts'
 import { ANNEAU,ANNEAU_FIN,ECLAT,TRAIT_VITESSE,BOUFFEE,ETOILE,POUSSIERE } from '../formes.ts'
@@ -751,6 +754,7 @@ famille({name:'speciales',on,frame,reset})
  * particule, ni son, ni état.
  */
 export function echauffer(passes=4){
+  const view=makeView(),ink=makeBatch(),glow=makeBatch(),stats={ink:0,glow:0,additive:0,capped:0}
   const kits=[0,1].map(()=>({pool:createPool(),ribbons:createRibbons(),feel:createFeel(),rng:makeRng(3)}))
   const dt=1/60
   for(let pass=0;pass<passes;pass++)for(let r=0;r<EFFETS.length;r++){
@@ -758,7 +762,8 @@ export function echauffer(passes=4){
     const id=keeper?(team?5:2):(team?3:0),o=id*NJ,dir=team?-1:1,ball=e.genre<=PASSE||e.genre===RELANCE
     K.pool=kit.pool;K.ribbons=kit.ribbons;K.feel=kit.feel;K.rng=kit.rng
     kit.pool.clear();kit.ribbons.clear();kit.feel.reset()
-    kit.pool.setLimit(v===2?224:640);kit.ribbons.setLimit(v===2?2:4,v===2?16:28)
+    const budget=v===2?BUDGETS.low:BUDGETS.high
+    kit.pool.setLimit(budget.particles);kit.ribbons.setLimit(budget.ribbons,budget.points)
     reset()
     E.fill(0)
     E[DT]=dt;E[DENS]=v===2?.5:1;E[LIVE]=1;E[BOOSTER]=-1;E[OWNER]=id;E[HALF]=21;E[GOALW]=2.9;E[BAR]=2.6;E[TOP]=pass&1;E[COUNT]=8
@@ -802,6 +807,9 @@ export function echauffer(passes=4){
         B[0]=J[o+JX]+dir*.5;B[2]=J[o+JZ]
         if(f===30&&keeper){B[0]=J[o+JX]+dir*(v%2?1.5:9);noter(M_SAVE)}
       }
+      // Préparer aussi les sommets du sillage sur une image du premier vol.
+      // Les deux tampons restent privés et servent aux 44 spéciales.
+      if(pass===0&&f===10)build(kit.pool,kit.ribbons,view,uv,budget.additive,f*dt,ink,glow,stats)
       if(f===36&&v===0){E[LIVE]=0;step();E[LIVE]=1}
       step()
     }

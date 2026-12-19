@@ -71,6 +71,7 @@ const KEEPER_SKILLS = [
 const THROW_WINDUP = 0.48
 const THROW_FOLLOW = 0.34
 const CORNER_FOLLOW = 0.28
+const DROP_GRAVITY = 26 // Accélération supplémentaire de la Feuille morte (m/s²).
 const R = PITCH.radius
 const STEP = 1 / 120
 // Chaque niveau ajuste la perception, les appels, la finition et le risque pris
@@ -103,6 +104,9 @@ function spawn(id: number, attack: Side): Player {
     id, team, x: dir * x, z: wing === 0 ? 0 : wing === 1 ? -4.45 : 4.45, vx: 0, vz: 0,
     fx: dir, fz: 0, kick: 0, press: 0, lunge: 0, cooldown: 0, recovery: 0,
     dx: 0, dz: 0, think: 0,
+    // Prévoir les durées dès la création. À la première esquive, passer d'un
+    // entier à des fractions de seconde forçait V8 à recompiler le rendu.
+    evade: undefined, dodge: undefined, stumble: undefined, slide: undefined,
   }
 }
 
@@ -174,8 +178,7 @@ export class Match {
   private sinceBounce=1
   galleryPeer=-1
   preparation?:{id:number,load:number,target:number,aim:number}
-  private extraGravity = 0
-  private dropAt = 0
+  private dropAt?: number
   private receiverTime = 1.55
   private cornerTaker = -1
   private cornerTime = 0
@@ -2252,7 +2255,8 @@ export class Match {
     if (this.boosted) b.vz += this.curve * STEP
     b.x += b.vx * STEP
     b.z += b.vz * STEP
-    b.vy -= (9.81 + (this.boosted && this.age >= this.dropAt ? this.extraGravity : 0)) * STEP
+    const dropping = this.boosted && this.dropAt !== undefined && this.age >= this.dropAt
+    b.vy -= (9.81 + (dropping ? DROP_GRAVITY : 0)) * STEP
     b.y += b.vy * STEP
     const field = this.stadium
     const water = b.y <= R && field.id === 'douala' && wet(b.x, b.z)
@@ -2583,7 +2587,8 @@ export class Match {
     this.flight=undefined
     this.boostPlayer = p.id
     this.boosted = true
-    this.curve = this.extraGravity = this.dropAt = 0
+    this.curve = 0
+    this.dropAt = undefined
     this.events.push('boost')
   }
 
@@ -2677,7 +2682,6 @@ export class Match {
         this.ball.vz -= this.curve * flight * 0.5
       } else if (legacy === 4) {
         this.dropAt = flight * 0.48
-        this.extraGravity = 26
       }
     } else {
       const lift = mini ? clamp(0.21 * d, 1, 2.15) :
