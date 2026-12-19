@@ -32,7 +32,7 @@ function faux(stadium='douala'){
     stumble:0,tackleFoot:0,press:0,recovery:0}))
   return {events:[],ball:{x:0,y:.18,z:0,vx:0,vy:0,vz:0},players,lastKicker:0,boosted:false,boostPlayer:-1,shootout:false,penaltyActive:false,
     crossbar:2.6,keeper:-1,owner:-1,receiver:-1,trick:null,comboResult:null,rush:null,link:null,goalPlayer:0,phase:'play',playTick:0,
-    stadium:{id:stadium},pitch:{halfLength:21,halfWidth:12},retrieval:null,restartKind:null,restartPlayer:-1,throwAim:-1,throwWindup:0}
+    stadium:{id:stadium},pitch:{halfLength:21,halfWidth:12,radius:.18},retrieval:null,restartKind:null,restartPlayer:-1,throwAim:-1,throwWindup:0}
 }
 // Un banc : la famille seule, sur le contexte du moteur.
 function banc(level='high',device=desk){
@@ -223,7 +223,7 @@ test('Douala • chaque flaque réagit au pied posé et au tacle, même à petit
 test('Douala • le ballon au ras de l’eau crée un sillage espacé qui cesse à l’arrêt',()=>{
   for(const id of ['douala','biyem','chezln']){
     const {b,m}=pret(id),[x,z]=puddles[0]
-    Object.assign(m.ball,{x,z,y:1,vx:5})
+    Object.assign(m.ball,{x,z,y:m.pitch.radius+.01,vx:5})
     b.pas(m)
     assert.equal(b.pool.count,0)
     m.ball.y=.18

@@ -225,7 +225,7 @@ function on(ctx:Ctx,mo:Moment){
 // L'eau réagit à la semelle réelle. Pour le ballon, espacer les rides
 // par distance parcourue évite de les empiler quand il ralentit.
 function sillage(ctx:Ctx){
-  const b=ctx.m.ball,depth=b.y<=.207?puddleDepth(b.x,b.z):0
+  const b=ctx.m.ball,depth=b.y<=ctx.m.pitch.radius?puddleDepth(b.x,b.z):0
   const impact=Math.max(0,-S[FALL],b.vy)
   S[FALL]=b.vy
   if(!depth){S[WATER]=0;return}
@@ -246,12 +246,12 @@ function sillage(ctx:Ctx){
 // Appuis marqués, traces dans le sable et gerbes de glissade.
 function sols(ctx:Ctx){
   const m=ctx.m,ps=m.players,dt=ctx.dt,dur=solDur(sol),sable=solATraces(sol)
-  const rain=m.stadium.id==='douala'
-  if(rain)sillage(ctx)
+  const puddles=m.stadium.id==='douala'
+  if(puddles)sillage(ctx)
   const n=Math.min(ps.length,JOUEURS)
   for(let i=0;i<n;i++){
     const p=ps[i]
-    if(appuis.cache[i])continue
+    if(appuis.cache[i]||puddles&&p.jump&&p.dodge)continue
     const v=Math.sqrt(p.vx*p.vx+p.vz*p.vz)
     // Au-delà de 9 m/s ce n'est plus une course : le match replace ses joueurs.
     if(v>9){chemin[i]=0;allure[i]=0;continue}
@@ -276,7 +276,7 @@ function sols(ctx:Ctx){
         const at=ctx.at()
         sens(at,v>.5?p.vx:p.fx,v>.5?p.vz:p.fz)
         at.x=p.x+at.dx*.4;at.z=p.z+at.dz*.4;at.id=sol;at.power=Math.min(2.6,1.2+v*.2)
-        const depth=rain?puddleDepth(at.x,at.z):0
+        const depth=puddles?puddleDepth(at.x,at.z):0
         if(depth){
           if(v>.4){
             at.scale=depth;at.id=0;at.power=Math.min(1.25,.35+v*.14)
@@ -291,7 +291,7 @@ function sols(ctx:Ctx){
     tire(m.playTick,i,compte[i]++)
     const at=ctx.at()
     at.id=sol
-    if(rain&&!slide&&v>.45){
+    if(puddles&&!slide&&v>.45){
       const depth=puddleDepth(x,z)
       if(depth){
         sens(at,-p.vx,-p.vz)

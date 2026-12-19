@@ -123,11 +123,11 @@ effet('jeu.trace',trace)
 // retomber sur la terre. Le sillage du ballon reste plus bas qu'un appui.
 effet('jeu.flaque',(ctx,at)=>{
   const force=at.power,depth=at.scale,ball=at.id===1
-  const reach=Math.min(.87*depth,.39+force*.72)
+  const reach=Math.min(1.14*depth,.44+force*.85)
   if(reach>.13){
     const d=ctx.pool.draft()
     d.cell=ANNEAU_FIN;d.mode=PLANE;d.x=at.x;d.z=at.z;d.y=.022
-    d.size=.11;d.grow=reach;d.alpha=.69;d.life=.14+reach*.39;d.fadeOut=d.life*.84
+    d.size=.19;d.grow=reach;d.alpha=.83;d.life=.14+reach*.35;d.fadeOut=.72
     d.r=.55;d.g=.91;d.b=1;d.priority=AMBIENT
     ctx.pool.add()
   }
@@ -135,13 +135,13 @@ effet('jeu.flaque',(ctx,at)=>{
   const n=ctx.n((ball?3:3+Math.floor(force*5))-(ctx.reduced?1:0))
   for(let i=0;i<n;i++){
     const d=ctx.pool.draft(),side=i%2?1:-1,t=T[rang()]
-    const spread=side*(.65+T[rang()]*1.4)*force,push=(.5+T[rang()])*force
+    const spread=side*(.8+T[rang()]*1.6)*force,push=(.82+T[rang()])*force
     d.cell=GOUTTE;d.mode=STRETCH;d.priority=AMBIENT
     d.x=at.x-at.dz*side*.09;d.z=at.z+at.dx*side*.09;d.y=.045
     d.vx=at.dx*push-at.dz*spread;d.vz=at.dz*push+at.dx*spread
-    d.vy=(ball?.6:.94)*(1.25+t*1.88)*force;d.gravity=-11;d.drag=.9
-    d.size=.09+.105*t;d.long=1.6;d.grow=.045
-    d.life=.08+d.vy*.155;d.fadeOut=d.life*.38
+    d.vy=(ball?.66:1.08)*(1.56+t*1.72)*force;d.gravity=-11;d.drag=.9
+    d.size=(ball?.14:.19)+.099*t;d.long=1.6;d.grow=.085
+    d.life=.058+d.vy*.145;d.fadeOut=.32
     d.r=t>.48?.78:.23;d.g=t>.48?.97:.72;d.b=1
     ctx.pool.add()
   }

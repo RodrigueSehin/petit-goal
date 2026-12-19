@@ -2000,7 +2000,7 @@ export class Match {
     const pace = Math.min(1, norm(p.vx, p.vz) / 5.8)
     const intent = norm(p.dx, p.dz)
     const desired = intent * speed
-    if (field.id === 'douala' && desired > 0) {
+    if (field.id === 'douala' && desired > 0 && !(p.jump && p.dodge)) {
       // Même résistance pour l’IA et les deux joueurs, sans modifier la visée.
       // Le lissage annule la pente au bord, sans inertie après la sortie.
       const depth = puddleDepth(p.x, p.z)

@@ -56,6 +56,18 @@ test('Douala · mêmes appuis des deux côtés, demi-tour et arrêt possibles da
   assert.equal(new Set(speeds).size,1)
 })
 
+test('Douala · le freinage attend le retour au sol après une esquive sautée', () => {
+  const [x,z] = puddles[0], game = match('timed')
+  game.owner = -1
+  const runner = game.players[0]
+  Object.assign(runner,{x,z,dx:5.8,vx:5.8,jump:true,dodge:.2})
+  game.move(runner)
+  assert.equal(runner.vx,5.8)
+  runner.dodge = 0
+  game.move(runner)
+  assert.ok(runner.vx < 5.8)
+})
+
 test('Ailleurs, courir aux coordonnées des flaques ne change pas la vitesse du terrain', () => {
   for (const {id,run} of STADIUMS) {
     if (id==='douala') continue
