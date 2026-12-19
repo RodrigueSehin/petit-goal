@@ -14,6 +14,7 @@ import {Spring,fraction} from './corps/rotations.ts'
 // Repère de calcul : celui de `Body`. Mètres, radians, secondes.
 
 const PAS=1/120,deg=Math.PI/180
+const RC=.28,EG=.8,EW=1.3*2*Math.PI,EZ=.25,TV=1
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x))
 const N=8
 
@@ -35,11 +36,11 @@ const PENTE=[26,52]
 /** Bornes autour de la position de repos : mi-hauteur, ourlet. */
 const BORNE=[.04,.13]
 /** L'ourlet de devant a la place de partir loin : rien devant lui. */
-const DEVANT=.03
+const DEVANT=.1
 /** Frottement : part du glissement retirée au contact. */
 const FROTTEMENT=.4
 /** Débattement maximal d'un os d'ourlet. */
-const ANGLE=25*deg
+const ANGLE=25*deg,AVANT=15*deg
 
 const qA=new Quat(),qB=new Quat(),qC=new Quat(),qD=new Quat(),qE=new Quat()
 const vA=new Vec3(),vB=new Vec3(),vC=new Vec3(),vD=new Vec3(),vE=new Vec3()
@@ -102,13 +103,15 @@ export function drape(root:GraphNode){
  const hems=Array.from({length:N},(_,k)=>{
   const a=k*Math.PI/4,s=Math.sin(a),c=Math.cos(a)
   return {haut:node('Hem'+k)!,bas:node('Hem'+k+'Tip')!,sin:s,cos:c,
+   // Devant, rien n'arrête l'ourlet : il peut partir plus loin (freinage).
+   angle:ANGLE+AVANT*Math.max(0,c),
    ancre:new Vec3(.224*s,0,.149*c),d0:new Vec3(HAUT[0]*s,HAUT[1],HAUT[2]*c),e0:new Vec3(BAS[0]*s,BAS[1],BAS[2]*c)}
  })
  const drape0=os.getLocalPosition().clone(),collar0=collar.getLocalPosition().clone()
  const tSpine=spine.getLocalPosition().clone(),tChest=chest.getLocalPosition().clone()
  // Particules : i < 8 à mi-hauteur, i ≥ 8 sur l'ourlet. Repos dans le repère de Drape.
  const repos=new Float64Array(2*N*3),x=new Float64Array(2*N*3),p=new Float64Array(2*N*3),cible=new Float64Array(2*N*3)
- const ancres=new Float64Array(N*3),avant=new Float64Array(N*3),foulee=new Float64Array(N),bat=new Float64Array(N),levee=[false,false]
+ const elan={x:0,v:0},ancres=new Float64Array(N*3),avant=new Float64Array(N*3),foulee=new Float64Array(N),bat=new Float64Array(N),levee=[false,false]
  for(const [k,h] of hems.entries()){
   vA.add2(h.ancre,h.d0);repos.set([vA.x,vA.y,vA.z],3*k)
   vA.add(h.e0);repos.set([vA.x,vA.y,vA.z],3*(k+N))
@@ -126,8 +129,8 @@ export function drape(root:GraphNode){
  }
  const long=[Math.hypot(...HAUT),Math.hypot(...HAUT)+Math.hypot(...BAS)]
  // Capsules du corps, dans le repère de leur os puis dans celui de Body.
- const bassin={a:new Vec3(),b:new Vec3(),r:.15},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
- const yaw=new Spring(.09),retard=new Spring(.12),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
+ const bassin={a:new Vec3(),b:new Vec3(),r:.16},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
+ const yaw=new Spring(.09),retard=new Spring(.16),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
  const penche=new Quat(),qDrape=new Quat(),pDrape=new Vec3(),qBuste=new Quat(),pBuste=new Vec3()
  let pret=false,avance=0
  const versBody=(local:Vec3,out:Vec3)=>qDrape.transformVector(local,out).add(pDrape)
@@ -145,7 +148,7 @@ export function drape(root:GraphNode){
   // dans le monde, puis rattrape le buste (demi-tour, crochet). Lacet total
   // de Drape borné à 14° : au-delà, le bas du maillot entre dans le short.
   if(leger||coupure){retard.x=retard.v=0}
-  else{retard.x=clamp(retard.x-e.virage,-.28,.28);retard.follow(0,dt)}
+  else{retard.x=clamp(retard.x-e.virage,-RC,RC);retard.follow(0,dt)}
   penche.slerp(penche,qB.slerp(Quat.IDENTITY,qA,.3),k(.09))
   qDrape.copy(penche).mul(qB.setFromAxisAngle(Vec3.UP,clamp(yaw.x+retard.x,-.25,.25)/deg))
   pDrape.set(drape0.x+dx.x,drape0.y,drape0.z+dz.x)
@@ -244,12 +247,18 @@ export function drape(root:GraphNode){
    versBody(hems[k].ancre,vA)
    ancres[3*k]=vA.x;ancres[3*k+1]=vA.y;ancres[3*k+2]=vA.z
   }
+  // Le bas libre tourne encore après Drape (demi-tour) et part devant au
+  // freinage : la forme visée se déplace, les particules la suivent avec
+  // leur retard, les capsules du corps les arrêtent.
+  const tour=clamp(TV*retard.x,-.4,.4)-clamp(yaw.x+retard.x,-.25,.25)+clamp(yaw.x,-.25,.25),co=Math.cos(tour),si=Math.sin(tour)
   for(let i=0;i<2*N;i++){
    versBody(vA.set(repos[3*i],repos[3*i+1],repos[3*i+2]),vB)
-   cible[3*i]=vB.x;cible[3*i+1]=vB.y;cible[3*i+2]=vB.z
+   const f=(i<N?.45:1)*clamp(.5+hems[i%N].cos),rx=vB.x-pDrape.x,rz=vB.z-pDrape.z
+   cible[3*i]=pDrape.x+rx*co+rz*si;cible[3*i+1]=vB.y+.35*f*Math.max(0,elan.x);cible[3*i+2]=pDrape.z+rz*co-rx*si+f*elan.x
   }
  }
  function remettre(){
+  elan.x=elan.v=0
   poserAncres()
   x.set(cible);p.set(cible);avant.set(ancres)
   avance=0;pret=true
@@ -260,14 +269,14 @@ export function drape(root:GraphNode){
    const h=hems[k]
    // Particule de mi-hauteur dans le repère de Drape, puis direction depuis le pivot.
    qD.transformVector(vA.set(x[3*k]-pDrape.x,x[3*k+1]-pDrape.y,x[3*k+2]-pDrape.z),vA)
-   borner(arc(h.d0,vB.sub2(vA,h.ancre),qA),ANGLE)
+   borner(arc(h.d0,vB.sub2(vA,h.ancre),qA),h.angle)
    h.haut.setLocalRotation(qA)
    // Pointe : depuis le pivot réel de Tip, dans le repère de Hem.
    const o=3*(k+N)
    qD.transformVector(vA.set(x[o]-pDrape.x,x[o+1]-pDrape.y,x[o+2]-pDrape.z),vA)
    qA.transformVector(h.d0,vC).add(h.ancre)
    qB.copy(qA).conjugate().transformVector(vB.sub2(vA,vC),vB)
-   h.bas.setLocalRotation(borner(arc(h.e0,vB,qC),ANGLE))
+   h.bas.setLocalRotation(borner(arc(h.e0,vB,qC),h.angle))
   }
  }
 
@@ -277,6 +286,10 @@ export function drape(root:GraphNode){
   if(leger){pret=false;return false}
   if(coupure||!pret){remettre();ecrire();return true}
   capsules()
+  // Élan : oscillateur sous-amorti poussé par la décélération. L'ourlet part
+  // devant, revient, repasse un peu derrière.
+  {const freine=Math.max(0,-clamp(e.az,-60,60))
+   elan.v+=(EG*freine-EW*EW*elan.x-2*EZ*EW*elan.v)*dt;elan.x=clamp(elan.x+elan.v*dt,-.04,.15)}
   avant.set(ancres)
   poserAncres()
   // Le joueur tourne : dans son repère, le tissu libre reste en arrière.

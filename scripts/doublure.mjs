@@ -76,7 +76,10 @@ export function solidify(pattern,part,normalsAt){
   const k=offset(a,part==='Socks'?.004:.0075,'ink')
   // Le trait d'encre dépasse de 7 mm chaque bord libre : col, revers, ourlet
   // et jambes du short sont cernés comme la silhouette, vus de face ou d'en haut.
-  const t=beyond.get(a)
+  // Pas au revers de la manche : bras en arrière, ce rabat d'encre dépassait
+  // du dessus de la manche en un angle droit et doublait le trait (planche
+  // j0-course-manches).
+  const t=kind===2&&part!=='Shorts'?null:beyond.get(a)
   if(t)all[k].p=all[k].p.map((x,j)=>x+BORD_ENCRE*t[j])
   ink.set(a,k)
  }

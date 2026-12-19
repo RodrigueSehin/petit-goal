@@ -92,8 +92,8 @@ const lumiere=`
 // le dessin garde clair : elle multiplie la couleur finale, avec un bord net.
 // Le fond d'une ouverture est encore plus sombre que l'ombre portée.
 const couleur=`
-  color*=mix(vec3(1.),vec3(.44,.39,.55),smoothstep(.5,.62,tissuOmbre));
-  color*=1.-.35*smoothstep(.93,1.,tissuOmbre);
+  color*=mix(vec3(1.),vec3(.38,.34,.5),smoothstep(.5,.62,tissuOmbre));
+  color*=1.-.5*smoothstep(.93,1.,tissuOmbre);
   color*=mix(vec3(1.),vec3(.5,.46,.62),tissuPlisOmbre());`
 
 export const tissu={

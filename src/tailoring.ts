@@ -116,7 +116,7 @@ function contacts(root:GraphNode){
   // Les clés correctives remontent l'ourlet sans passer par les os.
   pC.addScaled(pN,etat.ourlet)
   short[0]=pC.x;short[1]=pC.y;short[2]=pC.z;short[3]=.34
-  short[4]=pN.x;short[5]=pN.y;short[6]=pN.z;short[7]=.13
+  short[4]=pN.x;short[5]=pN.y;short[6]=pN.z;short[7]=.085
   short[8]=1;short[9]=0;short[10]=0;short[11]=0
  }
  // Dans le jeu, les bords sont relevés juste avant le rendu : un personnage
@@ -148,7 +148,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  })
  const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
   lower:node('Forearm'+s),axis:node('Forearm'+s).getLocalPosition().clone().normalize(),home:node('Sleeve'+s).getLocalPosition().clone(),
-  shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,22),c:new Hinge(2.65,.47,22)}))
+  shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,30),c:new Hinge(2.65,.47,30)}))
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
  const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0,ReachL:0,ReachR:0,TwistL:0,TwistR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
@@ -213,7 +213,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
     const side=i?-1:1,arm=arms[i],wave=run*Math.cos(phase+.32)*side
     arm.a.solve(19*wave-.09*drive,-20)
     // Au sprint, les jambes du short flottent : battement rapide en plus de la foulée.
-    const flotte=6*clamp((run*5.8-3.5)/2.3)*Math.sin(clock*31.4+2.1*i)
+    const flotte=14*clamp((run*5.8-3.5)/2.3)*Math.sin(clock*31.4+2.1*i)
     const ample=16
     arm.b.solve(ample*wave+.09*drive+flotte,thighLimit)
     arm.c.solve(-ample*wave-.09*drive-flotte,thighLimit)
