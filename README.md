@@ -1,115 +1,22 @@
-# Petit Goal
+<p align="center">
+  <a href="https://petitgoal.lndev.me/"><img src="src/logo.svg" width="280" alt="Petit Goal"></a>
+</p>
 
-Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](docs/publication.md).
+<p align="center">
+  <strong><a href="https://petitgoal.lndev.me/">Play now</a></strong> · <a href="docs/guide/README.md">Guide en français</a> · <a href="LICENSE">License</a>
+</p>
 
-**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Petit Goal** brings street football from Biyem-Assi in Yaoundé, Cameroon 🇨🇲 to your browser.
 
-**[Licence de consultation et d’usage personnel](LICENSE)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
+Play 3v3 against the AI or with a friend. Pick your team and win three matches to lift the **Coupe des Quartiers**.
 
-![Petit Goal](src/logo.svg)
+## Run locally
 
-[Bilan 0.9](docs/revision-09.md) · [Kit de marque](brand/README.md) · [Combos](docs/combos.md) · [Les 15 étapes de la 0.8.0](docs/revision-08.md) · [Avant et après](docs/renders/README.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
+Use Node.js 22.22.2.
 
-**Commandes → Réglages → Langue** permet de choisir **Auto**, **Français** ou **English** depuis l’accueil ou une pause. Le navigateur mémorise le choix. En mode Auto, l’interface s’affiche en français si la langue principale du navigateur est le français (`fr`, `fr-CM`, `fr-FR`…), en anglais dans les autres cas. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
+```sh
+npm ci
+npm run dev
+```
 
-Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
-
-**[Coupe des Quartiers](docs/coupe.md)** lance un tournoi solo à huit équipes. Choisis ton club, le jeu tire sept adversaires et sept stades différents. Trois victoires te mènent au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
-
-Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion. Deux chantiers sont prêts mais pas encore branchés au jeu : [Neon](neon/README.md) (Postgres) pour la partie rapide, les joueurs en ligne, les profils et les classements, et [un relais en direct](relay/README.md) pour jouer entre inconnus.
-
-**Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, redemande le ballon dès son départ, avant que ton partenaire le contrôle.
-
-**Entraînement** enchaîne [15 exercices dans la cour de Mado](docs/commandes.md#la-cour-de-mado) puis passe en **Jeu libre** sans limite de temps. Pour travailler un geste au choix, mets le jeu en pause et utilise le sélecteur d’exercices. Tu y trouveras aussi les 11 attaques des clubs et les spéciales des 11 gardiens.
-
-## Entrer sur le terrain
-
-Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome. Pour les tests et les comparaisons, installer Chromium avec `npx playwright-core install chromium` ou renseigner `CHROME_PATH`. Les films de contrôle demandent aussi FFmpeg avec VP9.
-
-- Sur téléphone, ouvrir [le jeu](https://petitgoal.lndev.me/) dans le navigateur. Voir [le guide téléphone](docs/telephone.md).
-- Le lien [Tester les pénos](https://petitgoal.lndev.me/?penos=1) ouvre directement la présentation du nul de La Santé. Avec Vite en local, `?touche=face` prépare une touche en Petit Goal et `?atelier=1` ouvre l’atelier.
-- Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les scènes, les polices et les sons.
-- Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
-- Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
-- Pour les tests automatisés, lancer `npm test`. La campagne de 180 matchs est incluse. Pour une vérification rapide sans les trois séries longues, utiliser `PETIT_GOAL_SOAK=0 npm test`.
-
-Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la racine du projet. Le navigateur n’a pas besoin de Node pour jouer à l’édition autonome.
-
-## Jouer
-
-En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
-
-Appuie sur **N** ou touche la lune ou le soleil pour [changer la lumière](docs/eclairage.md). Le passage par le crépuscule dure 3,2 secondes. Tu peux inverser le mouvement à tout instant, sans interrompre le jeu.
-
-Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
-
-Sur l’accueil, les flèches parcourent les règles et les trois boutons choisissent la difficulté. Le rendu animé est commun à tout le jeu. Dans **Galerie**, choisis un portrait puis **Voir le geste** pour jouer la démonstration de sa spéciale. **Commandes** explique les gestes et permet de choisir la taille des commandes tactiles et le côté du stick. La difficulté est mémorisée localement si le navigateur le permet. Le son démarre coupé à chaque ouverture. Les bulles des tribunes restent visibles en silence.
-
-Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contrôlé. L’IA gère les appels de tes partenaires. Le chevron blanc indique le destinataire. Oriente et utilise **Percée** pour le lancer ou **Lob** pour franchir le premier défenseur. Oriente le déplacement avant de passer ou viser. Le contrôle suit le destinataire et sélectionne automatiquement un défenseur lorsque l’adversaire a le ballon. Une pression sur la commande de changement permet de choisir un autre défenseur, en orientant le stick si besoin. Lors d’une sortie, le relanceur va chercher un ballon proche et accessible. Sinon un ramasseur le rapporte. La touche se joue à deux mains. Oriente et presse la passe. Sur la ligne de fond, le dernier contact détermine le corner ou la remise en jeu. La caméra démarre en vue de dessus. Le bouton caméra passe à la vue de côté, puis en trois quarts et revient à la vue de dessus. Le jeu mémorise le dernier choix explicite. La main affiche ou masque les commandes tactiles.
-
-| Action | Clavier | DualSense PS5 | Xbox |
-| --- | --- | --- | --- |
-| Déplacement, visée | Flèches, ZQSD ou WASD | Stick gauche ou croix directionnelle | Stick gauche ou croix directionnelle |
-| Passe ou pressing | J | Croix | A |
-| Passe dans la course | I | Triangle | Y |
-| Passe lobée | U | Carré | X |
-| Geste technique | E + direction | Stick droit | Stick droit |
-| Prendre le gardien en défense | P | R3 | Clic du stick droit |
-| Appel | Maintenir C | Maintenir L1 | Maintenir LB |
-| Combo d’équipe | O | L1 + R1 | LB + RB |
-| Caméra | V | R1 | RB |
-| Éclairage du quartier | N | Icône de lune | Icône de lune |
-| Tir ou tacle | K ou Espace | Rond | B |
-| Spéciale en possession | Maintenir K ou Espace | Maintenir Rond | Maintenir B |
-| Changer, esquiver ou poser le ballon | L | L1 | LB |
-| Sprinter | Maintenir Maj | R2 | RT |
-| Pause | Échap | Options | Menu |
-
-Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le focus à la page puis appuyer sur un bouton. La mention de connexion apparaît en bas du menu si le navigateur expose le périphérique en mappage standard. Avec le stick ou la croix, monter et descendre pour changer de ligne, gauche et droite pour régler une option. Croix ou A confirme. Rond ou B revient. Un geste au clavier ou à la souris peut être nécessaire pour déverrouiller le son. En cas de problème de détection sur le fichier autonome, privilégier la version servie sur localhost dans Chrome. Voir les [commandes détaillées](docs/commandes.md).
-
-### Les deux modes
-
-| Mode | Terrain | Cages | Fin du match |
-| --- | --- | --- | --- |
-| La Santé | 42 × 24 m | 5,80 × 2,60 m, avec gardien | 3 minutes de jeu effectif, puis tirs au but en cas d’égalité. |
-| Petit Goal | 36 × 20 m | 1,65 × 0,85 m, sans gardien | La première équipe à 3 buts gagne. Sinon, le score à 3 minutes est définitif, même à égalité. |
-
-Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Avec les équipes de départ, Yvan et Brice gardent les cages. Le jeu choisit des couleurs distinctes pour les maillots de champ et les gardiens.
-
-**Trois solutions au coup d’envoi sur grand terrain.** Avec LN, combine ↑ + J pour Aïcha, ↓ + J pour Nono ou ← + J pour Yvan. En face, Grâce rejoint Loïc et Mélissa. Sur petits buts, Yvan et Brice jouent dans le champ à la place de Nono et Grâce.
-
-**Passe en retrait.** Au coup d’envoi de La Santé, oriente vers ta cage et appuie sur Passe (← + J, stick gauche + Croix sur PS5 ou A sur Xbox). Dès la réception, dirige Yvan comme LN. Le sprint sert à accélérer. Tant que tu gardes la direction de la passe vers ta propre cage, Yvan évite de rentrer dans ses filets. Recentre le stick pour pouvoir reculer volontairement.
-
-**Ballon en main.** Après une prise, la direction sert à viser le partenaire marqué en vert menthe. Passe relance, Tir dégage et un appui long lance la Flèche si elle est prête. Pour partir avec la balle, appuie sur **L** au clavier, **L1** sur PS5, **LB** sur Xbox ou **Poser** sur téléphone. Sans commande, Yvan pose le ballon après 3 s. Sur un six mètres, la même touche rend la conduite possible et le délai de relance automatique reste de 4 s.
-
-**Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
-
-Chaque joueur a sa spéciale. Le maintien dure 0,58 s, ou 0,25 s pour Bico. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](docs/specials.md).
-
-**Tirs au but.** Dans La Santé, si les deux équipes sont à égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, le match reste nul. La [feuille de match](docs/fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](docs/commandes.md#penalty).
-
-**Duels et remises.** Un tacle ne provoque ni carton ni penalty. Pour récupérer le ballon, cherche l'ouverture sur le côté. Le dos du porteur protège la balle. Quand tu as le ballon, utilise Changer juste avant le contact pour sauter ou faire un crochet. À la sortie, les ramasseurs renvoient la balle. Changer accélère la remise. À la touche, vise puis utilise Passe ou Tir pour choisir la profondeur. [Voir les gestes](docs/regles08.md).
-
-Chaque règle accepte Débutant, Confirmé ou Expert. L’IA change de rythme, de précision et de prise de décision. L’équipe humaine conserve les mêmes capacités.
-
-## Où retrouver les décisions
-
-| Document | Sujet |
-| --- | --- |
-| [Étude des deux jeux et plan en huit points](docs/references.md) | Observations de jeu, écarts, corrections et critères de vérification |
-| [Appuis](docs/appuis.md), [célébrations](docs/celebrations.md) et [terrain](docs/terrain.md) | Course, semelles, végétation et budget mobile |
-| [Journal](docs/journal.md) | Demande initiale, changements de cap, choix, outils, coûts et limites |
-| [Feuille de route](docs/feuille-de-route.md) | Priorités, critères d’acceptation, risques et suite |
-| [Architecture](docs/architecture.md) | Répartition des fichiers, chaîne de production, caméra et animation |
-| [Filets](docs/filet.md) | Réaction des mailles en cas de but, frappe sur le poteau ou barre |
-| [Simulation](docs/simulation.md) | Physique, décisions de l’IA, règles et paramètres |
-| [Commandes](docs/commandes.md) | Console, clavier, tactile, navigation et tests |
-| [Personnages](docs/personnages.md) et [portraits](docs/portraits.md) | Articulations, coiffures, Blender et rendu de couverture |
-| [Quartier](docs/quartier.md) | Construction de la place, public, export GLB |
-| [Voix](docs/voix.md) et [mixage](docs/mixage.md) | Prises, montage, effets, déclencheurs et crédits |
-| [Recette](docs/recette.md) | Vérifications effectuées et essais à mener sur matériel réel |
-| [Droits](docs/droits.md) | Conditions de redistribution, composants tiers et provenance des voix |
-
-Les joueurs ne prononcent aucune réplique. Voir les [réactions des tribunes et le relevé des crédits](docs/sons.md).
-
-Voir la [licence du jeu](LICENSE) et les [notices des composants tiers](public/licenses). Le site de LN donne accès au jeu contre l’IA. Aucun compte joueur ni serveur multijoueur n’est nécessaire.
+Built by [LN](https://lndev.me/) with PlayCanvas, TypeScript and Blender.

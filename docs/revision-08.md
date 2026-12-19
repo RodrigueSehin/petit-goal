@@ -24,7 +24,7 @@ La colonne « Fait » exige toutes les validations de l’étape. « Non fait »
 | 12 | [Sons et tribunes](sons.md) | Non fait | 338 | 50 matchs sonores simulés et 150 textes. Réactions synthétiques locales intégrées. Les enregistrements régionaux ElevenLabs manquent. |
 | 13 | [Fresque de chargement](renders/chargement/apres/chargement.webm) | Fait | 340 | 58 220 octets avec les deux polices. Mouvement réduit testé. Aucun portrait en attente de modèle. |
 | 14 | [Vérification visuelle](relecture.md) | Fait | 340 | 272 planches comparatives et 23 vidéos de cinq secondes. Les huit [critères en pixels](mesures-pixels.md) passent. |
-| 15 | [Livraison](../README.md) | Non fait | 340 | Code, site, fichier autonome et procédure de reprise préparés. La recette sur matériel réel reste ouverte. |
+| 15 | [Livraison](guide/README.md#entrer-sur-le-terrain) | Non fait | 340 | Code, site, fichier autonome et procédure de reprise préparés. La recette sur matériel réel reste ouverte. |
 
 ## Ce que les mesures démontrent
 

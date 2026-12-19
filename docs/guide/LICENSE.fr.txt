@@ -1,0 +1,71 @@
+PETIT GOAL
+Licence de consultation et d’usage personnel · version 1.0
+18 décembre 2026
+
+Développé par LN · https://lndev.me/
+Dépôt officiel : https://github.com/ln-dev7/petit-goal
+Jeu officiel : https://petitgoal.lndev.me/
+
+© 2026 Les titulaires des droits sur les éléments originaux de Petit Goal.
+Tous droits réservés, sous réserve des autorisations ci-dessous.
+
+1. Périmètre
+
+Cette licence couvre les éléments originaux de Petit Goal sur lesquels
+les titulaires peuvent accorder des droits, notamment le code, les scripts,
+la documentation, les scènes, modèles, illustrations, animations, sons,
+éléments d’interface et versions compilées du jeu. La consultation
+publique des sources ne constitue pas une licence open source.
+
+2. Ce que vous pouvez faire
+
+Les titulaires vous accordent une autorisation gratuite, personnelle,
+non exclusive et non transférable, pour les usages suivants :
+
+- jouer sur le site officiel et partager les liens officiels ;
+- consulter et étudier les sources ;
+- télécharger, compiler, exécuter et modifier le jeu en privé sur vos
+  appareils pour votre usage personnel et non commercial, y compris
+  pour le tester sur votre propre réseau local ;
+- conserver les copies nécessaires à ces usages et une sauvegarde privée.
+
+Conservez les avis de droits, les crédits et les licences dans vos copies.
+
+3. Redistribution et exploitation interdites sans autorisation
+
+Sauf dans les cas visés aux articles 2 et 4, il faut obtenir au préalable
+l’autorisation écrite des titulaires concernés pour :
+
+- publier, redistribuer, transférer, partager, vendre, louer ou concéder
+  en sous-licence tout ou partie protégée du projet, à titre gratuit ou
+  payant, sous sa forme originale ou modifiée ;
+- proposer un miroir du dépôt, une archive téléchargeable, une copie du
+  fichier autonome, un portage, une application ou un déploiement tiers
+  accessible au public, même avec mention de l’auteur ;
+- extraire ou réutiliser des éléments protégés dans un autre produit,
+  les mettre à disposition d’un tiers ou les exploiter commercialement.
+
+Un soutien financier ne confère aucun droit supplémentaire. La licence
+n’autorise pas à présenter un projet tiers comme une version officielle.
+
+4. Dépôt public, droits des tiers et loi applicable
+
+Cette licence ne limite ni les droits que les conditions de GitHub
+accordent pour un dépôt public, notamment la consultation et les forks
+sur la plateforme, ni les droits que la loi interdit de restreindre.
+Un fork ne confère pas, à lui seul, une autorisation d’héberger le jeu
+sur un autre site ou d’en distribuer des copies hors de ces droits.
+
+Les éléments tiers conservent leurs propres conditions. Les notices
+figurent dans public/licenses/ et dans la version autonome. Les voix
+de synthèse restent soumises aux conditions applicables à leur création.
+Aucun droit sur le modèle vocal ou l’identité d’un interprète n’est cédé.
+Les autorisations distinctes déjà accordées restent régies par leurs
+propres conditions. Cette licence n’enlève aucun droit acquis.
+
+5. Garanties et demandes
+
+Le projet est fourni en l’état, sans promesse de disponibilité, de
+maintenance ou d’adéquation à un usage particulier, dans les limites
+permises par la loi. Pour tout autre usage, contactez LN via
+https://lndev.me/ et obtenez les autorisations écrites nécessaires.
