@@ -200,3 +200,29 @@ Corrections faites ensuite :
 - **Ballon et joueurs** : l'étoile du tacle se pose à côté du contact, plus sous les deux corps ; l'étoile du départ d'une spéciale est plus petite et un peu devant le pied ; un seul grand anneau, qui se referme en 0,3 s, à la frappe finale d'un combo d'équipe ; la bouffée de la frappe d'un penalty reste au ras du sol, sous la ligne du ballon vu par la caméra du tireur.
 - **Spéciales discrètes en gris** : sillages de la Spirale, de la Cuillère et de l'Arrêt plus larges ; semis et balises de Pomme de pin, Arrêt, Cloche, Arc et Bol agrandis.
 - **Mesure** : le banc mesure la couverture du ballon sur chaque image du dixième de seconde qui suit un événement, en plus d'une image sur trois.
+
+### Tour 3
+
+| # | Critère | Tour 1 | Tour 2 | Tour 3 |
+|---|---|---|---|---|
+| 1 | Les moments forts se sentent | 3 | 3 | 4 |
+| 2 | Ballon et joueurs visibles | 3 | 3 | 3 |
+| 3 | Un seul style | 4 | 4 | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 | 3 | 4 |
+| 5 | Minutage net | 3 | 4 | 3 |
+| 6 | Hiérarchie juste | 3 | 4 | 4 |
+| 7 | Son (d'après les mesures) | 4 | 4 | 4 |
+| 8 | Confort et réduction | 3 | 3 | 4 |
+| 9 | Téléphone et vue de dessus | 3 | 2 | 4 |
+| 10 | Nuit et stades | 3 | 3 | 4 |
+| 11 | Fluide | 4 | 4 | 3 |
+
+Le tour 3 juge les clips refaits après les corrections du tour 2, dont pour la première fois la vue trois quarts, le téléphone, le 1 920 × 1 080 et les dix stades. Les critères 5 et 11 retombent à 3 pour un seul défaut, vu sur trois clips : l'impact apparaît, disparaît deux images, puis revient. Ce défaut venait du banc et non du jeu : après chaque mesure de couverture, l'image « sans effets » restait affichée pendant un arrêt sur image. Corrigé (`vfx/index.ts`, `visible`).
+
+Corrections faites ensuite :
+
+- **Joueurs dégagés** : au départ d'une spéciale, quatre traits de recul au lieu de sept, partis à 0,9 m du ballon (`wall`) ; à la frappe finale d'un combo d'équipe, quatre formes de motif brèves, nées derrière le ballon (`triangle`, `correspondance`) ; l'éclat d'une spéciale sur un montant reste du côté du montant (`drive`).
+- **Tacle glissé** : étoile d'impact franche, à côté du contact.
+- **En gris** : la Cucchiaio sème des croix au sol, et non plus des anneaux proches des balises de la Cloche.
+
+Restent ouverts : la bulle du public pendant la reprise au ralenti d'un penalty (`penalty-gardien`, 0,43 du ballon sur une image) ; la boîte du porteur, qui n'est mesurée que lorsque quelqu'un a le ballon ; la secousse, qui ne se juge pas sur des images fixes (elle est vérifiée par les tests de `vfx-camera.test.mjs`).
