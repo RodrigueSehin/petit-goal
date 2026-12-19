@@ -8,7 +8,7 @@
 
 **Petit Goal** is a browser game inspired by street football across Cameroon. 🇨🇲
 
-Play 3v3 against the AI or with a friend. Pick your team and win three matches to lift the **Coupe des Quartiers**.
+Play 3v3 against the AI, a friend or an online opponent. Pick your team and win three matches to lift the **Coupe des Quartiers**.
 
 ## Run locally
 
@@ -20,3 +20,5 @@ npm run dev
 ```
 
 Built by [LN](https://lndev.me/) with PlayCanvas, TypeScript and Blender.
+
+[Bicycle Kicks](https://bicycle-kicks-e179jl.uat.rive.to/) inspired me to build Petit Goal.

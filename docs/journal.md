@@ -1,5 +1,17 @@
 # Journal du projet
 
+## 19 décembre 2026 · Face-à-face et échauffement en ligne
+
+Sur [l’accueil](../src/ui/duoHome.ts), **Deux joueurs** prend place à côté de **Jouer**. **Entraînement** rejoint la barre du haut. Les deux maillots or et cyan reprennent les repères des joueurs. La [fenêtre de duel](../src/duo.ts) ouvre **Même Wi-Fi** sur tous les appareils, puis propose **En ligne** et **Sur cet appareil**. En paysage sur téléphone, les onglets passent à gauche pour garder les boutons visibles. Le choix « Ensemble » a été retiré. Les invitations, la file et le protocole refusent désormais une partie coopérative.
+
+**Trouver un adversaire** lance un [échauffement](../src/match.ts) avec les coéquipiers de son club. Le joueur peut dribbler, passer et tirer en attendant. Les adversaires sont inactifs et invisibles, les buts restent ouverts et le ballon revient au centre après une sortie ou un but. Les filets réagissent pendant 0,65 s. Cet échauffement local ne transmet ni score ni temps de jeu au match. Quand les deux joueurs se rejoignent, chacun choisit son club et la partie commence à 0–0.
+
+La [barre de recherche](../src/ui/warmupBar.ts) donne accès au retour et au match contre l’IA. En cas d’erreur, R ou un clic du stick gauche relance la recherche sur place. Les [commandes détaillées](reseau.md) figurent dans les guides français et anglais. La [file](../src/online.ts) libère le ticket même si la réponse arrive après l’annulation. Le choix « Terrain surprise » reste disponible après un retour. Le [relais](../src/relayLink.ts) envoie le message de départ avant de fermer la connexion.
+
+Le README cite [Bicycle Kicks](https://bicycle-kicks-e179jl.uat.rive.to/) comme source d’inspiration. Les quatre captures du guide Wi-Fi ont été renouvelées.
+
+Vérification locale avec Node 22.22.2 et Chromium. Les 695 tests du jeu et les 5 du relais passent. Le [parcours à deux navigateurs](../tests/deux-joueurs.test.mjs) couvre les invitations Wi-Fi, le clavier, le tactile et une DualSense simulée, une panne, une nouvelle recherche et le passage en match. Les [essais d’échauffement](../tests/online-warmup.test.mjs) couvrent les deux règles. Le fichier autonome a été compilé et testé en 1280 × 800, 844 × 390 et 390 × 844. Vite signale toujours la taille du fichier JavaScript principal. Restent à vérifier le relais public entre deux réseaux et les commandes sur matériel physique.
+
 ## 19 décembre 2026 · Passes et accueil de Petit Goal
 
 Sur l’accueil, [la fiche Petit Goal](../src/shootout/modes.ts) indique « 3 buts ou 3 min. Nul possible. » ou « 3 goals or 3 min. Draws stand. ». Elle tient sur une ligne dans les deux langues. Les règles et la taille des buts restent les mêmes.

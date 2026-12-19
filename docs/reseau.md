@@ -2,7 +2,7 @@
 
 À l’accueil, choisissez le stade, le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
 
-Sur un même appareil, choisissez aussi les équipes à l’accueil. Avec **2J**, choisissez ensuite comment jouer. **Face à face** vous oppose. **Ensemble** vous place dans la même équipe face à l’IA. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les commandes des équipes en face à face.
+Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. **Même Wi-Fi** s’ouvre par défaut, suivi de **En ligne** et **Sur cet appareil**. Pour partager un appareil, choisissez d’abord les équipes à l’accueil. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
 
 ## Sur cet appareil
 
@@ -21,10 +21,10 @@ Chaque manette doit être réveillée avec un bouton. Avec une manette, elle rev
 
 Les deux appareils doivent utiliser la même version du jeu et le [protocole 7](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
-1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **2J → Sur le même Wi-Fi**.
+1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **Deux joueurs → Même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.
 3. L’autre touche **Rejoindre**, puis la partie qui correspond au prénom et au code affichés. Si la liste est vide, saisir les six caractères ou scanner le QR avec l’appareil photo du téléphone. Le bouton de scan apparaît aussi dans les navigateurs compatibles.
-4. En face à face, chacun choisit son club. Si les deux joueurs choisissent le même, le créateur le garde et l’invité en choisit un autre. En coopération, le premier choisit le club commun et le second l’adversaire. Le match commence après les deux choix.
+4. Chacun choisit son club. Si les deux joueurs choisissent le même, le créateur le garde et l’invité en choisit un autre. Le match commence après les deux choix.
 
 Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de confiance car les appareils qui partagent votre accès Internet peuvent voir la partie et la rejoindre. Le QR contient le lien du jeu et les six caractères. Le scan intégré utilise la caméra sur place et l’arrête à la lecture ou à la fermeture.
 
@@ -32,7 +32,11 @@ Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de
 
 ## En ligne
 
-**2J → En ligne → Trouver un adversaire** met en relation deux personnes qui ne se connaissent pas, sur n’importe quel réseau. Le premier qui cherche attend, le suivant qui a choisi le même mode et la même règle le rejoint. Le premier garde ses réglages, puis chacun choisit son club comme sur le Wi-Fi. Le match passe par [un relais en direct](../relay/README.md) sur Cloudflare plutôt que d’appareil à appareil.
+**Deux joueurs → En ligne → Trouver un adversaire** cherche une personne qui a choisi la même règle de match, quel que soit son réseau. La file utilise Upstash. La première personne garde ses réglages de terrain et de difficulté. Chacun choisit son club après connexion au [relais en direct](../relay/README.md) sur Cloudflare.
+
+Pendant la recherche, faites des passes et tirez avec votre équipe sur un terrain sans adversaire. Le ballon revient au centre après un but ou une sortie. Le match commence à 0–0 avec trois minutes au chrono, quelles que soient les actions réalisées pendant l’échauffement.
+
+**Retour** (Échap ou pause) quitte la file et revient à l’onglet **En ligne**. **Jouer contre l’IA** (Entrée, L2 ou LT) annule aussi la recherche et lance un match solo. En cas d’échec, **Réessayer** (R, L3 ou LS) relance la recherche sur le même terrain.
 
 ## Une séance à deux
 
@@ -52,7 +56,7 @@ Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la
 
 Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Goal, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
 
-Le mode **En ligne** utilise [une seconde fonction](../api/quick.js) sur la même base Upstash, plus `RELAY_URL` et `RELAY_SECRET` pour [le relais](../relay/README.md#mettre-en-service). Sans elles, le bouton affiche que le jeu en ligne n’est pas disponible.
+Le mode **En ligne** utilise [une seconde fonction](../api/quick.js) sur la même base Upstash, plus `RELAY_URL` et `RELAY_SECRET` pour [le relais](../relay/README.md#mettre-en-service). Sans elles, l’échauffement reste jouable et un message signale que le jeu en ligne est indisponible.
 
 En développement et en prévisualisation Vite, [l’adaptateur de test](../server/local.mjs) limite l’accès à la boucle locale et garde les invitations en mémoire. En production, la fonction refuse les invitations si le stockage partagé manque. Voir les [choix et limites](decisions.md#invitations).
 
@@ -61,6 +65,8 @@ En développement et en prévisualisation Vite, [l’adaptateur de test](../serv
 L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané courant selon l’effectif. En version 4 du protocole, la remise avec ramasseurs peut atteindre 231 octets. L’invité interpole les poses avec 100 ms de recul et rejoue jusqu’à 150 ms de commandes non acquittées pour sa correction visuelle. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
 
 Le [test de l’interface](../tests/deux-joueurs.test.mjs) fait jouer deux contextes Chrome sur un seul ordinateur avec un écran de bureau et une fenêtre tactile de 850 × 390. Il contrôle les trois accès à une invitation et les textes affichés. Le test compare les modules du QR au lien attendu. La lecture par une vraie caméra reste à vérifier. La suite utilise Chrome installé ou le chemin indiqué par `CHROME_PATH`. Avec `PG_DUO_CAPTURE=1`, elle actualise les quatre captures ci-dessus.
+
+Le scénario en ligne utilise deux navigateurs, une file en mémoire et un relais WebSocket simulé sur le poste. Il contrôle l’ordre des onglets, les commandes, les passes, le départ contre l’IA, la reprise après indisponibilité et le passage au choix des clubs. Définir `PG_WARMUP_CAPTURE` avec un dossier de sortie pour conserver les captures. Les [tests de recherche](../tests/online.test.mjs) couvrent aussi les réponses tardives et le départ avant la fermeture du relais.
 
 Les [tests de transport](../tests/duo-network.test.mjs) relient deux instances sous Node à 50, 150 et 300 ms de délai aller avec 0, 5 et 20 % de pertes. Ils vérifient les scores, les événements, la reprise et les variations de position sur la course testée.
 

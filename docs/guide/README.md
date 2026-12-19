@@ -4,7 +4,7 @@
 
 Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../publication.md)
 
-**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Goal s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Goal s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. Joue contre l’IA ou affronte un autre joueur.
 
 **[Licence de consultation et d’usage personnel](LICENSE.fr.txt)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
@@ -20,7 +20,15 @@ Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque éq
 
 **[Coupe des Quartiers](../coupe.md)** lance un tournoi solo à huit équipes. Choisis ton club, le jeu tire sept adversaires et sept stades différents. Trois victoires te mènent au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
 
-Dans **2J**, joue sur le même appareil, choisis **Sur le même Wi-Fi**, ou **En ligne** pour affronter un inconnu n’importe où. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](../reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion. En ligne, la mise en relation passe par Upstash et le match par [un relais en direct](../../relay/README.md) sur Cloudflare. Un chantier [Neon](../../neon/README.md) (Postgres) est prêt mais pas encore branché : profils, joueurs en ligne et classements.
+Pour un face-à-face, choisis **Deux joueurs** à côté de **Jouer**.
+
+- **Même Wi-Fi** s’ouvre par défaut. Sur le premier appareil, touche **Créer une partie**. Sur le second, touche **Rejoindre** ou scanne le QR. Chacun choisit ensuite son équipe. Les invitations demandent Internet et un [service de mise en relation configuré](../reseau.md#hébergement).
+- **En ligne** te permet d’affronter un inconnu. Touche **Trouver un adversaire** et échauffe-toi avec tes coéquipiers, sans adversaire, score ni chrono. Dès que la connexion est établie, choisis ton club.
+- **Sur cet appareil** permet de jouer à deux hors connexion. Choisis les équipes à l’accueil avant de lancer le match.
+
+Pendant la recherche, **Jouer contre l’IA** (Entrée, L2 ou LT) lance tout de suite une partie solo. **Retour** (Échap ou le bouton de pause) te ramène à l’onglet **En ligne**. Dans les deux cas, tu quittes la file d’attente. Si la connexion échoue, **Réessayer** (R, L3 ou LS) relance la recherche sans interrompre ton échauffement.
+
+Consulte [Jouer à deux](../reseau.md) pour les commandes et le fonctionnement du [relais en ligne](../../relay/README.md).
 
 **Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, maintiens **C** et appuie sur **J** pour passer et partir en courant. Rappuie sur **J** pendant le trajet du ballon, avant que ton partenaire le contrôle. Sur PS5, fais **L1 + ✕** puis **✕**. Sur Xbox, fais **LB + A** puis **A**. Sur téléphone, maintiens **Passe** pendant 0,3 seconde, relâche puis retouche **Passe** pendant le trajet.
 

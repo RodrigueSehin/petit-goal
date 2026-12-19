@@ -2,7 +2,7 @@
 
 [Play now](https://petitgoal.lndev.me/) · [Guide en français](README.md) · [Project home](../../README.md)
 
-**Petit Goal** is a browser game inspired by street football across Cameroon. Play against the AI, take on a friend or team up. Each side fields three outfield players. When you play with large goals, each side also has a goalkeeper.
+**Petit Goal** is a browser game inspired by street football across Cameroon. Play against the AI or take on another player. Each side fields three outfield players. When you play with large goals, each side also has a goalkeeper.
 
 Developed by [LN](https://lndev.me/) · Version 0.9.0 · 19 December 2026 · Proprietary prototype
 
@@ -18,13 +18,15 @@ Open **Teams and pitch** to see the [11 teams](../equipes.md), their nicknames a
 
 Pick **Beginner**, **Intermediate** or **Expert**. Difficulty changes the AI’s pace, accuracy and decisions. Your players keep the same abilities. The browser saves your choice when local storage is available.
 
-### Play with a friend
+### Play head-to-head
 
-Open **2P** and choose **Head-to-head** or **Together**.
+Select **Two players** next to **Play**.
 
-- **On this device** lets two people play offline.
-- **On the same Wi-Fi** lets you use two devices. One player selects **Create game** and the other selects **Join**. Then choose your teams. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
-- **Online** finds an opponent anywhere. Select **Find an opponent**: the first player waits, the next one joins, then you both pick your teams. Matches go through a [real-time relay](../../relay/README.md).
+- **Same Wi-Fi** opens by default. Select **Create game** on one device. On the other, select **Join** or scan the QR code. Then each player picks a team. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
+- **Online** pairs you with a stranger. Select **Find an opponent** to warm up with your teammates on an open pitch, with no score or timer. Once you connect, pick your team.
+- **On this device** lets two people play offline. Choose both teams on the home screen first.
+
+While searching, select **Play vs AI** (Enter, L2 or LT) to start a solo match right away. **Back** (Esc or the pause button) takes you to the **Online** tab. Both actions cancel the search. If the connection fails, select **Retry** (R, L3 or LS) to keep warming up while you search again.
 
 See the [two-player guide](../reseau.md) for setup details. If you’re playing against the AI on LN’s site, you can play without an account or a multiplayer server.
 
