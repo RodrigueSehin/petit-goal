@@ -69,6 +69,8 @@ npm run personnages -- --tag apres --lot planches --seulement 'j0-col*'
 npm run personnages -- --tag apres --lot apercu --seulement gardien-plongeon --fenetre 0.9,1.7
 ```
 
+La série côte à côte commitée est encodée avec `--lot cote-a-cote --debit 520k --qualite 66` (22,0 Mo au lieu de 34).
+
 `--lot planches,films,ralentis,apercu,cote-a-cote` choisit les lots, `--suite` garde les fichiers présents, `--images` conserve les images d'un film, `--journal` écrit l'état de `Match` image par image, `--cam az,d,h,y` déplace la caméra d'un film, `--aide` liste le reste.
 
 Mesures de la série `avant` en rendu logiciel sur deux cœurs : 178 planches en 212 à 275 s, quinze films en 618 s (41 s par film, 0,21 à 0,29 s par image), deux ralentis en 85 à 140 s, 29 planches-contact en 25 s. Planches 12,5 Mo, films 11,0 Mo, soit 23,6 Mo par tag. Les films sont encodés en qualité constante 32 plafonnée à 950 kbit/s : le sol texturé qui défile coûterait sinon 1,7 à 3,2 Mo par film. Un film côte à côte pèse environ 1,2 Mo.

@@ -327,3 +327,11 @@ Après fusion `motion.glb` pesait 2 024 180 octets et la somme `motion + anims +
 - Fichier autonome `npm run portable` : 12,32 Mo, `node scripts/controle-portable.mjs` réussi dans les trois tailles.
 - 60 images par seconde sur un téléphone Android de milieu de gamme : **non mesuré**. Aucun téléphone ni processeur graphique sur le poste de travail (rendu logiciel).
 
+### Captures « après » (étape 6)
+
+- Série `apres` de `npm run personnages` : 178 planches, 15 films, 2 ralentis (25,2 Mo), puis côte à côte avec l'`avant`. Le côte à côte est encodé plus bas que le défaut (`--debit 520k --qualite 66`, option `--qualite` ajoutée au banc) : 22,0 Mo au lieu de 34. Les deux séries font 47,3 Mo dans git, pour 45 visés ; descendre encore abîmait les gros plans comparés.
+- Série historique `renders.mjs --tag apres` dans `tenues`, `pieds`, `tacles` et `visages` (90 fichiers, 17,9 Mo). Le lot `mouvements` n'écrit rien dans ce dossier, comme pour l'`avant`. `scripts/planches.mjs` n'est pas lancé sur `personnages/` : il déduit la référence du premier dossier du chemin et prendrait `terrain.webp` pour les tenues et les visages.
+- Niveau léger : le banc force le niveau proche. Le niveau léger a été vérifié sur une copie du banc qui le force (quatre planches, un film de course), hors dépôt ; c'est cette vérification qui a montré le col qui bavait.
+- Penalty : filmé avec la copie du banc du chantier gardien (`gardien-penalty-bas`), hors dépôt ; le banc du dépôt n'a pas ce film.
+- Vu sur les prises, sans correction : la garde du gardien au penalty a les coudes à hauteur d'épaule, avant-bras repliés devant la poitrine ; au contact d'un plongeon court le gant passe devant le visage ; la coupe « court » sur peau claire s'arrête par une ligne horizontale nette à la nuque ; le trait d'encre double par endroits sur l'épaule du maillot en course ; à la distance de match, l'avant et l'après se distinguent surtout par les coiffures et la pente des épaules.
+
