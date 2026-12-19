@@ -210,6 +210,10 @@ export const memoire=()=>({
  amorti:new Spring(.07),appel:0,
  /** Poids du geste de spéciale en cours, de 0 à 1. */
  geste:0,
+ /** Poids de la garde à cette image (0 : bras pris par le jeu), et rebond des appuis. */
+ garde:0,
+ /** Ballon tenu depuis (s), et armé du bras de relance, de 0 à 1. */
+ tenuDepuis:0,armer:0,
  /** Hauteur du bassin écrite par le jeu à cette image. */
  bassinJeu:.79,
  /** Mesures de la dernière image, pour les tests : écart paume-ballon par main (m), phase du plongeon. */
@@ -242,7 +246,7 @@ function engager(c:Corps,mem:Memoire,n:Extract<Note,{genre:'jeu'}>){
  // quel que soit l'angle que le regard du gardien avait pris vers le ballon.
  const dir=new Vec3(0,0,-s*sens),avant=new Vec3(sens,0,0)
  const ampleur=clamp((ecart-.5)/.4,.5,1)
- const y0=f.pelvis,tv=clamp(.25+.36*(y0-.4),.21,.44)
+ const y0=f.pelvis,tv=clamp(.29+.36*(y0-.4),.25,.48)
  mem.vol={s,kb:s>0?0:1,kt:s>0?1:0,t:0,tv,ts:.2,tg:.1,tr:.7,
   depart:o.entite.getPosition().clone(),dir,avant,carre:eul(0,90*sens,0),vitesse:clamp(Math.abs(p.vz),2.3,3.5)*(.72+.28*ampleur),
   y0,vy:(FLANC+POSE-y0+4.905*tv*tv)/tv,roulis0:Math.abs(f.roll),tangage0:f.tilt,hauteur:clamp((f.y-.3)/1.3),
@@ -345,12 +349,23 @@ export function poser(c:Corps,ctx:Contexte){
  // Ballon chez l'adversaire à moins de 16 m : le gardien sautille sur ses
  // appuis (1,2 cm à 0,9 Hz), les genoux travaillent, les semelles restent au sol.
  const b=n.m.ball,menace=n.m.owner>=0&&n.m.players[n.m.owner].team!==n.p.team?clamp((16-Math.hypot(b.x-n.p.x,b.z-n.p.z))/6):0
- const sautille=.5+.5*Math.sin(ctx.horloge*5.6+ctx.id)
- pose.bassin.p.y+=creux+(.012-.012*sautille*menace*(1-pas))*garde
+ const sautille=.5+.5*Math.sin(ctx.horloge*11.9+ctx.id)
+ mem.garde=garde
+ // Ballon en main depuis 0,25 s : le gardien arme sa relance. Le ballon passe
+ // sur la hanche droite, le buste tourne et recule, le poids passe derrière.
+ mem.tenuDepuis=f.held>.9&&!v?mem.tenuDepuis+ctx.dt:0
+ const armer=mem.armer=ramp((mem.tenuDepuis-.25)/.3)
+ if(armer>0){
+  pose.bassin.q.mul(eul(-3*armer,-12*armer,0))
+  pose.colonne.mul(eul(-4*armer,-12*armer,0));pose.buste.mul(eul(-4*armer,-14*armer,3*armer))
+ }
+ // Garde basse : le bassin descend de 5 cm, genoux pliés ; sous la menace il
+ // rebondit de 3 cm sur l'avant des pieds, à 1,9 Hz.
+ pose.bassin.p.y+=creux-(.1+.03*sautille*menace)*garde*(1-.6*pas)
  pose.bassin.p.x+=.012*Math.sin(ctx.horloge*1.1+ctx.id*2)*garde*(1-pas)
- // Le buste s'incurve vers le ballon, le bassin retient : la jambe d'appui reste sous le corps.
- const dos=5+3*garde-6*f.high*f.contact+60*-creux
- pose.bassin.q.mul(eul(2*garde,0,-7*penche))
+ // Le buste penche vers le ballon (poids vers l'avant), le bassin retient : la jambe d'appui reste sous le corps.
+ const dos=5+16*garde-6*f.high*f.contact+60*-creux
+ pose.bassin.q.mul(eul(10*garde,0,-7*penche))
  pose.colonne.mul(eul(.45*dos,0,5*penche))
  pose.buste.mul(eul(.55*dos+1.2*souffle*garde,0,7*penche))
  tronc.copy(eul(dos*.8,0,12*penche*.8)).conjugate()
@@ -389,13 +404,16 @@ const volFlexion=(v:Vol)=>v.phase==='relevé'?cle(v.u,[[0,4],[.5,10],[1,8]]):v.p
 const COUCHE={roulis:78,pente:12}
 /** Roulis du corps en l'air, en degrés. */
 const ENVOL=64
+/** Hauteur ajoutée au bassin au milieu de l'envol, en mètres. */
+const ENVOL_HAUT=.12
 // Valeurs de l'image : phase, position latérale, hauteur du bassin, roulis, tangage, poids.
 function evaluer(v:Vol,bassin:number,tangage:number){
  const t=v.t,a=v.tv,b=a+v.ts,c=b+v.tg
  v.x=course(v,t)
  if(t<a){
   v.phase='envol';v.u=t/a
-  v.y=Math.max(FLANC+POSE,v.y0+v.vy*t-4.905*t*t)
+  // Vraie phase en l'air : le bassin monte de 12 cm de plus au milieu de l'envol.
+  v.y=Math.max(FLANC+POSE,v.y0+v.vy*t-4.905*t*t+ENVOL_HAUT*Math.sin(Math.PI*v.u))
   // Tête plus haute que les pieds : la jambe touchera avant la hanche et le flanc.
   v.roulis=mix(v.roulis0,ENVOL,ramp(t/(.6*a)))
   v.contre=0
@@ -442,6 +460,13 @@ export function finir(c:Corps,ctx:Contexte){
   pole.sub2(mem.appuis[2*k+1],j.cuisse.getPosition())
   atteindre(j.chaine,mem.appuis[2*k],pole,{portee:.9995})
  }
+ if(!v&&mem.garde>.01)garder(c,o,n,mem.garde)
+ if(!v&&mem.armer>0){
+  const lacet=o.entite.getRotation()
+  lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
+  p3.copy(o.corps.getPosition()).addScaled(droite,-.27).addScaled(devant,.1).addScaled(HAUT,.16)
+  n.tenu.lerp(n.tenu,p3,mem.armer);n.cible.copy(n.tenu)
+ }
  // Mains sur le ballon : la cible reste celle de keeperPose.
  // En plongeon, la cible de la parade reste en arrière du corps qui vole :
  // sitôt le ballon touché, les bras reprennent l'axe du plongeon.
@@ -457,6 +482,27 @@ export function finir(c:Corps,ctx:Contexte){
  }
  degager(c,o)
  regarder(o,ctx,v?v.poids:0,v)
+}
+
+// Garde : coudes bas et écartés, mains devant le corps entre la taille et
+// la poitrine, paumes vers le ballon, qu'elles suivent de 25° au plus.
+const versBallon=new Vec3()
+function garder(c:Corps,o:Outils,n:Extract<Note,{genre:'jeu'}>,poids:number){
+ const lacet=o.entite.getRotation()
+ lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
+ const bassin=o.corps.getPosition(),b=n.m.ball
+ versBallon.set(b.x-bassin.x,0,b.z-bassin.z)
+ const loin=versBallon.length()
+ const lateral=loin>.3?clamp(versBallon.dot(droite)/loin,-.42,.42):0
+ const haut=loin>.3?clamp((b.y-.9)/Math.max(2,loin)*1.5,-.06,.14):0
+ for(const b2 of o.bras){
+  const avant=p2.copy(devant).addScaled(droite,lateral).normalize()
+  cibleMain.copy(bassin).addScaled(avant,.47).addScaled(droite,b2.cote*.34).addScaled(HAUT,.2+haut)
+  normale.copy(avant).addScaled(droite,-b2.cote*.2).addScaled(HAUT,.05).normalize()
+  doigts.copy(HAUT).addScaled(avant,.12).addScaled(droite,b2.cote*.3)
+  pole.copy(droite).mulScalar(b2.cote).addScaled(HAUT,-.8).addScaled(avant,-.25)
+  poserMain(c,b2,cibleMain,normale,doigts,pole,poids,1,1.4)
+ }
 }
 
 // Dernier filet : un gant que la pose du jeu laisse sous le sol (ballon
@@ -504,7 +550,12 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
   appoint.mulScalar(Math.min(pas,.14)/pas*poids)
   o.entite.setPosition(p1.add2(o.entite.getPosition(),appoint))
  }
+ // Parade en vol : seul le bras le plus proche va au ballon ; l'autre, qui
+ // devrait passer devant le visage, reste tendu dans l'axe du plongeon.
+ const ecarts=o.bras.map(b=>b.haut.getPosition().distance(ballon))
  for(const [k,b] of o.bras.entries()){
+  const loin=enVol&&serre<=0?ramp((ecarts[k]-ecarts[1-k]-.06)/.12):0
+  if(loin>=.99){mem.mesure.mains[k]=0;continue}
   const epaule=b.haut.getPosition()
   // Derrière le ballon, vu du gardien : le pouce vers l'autre main.
   const depuis=p1.sub2(epaule,ballon)
@@ -535,8 +586,8 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
   doigts.y=clamp(doigts.y,-(touche.y-.02)/.1,(touche.y-.02)/.08)
   normale.mulScalar(-1)
   pole.copy(droite).mulScalar(b.cote*.8).addScaled(HAUT,-.75).addScaled(devant,-.1)
-  const libre=poserMain(c,b,touche,normale,doigts,pole,poids)
-  mem.mesure.mains[k]=libre
+  const libre=poserMain(c,b,touche,normale,doigts,pole,poids*(1-loin))
+  mem.mesure.mains[k]=loin>0?0:libre
  }
  mem.mesure.prise=poids
 }
@@ -674,7 +725,9 @@ function voler(c:Corps,_ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'jeu'}>,v
  }
  {
   const epaule=dessus.haut.getPosition()
-  cibleMain.copy(epaule).addScaled(axeCorps,.43).addScaled(v.avant,.2)
+  // Devant le corps et de son côté, pas au-dessus de la tête : vu du terrain le gant ne passe pas sur le visage.
+  o.corps.getRotation().transformVector(Vec3.RIGHT,p3).mulScalar(dessus.cote)
+  cibleMain.copy(epaule).addScaled(axeCorps,.34).addScaled(v.avant,.4).addScaled(p3,.1)
   const descente=v.phase==='envol'?.55*ramp((v.u-.7)/.3):v.phase==='réception'?.55+.45*ramp(v.u*2):1
   if(descente>0){
    const buste=o.buste.getPosition()
@@ -835,9 +888,11 @@ function bras(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
 // lâcher puis l'accompagnement : la main est derrière le ballon à la première
 // image, le bras se tend vers la cible, le buste tourne, l'épaule passe devant.
 function poserRelance(c:Corps,n:Extract<Note,{genre:'relance'}>){
- const pose=c.pose,t=clamp(n.t),tour=mix(-12,26,ramp(t*1.25)),epaule=Math.sin(Math.PI*clamp(t*1.4))
- pose.bassin.q.mul(eul(0,.25*tour,0))
- pose.colonne.mul(eul(3,.3*tour,0));pose.buste.mul(eul(4+4*t,.45*tour,-3*epaule))
+ const pose=c.pose,t=clamp(n.t),tour=mix(-34,34,ramp(t*1.3)),epaule=Math.sin(Math.PI*clamp(t*1.4))
+ // Le buste part armé (tourné et en arrière, comme pendant la prise) et passe devant en se penchant.
+ const penche=mix(-6,16,ramp(t*1.6))
+ pose.bassin.q.mul(eul(.3*penche,.3*tour,0))
+ pose.colonne.mul(eul(3+.4*penche,.3*tour,0));pose.buste.mul(eul(4+.5*penche,.45*tour,-3*epaule))
  pose.clavicules[1].mul(eul(0,12*epaule+6,-(6+8*epaule)))
  pose.clavicules[0].mul(eul(0,4,2))
  pose.suivi.bras=pose.suivi.tete=1
