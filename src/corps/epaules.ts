@@ -40,7 +40,9 @@ export const CLAVICULE={
  * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
 export const SUITE={retenue:.7,ecart:22,large:44,coude:26,pli:80}
 /** Tacle : ouverture en degrés ajoutée au bras d'équilibre. */
-export const TACLE={ecart:22}
+export const TACLE={ecart:40,leve:24}
+/** Frappe : le bras opposé à la jambe de frappe s'ouvre (degrés d'écart, d'avance), l'autre recule (degrés). */
+export const FRAPPE={ecart:48,avance:18,recul:28}
 /** Bras pendant un demi-tour (stride.ts, VOLTE), dans les conventions du jeu (degrés : bras, écart, coude ; bras
  * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
  * virage tire en arrière et l'autre passe devant, en travers. */
@@ -51,7 +53,7 @@ type Cote={monte:Spring,avance:Spring,prise:number,lateral:number,haut:GraphNode
  * `coudes` : écart des coudes vers l'extérieur et vers le haut (m), `fondu` : demi-vie en secondes. */
 export const TOUCHE={haut:.1,large:1.3,recul:.1,coudes:.22,leve:.08,fondu:.06,etirement:.06}
 /** État propre à ce fichier, un par personnage. */
-export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
+export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[],pieds:null as GraphNode[]|null})
 
 const qC=new Quat(),qK=new Quat(),qI=new Quat(),qH=new Quat(),qA=new Quat(),qB=new Quat()
 const mB=new Mat4(),qT=new Quat(),qU=new Quat(),centre=new Vec3(),de=new Vec3(),vers=new Vec3()
@@ -61,6 +63,7 @@ const tC=new Vec3(),tK=new Vec3(),dir=new Vec3(),epaule=new Vec3(),coude=new Vec
 export function poser(c:Corps,ctx:Contexte){
  const {pose}=c,m=c.memoire.epaules,t=c.memoire.tronc,e=ctx.etat,dt=ctx.dt
  const neuf=ctx.coupure||dt<=0||dt>.15
+ m.pieds??=['FootL','FootR'].map(n=>c.racine.findByName(n) as GraphNode)
  if(!m.ancre){
   // Chaînes d'essai dans le repère de Body : l'IK se résout avant l'écriture des os.
   m.ancre=new GraphNode('Epaules')
@@ -151,7 +154,13 @@ export function poser(c:Corps,ctx:Contexte){
   if(e.duel&&e.tacle>0){
    b.q.transformVector(v.copy(r.coude).normalize(),v)
    const ouvert=side*v.x
-   if(ouvert>.35)b.q.mul(qA.setFromEulerAngles(-12*e.tacle,0,side*TACLE.ecart*e.tacle))
+   if(ouvert>.35)b.q.mul(qA.setFromEulerAngles(-TACLE.leve*e.tacle,0,side*TACLE.ecart*e.tacle))
+  }
+  // Frappe : la jambe de frappe est celle dont le pied est le plus haut ; le bras opposé s'ouvre pour l'équilibre.
+  if(e.frappe>.02&&!tenue&&m.pieds){
+   const frappe=m.pieds[0].getPosition().y>m.pieds[1].getPosition().y?0:1,oppose=k!==frappe
+   if(oppose)b.q.mul(qA.setFromEulerAngles(-FRAPPE.avance*e.frappe,0,side*FRAPPE.ecart*e.frappe))
+   else b.q.mul(qA.setFromEulerAngles(FRAPPE.recul*e.frappe,0,0))
   }
   if(s.prise<1e-3)continue
   // Poignet et coude écrits par le jeu, allongement compris.

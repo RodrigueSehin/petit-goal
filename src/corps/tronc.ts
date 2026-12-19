@@ -44,7 +44,7 @@ export function lacetBassin(v:number,phase:number){
 export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)*Math.cos(phase-2*Math.PI*INSTANT_THORAX)
 
 /** Gestes : part de l'inclinaison de Body que le dos ajoute en touche, part du lacet de Body que les épaules retiennent pendant la frappe. */
-export const GESTES={touche:.55,frappe:.5,tacle:16,fete:14,balance:9}
+export const GESTES={touche:.55,frappe:.5,tacle:20,fete:14,balance:9,penche:9}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
@@ -77,7 +77,8 @@ export const memoire=()=>({
  suivi:0,tour:0,
  /** Côté d'appui au repos, de −1 (droite) à 1 (gauche). */
  appui:new Spring(.3),
- jambes:null as null|GraphNode[]
+ jambes:null as null|GraphNode[],
+ pieds:null as null|GraphNode[]
 })
 
 const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3(),corps=new Vec3(),avant=new Vec3()
@@ -136,7 +137,10 @@ export function poser(c:Corps,ctx:Contexte){
  const tacle=e.duel?GESTES.tacle*e.tacle:0
  const fete=e.celebration?GESTES.fete:0
  const tangage=redresse+penche+jet-tacle-fete-1.3*ampleur*m.souffle+1.2*Math.cos(2*ctx.phase)*actif*w
- const balance=e.celebration?GESTES.balance*Math.sin(3.4*ctx.horloge+ctx.id):0
+ // Frappe : le buste se penche au-dessus du pied d'appui, côté opposé à la jambe de frappe (lue sur les pieds).
+ m.pieds??=['FootL','FootR'].map(n=>c.racine.findByName(n) as GraphNode)
+ const appuiFrappe=e.frappe>.02&&m.pieds[0]&&m.pieds[1]?(m.pieds[0].getPosition().y>m.pieds[1].getPosition().y?1:-1):0
+ const balance=(e.celebration?GESTES.balance*Math.sin(3.4*ctx.horloge+ctx.id):0)+GESTES.penche*appuiFrappe*e.frappe
  pose.colonne.setFromEulerAngles(.5*tangage,.25*(lacet+contre)+REGARD.colonne*m.tour,.4*roulis-.55*REPOS.epaules*appui+.4*balance)
  pose.buste.setFromEulerAngles(.5*tangage,.75*(lacet+contre)+REGARD.buste*m.tour,.6*roulis-.45*REPOS.epaules*appui+.6*balance)
  // Bassin : report de poids et bascule à deux fois la cadence (maximum avant à 28 % du cycle après la pose du pied).
