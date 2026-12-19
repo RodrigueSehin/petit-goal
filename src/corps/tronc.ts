@@ -48,7 +48,9 @@ export const GESTES={touche:.55,frappe:.5,tacle:16,fete:14,balance:9}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
-export const SUITE={frein:24,elan:14}
+export const SUITE={frein:20,elan:14}
+/** Part du dos cabré à l'arrêt que la tête suit (elle ne reste pas à l'horizontale pendant que le buste part en arrière). */
+export const TETE_FREIN=.45
 /** Demi-tour : part de l'écart entre le cap voulu et celui du bassin que prennent les épaules (elles devancent le
  * bassin), plafond en degrés. */
 export const DEVANCE={part:.45,plafond:40}
@@ -108,7 +110,7 @@ export function poser(c:Corps,ctx:Contexte){
  c.os.Body.getLocalRotation().getEulerAngles(corps)
  const redresse=-.3*Math.max(0,corps.x-6)*w
  // La trace de l'arrêt et du départ (stride.ts) dure quelques dixièmes de seconde : le dos se cabre, puis revient.
- const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*f.frein
+ const pente=clamp(1.5*along,-8,9)*w+SUITE.elan*f.elan-SUITE.frein*Math.min(1,f.frein)
  const penche=neuf?(m.penche.x=pente,m.penche.v=0,pente):m.penche.follow(pente,dt)
  m.dos=penche
  // Lacet de la tête, dans le repère de Body : le buste et la colonne en prennent une part, avec retard.
@@ -164,6 +166,7 @@ export function poser(c:Corps,ctx:Contexte){
  const tx=hx+plonge
  pose.cou.setFromEulerAngles(chest.x+COU.tangage*(tx-chest.x),chest.y+COU.lacet*(m.suivi-chest.y),chest.z+COU.roulis*(hz-chest.z))
  if(plonge>1e-3)pose.tete.q.mul(qT.setFromEulerAngles(plonge,0,0))
+ if(penche<-1e-3)pose.tete.q.mul(qT.setFromEulerAngles(TETE_FREIN*Math.max(penche,-30),0,0))
  pose.attache.tete=1
 }
 
