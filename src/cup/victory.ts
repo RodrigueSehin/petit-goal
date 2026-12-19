@@ -38,7 +38,8 @@ function decorate(ctx:CanvasRenderingContext2D,t:number,w:number,h:number){
     const a=unit(t*(.19+.08*unit(i*.328))+i*.618)
     const x=unit(i*.957+Math.sin(t*1.6+i)*.032)
     const y=a*1.15-.1
-    if(Math.abs(x-.5)<.2&&y<.76)continue
+    // La rangée des quatre visages dépasse la largeur du trophée.
+    if(y<.76&&Math.abs(x-.5)<(y>.3&&y<.58?.51*h/w:.2))continue
     ctx.save()
     ctx.translate(x*w,y*h)
     ctx.rotate(t*3+i)

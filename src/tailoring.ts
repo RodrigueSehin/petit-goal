@@ -5,7 +5,7 @@ import {drape,type Etat} from './drape.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-type Motion={vx:number,vz:number}
+type Motion={vx:number,vz:number,victory?:boolean}
 type Station={node:GraphNode,spring:Hinge,sin:number,cos:number,cote:number}
 
 // Hinge travaille en degrés. L’amortissement est le rapport au régime
@@ -263,13 +263,16 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
    // (60 mm à 130°) au lieu d'aller toucher l'oreille.
    if(tissu&&!keeper){
     const up=clamp((tissu.elevation(i)*deg-75)/55)
-    if(up>0)arm.sleeve.setLocalPosition(slide.copy(arm.axis).mulScalar(-.06*up).add(arm.sleeve.getLocalPosition()))
+    // Sur le podium, les coudes s'ouvrent de côté. La peau est masquée
+    // jusqu'à 15 cm sous le pivot du bras. Garder le revers par-dessus.
+    const recul=p.victory?.008:.06
+    if(up>0)arm.sleeve.setLocalPosition(slide.copy(arm.axis).mulScalar(-recul*up).add(arm.sleeve.getLocalPosition()))
     else if(!pose)arm.sleeve.setLocalPosition(arm.home)
     // Bras levé devant (touche, ballon derrière la tête) : la manche
     // s'aplatit contre le bras côté tempe au lieu d'y entrer (axe X du
     // repère sans torsion, qui regarde la tête dans ce geste) : moitié de
     // son ampleur à 130°. L'ouverture garde 28 mm sous le bras.
-    const serre=1-.5*up*clamp(tissu.devant(i)/.5)
+    const serre=1-up*(p.victory?.18:.5*clamp(tissu.devant(i)/.5))
     arm.sleeve.setLocalScale(serre,1,1)
    }
    // Le poignet de la manche longue suit la pronation de l'avant-bras (src/corps/index.ts), puis bat.

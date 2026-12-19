@@ -154,6 +154,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   const lightKit=mobile&&navigator.hardwareConcurrency<=4
   const idleCloth={x:0,z:0,vx:0,vz:0}
+  const victoryCloth={...idleCloth,victory:true}
   const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
   const vfx=createVfx(app,cam)
@@ -964,7 +965,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       r.run=0
       resultPose(r,slot,elapsed,x,z,-lane*13,won)
       incarner(r,i,idleCloth,dt,false,0,null,{celebration:won},first)
-      r.cloth?.(idleCloth,dt,r.stride,false,false,true)
+      r.cloth?.(won?victoryCloth:idleCloth,dt,r.stride,false,false,true)
       if(r.hair)r.locks(dt,.22*Math.sin(4*elapsed+slot),.2*Math.cos(3*elapsed+i))
       r.gaze(clock,sun,cam.getPosition());r.lod(false)
       shadows[i].setPosition(x,.012,z)

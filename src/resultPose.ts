@@ -2,9 +2,26 @@ import { Vec3 } from 'playcanvas'
 import type { PlayerRig } from './scene.ts'
 import { placeShoe } from './stride.ts'
 import { reachPalm } from './throw.ts'
+import { atteindre, bras } from './corps/ik.ts'
 
 const {sin,cos}=Math
 const palm=new Vec3()
+const pole=new Vec3(),target=new Vec3()
+
+// Le poignet décrit un arc autour de l'épaule. Le coude reste ouvert
+// vers l'extérieur et légèrement en arrière, le pli dans sa charnière.
+// Le buste porte ensuite les deux bras et soulève les clavicules.
+export function victoryArm(r:PlayerRig,k:number,up:number,raised:boolean,wave=0){
+  const {upper,lower}=r.limbs[k],side=k?-1:1
+  const x=raised?.218+.026*up+.052*wave:.038+.046*up
+  const y=raised?.263+.136*up:-.275+.088*up
+  const z=raised?.189-.054*up:.279+.047*up
+  const root=r.body.getRotation()
+  root.transformVector(target.set(side*x,y,z),target).add(upper.getPosition())
+  root.transformVector(pole.set(.79*side,-.58,-.46),pole)
+  atteindre(bras(upper,lower,side),target,pole)
+  r.wrists[k]?.setLocalEulerAngles(-6,0,side*(4+14*wave))
+}
 
 // Le groupe reste en place derrière le bilan. Chaque joueur suit sa propre
 // mesure et regarde de temps en temps son voisin. Le buste de célébration
@@ -41,13 +58,10 @@ export function resultPose(r:PlayerRig,slot:number,t:number,x:number,z:number,ya
       // Deux poings en l'air, un poing levé ou un salut de la main.
       const wave=slot===3
       const up=.5+.5*sin(phase+.32*side)
-      const roll=wave?118+10*glance:slot===0?106+15*up:78+42*up
-      l.upper.setLocalEulerAngles(-19+10*up,0,side*roll)
-      l.lower.setLocalEulerAngles(-27+14*up,0,side*(wave?22+20*sin(t*7):40-14*up))
+      victoryArm(r,k,wave?.8+.12*glance:up,true,wave?sin(t*7):0)
       r.grip(k,wave?.06:.91)
     }else{
-      l.upper.setLocalEulerAngles(-8-8*cheer,-side*16,side*4)
-      l.lower.setLocalEulerAngles(-53-18*cheer,0,0)
+      victoryArm(r,k,cheer,false)
       r.grip(k,.61)
     }
   }

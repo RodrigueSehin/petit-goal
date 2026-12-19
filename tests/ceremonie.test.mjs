@@ -7,6 +7,7 @@ import {GraphNode,Mat4,Vec3} from 'playcanvas'
 import {joueur} from './fixtures/vivant.mjs'
 import {winnerCeremony} from '../src/cup/ceremony.ts'
 import {handOffset} from '../src/throw.ts'
+import {tailoring} from '../src/tailoring.ts'
 import {CLAVICULE} from '../src/corps/epaules.ts'
 import {PLI_MIN} from '../src/corps/secondaire.ts'
 
@@ -16,7 +17,7 @@ const deg=180/Math.PI,v=new Vec3(),w=new Vec3(),inverse=new Mat4()
 // Scène minimale : pas de moteur de rendu, la coupe est un nœud vide que la cérémonie place elle-même.
 function plateau(){
  const horloge={t:0},appels=Array(8).fill(0)
- const rigs=Array.from({length:8},(_,i)=>Object.assign(joueur(i),{lod(){},wrists:[],mood(){},grip(){},cloth:null,hair:null,locks(){},gaze(){}}))
+ const rigs=Array.from({length:8},(_,i)=>Object.assign(joueur(i),{lod(){},mood(){},grip(){},cloth:null,hair:null,locks(){},gaze(){}}))
  // Hors navigateur, une racine active remplace celle de l'application (comme tests/fixtures/rigs.mjs).
  const scene=new class extends GraphNode{get enabled(){return true}}()
  for(const r of rigs)scene.addChild(r.entity)
@@ -98,6 +99,42 @@ test('Remise de la coupe • mains du capitaine sur le socle, coudes et clavicul
  assert.ok(monte<=CLAVICULE.fete+3,'clavicule '+monte)
  assert.ok(leve>1.8,'coupe levée à '+leve)
  assert.ok(saut<5,'le buste saute de '+saut+'° en une image')
+})
+
+test('Remise de la coupe • coudes séparés et manches couvrantes pendant le saut et sur la photo',()=>{
+ const {rigs,jouer}=plateau()
+ const joueurs=[1,0,6,2].map(i=>{
+  const r=rigs[i],m=r.echantillon,peau=m.mesh('Skin'),maillot=m.mesh(i===2?'Keeper':'Jersey')
+  r.cloth=tailoring(r.entity,[maillot.morph],{gardien:i===2})
+  return {i,r,m,peau,maillot}
+ })
+ for(let f=0;f<=360;f++){
+  jouer(f/60)
+  if(f<132)continue
+  let droite=-Infinity
+  for(const {i,r,m,peau,maillot} of joueurs){
+   const points=r.limbs.flatMap(({upper,lower},k)=>[upper,lower,r.wrists[k]])
+   const xs=points.map(n=>n.getPosition().x)
+   assert.ok(Math.min(...xs)-droite>.105,'bras voisins trop proches à '+f/60)
+   droite=Math.max(...xs)
+   const axes=r.limbs.map(({upper,lower},k)=>{
+    assert.ok(pli(r,k)<114,'coude trop fermé')
+    if(i===0&&f>213)assert.ok(Math.abs(lower.getPosition().x-r.head.getPosition().x)>.24,'coude sur la tempe')
+    return lower.getPosition().clone().sub(upper.getPosition()).normalize()
+   })
+   if(i===2)continue
+   m.update()
+   // La première rangée de peau visible sous chaque manche est brasL2 / brasR2.
+   // Mesurer le recouvrement le long du bras déformé, en mètres.
+   for(const [k,s] of ['L','R'].entries()){
+    const niveau=(mesh,nom)=>{
+     const bord=mesh.loops[nom]
+     return bord.reduce((somme,j)=>somme+mesh.point(j).dot(axes[k]),0)/bord.length
+    }
+    assert.ok(niveau(maillot,'revers'+s)-niveau(peau,'bras'+s+'2')>.015,'bras découvert '+i+s+' à '+f/60)
+   }
+  }
+ }
 })
 
 test('Remise de la coupe • en mouvement réduit, la pose de la photo est la même à chaque image',()=>{

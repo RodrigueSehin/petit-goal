@@ -3,6 +3,7 @@ import type { PlayerRig } from '../scene.ts'
 import type { Etat } from '../corps/index.ts'
 import { placeShoe, stridePose } from '../stride.ts'
 import { reachPalm } from '../throw.ts'
+import { victoryArm } from '../resultPose.ts'
 import {localAsset} from '../streams.ts'
 
 // Le ciel bleu, la ligne sombre du quartier et les deux rampes de lumière
@@ -49,7 +50,7 @@ const photo=5.5
 // personnage posé ici passe par elle avant le tissu, comme en match.
 type Incarner=(r:PlayerRig,id:number,p:{vx:number,vz:number},dt:number,libre?:boolean,virage?:number,
   regard?:{x:number,y?:number,z:number}|null,etat?:Partial<Etat>,coupure?:boolean)=>void
-const standing={x:0,z:0,vx:0,vz:0}
+const standing={x:0,z:0,vx:0,vz:0,victory:true}
 // Part de la célébration du buste (tronc.ts) : entière pour les partenaires
 // bras levés, réduite pour le capitaine dont les mains tiennent la coupe.
 const CAPTAIN_CHEER=.35
@@ -101,12 +102,12 @@ function lens(cam:pc.Entity,t:number){
   const wide=ease((t-.28)/2.09),rise=ease((t-2.55)/.87),settle=ease((t-3.65)/1.7)
   const sweep=-1.04+.92*wide+.18*ease((t-2.19)/1.58)-.10*settle
   const fov=aspect<1?46:35
-  const fit=Math.max(1.90,2.18/aspect)
+  const fit=Math.max(1.90,2.34/aspect)
   const span=mix(Math.max(.68,.66/aspect),fit,wide)+.13*rise-.13*settle
   const distance=span/Math.tan(fov*PI/360)
   const eye=mix(1.43,1.36+.24*distance,wide)-(.89+.24*distance)*rise+.46*settle
   const aim=mix(1.327,1.12,wide)+.33*rise-.08*settle
-  const x=.29*wide,z=.43*(1-wide)
+  const x=.47*wide,z=.43*(1-wide)
   cam.camera!.fov=fov
   cam.setPosition(x+distance*sin(sweep),eye,z+distance*cos(sweep))
   cam.lookAt(x,aim,z)
@@ -127,14 +128,15 @@ function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner)
   r.mood(t,.84+.15*(effort-look),0)
   // Les mains portent les deux angles du socle. Il décrit un arc devant
   // le visage avant de passer au-dessus du front, sans traverser le torse.
-  const y=.823-.127*crouch+1.066*effort+.009*wave
-  const z=.355+.148*peak+.034*crouch-.08*effort
+  const y=.823-.127*crouch+1.089*effort+.009*wave
+  const z=.355+.182*peak+.034*crouch-.19*effort
   cup.setPosition(.051*(1-effort)-.021*rock,y,z)
   cup.setEulerAngles(8-4*effort,twist+4*rock,lean)
   for(const [j,l] of r.limbs.entries()){
     const side=j?-1:1
     placeShoe(r.body,l,hip,.177*side,.065*side,0)
-    l.upper.setLocalPosition(side*.205,.405+.069*effort,.039+.041*effort)
+    // Les coudes s'écartent des tempes, les clavicules finissent la levée.
+    l.upper.setLocalPosition(side*(.205+.018*effort),.405+.071*effort,.039+.044*effort)
     const target=cup.getWorldTransform().transformPoint(new pc.Vec3(.786*side,.014,.024))
     reachPalm(l.upper,l.lower,side,target,cup.getRotation())
     r.grip(j,.34+.23*peak)
@@ -146,9 +148,9 @@ function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner)
 }
 
 const runners=[
-  {id:1,x:-.835,z:-.29,dx:-1.34,dz:-4.45,end:1.73},
-  {id:6,x:.725,z:-.405,dx:.79,dz:-4.64,end:1.89},
-  {id:2,x:1.515,z:-.55,dx:1.92,dz:-5.3,end:2.12}
+  {id:1,x:-1.115,z:-.29,dx:-1.34,dz:-4.45,end:1.73},
+  {id:6,x:1.12,z:-.405,dx:.79,dz:-4.64,end:1.89},
+  {id:2,x:2.16,z:-.55,dx:1.92,dz:-5.3,end:2.12}
 ]
 function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,incarner:Incarner){
   const {id,dx,dz,end}=path,dir=Math.sign(dx)
@@ -161,7 +163,7 @@ function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,inc
   const yaw=mix(Math.atan2(-dx,-dz)*180/PI,-dir*(23-14*turn),stop)
   r.entity.setPosition(x,0,z)
   r.entity.setEulerAngles(0,yaw,0)
-  const body={x,z,vx,vz,id}
+  const body={x,z,vx,vz,id,victory:true}
   const phase=.79*end*u+.24*Math.hypot(dx,dz)*(1-rest)+id*.26
   stridePose(r,body,0,t,0,false,phase)
   const start=2.97+(end-1.7)*.53
@@ -193,18 +195,20 @@ function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,inc
   for(const [j,{upper,lower}] of r.limbs.entries()){
     const side=j?-1:1
     const outside=side===dir
-    const high=id===2&&!outside?.11:id===6&&outside?.17:1
+    const high=id===1||(id===2?outside:!outside)
     const a=upper.getLocalRotation().clone(),b=lower.getLocalRotation().clone()
     const beat=sin(t*6.22+id+side*.72)
-    const lane=mix(.191-.16*clap,.386+.036*beat,raised)
-    const level=mix(1.255+.04*chant,1.245+.539*high+.053*beat,raised)+.351*jump-flex
-    const reach=mix(.334+.077*clap,.114+.054*beat,raised)
-    upper.setLocalPosition(side*.205,.404+.047*raised*high,.056*raised*high)
-    const target=r.entity.getRotation().transformVector(new pc.Vec3(lane*side,level,reach)).add(new pc.Vec3(x,0,z))
-    const shoulder=upper.getPosition()
-    const delta=target.clone().sub(shoulder)
-    if(delta.length()>.559)target.copy(shoulder).addScaled(delta,.559/delta.length())
-    reachPalm(upper,lower,side,target,r.entity.getRotation())
+    if(raised===1)victoryArm(r,j,.58+.42*beat,high)
+    else{
+      const target=r.body.getWorldTransform().transformPoint(new pc.Vec3((.244-.14*clap)*side,.247+.033*chant,.393))
+      reachPalm(upper,lower,side,target,r.body.getRotation())
+      if(raised>0){
+        const fromArm=upper.getLocalRotation().clone(),fromElbow=lower.getLocalRotation().clone()
+        victoryArm(r,j,.58+.42*beat,high)
+        upper.setLocalRotation(new pc.Quat().slerp(fromArm,upper.getLocalRotation(),raised))
+        lower.setLocalRotation(new pc.Quat().slerp(fromElbow,lower.getLocalRotation(),raised))
+      }
+    }
     upper.setLocalRotation(new pc.Quat().slerp(a,upper.getLocalRotation(),salute))
     lower.setLocalRotation(new pc.Quat().slerp(b,lower.getLocalRotation(),salute))
     r.grip(j,.28*(1-salute)+(.12+.78*raised)*salute)

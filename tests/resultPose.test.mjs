@@ -41,6 +41,25 @@ test('Bilan • gestes continus et distincts, pieds fixes, aucune célébration 
   assert.deepEqual(poses,[[true,true],[true,false],[false,false],[false,true]])
 })
 
+test('Bilan • les poings levés et le salut plient le coude sans écraser le bras',()=>{
+  for(const slot of [0,1,3]){
+    const r=joueur(slot),skin=r.echantillon.mesh('Skin')
+    for(let f=0;f<96;f++){
+      frame(r,slot,f/24,1/24,true)
+      for(const {lower} of r.limbs){
+        const angle=lower.getLocalEulerAngles()
+        assert.ok(angle.x<0&&Math.abs(angle.z)<16,'pli latéral au lieu de la charnière du coude')
+      }
+      r.echantillon.update()
+      for(const s of ['L','R']){
+        const ring=skin.loops['bras'+s+'6'].map(i=>skin.point(i))
+        const diameter=Math.min(...ring.slice(0,8).map((p,i)=>p.distance(ring[i+8])))
+        assert.ok(diameter>.065,'coude aplati à '+diameter+' m')
+      }
+    }
+  }
+})
+
 test('Bilan • les mains qui applaudissent se rejoignent sans se traverser',()=>{
   const r=joueur(2),model=r.echantillon,mesh=model.mesh('Surface')
   const names=gltf.skins[r.id].joints.map(j=>gltf.nodes[j].name)
