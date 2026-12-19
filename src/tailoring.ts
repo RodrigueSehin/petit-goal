@@ -131,6 +131,8 @@ function contacts(root:GraphNode){
 const MANCHE=.55
 /** Même chose pour les charnières de l'ourlet au niveau léger (80 % du poids contre 56). */
 const OURLET=.7
+/** Jambe du short à la poussée : vers l'arrière (Rear) et le dehors, degrés. */
+const PA=24,PO=3
 export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leger?:boolean,gardien?:boolean}={}){
  const node=(key:string)=>root.findByName(key)!
  const body=node('Body')
@@ -148,7 +150,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  })
  const arms=['L','R'].map(s=>({upper:node('Arm'+s),leg:node('Thigh'+s),sleeve:node('Sleeve'+s),cuff:node('Cuff'+s),
   lower:node('Forearm'+s),axis:node('Forearm'+s).getLocalPosition().clone().normalize(),home:node('Sleeve'+s).getLocalPosition().clone(),
-  shorts:node('Short'+s),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,30),c:new Hinge(2.65,.47,30)}))
+  shorts:node('Short'+s),genou:node('Shin'+s).getLocalPosition().clone(),rear:node('Rear'+s),a:new Hinge(3.7,.5,20),b:new Hinge(2.8,.48,30),c:new Hinge(2.65,.47,30)}))
  const shapes=targets.flatMap(face=>face.morph.targets.map((t,i)=>({face,i,key:t.name as keyof typeof correct})))
  const correct={Overhead:0,Lean:0,KickL:0,KickR:0,ElbowL:0,ElbowR:0,ReachL:0,ReachR:0,TwistL:0,TwistR:0}
  const armLimit=barrier(clearance(0,-.178,.098,-.26,0,.066),.154,20)
@@ -163,7 +165,7 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
  const leger=()=>options.leger??(!!bas?.render&&bas.enabled)
  const etat:Etat={run:0,phase:0,ax:0,az:0,vent:0,claque:0,horloge:0,virage:0,penche:0}
  const long=(root.findByName(root.name+'_Keeper') as Entity|null)?.render??null
- const slide=new Vec3()
+ const slide=new Vec3(),genou=new Vec3()
  return Object.assign((p:Motion,dt:number,cycle:number,playing:boolean)=>{
   if(dt===0&&active&&playing){ombres();return}
   const skip=dt<=0||dt>.12||!active||!playing
@@ -252,8 +254,13 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    // Le poignet de la manche longue suit la pronation de l'avant-bras (src/corps/index.ts), puis bat.
    if(pose&&pose.torsion>0)arm.cuff.setLocalRotation(twisted.mul2(pose.poignet[i],arm.cuff.getLocalRotation()))
-   arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*spread)
-   arm.rear.setLocalEulerAngles(arm.c.angle,0,side*spread)
+   // Poussée : jambe derrière le corps en course, le bas de la jambe du
+   // short part vers l'arrière et le dehors (il s'éloigne de la cuisse).
+   arm.leg.getLocalRotation().transformVector(arm.genou,genou)
+   const dos=-genou.z/genou.length()
+   const pousse=run*clamp((dos+.35)/.3)
+   arm.shorts.setLocalEulerAngles(-arm.b.angle,0,side*(spread+PO*pousse))
+   arm.rear.setLocalEulerAngles(arm.c.angle+PA*pousse,0,side*(spread+PO*pousse))
   }
   const left=tilt(arms[0].leg),right=tilt(arms[1].leg)
   // En pleine flexion, la cuisse soulève encore l’ourlet une fois la

@@ -14,7 +14,7 @@ import {Spring,fraction} from './corps/rotations.ts'
 // Repère de calcul : celui de `Body`. Mètres, radians, secondes.
 
 const PAS=1/120,deg=Math.PI/180
-const RC=.28,EG=.8,EW=1.3*2*Math.PI,EZ=.25,TV=1
+const RC=.28,EG=1.2,EW=1.3*2*Math.PI,EZ=.25,TV=1.4,EO=.6,ER=.3
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x))
 const N=8
 
@@ -34,13 +34,13 @@ const ENTRAINEMENT=1.2,FREIN=3,SAUT=1.6
 /** Le tissu pend : part de l'inclinaison du buste convertie en déport. */
 const PENTE=[26,52]
 /** Bornes autour de la position de repos : mi-hauteur, ourlet. */
-const BORNE=[.04,.13]
+const BORNE=[.04,.2]
 /** L'ourlet de devant a la place de partir loin : rien devant lui. */
 const DEVANT=.1
 /** Frottement : part du glissement retirée au contact. */
 const FROTTEMENT=.4
 /** Débattement maximal d'un os d'ourlet. */
-const ANGLE=25*deg,AVANT=15*deg
+const ANGLE=35*deg,AVANT=15*deg
 
 const qA=new Quat(),qB=new Quat(),qC=new Quat(),qD=new Quat(),qE=new Quat()
 const vA=new Vec3(),vB=new Vec3(),vC=new Vec3(),vD=new Vec3(),vE=new Vec3()
@@ -249,12 +249,17 @@ export function drape(root:GraphNode){
   }
   // Le bas libre tourne encore après Drape (demi-tour) et part devant au
   // freinage : la forme visée se déplace, les particules la suivent avec
-  // leur retard, les capsules du corps les arrêtent.
-  const tour=clamp(TV*retard.x,-.4,.4)-clamp(yaw.x+retard.x,-.25,.25)+clamp(yaw.x,-.25,.25),co=Math.cos(tour),si=Math.sin(tour)
+  // leur retard, les capsules du corps les arrêtent. Tout ce qui est grand
+  // va vers l'extérieur (évasement) : un mouvement vers le dehors ne peut pas
+  // traverser le short ; vers l'avant, seul le devant part loin.
+  const tour=clamp(TV*retard.x,-.45,.45)-clamp(yaw.x+retard.x,-.25,.25)+clamp(yaw.x,-.25,.25),co=Math.cos(tour),si=Math.sin(tour)
+  const evase=EO*Math.max(0,elan.x)+ER*Math.abs(retard.x)
   for(let i=0;i<2*N;i++){
    versBody(vA.set(repos[3*i],repos[3*i+1],repos[3*i+2]),vB)
-   const f=(i<N?.45:1)*clamp(.5+hems[i%N].cos),rx=vB.x-pDrape.x,rz=vB.z-pDrape.z
-   cible[3*i]=pDrape.x+rx*co+rz*si;cible[3*i+1]=vB.y+.35*f*Math.max(0,elan.x);cible[3*i+2]=pDrape.z+rz*co-rx*si+f*elan.x
+   const h=hems[i%N],g=i<N?.45:1,f=g*clamp(.5+h.cos),rx=vB.x-pDrape.x,rz=vB.z-pDrape.z
+   cible[3*i]=pDrape.x+rx*co+rz*si+g*evase*h.sin
+   cible[3*i+1]=vB.y+.35*f*Math.max(0,elan.x)+.3*g*evase
+   cible[3*i+2]=pDrape.z+rz*co-rx*si+f*elan.x+g*evase*h.cos
   }
  }
  function remettre(){
@@ -289,7 +294,7 @@ export function drape(root:GraphNode){
   // Élan : oscillateur sous-amorti poussé par la décélération. L'ourlet part
   // devant, revient, repasse un peu derrière.
   {const freine=Math.max(0,-clamp(e.az,-60,60))
-   elan.v+=(EG*freine-EW*EW*elan.x-2*EZ*EW*elan.v)*dt;elan.x=clamp(elan.x+elan.v*dt,-.04,.15)}
+   elan.v+=(EG*freine-EW*EW*elan.x-2*EZ*EW*elan.v)*dt;elan.x=clamp(elan.x+elan.v*dt,-.04,.2)}
   avant.set(ancres)
   poserAncres()
   // Le joueur tourne : dans son repère, le tissu libre reste en arrière.
