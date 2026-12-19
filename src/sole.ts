@@ -65,7 +65,9 @@ export function shoeVertices(entity:Entity){
 }
 /** Pas de rassemblement à l'arrêt : distance qui le déclenche (m), durée (s), hauteur du pied (m), et longueur
  * qui manque à la jambe avant qu'il parte (en deçà, le talon ou la pointe se lève de quelques degrés). */
-export const PAS={seuil:.15,duree:.2,hauteur:.038,marge:.012}
+export const PAS={seuil:.15,duree:.2,hauteur:.038,marge:.012,
+ /** Temps d'arrêt (s) pendant lequel les pieds restent où le freinage les a mis, talon arrière levé, avant de se rassembler. */
+ attente:.22}
 /** Appui déplacé pendant qu'il est tenu (demi-tour, joueur poussé) : le pied le rejoint en un petit pas au lieu de sauter. */
 export const REPRISE={duree:.1,hauteur:.022,portee:.4}
 /** Jambe tendue au plus à cette part de sa longueur ; au-delà le talon ou la pointe se lève, jusqu'à `angle` degrés. */
@@ -109,6 +111,7 @@ export class Contact extends FootLock {
  // Avant-pied : le point de la semelle sous l'articulation des orteils.
  private plante=new Vec3()
  private pas:null|{x:number,z:number,yaw:number,t:number,repos:boolean}=null
+ private arret=0
  constructor(points:Point[]){
   super()
   if(points.length<5)throw Error('Semelle absente')
@@ -159,7 +162,8 @@ export class Contact extends FootLock {
     const hip=hanche.copy(shin.parent!.getPosition())
     const jambe=(shin.getPosition().distance(hip)+.391)*APPUI.portee
     const ecart=Math.hypot(this.ankle.x-this.point.x,this.ankle.z-this.point.z)
-    let same=kept&&ecart<(standing?.24:pose?.planted?.124:.072)
+    this.arret=standing&&dt>0?this.arret+dt:0
+    let same=kept&&ecart<(standing?.6:pose?.planted?.124:.072)
     if(standing&&(kept||this.pas)&&dt>0){
       // À l'arrêt, un pied resté loin de sa place, ou que la jambe n'atteint plus, la rejoint en un pas :
       // il se lève, passe au-dessus du sol et se repose. Un pied à la fois.
@@ -167,7 +171,9 @@ export class Contact extends FootLock {
       const seul=!autre||autre===this||!autre.pas
       // Hauteur de la cheville pied à plat : 8,4 cm au-dessus de la semelle.
       const loin=ecart>PAS.seuil||hip.distance(essai.set(this.point.x,ground(this.point.x,this.point.z)-this.heel.y,this.point.z))>jambe+PAS.marge
-      if(!this.pas&&seul&&loin&&ecart>.02){
+      // Juste après l'arrêt, le freinage se lit pieds écartés ; un pied hors de portée part tout de suite.
+      const horsPortee=hip.distance(essai)>jambe+PAS.marge+.04
+      if(!this.pas&&seul&&loin&&ecart>.02&&(this.arret>PAS.attente||horsPortee||ecart>.52)){
         this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0,repos:true}
         enPas.set(corps,this)
       }
