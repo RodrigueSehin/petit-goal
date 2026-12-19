@@ -141,3 +141,54 @@ Call log:
 2026-12-19T02:40:35 ok avant/C/nuit/but-combo-equipe.webm 186 images 857 Ko 223 s naples/nuit rush,pass,kick,boost,combo,goal  ballon max 0.987
 2026-12-19T02:42:42 ok avant/C/jour/arret.webm 105 images 820 Ko 127 s naples/jour kick,save  ballon max 0.0334
 2026-12-19T02:44:40 ok avant/C/nuit/arret.webm 105 images 776 Ko 118 s naples/nuit kick,save  ballon max 0.043
+2026-12-19T02:47:19 ok avant/C/jour/penalty-marque.webm 171 images 778 Ko 159 s naples/jour kick,goal  ballon max 0.0543
+2026-12-19T02:48:29 ok avant/A/speciales/half.webm 126 images 263 Ko 81 s douala/jour pass,kick,boost,save,out  ballon max 0.8
+2026-12-19T02:49:31 ok avant/A/speciales/rail.webm 126 images 258 Ko 62 s kribi/nuit pass,boost  ballon max 1
+2026-12-19T02:49:49 ok avant/C/nuit/penalty-marque.webm 171 images 716 Ko 149 s naples/nuit kick,goal  ballon max 0.0627
+2026-12-19T02:49:56 ok avant/stades/biyem-jour.webp 98 Ko
+2026-12-19T02:50:03 ok avant/stades/biyem-nuit.webp 67 Ko
+2026-12-19T02:50:10 ok avant/stades/douala-jour.webp 74 Ko
+2026-12-19T02:50:16 ok avant/stades/douala-nuit.webp 55 Ko
+2026-12-19T02:50:23 ok avant/stades/dschang-jour.webp 87 Ko
+2026-12-19T02:50:29 ok avant/stades/dschang-nuit.webp 62 Ko
+2026-12-19T02:50:36 ok avant/stades/kribi-jour.webp 74 Ko
+2026-12-19T02:50:42 ok avant/stades/kribi-nuit.webp 54 Ko
+2026-12-19T02:50:45 ok avant/A/speciales/bowl.webm 126 images 259 Ko 74 s tokyo/jour pass,boost  ballon max 1
+2026-12-19T02:50:49 ok avant/stades/paris-jour.webp 64 Ko
+2026-12-19T02:50:55 ok avant/stades/paris-nuit.webp 52 Ko
+2026-12-19T02:51:02 ok avant/stades/rio-jour.webp 70 Ko
+2026-12-19T02:51:08 ok avant/stades/rio-nuit.webp 54 Ko
+2026-12-19T02:51:15 ok avant/stades/naples-jour.webp 78 Ko
+2026-12-19T02:51:22 ok avant/stades/naples-nuit.webp 52 Ko
+2026-12-19T02:51:29 ok avant/stades/buenos-jour.webp 70 Ko
+2026-12-19T02:51:37 ok avant/stades/buenos-nuit.webp 50 Ko
+2026-12-19T02:51:44 ok avant/stades/london-jour.webp 74 Ko
+2026-12-19T02:51:50 ok avant/stades/london-nuit.webp 57 Ko
+2026-12-19T02:51:59 ok avant/stades/tokyo-jour.webp 78 Ko
+2026-12-19T02:52:02 ok avant/A/speciales/nutmeg.webm 126 images 242 Ko 77 s london/nuit boost  ballon max 1
+2026-12-19T02:52:06 ok avant/stades/tokyo-nuit.webp 69 Ko
+2026-12-19T02:53:17 ok avant/A/speciales/outside.webm 126 images 260 Ko 75 s rio/jour kick,boost,out  ballon max 0.9897
+2026-12-19T02:53:33 ok avant/B/jeu/thunder.webm 126 images 274 Ko 86 s paris/nuit kick,boost,post,out  ballon max 0.9831
+2026-12-19T02:54:26 ok avant/B/telephone/thunder.webm 126 images 249 Ko 53 s paris/nuit kick,boost,post,out  ballon max 1
+2026-12-19T02:55:11 ok avant/A/speciales/heel.webm 126 images 248 Ko 114 s biyem/nuit pass,boost  ballon max 0.9643
+2026-12-19T02:55:40 ok avant/B/jeu/switch.webm 126 images 259 Ko 75 s buenos/jour pass,boost  ballon max 0.85
+2026-12-19T02:56:22 ok avant/A/speciales/read.webm 120 images 238 Ko 71 s douala/nuit boost,kick,save  ballon max 0.1858
+2026-12-19T02:56:39 ok avant/B/telephone/switch.webm 126 images 299 Ko 58 s buenos/jour pass,boost  ballon max 0.9841
+2026-12-19T02:58:50 ok avant/A/speciales/sole.webm 126 images 266 Ko 83 s kribi/jour boost  ballon max 1
+2026-12-19T02:59:59 ok avant/A/speciales-variantes/skid-tir.webm 126 images 240 Ko 68 s tokyo/nuit kick,boost,save  ballon max 0.963
+2026-12-19T03:01:04 ok avant/A/speciales-variantes/clear-tir.webm 126 images 274 Ko 66 s london/jour kick,boost,goal  ballon max 0.9029
+2026-12-19T03:02:35 ok avant/A/combos-equipe/triangle.webm 150 images 246 Ko 91 s rio/nuit rush,pass,kick,boost,combo,out  ballon max 0.9901
+2026-12-19T03:05:14 ok avant/A/combos-equipe/bras-de-fer.webm 150 images 264 Ko 158 s biyem/jour rush,pass,kick,combo,out  ballon max 0.5437
+2026-12-19T03:06:38 ok avant/A/combos-equipe/express.webm 150 images 289 Ko 84 s douala/jour rush,pass,kick,combo,goal  ballon max 0.2981
+2026-12-19T03:08:27 ok avant/A/combos-equipe/crete.webm 150 images 264 Ko 109 s kribi/nuit rush,pass,kick,combo,out  ballon max 0.3333
+2026-12-19T03:10:09 ok avant/A/combos-equipe/maree.webm 150 images 255 Ko 102 s tokyo/jour rush,pass,kick,combo,out  ballon max 0.4609
+2026-12-19T03:11:31 ok avant/A/combos-equipe/escada.webm 150 images 271 Ko 82 s rio/jour rush,pass,kick,combo,goal  ballon max 0.1981
+2026-12-19T03:14:10 ok avant/A/combos-equipe/patio.webm 150 images 266 Ko 159 s biyem/nuit rush,pass,kick,combo,out  ballon max 0.3039
+2026-12-19T03:15:25 ok avant/A/combos-equipe/vesuvio.webm 150 images 274 Ko 75 s douala/nuit rush,pass,kick,combo,goal  ballon max 0.1887
+2026-12-19T03:16:50 ok avant/A/combos-equipe/underpass.webm 150 images 290 Ko 84 s kribi/jour rush,pass,kick,combo,goal  ballon max 0.219
+2026-12-19T03:18:03 ok avant/A/combos-equipe/neon.webm 150 images 280 Ko 73 s tokyo/nuit rush,pass,kick,combo,goal  ballon max 0.1333
+2026-12-19T03:19:09 ok avant/A/petits-combos/une-deux.webm 120 images 252 Ko 66 s london/jour pass,combo  ballon max 0.0286
+2026-12-19T03:20:10 ok avant/A/petits-combos/directe.webm 120 images 275 Ko 61 s rio/nuit pass,kick,combo,goal  ballon max 0
+2026-12-19T03:22:04 ok avant/A/petits-combos/profondeur.webm 120 images 273 Ko 114 s biyem/jour pass,kick,combo,goal  ballon max 0.1748
+2026-12-19T03:23:12 ok avant/A/petits-combos/talonnade.webm 120 images 248 Ko 68 s douala/jour pass,kick,combo,tackle  ballon max 0.1776
+2026-12-19T03:23:58 ok avant/A/gestes/crochet.webm 90 images 248 Ko 46 s kribi/nuit trick  ballon max 0

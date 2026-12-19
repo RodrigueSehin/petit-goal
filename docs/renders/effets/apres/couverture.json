@@ -10,10 +10,10 @@
    "vue": "dessus",
    "format": "960x540",
    "ballonMax": 0.4694,
-   "ballonMoyenne": 0.0116,
+   "ballonMoyenne": 0.0114,
    "mesures": 49,
-   "porteurMax": 0.0921,
-   "porteurMoyenne": 0.027,
+   "porteurMax": 0.0936,
+   "porteurMoyenne": 0.0272,
    "imagePire": 45
   },
   {
@@ -69,6 +69,45 @@
    "imagePire": 56
   },
   {
+   "clip": "B/jeu/vesuvio",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.1961,
+   "ballonMoyenne": 0.008,
+   "mesures": 31,
+   "porteurMax": 0,
+   "porteurMoyenne": 0,
+   "imagePire": 15
+  },
+  {
+   "clip": "B/telephone/penalty-marque",
+   "stade": "dschang",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.1957,
+   "ballonMoyenne": 0.0075,
+   "mesures": 26,
+   "porteurMax": 0.0739,
+   "porteurMoyenne": 0.0384,
+   "imagePire": 56
+  },
+  {
+   "clip": "B/jeu/penalty-marque",
+   "stade": "dschang",
+   "heure": "nuit",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.1949,
+   "ballonMoyenne": 0.0078,
+   "mesures": 26,
+   "porteurMax": 0.08,
+   "porteurMoyenne": 0.0425,
+   "imagePire": 56
+  },
+  {
    "clip": "A/penalties/penalty-poteau",
    "stade": "london",
    "heure": "nuit",
@@ -106,19 +145,6 @@
    "porteurMax": 0.0756,
    "porteurMoyenne": 0.0235,
    "imagePire": 51
-  },
-  {
-   "clip": "B/jeu/vesuvio",
-   "stade": "paris",
-   "heure": "nuit",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.1797,
-   "ballonMoyenne": 0.0082,
-   "mesures": 25,
-   "porteurMax": 0,
-   "porteurMoyenne": 0,
-   "imagePire": 15
   },
   {
    "clip": "C/jour/penalty-marque",
@@ -186,6 +212,32 @@
    "imagePire": 23
   },
   {
+   "clip": "B/telephone/penalty-arrete",
+   "stade": "naples",
+   "heure": "jour",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.146,
+   "ballonMoyenne": 0.0131,
+   "mesures": 46,
+   "porteurMax": 0.041,
+   "porteurMoyenne": 0.0233,
+   "imagePire": 56
+  },
+  {
+   "clip": "B/jeu/camera-but",
+   "stade": "buenos",
+   "heure": "jour",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.1429,
+   "ballonMoyenne": 0.0133,
+   "mesures": 12,
+   "porteurMax": 0.0234,
+   "porteurMoyenne": 0.0063,
+   "imagePire": 16
+  },
+  {
    "clip": "A/speciales/rush",
    "stade": "rio",
    "heure": "nuit",
@@ -197,6 +249,32 @@
    "porteurMax": 0.1288,
    "porteurMoyenne": 0.0105,
    "imagePire": 42
+  },
+  {
+   "clip": "B/jeu/penalty-arrete",
+   "stade": "naples",
+   "heure": "jour",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.1187,
+   "ballonMoyenne": 0.0082,
+   "mesures": 54,
+   "porteurMax": 0.0514,
+   "porteurMoyenne": 0.0292,
+   "imagePire": 56
+  },
+  {
+   "clip": "B/jeu/frappe-puissante",
+   "stade": "buenos",
+   "heure": "jour",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.1181,
+   "ballonMoyenne": 0.003,
+   "mesures": 40,
+   "porteurMax": 0.0268,
+   "porteurMoyenne": 0.0029,
+   "imagePire": 22
   },
   {
    "clip": "A/speciales-variantes/skid-tir",
@@ -212,13 +290,26 @@
    "imagePire": 44
   },
   {
+   "clip": "B/jeu/but-ordinaire",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.0857,
+   "ballonMoyenne": 0.0043,
+   "mesures": 23,
+   "porteurMax": 0.0203,
+   "porteurMoyenne": 0.0017,
+   "imagePire": 16
+  },
+  {
    "clip": "A/combos-equipe/correspondance",
    "stade": "london",
    "heure": "nuit",
    "vue": "dessus",
    "format": "960x540",
    "ballonMax": 0.0792,
-   "ballonMoyenne": 0.004,
+   "ballonMoyenne": 0.0043,
    "mesures": 57,
    "porteurMax": 0,
    "porteurMoyenne": 0,
@@ -251,6 +342,19 @@
    "imagePire": 18
   },
   {
+   "clip": "B/jeu/arret",
+   "stade": "naples",
+   "heure": "jour",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.0639,
+   "ballonMoyenne": 0.0034,
+   "mesures": 39,
+   "porteurMax": 0.0169,
+   "porteurMoyenne": 0.0008,
+   "imagePire": 19
+  },
+  {
    "clip": "A/speciales/toe",
    "stade": "douala",
    "heure": "jour",
@@ -262,6 +366,19 @@
    "porteurMax": 0.0702,
    "porteurMoyenne": 0.0075,
    "imagePire": 31
+  },
+  {
+   "clip": "B/jeu/camera-poteau",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.0588,
+   "ballonMoyenne": 0.0024,
+   "mesures": 32,
+   "porteurMax": 0.0193,
+   "porteurMoyenne": 0.0047,
+   "imagePire": 19
   },
   {
    "clip": "A/combos-equipe/maree",
@@ -283,11 +400,24 @@
    "vue": "dessus",
    "format": "960x540",
    "ballonMax": 0.0561,
-   "ballonMoyenne": 0.0021,
+   "ballonMoyenne": 0.0019,
    "mesures": 39,
    "porteurMax": 0.0247,
    "porteurMoyenne": 0.0012,
    "imagePire": 18
+  },
+  {
+   "clip": "B/jeu/poteau",
+   "stade": "dschang",
+   "heure": "nuit",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.0546,
+   "ballonMoyenne": 0.0017,
+   "mesures": 42,
+   "porteurMax": 0.0149,
+   "porteurMoyenne": 0.0034,
+   "imagePire": 19
   },
   {
    "clip": "B/jeu/turn",
@@ -322,11 +452,24 @@
    "vue": "dessus",
    "format": "960x540",
    "ballonMax": 0.0463,
-   "ballonMoyenne": 0.0015,
+   "ballonMoyenne": 0.0017,
    "mesures": 42,
    "porteurMax": 0.0201,
    "porteurMoyenne": 0.0038,
    "imagePire": 18
+  },
+  {
+   "clip": "B/jeu/but-combo-equipe",
+   "stade": "buenos",
+   "heure": "jour",
+   "vue": "jeu",
+   "format": "960x540",
+   "ballonMax": 0.046,
+   "ballonMoyenne": 0.0017,
+   "mesures": 32,
+   "porteurMax": 0,
+   "porteurMoyenne": 0,
+   "imagePire": 40
   },
   {
    "clip": "A/combos-equipe/crete",
@@ -394,6 +537,19 @@
    "imagePire": 98
   },
   {
+   "clip": "A/speciales/wall",
+   "stade": "kribi",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "960x540",
+   "ballonMax": 0.0392,
+   "ballonMoyenne": 0.0019,
+   "mesures": 45,
+   "porteurMax": 0.0789,
+   "porteurMoyenne": 0.0087,
+   "imagePire": 40
+  },
+  {
    "clip": "A/speciales/nutmeg",
    "stade": "london",
    "heure": "nuit",
@@ -431,6 +587,19 @@
    "porteurMax": 0.1184,
    "porteurMoyenne": 0.0141,
    "imagePire": 36
+  },
+  {
+   "clip": "B/telephone/vesuvio",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.0373,
+   "ballonMoyenne": 0.0032,
+   "mesures": 31,
+   "porteurMax": 0,
+   "porteurMoyenne": 0,
+   "imagePire": 15
   },
   {
    "clip": "A/ordinaires/transversale",
@@ -535,32 +704,6 @@
    "porteurMax": 0.1593,
    "porteurMoyenne": 0.0556,
    "imagePire": 53
-  },
-  {
-   "clip": "B/telephone/vesuvio",
-   "stade": "paris",
-   "heure": "nuit",
-   "vue": "dessus",
-   "format": "390x844",
-   "ballonMax": 0.0299,
-   "ballonMoyenne": 0.0014,
-   "mesures": 25,
-   "porteurMax": 0,
-   "porteurMoyenne": 0,
-   "imagePire": 15
-  },
-  {
-   "clip": "A/speciales/wall",
-   "stade": "kribi",
-   "heure": "nuit",
-   "vue": "dessus",
-   "format": "960x540",
-   "ballonMax": 0.0294,
-   "ballonMoyenne": 0.0019,
-   "mesures": 45,
-   "porteurMax": 0.0775,
-   "porteurMoyenne": 0.0088,
-   "imagePire": 40
   },
   {
    "clip": "A/combos-equipe/patio",
@@ -771,6 +914,45 @@
    "imagePire": 15
   },
   {
+   "clip": "B/telephone/but-ordinaire",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.028,
+   "ballonMoyenne": 0.0012,
+   "mesures": 23,
+   "porteurMax": 0.0252,
+   "porteurMoyenne": 0.0016,
+   "imagePire": 15
+  },
+  {
+   "clip": "B/telephone/camera-poteau",
+   "stade": "paris",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.0278,
+   "ballonMoyenne": 0.0021,
+   "mesures": 32,
+   "porteurMax": 0.0252,
+   "porteurMoyenne": 0.004,
+   "imagePire": 18
+  },
+  {
+   "clip": "B/telephone/poteau",
+   "stade": "dschang",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.0278,
+   "ballonMoyenne": 0.0017,
+   "mesures": 42,
+   "porteurMax": 0.024,
+   "porteurMoyenne": 0.0038,
+   "imagePire": 18
+  },
+  {
    "clip": "A/celebrations/celebration-avion",
    "stade": "rio",
    "heure": "nuit",
@@ -849,30 +1031,17 @@
    "imagePire": 57
   },
   {
-   "clip": "B/telephone/poteau",
-   "stade": "dschang",
-   "heure": "nuit",
+   "clip": "B/telephone/camera-but",
+   "stade": "buenos",
+   "heure": "jour",
    "vue": "dessus",
    "format": "390x844",
-   "ballonMax": 0.025,
-   "ballonMoyenne": 0.001,
-   "mesures": 34,
-   "porteurMax": 0.024,
-   "porteurMoyenne": 0.004,
-   "imagePire": 75
-  },
-  {
-   "clip": "B/jeu/arret",
-   "stade": "naples",
-   "heure": "jour",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.0225,
-   "ballonMoyenne": 0.0006,
-   "mesures": 35,
-   "porteurMax": 0.0169,
-   "porteurMoyenne": 0.0008,
-   "imagePire": 18
+   "ballonMax": 0.024,
+   "ballonMoyenne": 0.003,
+   "mesures": 12,
+   "porteurMax": 0.0277,
+   "porteurMoyenne": 0.0057,
+   "imagePire": 15
   },
   {
    "clip": "B/telephone/switch",
@@ -938,6 +1107,19 @@
    "porteurMax": 0.1447,
    "porteurMoyenne": 0.027,
    "imagePire": 24
+  },
+  {
+   "clip": "A/speciales/chip",
+   "stade": "kribi",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "960x540",
+   "ballonMax": 0.0192,
+   "ballonMoyenne": 0.0013,
+   "mesures": 43,
+   "porteurMax": 0.0746,
+   "porteurMoyenne": 0.0114,
+   "imagePire": 21
   },
   {
    "clip": "A/speciales/clear",
@@ -1089,8 +1271,8 @@
    "vue": "dessus",
    "format": "390x844",
    "ballonMax": 0.0179,
-   "ballonMoyenne": 0.0009,
-   "mesures": 35,
+   "ballonMoyenne": 0.001,
+   "mesures": 39,
    "porteurMax": 0.0148,
    "porteurMoyenne": 0.0007,
    "imagePire": 33
@@ -1148,6 +1330,19 @@
    "imagePire": 27
   },
   {
+   "clip": "B/telephone/but-combo-equipe",
+   "stade": "buenos",
+   "heure": "jour",
+   "vue": "dessus",
+   "format": "390x844",
+   "ballonMax": 0.0172,
+   "ballonMoyenne": 0.001,
+   "mesures": 32,
+   "porteurMax": 0,
+   "porteurMoyenne": 0,
+   "imagePire": 43
+  },
+  {
    "clip": "A/speciales/reach",
    "stade": "tokyo",
    "heure": "jour",
@@ -1159,19 +1354,6 @@
    "porteurMax": 0.0248,
    "porteurMoyenne": 0.0027,
    "imagePire": 57
-  },
-  {
-   "clip": "C/nuit/arret",
-   "stade": "naples",
-   "heure": "nuit",
-   "vue": "dessus",
-   "format": "1920x1080",
-   "ballonMax": 0.0169,
-   "ballonMoyenne": 0.0007,
-   "mesures": 39,
-   "porteurMax": 0.0188,
-   "porteurMoyenne": 0.0009,
-   "imagePire": 18
   },
   {
    "clip": "B/telephone/turn",
@@ -1187,17 +1369,17 @@
    "imagePire": 18
   },
   {
-   "clip": "B/telephone/but-ordinaire",
-   "stade": "paris",
-   "heure": "nuit",
+   "clip": "B/telephone/frappe-puissante",
+   "stade": "buenos",
+   "heure": "jour",
    "vue": "dessus",
    "format": "390x844",
-   "ballonMax": 0.016,
-   "ballonMoyenne": 0.0008,
-   "mesures": 21,
-   "porteurMax": 0.0252,
-   "porteurMoyenne": 0.0016,
-   "imagePire": 15
+   "ballonMax": 0.0161,
+   "ballonMoyenne": 0.0005,
+   "mesures": 40,
+   "porteurMax": 0.0293,
+   "porteurMoyenne": 0.0049,
+   "imagePire": 21
   },
   {
    "clip": "C/jour/but-combo-equipe",
@@ -1213,6 +1395,32 @@
    "imagePire": 40
   },
   {
+   "clip": "C/jour/arret",
+   "stade": "naples",
+   "heure": "jour",
+   "vue": "dessus",
+   "format": "1920x1080",
+   "ballonMax": 0.0145,
+   "ballonMoyenne": 0.0008,
+   "mesures": 39,
+   "porteurMax": 0.0191,
+   "porteurMoyenne": 0.0009,
+   "imagePire": 18
+  },
+  {
+   "clip": "C/nuit/arret",
+   "stade": "naples",
+   "heure": "nuit",
+   "vue": "dessus",
+   "format": "1920x1080",
+   "ballonMax": 0.0145,
+   "ballonMoyenne": 0.0006,
+   "mesures": 39,
+   "porteurMax": 0.0188,
+   "porteurMoyenne": 0.0009,
+   "imagePire": 18
+  },
+  {
    "clip": "A/speciales/lead",
    "stade": "tokyo",
    "heure": "jour",
@@ -1224,19 +1432,6 @@
    "porteurMax": 0.0307,
    "porteurMoyenne": 0.0009,
    "imagePire": 48
-  },
-  {
-   "clip": "A/speciales/chip",
-   "stade": "kribi",
-   "heure": "nuit",
-   "vue": "dessus",
-   "format": "960x540",
-   "ballonMax": 0.0097,
-   "ballonMoyenne": 0.0009,
-   "mesures": 43,
-   "porteurMax": 0.0746,
-   "porteurMoyenne": 0.0113,
-   "imagePire": 63
   },
   {
    "clip": "A/speciales/cut",
@@ -1330,17 +1525,17 @@
    "imagePire": 24
   },
   {
-   "clip": "C/jour/arret",
-   "stade": "naples",
+   "clip": "A/speciales/spoon",
+   "stade": "london",
    "heure": "jour",
    "vue": "dessus",
-   "format": "1920x1080",
+   "format": "960x540",
    "ballonMax": 0.0096,
-   "ballonMoyenne": 0.0006,
-   "mesures": 39,
-   "porteurMax": 0.0191,
-   "porteurMoyenne": 0.0009,
-   "imagePire": 18
+   "ballonMoyenne": 0.0004,
+   "mesures": 45,
+   "porteurMax": 0.0614,
+   "porteurMoyenne": 0.0244,
+   "imagePire": 24
   },
   {
    "clip": "A/buts/but-ordinaire",
@@ -1382,19 +1577,6 @@
    "imagePire": 39
   },
   {
-   "clip": "B/jeu/poteau",
-   "stade": "dschang",
-   "heure": "nuit",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.0082,
-   "ballonMoyenne": 0.0002,
-   "mesures": 34,
-   "porteurMax": 0.0149,
-   "porteurMoyenne": 0.0036,
-   "imagePire": 18
-  },
-  {
    "clip": "A/speciales/half",
    "stade": "douala",
    "heure": "jour",
@@ -1419,58 +1601,6 @@
    "porteurMax": 0.0833,
    "porteurMoyenne": 0.0167,
    "imagePire": 48
-  },
-  {
-   "clip": "B/telephone/but-combo-equipe",
-   "stade": "buenos",
-   "heure": "jour",
-   "vue": "dessus",
-   "format": "390x844",
-   "ballonMax": 0.0045,
-   "ballonMoyenne": 0.0002,
-   "mesures": 26,
-   "porteurMax": 0,
-   "porteurMoyenne": 0,
-   "imagePire": 39
-  },
-  {
-   "clip": "B/jeu/but-ordinaire",
-   "stade": "paris",
-   "heure": "nuit",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.004,
-   "ballonMoyenne": 0.0002,
-   "mesures": 21,
-   "porteurMax": 0.0199,
-   "porteurMoyenne": 0.0017,
-   "imagePire": 15
-  },
-  {
-   "clip": "B/jeu/but-combo-equipe",
-   "stade": "buenos",
-   "heure": "jour",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.0039,
-   "ballonMoyenne": 0.0003,
-   "mesures": 26,
-   "porteurMax": 0,
-   "porteurMoyenne": 0,
-   "imagePire": 39
-  },
-  {
-   "clip": "B/jeu/penalty-marque",
-   "stade": "dschang",
-   "heure": "nuit",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0.0037,
-   "ballonMoyenne": 0.0002,
-   "mesures": 23,
-   "porteurMax": 0.08,
-   "porteurMoyenne": 0.0425,
-   "imagePire": 51
   },
   {
    "clip": "A/divers/bulle-public",
@@ -1625,8 +1755,8 @@
    "ballonMax": 0,
    "ballonMoyenne": 0,
    "mesures": 33,
-   "porteurMax": 0.0541,
-   "porteurMoyenne": 0.0062
+   "porteurMax": 0.0468,
+   "porteurMoyenne": 0.0058
   },
   {
    "clip": "A/speciales/bell",
@@ -1677,30 +1807,6 @@
    "porteurMoyenne": 0.0229
   },
   {
-   "clip": "A/speciales/spoon",
-   "stade": "london",
-   "heure": "jour",
-   "vue": "dessus",
-   "format": "960x540",
-   "ballonMax": 0,
-   "ballonMoyenne": 0,
-   "mesures": 45,
-   "porteurMax": 0.0614,
-   "porteurMoyenne": 0.0244
-  },
-  {
-   "clip": "B/jeu/frappe-puissante",
-   "stade": "buenos",
-   "heure": "jour",
-   "vue": "jeu",
-   "format": "960x540",
-   "ballonMax": 0,
-   "ballonMoyenne": 0,
-   "mesures": 35,
-   "porteurMax": 0.0259,
-   "porteurMoyenne": 0.0022
-  },
-  {
    "clip": "B/jeu/magnet",
    "stade": "naples",
    "heure": "jour",
@@ -1711,18 +1817,6 @@
    "mesures": 49,
    "porteurMax": 0.1372,
    "porteurMoyenne": 0.0535
-  },
-  {
-   "clip": "B/telephone/frappe-puissante",
-   "stade": "buenos",
-   "heure": "jour",
-   "vue": "dessus",
-   "format": "390x844",
-   "ballonMax": 0,
-   "ballonMoyenne": 0,
-   "mesures": 35,
-   "porteurMax": 0.0293,
-   "porteurMoyenne": 0.0029
   }
  ]
 }
