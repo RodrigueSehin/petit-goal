@@ -59,7 +59,7 @@ export function makePitch(app:pc.Application,capacity:number) {
   }
   const stadium=surface(PITCH)
   let street:ReturnType<typeof surface>|undefined
-  // Un seul emplacement GPU pour les neuf autres revêtements.
+  // Un seul emplacement GPU pour les autres revêtements.
   const coating=mat('#ffffff')
   const court=obj('plane',coating,0,0,0,2560/PX,1,1536/PX)
   let key=''

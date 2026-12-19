@@ -1,8 +1,10 @@
-# Les dix quartiers de Petit Goal
+# Les onze terrains de Petit Goal
+
+[Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé.
 
 ## Version 0.9
 
-Les [dimensions des cages et les dégagements](../buts.md) couvrent les deux extrémités des dix terrains. Les [films de rue](../renders/passants) distinguent la vue en match et la desserte des véhicules. Les fiches par ville décrivent les trajets retenus. On retrouve aussi dans chaque quartier [les répliques du public](../sons.md) et [les remises en jeu](../ramassage.md).
+Les [dimensions des cages et les dégagements](../buts.md) couvrent les deux extrémités des onze terrains. Les [films de rue](../renders/passants) distinguent la vue en match et la desserte des véhicules. Les fiches par ville décrivent les trajets retenus. On retrouve aussi dans chaque quartier [les répliques du public](../sons.md) et [les remises en jeu](../ramassage.md).
 
 ## Inventaire de la version 0.8
 

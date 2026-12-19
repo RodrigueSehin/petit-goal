@@ -13,7 +13,7 @@ const pitch=paletteWidth*4
 const visible=p=>[p.shape,p.hair,p.habit,p.female,p.glasses,p.print,p.jacket,...p.colors.slice(0,7)].join('/')
 const skin=(d,p)=>d.subarray(p.id*pitch,p.id*pitch+16*12)
 const palette=()=>new Float32Array(peopleCount*pitch)
-test('Public • dix lieux, deux formats, portraits, couleurs de club et voisins',()=>{
+test('Public • chaque lieu, deux formats, portraits, couleurs de club et voisins',()=>{
   const shirts=matchShirts().map(x=>parseInt(x.slice(1),16))
   let min=Infinity
   for(const {id} of STADIUMS)for(const small of [false,true]){
@@ -39,6 +39,14 @@ test('Public • dix lieux, deux formats, portraits, couleurs de club et voisins
     }
   }
   console.log('Combinaisons visuelles minimales par stade',min)
+})
+test('Public • Chez LN, tenues légères aux couleurs de la terrasse et coiffures de Yaoundé',()=>{
+  const cast=audience('chezln',false)
+  assert.ok(cast.every(p=>!p.jacket))
+  assert.ok(cast.some(p=>p.hair==='headwrap'))
+  assert.ok(cast.some(p=>p.hair==='braids'))
+  const tops=new Set(cast.map(p=>p.colors[2]))
+  for(const color of [0x16b7a9,0xe67833,0xffedc5,0x172b45,0xde9a36])assert.ok(tops.has(color))
 })
 test('Public • les trois géométries, bras et pieds articulés, sol des deux semelles',()=>{
   for(const {id} of STADIUMS){

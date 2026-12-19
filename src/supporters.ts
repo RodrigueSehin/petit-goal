@@ -51,7 +51,8 @@ const wardrobe:Record<StadiumId,Wardrobe>={
   naples:{skin:[7,6,8,4,9,5],hair:[0,1,5,6],cloth:[0x3b8ada,0xe48755,0xe9c457,0xfcebc6,0x3d4195],fabric:1,cold:2},
   buenos:{skin:[5,6,7,8,4,3],hair:[2,4,5,6],cloth:[0x8c3b53,0x447e91,0xf5bc4c,0xe6e1c7,0x40386d],fabric:3,cold:3},
   london:{skin:[1,7,2,3,6,8,9],hair:[0,2,4,7],cloth:[0xff9827,0x18467b,0xa8474a,0x344256,0xf8d16a],fabric:5,cold:12},
-  tokyo:{skin:[7,8,6,9,4],hair:[0,2,1,3],cloth:[0x37385a,0xd64996,0xfff2d3,0x5795af,0x653985],fabric:6,cold:5}
+  tokyo:{skin:[7,8,6,9,4],hair:[0,2,1,3],cloth:[0x37385a,0xd64996,0xfff2d3,0x5795af,0x653985],fabric:6,cold:5},
+  chezln:{skin:[1,2,3,4,0,5],hair:[0,1,2,3],cloth:[0x16b7a9,0xe67833,0xffedc5,0x172b45,0xde9a36],fabric:2,cold:0}
 }
 const numberOfFans=36
 export const peopleCount=numberOfFans+6
@@ -64,7 +65,7 @@ export function portraitFilter(){return focus}
 function profile(id:StadiumId,model:number):Profile{
   const child=model>=12
   const [shape,female,cut,habit]=casting[model%12]
-  const city=wardrobe[id],cameroon=['biyem','douala','kribi','dschang'].includes(id)
+  const city=wardrobe[id],cameroon=['biyem','douala','kribi','dschang','chezln'].includes(id)
   let hair:Hair=child?(['fade','puffs','cap','curls','braids','crop'] as const)[model-12]:cut
   const jacket=(model*7+1)%12<city.cold
   if(!cameroon && hair==='headwrap')hair=jacket?'bonnet':'pony'

@@ -19,7 +19,7 @@ Chaque manette doit être réveillée avec un bouton. Avec une manette, elle rev
 
 ## Sur le même Wi-Fi
 
-Les deux appareils doivent utiliser la même version du jeu et le [protocole 6](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
+Les deux appareils doivent utiliser la même version du jeu et le [protocole 7](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
 1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **2J → Sur le même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.

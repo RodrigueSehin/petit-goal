@@ -48,7 +48,7 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     for(let i=0;i<4800;i++){
       const x=(rand()-.5)*66,z=(rand()-.5)*40
       const size=.09+rand()**4*1.42
-      const meadow=id==='dschang'||id==='buenos'
+      const meadow=id==='dschang'||id==='buenos'||id==='chezln'
       const shadow=meadow?rand()<.5?'#ffdf9e0a':'#39291f0e':rand()<.5?'#fff69827':'#58272e1d'
       oval(x,z,meadow?size*.57:size,size*(.1+.64*rand()),shadow,rand()*.8)
       if(id==='kribi'&&i%3===0)line([x,z,x+.45,z+.11,x+1,z+.14],'#ffe0a950',.032)
@@ -126,7 +126,24 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
       line([x,z,x+lean,z-.06-.11*rand()],i%3?'#4f5a296d':'#c8b84c89',.036)
     }
   }
-  if(id==='dschang'){
+  if(id==='chezln'){
+    // Tonte en chevrons et monogramme ton sur ton dans le rond central.
+    for(let i=-7;i<=7;i++){
+      const x=i*X/6
+      line([x-2,-Z,x,0,x-2,Z],i%2?'#eaff9c10':'#0e40310e',X/6)
+    }
+    for(const s of [-1,1]){
+      c.fillStyle='#aa5439'
+      c.fillRect(-X-7,s*(Z+.64),2*X+14,s*3.5)
+      for(let i=-8;i<=8;i++){
+        const x=i*2.5,z=s*(Z+.95)
+        line([x-.53,z,x,z+.38*s,x+.53,z],'#ffcb78ab',.12)
+      }
+    }
+    line([-1.55,-.94,-1.55,.94,-.32,.94],'#d7ed9b40',.26)
+    line([.36,.94,.36,-.94,1.55,.94,1.55,-.94],'#d7ed9b40',.26)
+  }
+  if(id==='dschang'||id==='chezln'){
     for(let i=0;i<8300;i++){
       const x=(rand()-.5)*2*(X+1.3),z=(rand()-.5)*2*(Z+.85)
       if((Math.abs(x)-X+1.3)**2+z*z<9||x*x+z*z<5)continue

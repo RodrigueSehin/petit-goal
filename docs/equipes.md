@@ -2,7 +2,7 @@
 
 Dans le menu principal, ouvrir **Équipes et terrain** pour modifier les deux équipes et le terrain. Les flèches gauche et droite font défiler les choix. Haut et bas changent de rangée. Le bouton central inverse les deux camps. L’aperçu du stade vient de la caméra du jeu et tient compte de la taille des cages. Le choix Surprise reste masqué jusqu’au match. **Par défaut** rétablit les Mboms du Bloc et les Têtus du Carrefour à Biyem-Assi. **Valider** enregistre le choix dans le navigateur sous `pg.fixture`. Fermer sans valider conserve le choix précédent. **Surprise** tire le terrain à chaque nouveau match.
 
-Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 110 paires ordonnées sur chacun des dix terrains. Quand les deux maillots se ressemblent, le visiteur porte sa couleur secondaire ou son accent, selon la couleur qui contraste le mieux en distance RVB. Le liseré à côté de la ville annonce la tenue du jour. Les deux gardiens se distinguent par un haut indigo et un haut jaune.
+Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 110 paires ordonnées sur chacun des onze terrains. Quand les deux maillots se ressemblent, le visiteur porte sa couleur secondaire ou son accent, selon la couleur qui contraste le mieux en distance RVB. Le liseré à côté de la ville annonce la tenue du jour. Les deux gardiens se distinguent par un haut indigo et un haut jaune.
 
 Les 44 personnages comptent 32 garçons et 12 filles. Dans les petits buts, les trois premiers jouent dans le champ. Avec de grandes cages, le troisième passe dans les buts et le quatrième complète les trois joueurs de champ. La carrure et la carnation ne modifient aucune caractéristique de simulation.
 

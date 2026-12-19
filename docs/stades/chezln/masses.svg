@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" role="img" aria-labelledby="name">
+  <title id="name">Chez LN, la terrasse sur les hauteurs de Yaoundé</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#96cfdb"/><stop offset="1" stop-color="#ffe3ae"/></linearGradient>
+    <pattern id="pane" width="42" height="70" patternUnits="userSpaceOnUse">
+      <path fill="#285565" d="M1 0h38v70H1z"/><path fill="#548788" d="M2 44V23L38 0v21z"/>
+      <path stroke="#ffc24f" stroke-width="3" d="M6 32h26"/>
+    </pattern>
+    <g id="palm">
+      <path fill="#7c4530" d="M-12 237Q8 141 0 66Q17 136 1 237Z"/>
+      <path fill="#125451" d="M0 69Q-46 6-107 78Q-51 46 0 69Q-73 52-71 134Q-43 77 0 69Q40 78 56 137Q73 69 0 69Q75 57 91 84Q71 36 0 69"/>
+      <path fill="#24826b" d="M0 69Q-16 5 70 16Q23 29 0 69Q-15 20-64 16Q-8 4 0 69"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h880v320H0z"/><circle cx="702" cy="68" r="36" fill="#fff2bc"/>
+  <path fill="#587381" d="M0 152L207 57l198 94L604 31l181 112 95-38v151H0z"/>
+  <path fill="#35655b" d="M0 141L117 83l83 48 113-36 264 63 147-74 156 69v105H0z"/>
+  <path fill="#da9567" d="M0 160h79v-26h73v43h47v-34h60v94H0zm600-9h62v-25h81v45h55v-20h82v86H600z"/>
+  <path fill="#c75a39" d="M250 121h380v120H250z"/>
+  <path fill="url(#pane)" d="M262 169h356v66H262z"/>
+  <path stroke="#143748" stroke-width="8" fill="none" d="M290 122V60h300v62M268 62h344"/>
+  <path d="M267 55h346" stroke="#c75a39" stroke-width="8" stroke-dasharray="12 4"/>
+  <path fill="#08887f" d="M237 109h406v14H237zm0 52h406v10H237z"/>
+  <path fill="#143748" d="M320 123h240v38H320z"/>
+  <text fill="#fff4c7" text-anchor="middle" x="440" y="152" font-family="sans-serif" font-style="italic" font-weight="900" font-size="28">CHEZ LN</text>
+  <use href="#palm" transform="translate(189 -6)"/><use href="#palm" transform="translate(705 40) scale(.85)"/>
+  <path fill="#b55936" d="M0 232h880v88H0z"/><path fill="#408456" d="M0 257h880v63H0z"/>
+  <path fill="none" stroke="#f9efcb" stroke-width="3" d="M0 267h880m-440 0v53"/><ellipse cx="440" cy="317" rx="94" ry="26" fill="none" stroke="#f9efcb" stroke-width="3"/>
+</svg>

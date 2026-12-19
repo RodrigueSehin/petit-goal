@@ -29,12 +29,21 @@ test('Affiche • onze clubs mixtes, 44 silhouettes et neuf clubs visiteurs orig
   }
   assert.equal(new Set(squads.map(badge)).size,11)
   assert.equal(new Set(squads.map(t=>t.pattern)).size,11)
-  for(const g of STADIUMS)assert.doesNotMatch(postcard(g.id),/undefined|NaN/)
   const ids=getSquads()
   ids[0]=10
   assert.deepEqual(getSquads(),[0,1])
   for(const n of [-1,11,1.1,NaN,null,'4',1])assert.equal(setSquads(n,1),false)
   assert.deepEqual(names,['LN','Aïcha','Yvan','Loïc','Mélissa','Brice','Nono','Grâce'])
+})
+
+test('Affiche • chaque terrain a sa vignette, Chez LN se reconnaît de jour et de nuit',()=>{
+  for(const dusk of [false,true]){
+    const cards=STADIUMS.map(g=>postcard(g.id,dusk))
+    assert.equal(new Set(cards).size,STADIUMS.length)
+    for(const card of cards)assert.doesNotMatch(card,/undefined|NaN/)
+    assert.match(postcard('chezln',dusk),/CHEZ LN/)
+  }
+  assert.notEqual(postcard('chezln'),postcard('chezln',true))
 })
 
 test('Affiche • brouillon, permutation, validation et changement de terrain sur les 110 paires',()=>{
@@ -64,8 +73,9 @@ test('Affiche • brouillon, permutation, validation et changement de terrain su
       }
       draft.swap()
       const grounds=new Set()
-      for(let k=0;k<11;k++){draft.move(2,1);grounds.add(draft.ground.id)}
-      assert.equal(grounds.size,11)
+      for(let k=0;k<=STADIUMS.length;k++){draft.move(2,1);grounds.add(draft.ground.id)}
+      assert.deepEqual(grounds,new Set([...STADIUMS.map(g=>g.id),'random']))
+      assert.equal(draft.ground.id,selectedStadium())
       assert.deepEqual(getSquads(),[h.id,a.id])
       draft.move(2,1);assert.ok(draft.commit())
       assert.equal(selectedStadium(),draft.ground.id)

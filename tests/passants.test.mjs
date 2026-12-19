@@ -9,7 +9,7 @@ import {localPeople} from '../src/extras.ts'
 // Les trajets sont rectilignes. Leur capsule complète traverse tout X.
 // Un recouvrement des projections YZ des triangles serait suspect, même
 // entre deux échantillons temporels. Tolérance de 15 mm sur le revêtement.
-test('Dix quartiers et deux formats, balayage sur les triangles des édifices et du mobilier',()=>{
+test('Tous les quartiers et deux formats, balayage sur les triangles des édifices et du mobilier',()=>{
   const canvas={width:900,height:500}
   const app=new pc.Application(canvas,{graphicsDevice:new pc.NullGraphicsDevice(canvas)})
   const issues=new Set()

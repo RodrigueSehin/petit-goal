@@ -258,5 +258,31 @@
     "recul": 7.196,
     "derriere": 5.116,
     "cote": 3.47
+  },
+  {
+    "stade": "chezln",
+    "but": "ouest",
+    "largeur": 5.8,
+    "hauteur": 2.6,
+    "haut": 1.144,
+    "sol": 2.08,
+    "ligneAuFond": 2.08,
+    "obstacle": "Quartier",
+    "recul": 7.596,
+    "derriere": 5.516,
+    "cote": 2.738
+  },
+  {
+    "stade": "chezln",
+    "but": "est",
+    "largeur": 5.8,
+    "hauteur": 2.6,
+    "haut": 1.144,
+    "sol": 2.08,
+    "ligneAuFond": 2.08,
+    "obstacle": "Quartier",
+    "recul": 7.596,
+    "derriere": 5.516,
+    "cote": 2.738
   }
 ]

@@ -8,10 +8,11 @@ import naples from './fonds/naples.ts'
 import buenos from './fonds/buenos.ts'
 import london from './fonds/london.ts'
 import tokyo from './fonds/tokyo.ts'
+import chezln from './fonds/chezln.ts'
 import type {StadiumId} from './stadiums.ts'
 import type {Scenery} from './scenery.ts'
 
-export const margins={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo}
+export const margins={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln}
 export const limitX=(id:StadiumId,X:number)=>X+margins[id].setback
 
 // Le premier contact se fait sur la face interne de la bordure.

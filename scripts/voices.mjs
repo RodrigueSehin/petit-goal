@@ -2,10 +2,10 @@
 // Le jeu embarque uniquement les noms des fichiers disponibles.
 import { parseEnv } from 'node:util'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CHANTS, reactions } from '../src/stadiumAudio.ts'
+import { CHANTS, reactions, recordingKey } from '../src/stadiumAudio.ts'
 
 const model='eleven_flash_v2_5'
 const previous=400,limit=2000
@@ -18,16 +18,29 @@ const atomic=(path,bytes)=>{
   renameSync(path+'.tmp',path)
 }
 
-export const scriptLines=Object.entries(CHANTS).flatMap(([id,city])=>reactions.flatMap(cue=>
+const banks=Object.entries(CHANTS).filter(([,city])=>!city.recordedAt)
+export const scriptLines=banks.flatMap(([id,city])=>reactions.flatMap(cue=>
   city.lines[cue].map((text,index)=>{
-    const key=[id,cue,index].join('-')
+    const key=recordingKey(id,cue,index)
     const hash=sha(JSON.stringify([model,key,city.locale,text])).slice(0,16)
     return {key,locale:city.locale,text,index,filename:key+'-'+hash+'.mp3',reserve:[...text].length}
   })))
 
+// D'autres sections de la documentation peuvent suivre le registre.
+function ledgerTable(text){
+  const [before,section,duplicate]=text.split(marker)
+  const table=section?.split(/\n#{1,6}[ \t]/,1)[0].trimEnd()
+  if(!table?.includes('| Réserve |')||duplicate!==undefined)throw Error('Registre des tribunes absent ou invalide')
+  return {table,end:before.length+marker.length+table.length}
+}
+
+function addRow(path,row){
+  const text=readFileSync(path,'utf8'),{end}=ledgerTable(text)
+  atomic(path,text.slice(0,end)+'\n'+row+text.slice(end))
+}
+
 function ledger(path){
-  const [,table]=readFileSync(path,'utf8').trimEnd().split(marker)
-  if(!table||!table.includes('| Réserve |'))throw Error('Registre des tribunes absent ou invalide')
+  const {table}=ledgerTable(readFileSync(path,'utf8'))
   let used=previous
   const existing=new Map()
   for(const line of table.trim().split('\n').slice(2)){
@@ -118,8 +131,8 @@ export async function produce({root,apiKey,dryRun=false,request=fetch}){
       const {filename,text,locale,key,reserve}=line
       const before=counter.count
       if(before+reserve>counter.max)throw Error('Crédits inclus insuffisants')
-      const log=(after,hash)=>appendFileSync(docs,
-        '| '+[new Date().toISOString(),filename,voice,reserve,before,after,hash].join(' | ')+' |\n',{flush:true})
+      const log=(after,hash)=>addRow(docs,
+        '| '+[new Date().toISOString(),filename,voice,reserve,before,after,hash].join(' | ')+' |')
       log('…','…')
       const response=await api('v1/text-to-speech/'+voice+'?output_format=mp3_44100_128',{
         model_id:model,language_code:locale.slice(0,2),text,

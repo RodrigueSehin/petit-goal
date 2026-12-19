@@ -1,9 +1,9 @@
 /* Peinture et métal embouti de la cour de Mado. La fenêtre modale garde
    le focus, même lorsqu’une manette commande les flèches. */
 #pgFixture {
-  font:700 clamp(11px,min(1.9vw,2.52dvh),22px)/1.12 var(--bold);
+  font:700 clamp(11px,min(1.9vw,2.25dvh),22px)/1.12 var(--bold);
   color:#fff4da; padding:.9em 1.32em 1.1em; width:min(45em,94vw);
-  max-width:none; max-height:94dvh; margin:auto; border-radius:1.3em;
+  max-width:none; max-height:94dvh; margin:auto; border-radius:1.3em; scroll-padding-block:.8em;
   border:.21em solid #08242b; scrollbar-width:thin;
   background:linear-gradient(115deg,#fff1,transparent 54%),radial-gradient(ellipse at 23% 4%,#097a68,#08444b 50%,#052934);
   box-shadow:inset 0 0 0 .12em #5eb59d,inset 0 0 0 .33em #073a3a,inset 0 0 0 .41em #eacf7f,0 .38em #031e24,0 .95em 3.5em #001b24a6;

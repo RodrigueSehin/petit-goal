@@ -40,6 +40,7 @@ function ambiance(nom:string,flags:number,papers:number,paper:number,tints:Float
     haze:more.haze??none,flash}
 }
 const table:Record<string,Ambiance>={
+  chezln:ambiance('losanges de la terrasse et rubans turquoise',4,7,LOSANGE,three('#3be0bd','#ff8944','#ffedbd'),0,.65,{other:SERPENTIN,size:.22}),
   biyem:ambiance('drapeaux du quartier et feuilles de manguier',5,3,PETALE,three('#6fae4a','#e9a431','#ffe3ad'),0,.35,{size:.24}),
   douala:ambiance('losanges de pagne et un fumigène',3,7,LOSANGE,three('#eb6135','#2069a5','#f6b81d'),1,.45,{size:.22}),
   dschang:ambiance('écharpes et brume froide',4,2,PETALE,three('#ffcf62','#7c5499','#dcf3af'),2,.25,{haze:new Float32Array(tint('#eef3ea'))}),

@@ -1,4 +1,5 @@
 import type { Club } from './squads.ts'
+import type { StadiumId } from './stadiums.ts'
 
 // Dessins en quatre encres sur les écussons, dans un repère de 80 px.
 const symbols=[
@@ -24,7 +25,7 @@ export function badge(team:Club){
 }
 
 // Une ligne de toit propre à chaque lieu derrière le nom du terrain.
-const skyline:Record<string,string>={
+const skyline={
   biyem:'M18 61V35h46v26M14 35l5-12h43l6 12M21 25v9m10-9v9m10-9v9m10-9v9m10-9v9M25 49h15v12M48 61V43h10v18M12 40Q4 31 12 22C0 9 24 4 29 16Q36 4 49 18M74 61V36Q57 9 78 12V4Q103 8 84 32Z',
   douala:'M5 60V43l16-8 14 8v17M38 60V21h16v39M35 21L46 5l11 16M44 30h4v7h-4ZM60 61V42h31v19M57 41l6-11h21l10 11M65 53h21M46 3v6',
   dschang:'M3 48Q24 10 44 25Q66-2 96 45M17 58V24l-9 14h5L4 50h21l-6-12h4l-6-14M64 57V14L53 31h5L47 47h34L70 31h5L64 14M29 52h27M54 59h34M11 64h48',
@@ -37,4 +38,31 @@ const skyline:Record<string,string>={
   tokyo:'M4 54h91M7 50V28h14V13h15v37m5 0V29h13V10h14v40m4 0V22h18v28M25 20h7m-7 9h7m-7 9h7m27-20h5m-5 7h5m-5 7h5m14-3h7m-7 7h7M61 3v7M9 62h79',
   random:'M9 24h21q11 1 18 13t17 9h20m-8-9 8 9-8 9M9 48h13l42-24h21l-8-9m8 9-8 9'
 }
-export const postcard=(id:string)=>`<svg class="pgScene" viewBox="0 0 99 69" aria-hidden="true"><circle cx="66" cy="23" r="19" fill="#ffd66e" opacity=".26"/><path d="${skyline[id]}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+// Avant la capture 3D, l'atelier se reconnaît déjà à la lumière de sa verrière.
+function studio(dusk:boolean){
+  const palm='<path fill="#113a40" d="M-3 53Q3 23 0 0Q7 19 3 53ZM0 0Q-12-15-24 3Q-12-2 0 2Q-16 0-16 17Q-9 8 0 3Q9 6 13 19Q17 4 4 1Q12-2 23 2Q16-10 3-3Q8-12 13-15Q2-17 0-5Q-6-17-16-12Z"/>'
+  return `<svg class="pgScene" style="width:100%;height:100%" viewBox="0 0 240 120" aria-hidden="true">
+    <defs><linearGradient id="lnSky" x2="0" y2="1">
+      <stop stop-color="${dusk?'#162050':'#47b6e0'}"/><stop offset="1" stop-color="${dusk?'#f08583':'#ffeda7'}"/>
+    </linearGradient></defs>
+    <path fill="url(#lnSky)" d="M0 0h240v80H0z"/>
+    <circle cx="183" cy="25" r="${dusk?9:15}" fill="#fff3bf"/>
+    ${dusk?'<path stroke="#fff6dc" d="M16 17h.1M58 8h.1M99 20h.1M134 9h.1M205 17h.1M219 6h.1"/>':'<path fill="#fff9df" d="M53 19q6-7 13-6q8-13 20 0q14 0 18 6ZM154 31q6-7 13-6q6-7 14 1q14-4 21 5Z"/>'}
+    <path fill="${dusk?'#4e4573':'#4a9e96'}" d="M0 36Q24 24 52 48T130 50Q156 33 172 45T211 36Q224 26 240 25V85H0Z"/>
+    <path fill="${dusk?'#1c3150':'#20665d'}" d="M0 49Q14 39 33 57T97 62Q117 49 147 58T192 52Q216 41 240 52V87H0Z"/>
+    <path fill="#ffda7f" d="M4 64h6v3H4zM19 71h4v2h-4zM162 67h6v3h-6zM178 62h5v3h-5zM196 58h3v3h-3zM214 66h7v3h-7zM228 62h4v3h-4z"/>
+    <g transform="translate(32 31)">${palm}</g><g transform="translate(210 42) scale(.8)">${palm}</g>
+    <path fill="#102b44" d="M47 84V39h112v45ZM53 40V28h99v12h-3v-9H56v9Z"/>
+    <path fill="#d66039" d="M43 39h120v4H43zM51 60h23v21H51zM140 60h15v21h-15z"/>
+    <path fill="${dusk?'#ffb852':'#96eee3'}" d="M78 60h17v21H78zM98 60h19v21H98zM120 60h16v21h-16z"/>
+    <path fill="#fff0c0" opacity=".52" d="M78 72l10-12h5L78 79zm22 9 16-21h-7L98 75v6z"/>
+    <path stroke="#ffd467" d="M60 32q22 11 44 0q22 11 40 0"/>
+    <text fill="#ffed94" font-family="sans-serif" text-anchor="middle" font-size="15" font-weight="900" x="103" y="57">CHEZ LN</text>
+    <path fill="${dusk?'#087461':'#5cb15c'}" d="M0 84h240v36H0z"/>
+    <path fill="#103f43" opacity=".36" d="M0 86h154l-62 16H0zM200 95h38l-37 15h-43Z"/>
+    <path stroke="#fff8ce" stroke-width="1.3" d="M0 89h240M116 89l-25 31M240 101h-67l12-12"/>
+    <ellipse cx="102" cy="106" rx="31" ry="8" stroke="#fff8ce" stroke-width="1.3"/>
+    <path stroke="#54ffe2" stroke-width="3" d="M182 94V74h39v20"/>
+  </svg>`
+}
+export const postcard=(id:StadiumId|'random',dusk=false)=>id==='chezln'?studio(dusk):`<svg class="pgScene" viewBox="0 0 99 69" aria-hidden="true"><circle cx="66" cy="23" r="19" fill="#ffd66e" opacity=".26"/><path d="${skyline[id]}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`

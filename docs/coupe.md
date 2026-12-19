@@ -12,7 +12,7 @@ Le tirage retient sept autres clubs distincts parmi les dix restants et place to
 | Demi-finales | 2 | Crépuscule | 27 |
 | Finale | 1 | Nuit | 36 |
 
-**Les sept matchs ont sept terrains différents.** Le jeu tire sans remise dans la liste des [dix stades](stades.md), y compris pour les rencontres simulées. Chaque terrain reste attaché à son affiche jusqu’à la fin. La sélection du match rapide reste indépendante. Chaque lieu garde sa lumière et son sol propres. Même en coupe, tu peux changer la lumière du match en cours.
+**Les sept matchs ont sept terrains différents.** Le jeu tire sans remise dans la liste des [onze stades](stades.md), y compris pour les rencontres simulées. Chaque terrain reste attaché à son affiche jusqu’à la fin. La sélection du match rapide reste indépendante. Chaque lieu garde sa lumière et son sol propres. Même en coupe, tu peux changer la lumière du match en cours.
 
 Chaque partie suit les règles de **La Santé** avec trois joueurs de champ et un gardien par camp, trois minutes et des tirs au but en cas de nul. Après les trois premiers tirs par équipe ou une décision anticipée, la mort subite continue si nécessaire. En coupe, même dix paires à égalité ne mettent pas fin à la séance. Les scores entre parenthèses correspondent aux tirs au but.
 

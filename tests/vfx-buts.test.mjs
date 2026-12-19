@@ -314,7 +314,7 @@ test('la variante de célébration est la même sur les deux appareils, jamais d
 test('chaque stade a son ambiance de tribune, du côté du camp qui marque',()=>{
   assert.equal(AMBIANCES.length,STADIUMS.length)
   assert.equal(SOLS.length,STADIUMS.length)
-  assert.equal(new Set(AMBIANCES.map(a=>a.nom)).size,10)
+  assert.equal(new Set(AMBIANCES.map(a=>a.nom)).size,STADIUMS.length)
   assert.ok(AMBIANCES[STADIUMS.findIndex(s=>s.id==='naples')].smoke>=3,'fumigènes à Naples')
   assert.ok(AMBIANCES[STADIUMS.findIndex(s=>s.id==='buenos')].papers>=12,'papelitos à Buenos Aires')
   seule(()=>{
@@ -341,7 +341,7 @@ test('chaque stade a son ambiance de tribune, du côté du camp qui marque',()=>
       assert.ok(started>=RETARD-.02&&started<.6,id+' : le public réagit après '+started.toFixed(2)+' s')
       if(!team)prints.add([...cells].sort((a,b)=>a[0]-b[0]).map(([c,n])=>c+':'+Math.round(n/40)).join(' '))
     }
-    assert.equal(prints.size,10,'dix tribunes différentes : '+[...prints].join(' | '))
+    assert.equal(prints.size,STADIUMS.length,'tribunes différentes : '+[...prints].join(' | '))
   })
 })
 

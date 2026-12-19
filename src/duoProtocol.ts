@@ -2,9 +2,10 @@ import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts
 import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 import { modes } from './shootout/modes.ts'
+import { STADIUMS } from './stadiums.ts'
 
-// Les indices de règle ont changé de sens avec le passage à deux modes.
-export const PROTOCOL = 6
+// Le terrain d’indice 10 est inconnu des clients du protocole 6.
+export const PROTOCOL = 7
 export const GAME_VERSION = '0.9.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
@@ -19,7 +20,7 @@ export function validSetup(v:unknown):v is Setup{
   const s=v as Partial<Setup> | null
   return !!(s && (s.mode==='versus'||s.mode==='coop') && uint(s.rule,modes.length-1) && uint(s.level,2)
     && typeof s.flipped==='boolean' && s.fixture && uint(s.fixture.home,10)
-    && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,9))
+    && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,STADIUMS.length-1))
 }
 const flags=['pass','shoot','sprint','swap','through','lob','shootHeld'] as const
 export function inputPacket(input:PeerInput,seq:number){

@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import {Match} from '../src/match.ts'
 import {Sound} from '../src/sound.ts'
 import {STADIUMS} from '../src/stadiums.ts'
-import {CHANTS,Highlights,reactions,Variants} from '../src/stadiumAudio.ts'
+import {CHANTS,Highlights,reactions,recordingKey,Variants} from '../src/stadiumAudio.ts'
 import {Terrace,spatialPan,listenFrom} from '../src/terrace.ts'
 import {catalog} from '../src/specials/catalog.ts'
 import {createHash} from 'node:crypto'
 
 const game=stadium=>new Match({stadium,difficulty:1,control:'team',rule:'timed',seed:110})
-test('Ambiance • 150 textes et sons en cache, trois variantes sans répétition par stade et réaction',()=>{
-  const variants=new Variants(),bank=new Terrace(),signals=new Set()
+test('Ambiance • 150 sons en cache, trois variantes sans répétition par stade et réaction',()=>{
+  const variants=new Variants(),bank=new Terrace(),signals=new Map()
   const ctx={createBuffer(n,length,rate){
     assert.equal(n,1)
     const samples=new Float32Array(length)
@@ -32,10 +32,14 @@ test('Ambiance • 150 textes et sons en cache, trois variantes sans répétitio
       const samples=sample.getChannelData(0)
       assert.ok(samples.every(n=>Number.isFinite(n)&&Math.abs(n)<.9))
       assert.ok(samples.some(n=>Math.abs(n)>.5))
-      signals.add(createHash('sha256').update(samples).digest('hex'))
+      const key=recordingKey(id,cue,i)
+      const hash=createHash('sha256').update(samples).digest('hex')
+      if(signals.has(key))assert.equal(signals.get(key),hash)
+      signals.set(key,hash)
     }
   }
   assert.equal(signals.size,150)
+  assert.equal(new Set(signals.values()).size,150)
 })
 
 test('Ambiance • but prioritaire, arrêt et échec du tireur sur penalty sans doublon',()=>{
@@ -94,6 +98,18 @@ test('Ambiance • position de la caméra et tribunes sur le côté opposé au b
   listenFrom({x:0,z:0},{x:0,z:1})
   assert.ok(spatialPan(9,-14)<0)
   listenFrom({x:0,z:15},{x:1,z:0})
+})
+test('Ambiance • les effets passent devant le public, les réglages enregistrés priment',t=>{
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  t.after(()=>{
+    if(previous)Object.defineProperty(globalThis,'localStorage',previous)
+    else delete globalThis.localStorage
+  })
+  const storage=new Map()
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>storage.get(key)}})
+  assert.deepEqual(new Sound(String).mix,{music:0,crowd:.4,effects:.8})
+  storage.set('petit-goal.mix.v1',JSON.stringify({music:.3,crowd:0,effects:.5}))
+  assert.deepEqual(new Sound(String).mix,{music:.3,crowd:0,effects:.5})
 })
 test('Ambiance • les trois pistes sont indépendantes et le volume borné',()=>{
   const s=new Sound(String)

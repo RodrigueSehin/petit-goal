@@ -146,6 +146,23 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   if(id==='biyem'){
     stall(1.94,-16.86,0x21968b)
   }
+  if(id==='chezln'){
+    // La terrasse de l'atelier donne sur le terrain. Au-delà, les toits
+    // suivent la pente jusqu'à la crête, de l'autre côté du vallon.
+    shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ LN','#074d51',true)
+    for(const side of [-1,1]){
+      palm(side*8.7,-17.7,side<0?8.3:6.7)
+      grove(side*18,0,-17.9,6.55,2.76)
+      grove(side*23.6,0,-20,5.6,2.47)
+      for(let j=0;j<3;j++){
+        house(side*(12.2+6.45*j),0,-22-j*.65,6.12,1+(j+(side>0?1:0))%2,3+j,-side*.13)
+        house(side*(X+12),0,8-j*8,7.4,1+j%2,j,-side*PI/2)
+      }
+      for(const x of [2.4,4.5])localPerson(root,{role:'wall',x:x*side,y:5.56,z:-18.89,yaw:0})
+    }
+    for(let n=-3;n<=3;n++)house(n*7.7,0,34+cos(n),7.3,1+(n+3)%3,n+3,PI)
+    for(const x of [-16,-4,11,23])palm(x,31,6.4+.9*cos(x))
+  }
   if(id==='douala'){
     stop()
     for(let j=0;j<12;j++){

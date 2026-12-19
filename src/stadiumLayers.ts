@@ -29,6 +29,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     motion(m,name,move,true)
   }
   const [bladeCount,span,tip,color]={
+    chezln:[9,.54,.77,0x90c750],
     biyem:[8,.52,.73,0x8ac254],douala:[9,.67,.63,0x52a058],dschang:[11,.23,.89,0xb2bc53],
     kribi:[8,.64,.82,0x519352],paris:[12,.32,.92,0x85967b],rio:[6,.58,.52,0xadad43],
     naples:[10,.61,.72,0x76a148],buenos:[9,.29,.84,0xc7bd5a],london:[8,.53,.64,0x66996a],tokyo:[6,.39,.82,0x57ae96]
@@ -42,6 +43,102 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     }
   }
   const edge=-Z-3.32
+  if(id==='chezln'){
+    const ink=0x143748,lagoon=0x08887f,terra=0xc75a39,sun=0xffb83f,mint=0x46e4c6
+    mark(0,3.5,-18.1,7,mint,.27)
+    for(const s of [-1,1])mark(s*6,2,-18,5,sun,.22)
+    // Deux crêtes superposées, avec une pente dégagée à l'ouest de l'atelier.
+    for(let i=0;i<2;i++){
+      const ridge=(x:number):XYZ=>[x,8+i*4+3*sin(.16*x+i*4)+2*cos(.28*x+2*i),-44-i*11+2*cos(x*.2)]
+      for(let x=-60;x<60;x+=3){
+        const a=ridge(x),b=ridge(x+3)
+        g.face(i?0x506680:0x34635a,[x,-2,a[2]],[x+3,-2,b[2]],b,a)
+        if(i)continue
+        const y=a[1]*(.25+random()*.47)
+        place('Maison en crête',x,y,-39,()=>{
+          g.box(x,y*.5,-39,2.84,y,2.96,[0xbe8464,0x9b836d,0xd8996e][Math.abs(x/3)%3])
+          g.box(x,y,-39,3.02,.16,3.14,0x803f35)
+          for(const s of [-1,1])lit.panel(x+s*.6,y-.64,-37.47,.45,.57,0xf9ab50)
+        })
+      }
+    }
+    place('Atelier des hauteurs',0,0,-19,()=>{
+      g.box(0,2.45,-22,15.4,4.9,6,terra)
+      g.panel(0,1.68,-18.98,14.8,3.36,ink)
+      g.box(0,4.07,-18.83,15.8,1.66,.55,ink)
+      g.box(0,4.94,-21.85,16,.18,6.95,ivory)
+      g.box(0,3.2,-18.44,15.8,.16,1.86,lagoon)
+      lit.box(0,3.12,-17.54,15.79,.049,.062,mint)
+      for(const s of [-1,1]){
+        g.box(s*5.65,4.1,-18.53,3.24,1.37,.1,terra)
+        for(let k=0;k<4;k++){
+          const x=s*(4.56+.67*k)
+          for(const j of [-1,1])lit.rod([x,4.1+j*.43,-18.45],[x+s*.34,4.1,-18.45],.058,k%2?ivory:sun,.058,4)
+        }
+      }
+      // Pergola à lames avec garde-corps, éclairée sous la rive du toit.
+      for(const s of [-1,1]){
+        for(const z of [-19.22,-23.3])g.box(6.15*s,6.35,z,.17,2.8,.17,ink)
+        g.box(0,7.65,-21.26+2.12*s,13.4,.21,.21,ink)
+      }
+      for(let k=-10;k<=10;k++)g.box(k*.64,7.8,-21.38,.39,.15,5.37,k%2?terra:0xe18a50)
+      g.box(0,5.31,-18.96,15.32,.55,.38,lagoon)
+      lit.box(0,5.57,-18.75,15.35,.058,.061,mint)
+    })
+    for(let i=-4;i<=4;i++){
+      const x=i*1.62
+      place('Verrière de l’atelier',x,1.6,-18.85,()=>{
+        g.panel(x,1.56,-18.87,1.52,2.95,i%3?0x285565:0x336e78)
+        g.face(0x487f87,[x-.76,2,-18.84],[x+.56,3,-18.84],[x+.76,3,-18.84],[x-.76,1.59,-18.84])
+        lit.panel(x,2.68,-18.8,1.45,.09,0xffca64)
+        g.box(x,1.01,-18.64,1.5,.12,.7,wood)
+        if(i){
+          g.box(x,1.37,-18.56,.07,.7,.07,ink)
+          g.box(x,1.56,-18.54,.98,.53,.075,ink)
+          for(let j=0;j<3;j++)lit.panel(x-.13+j*.08,1.71-.13*j,-18.49,.48-.12*j,.039,j===1?sun:mint)
+        }
+      })
+    }
+    for(const s of [-1,1]){
+      g.cable([0,7.56,-19.08],[s*6.11,7.56,-19.08],.64,ink)
+      for(let i=0;i<6;i++){
+        const u=(i+.5)/6
+        lit.oval(s*6.11*u,7.43-2.56*u*(1-u),-19.08,.083,.124,.083,0xffc858,4)
+      }
+      for(let j=0;j<7;j++){
+        const x=s*(9.66+j*1.53)
+        place('Bac de fleurs de la coursive',x,0,edge,()=>{
+          g.box(x,.26,edge,1.37,.52,.7,j%2?lagoon:terra)
+          g.box(x,.52,edge,1.42,.065,.74,ivory)
+          for(let k=-1;k<=1;k++){
+            plant(x+k*.41,.54,edge,.77+random()*.33)
+            wind.oval(x+k*.41,1.13+.11*sin(x+k),edge+.08,.14,.119,.12,k?0xff6942:sun,4)
+          }
+        })
+      }
+      // Ventilateurs de la terrasse. Les pales tournent autour de l'axe du moyeu.
+      for(const k of [1,2]){
+        const x=s*(k===1?1.56:4.48)
+        g.rod([x,7.68,-21],[x,6.97,-21],.042,ink)
+        drift('Ventilateur de terrasse',m=>{
+          m.oval(0,0,0,.15,.11,.15,ink,4)
+          for(let n=0;n<3;n++)m.at(0,0,0,n*2*PI/3,()=>m.box(.52,0,0,.85,.052,.22,ivory))
+        },(e,t)=>{e.setLocalPosition(x,6.97,-21);e.setLocalEulerAngles(0,s*t*(147+19*k),0)})
+      }
+      const pole=s*10.8
+      g.rod([pole,0,-17],[pole,6.2,-17],.078,ink,.045)
+      drift('Flamme de la colline',m=>{
+        m.face(lagoon,[0,0,0],[s*1.73,-.24,0],[s*1.25,-1.07,0],[0,-.89,0])
+        m.face(sun,[0,-.29,.01],[s*1.55,-.47,.01],[s*1.42,-.65,.01],[0,-.48,.01])
+      },(e,t)=>{e.setLocalPosition(pole,6.11,-17);e.setLocalEulerAngles(0,15*sin(2.3*t+s),3*cos(3.1*t+s))})
+      drift('Papillon des jardinières',m=>{
+        for(const k of [-1,1])m.face(k<0?sun:ivory,[0,0,0],[k*.14,.08,-.08],[k*.09,.036,.09])
+      },(e,t)=>{
+        e.setLocalPosition(s*(13+2.4*sin(.86*t+s)),1.48+.27*sin(t*2+s),edge+.52*cos(t*.9))
+        e.setLocalScale(1,.76+.69*sin(t*29+s),1)
+      })
+    }
+  }
   if(id==='biyem'){
     mark(2,1,-16,4,0xfdb74c);mark(-7,.6,edge,5,0xff9049);mark(12,2,-18,8,0x7bd778,.09)
     for(const s of [-1,1])for(let n=0;n<6;n++){

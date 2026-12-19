@@ -29,6 +29,8 @@ test('Prises • sans clé ou en simulation, aucun accès et aucune dépense',as
 })
 test('Prises • génération simulée, empreintes, comptage, cache intégral et refus des suppléments',async t=>{
   const root=sandbox(t)
+  const suffix='\n## Effets\n\n| Nom | Durée |\n| --- | --- |\n| Tir | 2 s |\n'
+  appendFileSync(join(root,'docs/sons.md'),suffix)
   let count=400,posts=0
   const fake=Buffer.alloc(400)
   fake.write('ID3')
@@ -50,6 +52,7 @@ test('Prises • génération simulée, empreintes, comptage, cache intégral et
   }
   await produce({root,apiKey:'test',request})
   assert.equal(posts,150)
+  assert.ok(readFileSync(join(root,'docs/sons.md'),'utf8').endsWith(suffix))
   assert.equal(readdirSync(join(root,'public/tribunes')).length,150)
   assert.ok(count<=2000)
   await produce({root,apiKey:'test',request:none})

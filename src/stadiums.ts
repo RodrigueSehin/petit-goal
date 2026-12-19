@@ -37,7 +37,11 @@ export const STADIUMS = [
    a:.22,b:1.15,rebound:.64,run:1,fence:.76,post:'#ff862a',net:'#eee1d1',soil:'#566469',light:'#d0e6ff',elevation:36,dusk:.14},
   {id:'tokyo',name:'Ikebukuro',city:'Tokyo',get country(){return bi('Japon','Japan')},surface:'Gazon synthétique',
    get description(){return bi('Futsal sur le toit sous les néons.','Rooftop futsal under neon lights.')},home:'Yoru no Neko',color:'#d64996',
-   a:.28,b:1.56,rebound:.49,run:1,fence:0,post:'#ffedf7',net:'#ffbadd',soil:'#176c74',light:'#fdbedf',elevation:33,dusk:.68}
+   a:.28,b:1.56,rebound:.49,run:1,fence:0,post:'#ffedf7',net:'#ffbadd',soil:'#176c74',light:'#fdbedf',elevation:33,dusk:.68},
+  {id:'chezln',name:'Chez LN',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Herbe rase',
+   get description(){return bi('Sur les hauteurs, devant l’atelier et sa terrasse.','On the hillside, below the studio terrace.')},
+   get home(){return bi('Terrain libre','Open pitch')},color:'#078b84',
+   a:.29,b:1.52,rebound:.48,run:1,fence:0,post:'#54e3ce',net:'#fff3cb',soil:'#408456',light:'#ffd79b',elevation:36,dusk:.12}
 ] as const satisfies readonly Profile[]
 export type StadiumId=typeof STADIUMS[number]['id']
 export type Stadium=typeof STADIUMS[number]

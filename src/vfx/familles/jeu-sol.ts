@@ -1,4 +1,4 @@
-// Le sol des dix stades : ce que soulèvent un appui, une glissade ou un
+// Le sol de chaque stade et ce que soulèvent un appui, une glissade ou un
 // tacle. Chaque terrain a sa matière (nuage dessiné, brins, mottes ou
 // éclats, gouttes) et ses deux teintes. Module pur.
 import { STADIUMS } from '../../stadiums.ts'
@@ -17,6 +17,7 @@ type Sol={nom:string
 // couleur du terrain, ou plus sombre, ne laisse voir que son rehaut. Claire et cernée
 // d'encre, elle se lit de jour comme de nuit ; l'ombre vient du matériau commun.
 const SOLS:Record<string,Sol>={
+  chezln:{nom:'gazon de la terrasse',nuage:0,brins:.84,grains:.16,gouttes:0,voile:'#97cf75',eclat:'#de9b60',herbe:'#96e288'},
   biyem:{nom:'latérite et herbe',nuage:.45,brins:.3,grains:.25,gouttes:0,voile:'#f3c9a2',eclat:'#de9a68',herbe:'#a8dc68'},
   douala:{nom:'terre humide',nuage:0,brins:0,grains:.6,gouttes:.4,voile:'#ecd3b4',eclat:'#cf9a72'},
   dschang:{nom:'herbe rase',nuage:0,brins:.75,grains:.25,gouttes:0,voile:'#b4e47c',eclat:'#b89a6a',herbe:'#b4e47c'},

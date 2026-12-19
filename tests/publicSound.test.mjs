@@ -4,8 +4,11 @@ import {existsSync,readdirSync} from 'node:fs'
 import {Match} from '../src/match.ts'
 import {Sound} from '../src/sound.ts'
 import {STADIUMS} from '../src/stadiums.ts'
+import {recordings} from '../src/recordings.ts'
 import {CHANTS,reactions} from '../src/stadiumAudio.ts'
 import {listenFrom} from '../src/terrace.ts'
+import {steps,prints} from '../src/sole.ts'
+import {appuis,depose,oublie} from '../src/vfx/familles/jeu-appuis.ts'
 
 // Le graphe de test garde les horodatages, les gains et le panoramique de
 // chaque source Web Audio. Aucun haut-parleur et aucun réseau nécessaires.
@@ -49,10 +52,9 @@ class Context{
     return node
   }
 }
-function audio(t){
+function audio(t,requests=[]){
   globalThis.AudioBufferSourceNode=Sample
   globalThis.AudioContext=Context
-  const requests=[]
   t.after(()=>{
     delete globalThis.AudioBufferSourceNode
     delete globalThis.AudioContext
@@ -65,7 +67,33 @@ function audio(t){
   return sound
 }
 
-test('Tribunes • 50 matchs complets, camp des buts et des arrêts, délai, aucune voix de joueur chargée',t=>{
+test('Tribunes • Chez LN charge et joue les 15 prises de Biyem-Assi depuis le même cache',t=>{
+  const requests=[],sound=audio(t,requests),m=new Match({stadium:'chezln'})
+  assert.equal(m.stadium.id,'chezln')
+  sound.start(m)
+  const paths=[]
+  for(const cue of reactions)for(let index=0;index<3;index++){
+    const key='biyem-'+cue+'-'+index,path='tribunes/'+recordings[key]
+    assert.ok(existsSync(new URL('../public/'+path,import.meta.url)),path)
+    paths.push(path)
+    sound.buffers.set(key,sound.context.createBuffer(1,16000,16000))
+  }
+  assert.equal(paths.length,15)
+  assert.deepEqual(requests.sort(),paths.sort())
+  for(const cue of reactions)for(let index=0;index<3;index++){
+    sound.clock+=2
+    sound.variants.next=()=>({index,text:CHANTS.chezln.lines[cue][index]})
+    sound.reaction(m,{cue,team:0})
+    assert.equal(sound.caption.text,CHANTS.biyem.lines[cue][index])
+    const sample=sound.buffers.get('biyem-'+cue+'-'+index)
+    assert.equal([...sound.calls].filter(c=>c.source.buffer===sample).length,3)
+  }
+  sound.start(new Match({stadium:'biyem'}))
+  assert.equal(requests.length,15)
+  sound.stop()
+})
+
+test('Tribunes • cinq matchs par stade, camp des buts et des arrêts, délai, aucune voix de joueur chargée',t=>{
   const sound=audio(t),stats=Object.fromEntries(reactions.map(k=>[k,[0,0]]))
   const prior=new Map()
   let games=0
@@ -119,7 +147,7 @@ test('Tribunes • 50 matchs complets, camp des buts et des arrêts, délai, auc
     assert.equal(sound.calls.size,0)
   }
   console.log('Matchs et réactions par camp',games,stats)
-  assert.equal(games,50)
+  assert.equal(games,STADIUMS.length*5)
   for(const cue of reactions)assert.ok(stats[cue].every(n=>n>0),cue)
   const legacy=new URL('../public/voices/',import.meta.url)
   if(existsSync(legacy))assert.deepEqual(readdirSync(legacy).filter(f=>!f.startsWith('.')),[])

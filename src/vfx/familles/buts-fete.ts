@@ -192,6 +192,7 @@ type Sol={dust:number;puff:readonly number[];bit:number;tint:readonly number[];b
 const sol=(dust:number,puff:string,bit:number,colour:string,bits:number,stretch=false):Sol=>
   ({dust,puff:tint(puff),bit,tint:tint(colour),bits,stretch})
 const sols:Record<string,Sol>={
+  chezln:sol(.16,'#e6d2a2',BRIN,'#78cb86',16),
   biyem:sol(.8,'#e0a070',BRIN,'#6fae4a',10),          // latérite et herbe : poussière ocre, brins
   douala:sol(.35,'#b98a68',GOUTTE,'#8a5c40',16),      // terre humide : mottes et gouttes de boue
   dschang:sol(.3,'#dfe6c4',BRIN,'#74a852',18),        // herbe rase : surtout des brins

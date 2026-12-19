@@ -7,7 +7,7 @@ import {realpathSync} from 'node:fs'
 import {join,dirname} from 'node:path'
 import {tmpdir} from 'node:os'
 import sharp from 'sharp'
-const [tag='apres',jobs='buts,rue,penalty,defense,sorties,buts-marques,menu',selection='biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo']=process.argv.slice(2)
+const [tag='apres',jobs='buts,rue,penalty,defense,sorties,buts-marques,menu',selection='biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln']=process.argv.slice(2)
 const cities=selection.split(','),has=k=>jobs.split(',').includes(k)
 const cache=mkdtempSync(join(tmpdir(),'pg9-'))
 const plugin={name:'plateau-local',enforce:'pre',transform(src,id){

@@ -7,7 +7,7 @@ import { cueSpecial } from './specials/sound.ts'
 import { effectCues } from './vfx/sons.ts'
 import { type Match } from './match.ts'
 import {plays} from './combos.ts'
-import { CHANTS, Highlights, Variants, type Highlight, reactions } from './stadiumAudio.ts'
+import { CHANTS, Highlights, Variants, type Highlight, reactions, recordingKey } from './stadiumAudio.ts'
 
 export const mixStorageKey='petit-goal.mix.v1'
 export type Mix={music:number;crowd:number;effects:number}
@@ -239,7 +239,7 @@ export class Sound {
     bed.connect(this.buses!.crowd)
     this.bed = bed
     const place=this.current?.stadium.id??'biyem'
-    for(const cue of reactions)for(let i=0;i<3;i++)void this.load(place+'-'+cue+'-'+i,ctx)
+    for(const cue of reactions)for(let i=0;i<3;i++)void this.load(recordingKey(place,cue,i),ctx)
     const {wind:base}=CHANTS[place]
     // Deux bandes de vent et de voix lointaines très sous le premier plan.
     for (const [frequency, width, offset, volume] of [[base, 1.06, -0.6, 0.078], [base+405, 1.3, 0.67, 0.039]]) {
@@ -382,7 +382,7 @@ export class Sound {
       }
       source.start(now+delay+lag)
     }
-    const clip=this.buffers.get(m.stadium.id+'-'+cue+'-'+index)
+    const clip=this.buffers.get(recordingKey(m.stadium.id,cue,index))
     play(this.terrace.clip(ctx,m.stadium.id,cue,index),cue==='score'?.25:.16)
     // La prise régionale, si elle existe, se fond dans le même groupe.
     if(clip){

@@ -6,13 +6,13 @@ import {STADIUMS} from '../src/stadiums.ts'
 import {returnLens} from '../src/returnCamera.ts'
 import {watchDelivery} from './delivery.mjs'
 
-test('180 débuts de match dans les dix stades, chaque remise rend la balle sans coupure',()=>{
+test('180 débuts de match dans tous les stades, chaque remise rend la balle sans coupure',()=>{
   let longest=0,quickest=0,maxThrow=0,returns=0
   for(let seed=0;seed<180;seed++){
     const check=watchDelivery()
-    const opts={rule:'timed',control:'team',difficulty:seed%3,seed,duo:'versus',stadium:STADIUMS[seed%10].id}
+    const opts={rule:'timed',control:'team',difficulty:seed%3,seed,duo:'versus',stadium:STADIUMS[seed%STADIUMS.length].id}
     const m=new Match(opts), guest=new Match(opts)
-    const kind=['throw','goalKick','corner'][Math.floor(seed/10)%3],edge=seed%2?1:-1
+    const kind=['throw','goalKick','corner'][Math.floor(seed/STADIUMS.length)%3],edge=seed%2?1:-1
     const skip=seed%6<2,far=seed%6>=4
     assert.ok(m.startRetrievalForTesting(kind,edge,far))
     check(m,0)

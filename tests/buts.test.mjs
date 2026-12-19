@@ -5,9 +5,9 @@ import {Match} from '../src/match.ts'
 import {STADIUMS} from '../src/stadiums.ts'
 import {limitX} from '../src/perimeter.ts'
 import {netDepth,ballDepth,GoalNet} from '../src/net.ts'
-test('20 coupes de stade • zone de dégagement, montants et côté',()=>{
+test('Deux coupes par stade • zone de dégagement, montants et côté',()=>{
  const cuts=survey()
- assert.equal(cuts.length,20)
+ assert.equal(cuts.length,2*STADIUMS.length)
  for(const c of cuts){
    assert.equal(c.largeur,5.8)
    assert.equal(c.hauteur,2.6)

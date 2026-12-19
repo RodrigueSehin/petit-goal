@@ -10,8 +10,9 @@ import naples from './routes/naples.ts'
 import buenos from './routes/buenos.ts'
 import london from './routes/london.ts'
 import tokyo from './routes/tokyo.ts'
+import chezln from './routes/chezln.ts'
 
-const sheets={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo}
+const sheets={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln}
 type Trip=typeof sheets[StadiumId][number]
 export const gate=160
 export const streetClock=new WeakMap<Match,number>()

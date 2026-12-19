@@ -19,7 +19,10 @@ const release=(id,x,z,vy=0)=>{
 }
 test('Stades • catalogue, couleur, sélection explicite et tirage avant création du match',()=>{
   const keys=new Set(STADIUMS.map(v=>v.id))
-  assert.equal(keys.size,10)
+  assert.equal(keys.size,11)
+  assert.equal(STADIUMS[0].name,'Chez Mado')
+  assert.equal(STADIUMS[10].name,'Chez LN')
+  assert.equal(stadiumById('chezln').id,'chezln')
   assert.equal(stadiumById('inconnu').id,'biyem')
   for(const s of STADIUMS){
     assert.match(s.color,/^#[0-9a-f]{6}$/)

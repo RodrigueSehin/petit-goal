@@ -5,6 +5,7 @@ import type { StadiumId } from './stadiums.ts'
 const iron=0x26344a,cream=0xffedc8,amber=0xffbc44
 const {sin,cos,PI}=Math
 const walls:Record<StadiumId,number[]>={
+  chezln:[0xe59559,0x60afa0,0xebb778,0xd16142,0xf4d6a1],
   biyem:[],douala:[0xc76143,0xf6c85c,0x7ab495,0xeba760],dschang:[0xb45f41,0xe5c78b,0xf3945b],
   kribi:[0xd18549],paris:[0xd4c3b1,0xf1dbaf,0xf5d5b8],rio:[0x009897,0xcb4027,0xf5a311,0xd78c39,0x9d4c88,0x2478bd,0xf27235],
   naples:[0xebbc83,0xd18259,0xf2cf99,0xe79969],buenos:[0xb76351,0xd39565,0xc06d4a],
@@ -22,6 +23,21 @@ export function facade(g:Scenery,lights:Scenery,id:StadiumId,j:number,w:number,l
   }
   // Les baies partagent un vitrage. Chaque typologie a son propre volume,
   // sa profondeur, sa couverture et sa distribution verticale.
+  if(id==='chezln'){
+    const h=levels*2.58
+    g.box(0,h/2,-2,w,h,4,base)
+    g.box(0,h,-1.85,w+.4,.18,4.9,0x214957)
+    for(let n=0;n<levels;n++){
+      const y=2.58*n
+      g.panel(0,y+1.31,.01,w-.5,2,0x253d47)
+      for(let a=-1;a<=1;a++)glass(w*a*.285,y+1.25,w*.24,1.68,j+n+a+2)
+      g.box(0,y+.18,.47,w+.17,.135,1.17,cream)
+      g.box(0,y+.69,1.02,w,.075,.067,0x266963)
+      for(const s of [-1,1])g.box(s*(r-.23),y+1.26,.84,.17,2.58,.24,base)
+    }
+    // Claustra en terre cuite, en alternance sur les deux pignons.
+    for(let i=0;i<6;i++)g.box((j%2?1:-1)*(r-.45-.21*i),h/2,.89,.092,h,.24,0xb65133)
+  }
   if(id==='douala'){
     const h=[3.58,5.64,3.04,6.32,3.61,4.88,3.17,5.29][j%8]
     g.box(0,h*.5,-2.28,w,h,4.56,base)

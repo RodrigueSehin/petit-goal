@@ -6,15 +6,16 @@ import type { StadiumId } from './stadiums.ts'
 export const reactions=['chance','score','save','miss','special'] as const
 export type Reaction=typeof reactions[number]
 export type Highlight={cue:Reaction;team:Side}
-type Chant={locale:string;lines:Record<Reaction,[string,string,string]>;wind:number;traffic:number;chime:number}
+type Chant={recordedAt?:StadiumId;locale:string;lines:Record<Reaction,[string,string,string]>;wind:number;traffic:number;chime:number}
+const yaounde:Chant={locale:'fr-CM',wind:340,traffic:1,chime:330,lines:{
+  chance:['Allez Biyem !','Go, go !','Vas-y, gars !'],
+  score:['Buuut !','On a win !','Biyem, hé !'],
+  save:['Le mur !','Ékié, gardien !','Bien capté !'],
+  miss:['Oh !','Ooooh…','Oh, aïe !'],
+  special:['Le show !','Quel geste !','Ça dose !']
+}}
 export const CHANTS:Record<StadiumId,Chant>={
-  biyem:{locale:'fr-CM',wind:340,traffic:1,chime:330,lines:{
-    chance:['Allez Biyem !','Go, go !','Vas-y, gars !'],
-    score:['Buuut !','On a win !','Biyem, hé !'],
-    save:['Le mur !','Ékié, gardien !','Bien capté !'],
-    miss:['Oh !','Ooooh…','Oh, aïe !'],
-    special:['Le show !','Quel geste !','Ça dose !']
-  }},
+  biyem:yaounde,
   douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:{
     chance:['Go, mola !','Allez là !','Ça vient !'],
     score:['Buuut !','Douala, hé !','Ça a bang !'],
@@ -77,7 +78,13 @@ export const CHANTS:Record<StadiumId,Chant>={
     save:['ナイスセーブ！','止めた！','守った！'],
     miss:['おおっ！','おおーっ…','ああ、惜しい！'],
     special:['うまい！','すごい！','さすが！']
-  }}
+  }},
+  // Les deux terrains de Yaoundé partagent les paroles et les 15 prises de Biyem-Assi.
+  chezln:{...yaounde,recordedAt:'biyem'}
+}
+
+export function recordingKey(id:StadiumId,cue:Reaction,index:number){
+  return (CHANTS[id].recordedAt??id)+'-'+cue+'-'+index
 }
 
 export class Variants {

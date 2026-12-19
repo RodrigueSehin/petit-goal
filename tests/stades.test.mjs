@@ -29,8 +29,8 @@ test('Décors 0.8 • fiches, trois sources et croquis originaux sans identifian
     urls.forEach(url=>photos.add(url))
     plans.add(hash(read('docs/stades/'+id+'/masses.svg')))
   }
-  assert.equal(photos.size,30)
-  assert.equal(plans.size,10)
+  assert.equal(photos.size,STADIUMS.length*3)
+  assert.equal(plans.size,STADIUMS.length)
   for(const name of ['stadiumTown','stadiumDetails','stadiumLayers','stadiumFloor','stadiumFoliage','scenery','extras']){
     const source=read('src/'+name+'.ts')
     assert.doesNotMatch(source,/\b(?:api[_-]?key|secret|access[_-]?token|authorization|bearer)\b|sk-[a-zA-Z0-9_-]{20,}|https?:\/\/|\bfetch\s*\(/i)
@@ -49,9 +49,9 @@ test('Décors 0.8 • géométries des façades sans la couleur, à dimensions i
     node.destroy()
   }
   material.destroy()
-  assert.equal(models.size,7)
+  assert.equal(models.size,STADIUMS.length-3)
 }))
-test('Décors 0.8 • vingt constructions, objets par implantation, mouvements observés et couloirs',()=>withScene(app=>{
+test('Décors 0.8 • deux formats par stade, objets par implantation, mouvements observés et couloirs',()=>withScene(app=>{
   const families=new Map(),locations=new Set()
   for(const venue of STADIUMS)for(const small of [false,true]){
     const town=buildTown(app,venue,small),id=venue.id,Z=small?10:12,X=small?18:21
@@ -92,7 +92,7 @@ test('Décors 0.8 • vingt constructions, objets par implantation, mouvements o
     town.destroy()
     assert.equal(app.root.children.length,0)
   }
-  assert.equal(locations.size,10)
+  assert.equal(locations.size,STADIUMS.length)
 }))
 test('Décors 0.8 • contrechamp au sud et appui continu des rames en bout de ligne',()=>withScene(app=>{
   for(const venue of STADIUMS){

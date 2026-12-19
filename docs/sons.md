@@ -1,6 +1,6 @@
 # Sons et réactions des tribunes · 0.9
 
-Le match démarre en silence. Le haut-parleur active le son. Dans **Commandes → Ambiance sonore**, les pistes **Public** et **Effets** démarrent à 100 % de leur mixage, la **Musique** à 0 %. Le navigateur peut mémoriser ces niveaux. Les bulles restent réservées aux tribunes, y compris en mode muet.
+Le son est activé par défaut à la première partie. Dans **Commandes → Réglages → Ambiance sonore**, la piste **Effets** démarre à 80 %, le **Public** à 40 % et la **Musique** à 0 %. Le navigateur mémorise les niveaux et le choix du haut-parleur. Les bulles restent réservées aux tribunes, y compris en mode muet.
 
 ## Ce que l’on entend
 

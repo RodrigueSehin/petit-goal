@@ -3,13 +3,19 @@ import assert from 'node:assert/strict'
 import { Match } from '../src/match.ts'
 import { DEFAULT, PETIT_GOAL, modes } from '../src/shootout/modes.ts'
 import { Room, incompatible } from '../src/duoRoom.ts'
-import { idle, Events, GAME_VERSION, PROTOCOL } from '../src/duoProtocol.ts'
+import { idle, Events, GAME_VERSION, PROTOCOL, validSetup } from '../src/duoProtocol.ts'
+import { STADIUMS } from '../src/stadiums.ts'
 
 globalThis.window=globalThis
 const fixture={home:1,away:6,ground:3}
 const options=(rule=DEFAULT)=>({mode:'versus',level:1,flipped:false,rule,fixture})
 const linked='{"kind":"linked"}',lost='{"kind":"lost"}'
 const noop=()=>{}
+test('Wi-Fi • tous les terrains, y compris Chez LN, sont valides et les indices hors liste restent exclus',()=>{
+  const accepts=ground=>validSetup({...options(),fixture:{...fixture,ground}})
+  for(const [i,stadium] of STADIUMS.entries())assert.ok(accepts(i),stadium.name)
+  for(const bad of [-1,1.5,STADIUMS.length])assert.equal(accepts(bad),false)
+})
 function actor(role,rule){
   const state={events:[],status:'',paused:false,starts:0}
   state.pipe=new Room(role,{
@@ -102,7 +108,7 @@ test('Petit Goal • le troisième but termine la rencontre sur les deux apparei
   }
 })
 
-for(const protocol of [5,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
+for(const protocol of [5,6,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
   const [a,b]=duo(t)
   a.pipe.attach({send:b.pipe.receive,close:noop})
   b.pipe.attach({send:a.pipe.receive,close:noop})

@@ -2,7 +2,7 @@ import {SITE_URL} from '../../src/site.ts'
 import {poster} from './posters.mjs'
 
 const name='Petit Goal'
-const description='De Biyem-Assi aux toits de Tokyo, choisis ton équipe et joue au foot sur dix terrains. Dribble, frappe et défie un ami ou l’IA dans ton navigateur.'
+const description='De Biyem-Assi aux toits de Tokyo, choisis ton équipe et joue au foot sur onze terrains. Dribble, frappe et défie un ami ou l’IA dans ton navigateur.'
 const theme='#042e32'
 const image=SITE_URL+'partage.jpg'
 const alt='Petit Goal — Le quartier t’attend ! À Yaoundé, un attaquant évite un tacle sur le terrain de Chez Mado.'

@@ -1,10 +1,10 @@
-# Les dix terrains de Petit Goal
+# Les onze terrains de Petit Goal
 
 La [version 0.8](stades/README.md) précise les sources de chaque ville, les retouches du décor et les budgets mesurés. Les paragraphes suivants décrivent le premier aménagement.
 
 ## Choix et principes
 
-Sur l’accueil, ouvrir le choix des équipes et du terrain. « Surprise » tire l’un des dix lieux. Les clubs restent libres de jouer ailleurs. En réseau, l’hôte arrête le tirage avant le match et le transmet à l’autre appareil. L’ordre de la liste sert au protocole. Le modifier implique de revoir la version de ce protocole.
+Sur l’accueil, ouvrir le choix des équipes et du terrain. « Surprise » tire l’un des onze lieux. Les clubs restent libres de jouer ailleurs. En réseau, l’hôte arrête le tirage avant le match et le transmet à l’autre appareil. L’ordre de la liste sert au protocole. Le modifier implique de revoir la version de ce protocole.
 
 Les noms et les intentions viennent du cahier de LN, section 15. Les volumes, distances, façades et couleurs sont des interprétations originales pour la caméra de jeu. Les enseignes sont fictives. Le jeu ne reproduit aucun visage célèbre, blason de club réel ou image des références. Les deux versions du terrain conservent les dimensions de jeu attendues par les caméras et l’IA.
 
@@ -24,6 +24,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Villa Fiorito, Buenos Aires · Los Pillos de Fiorito | Terre sèche | 0,31 / 1,93 | 0,40 | Muret de briques, bus peint, chien, poussière et envol des papelitos au but. |
 | Peckham, Londres · The Alley Foxes | Béton et cage | 0,22 / 1,15 | 0,64 | Commerces du quartier, bus rouge à étage, renard et pluie. La grille proche de la caméra est réduite au ras du sol pour garder le jeu visible. |
 | Ikebukuro, Tokyo · Yoru no Neko | Synthétique | 0,28 / 1,56 | 0,49 | Toit de futsal en soirée, liserés lumineux, enseignes animées, train et avion au loin. |
+| [Chez LN](stades/chezln.md), Yaoundé · Terrain libre | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, terrasse en hauteur, ventilateurs, palmiers et jardinières. |
 
 - **Douala** utilise quatre ellipses communes au dessin et aux collisions. Dans l’eau, le frein passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus.
 - **Kribi** limite la vitesse de course à 90 % pour les deux camps.

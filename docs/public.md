@@ -20,6 +20,6 @@ Le constructeur d'un lieu peut inscrire ses passants, vendeurs, enfants sur un m
 
 ## Contrôles reproductibles
 
-Lancer `node --experimental-strip-types --test tests/public.test.mjs` sous Node 22.22.2. Les dix lieux et les deux formats donnent 36 combinaisons visibles par lieu et aucun voisin du même modèle dans les trois places suivantes. Sur 60 secondes au repos, le test vérifie le mouvement de tête et 5 à 15 clignements par minute. À 60 Hz, le premier mouvement de réaction intervient entre 0,217 et 0,583 seconde pour les six événements vérifiés.
+Lancer `node --experimental-strip-types --test tests/public.test.mjs` sous Node 22.22.2. Les onze lieux et les deux formats donnent 36 combinaisons visibles par lieu et aucun voisin du même modèle dans les trois places suivantes. Sur 60 secondes au repos, le test vérifie le mouvement de tête et 5 à 15 clignements par minute. À 60 Hz, le premier mouvement de réaction intervient entre 0,217 et 0,583 seconde pour les six événements vérifiés.
 
 Le test chronomètre 720 mises à jour après 120 images de chauffe avec le périphérique nul de PlayCanvas. Il inclut le calcul des poses, des lots et des niveaux de détail. Le seuil de 2 ms y concerne le CPU local. Cette mesure exclut le rendu GPU et la première construction des maillages. Le coût complet de la foule et la cadence sur Android nécessitent une mesure sur appareil.

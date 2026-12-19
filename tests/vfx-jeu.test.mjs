@@ -1,5 +1,5 @@
 // Famille « jeu » des effets : hiérarchie mesurée des paliers 0, 1, 2 et 4,
-// sols des dix stades, mises en scène des onze clubs, contacts distincts,
+// sols des stades, mises en scène des onze clubs, contacts distincts,
 // identité hôte/invité, plafonds, allocation et durée des effets.
 // La famille est pilotée seule, comme le fait moteur.ts, pour que ses
 // mesures ne dépendent pas des autres familles.

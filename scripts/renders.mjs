@@ -28,7 +28,7 @@ const server=await createServer({root,cacheDir:cache,plugins:[plugin],server:{ho
 let browser
 const target=(folder,name)=>{const file=join(out,folder,tag,name+'.webp');mkdirSync(dirname(file),{recursive:true});return file}
 const encoded=data=>Buffer.from(data.split(',')[1],'base64')
-const cities=arg('villes','biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo').split(',')
+const cities=arg('villes','biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln').split(',')
 const desktop={width:1920,height:1080},phone={width:390,height:844}
 async function take({view,pose,actor,team,city,fan,elapsed}){
   const {scene:s,Match,setSquads,crowd,focusFan}=window.studio8

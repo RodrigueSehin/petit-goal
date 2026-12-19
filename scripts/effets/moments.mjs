@@ -6,7 +6,7 @@
 import {catalog} from '../../src/specials/catalog.ts'
 import {plays} from '../../src/combos.ts'
 
-export const STADES=['biyem','douala','dschang','kribi','paris','rio','naples','buenos','london','tokyo']
+export const STADES=['biyem','douala','dschang','kribi','paris','rio','naples','buenos','london','tokyo','chezln']
 export const VUES={dessus:1,jeu:0,cote:2}
 export const FORMATS={
   '960x540':{width:960,height:540},

@@ -144,7 +144,7 @@ export function paint(emissive=false){
 }
 
 // Les quelques lettres de chaque boutique sont dessinées sur une seule pancarte.
-export function shopSign(app:pc.Application,root:pc.Entity,x:number,y:number,z:number,width:number,text:string,bg:string){
+export function shopSign(app:pc.Application,root:pc.Entity,x:number,y:number,z:number,width:number,text:string,bg:string,backlit=false){
   if(typeof document==='undefined')return
   const canvas=document.createElement('canvas')
   canvas.width=512;canvas.height=96
@@ -157,7 +157,11 @@ export function shopSign(app:pc.Application,root:pc.Entity,x:number,y:number,z:n
   tex.setSource(canvas)
   const material=new pc.StandardMaterial()
   material.diffuseMap=material.emissiveMap=tex
-  material.emissive.set(.32,.32,.32);material.update()
+  if(backlit){
+    material.diffuse.set(.12,.12,.12)
+    material.emissive.set(.94,.94,.94)
+  }else material.emissive.set(.32,.32,.32)
+  material.update()
   const e=new pc.Entity(text)
   root.addChild(e)
   e.setLocalScale(width,width*.1875,.07);e.setLocalPosition(x,y,z)

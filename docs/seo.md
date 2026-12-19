@@ -4,7 +4,7 @@
 
 La constante [`SITE_URL`](../src/site.ts) vaut [https://petitgoal.lndev.me/](https://petitgoal.lndev.me/), barre oblique finale comprise. Le dossier de publication et la condition d’origine des statistiques confirment ce domaine. À la vérification du 18 décembre 2026, Vite emploie une base relative, `package.json` ne fixe aucun autre hôte et le dépôt n’a ni `vercel.json`, ni `CNAME`, ni workflow de déploiement prescrivant une autre adresse.
 
-Le menu et les dix stades occupent la même page. Les paramètres de mode, les outils de développement et les invitations privées par fragment ne créent pas de page publique supplémentaire. Le plan de site ne contient donc que l’accueil. Aucun lien de partage public ne cible un stade particulier. Une seule affiche française est publiée, avec un exemplaire anglais dans le [kit de marque](../brand/README.md).
+Le menu et les onze stades occupent la même page. Les paramètres de mode, les outils de développement et les invitations privées par fragment ne créent pas de page publique supplémentaire. Le plan de site ne contient donc que l’accueil. Aucun lien de partage public ne cible un stade particulier. Une seule affiche française est publiée, avec un exemplaire anglais dans le [kit de marque](../brand/README.md).
 
 ## Ce que le site livre
 
