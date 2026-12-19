@@ -34,6 +34,8 @@ function film({city,frame,kind,rate}){
     m.scorer=0;m.events.length=0
     if(frame===rate)m.events.push('goal')
   }
+  // La prise des visages suit celle des tenues (sprint) : 12 s de repos rendent le souffle calme avant de filmer.
+  if(kind==='visages'&&frame===0){actor.vx=actor.vz=0;for(let i=0;i<720;i++)s.frame(m,1/60,{quiet:false})}
   const steps=['tenues','visages'].includes(kind)?60/rate:1
   for(let i=0;i<steps;i++)s.frame(m,1/rate/steps,{quiet:false})
   if(kind==='visages'||kind==='tenues'){
