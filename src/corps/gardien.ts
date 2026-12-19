@@ -728,7 +728,9 @@ function poserPenalty(c:Corps,n:Extract<Note,{genre:'penalty'}>){
  if(!s||f.side<=0){
   // Garde et arrêts sur place : dos rond, épaules en avant.
   const calme=1-clamp(f.center*2)
-  pose.colonne.mul(eul(3*calme,0,0));pose.buste.mul(eul(4*calme,0,0))
+  // Garde : dos rond, buste penché vers le tireur.
+  const garde=calme*(1-ramp(f.t/.14))
+  pose.colonne.mul(eul(3*calme+4*garde,0,0));pose.buste.mul(eul(4*calme+5*garde,0,0))
   for(const k of [0,1])pose.clavicules[k].mul(eul(0,(k?1:-1)*6*calme,(k?-1:1)*(3+10*f.high*f.center)))
   pose.suivi.bras=pose.suivi.tete=1
   return
@@ -785,8 +787,46 @@ function finirPenalty(c:Corps,ctx:Contexte,o:Outils,n:Extract<Note,{genre:'penal
    poserMain(c,o.bras[kt],cibleMain,normale,doigts,pole,appui,1.09,APPUI)
   }
  }
+ bras(c,o,n)
  degager(c,o)
  regarder(o,ctx,Math.max(.6*ramp(f.t/.1),ramp(f.side/.5))*(1-f.pump)*(1-ramp(f.standUp*1.2)*.5),null)
+}
+// Bras du penalty. La simulation tient les mains à hauteur de menton, coudes
+// au niveau des épaules, et les lève au-dessus de la tête pendant l'appel.
+// Le corps montre une garde de gardien (coudes bas et écartés, mains devant
+// la poitrine, paumes vers le tireur), puis des bras tendus dans l'axe du
+// plongeon. Le gant qui va au ballon reste celui de keeperPose (n.gant).
+function bras(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
+ const {f}=n,s=Math.sign(f.u)
+ const lacet=o.entite.getRotation()
+ lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
+ const bassin=o.corps.getPosition()
+ const garde=(1-ramp(f.t/.14))*(1-f.pump)
+ const vol=s?ramp(f.t/.16)*(1-ramp(f.fall/.5))*(1-f.pump):0
+ o.corps.getRotation().transformVector(HAUT,axeCorps)
+ for(const [k,b] of o.bras.entries()){
+  const libre=k===n.proche?1-n.gant:1
+  if(garde*libre>.01){
+   // Mains à 16 cm au-dessus du bassin, 40 cm devant, 24 cm de l'axe ; une feinte lève les mains de la simulation, elle se garde.
+   const feinte=Math.max(0,paumeMonde(c,k,p2).y-bassin.y-.3)
+   cibleMain.copy(bassin).addScaled(devant,.4).addScaled(droite,b.cote*.24).addScaled(HAUT,.16+feinte)
+   normale.copy(devant).addScaled(droite,-b.cote*.22).addScaled(HAUT,.1).normalize()
+   doigts.copy(HAUT).mulScalar(.8).addScaled(devant,.4).addScaled(droite,b.cote*.3)
+   pole.copy(droite).mulScalar(b.cote*.9).addScaled(HAUT,-.8).addScaled(devant,-.2)
+   poserMain(c,b,cibleMain,normale,doigts,pole,garde*libre)
+  }
+  if(vol*libre>.01){
+   // En l'air : bras tendus dans l'axe du corps, celui du dessous en avant.
+   const dessous=s*b.cote>0,epaule=b.haut.getPosition()
+   // Au départ le corps est encore droit : les bras partent vers le côté du plongeon, pas au-dessus de la tête.
+   va.copy(axeCorps).addScaled(droite,s*.9*(1-f.fall)).normalize()
+   cibleMain.copy(epaule).addScaled(va,dessous?.5:.43).addScaled(devant,dessous?.14:.2)
+   normale.copy(devant).mulScalar(.8).addScaled(droite,s*.3).addScaled(HAUT,-.2).normalize()
+   doigts.copy(va).addScaled(devant,.2)
+   pole.copy(devant).mulScalar(-.6).addScaled(axeCorps,-.3).addScaled(HAUT,.4)
+   poserMain(c,b,cibleMain,normale,doigts,pole,vol*libre)
+  }
+ }
 }
 
 // ───────────────────────────── relance à la main ─────────────────────────────
