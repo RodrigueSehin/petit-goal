@@ -48,42 +48,56 @@ export const auDessus=(x:number,y:number,z:number)=>y-lisiere(azimut(x,z))
 const lin=(v:number)=>v<=10?v/3294.6:Math.pow((v/255+.055)/1.055,2.4)
 export const lineaire=(couleur:string)=>channels(couleur).map(lin) as V3
 
+// Luminance du pigment sombre de la calotte du GLB (violet presque noir).
+// Les teintures plus claires sont ramenées vers ce niveau sur le crâne et,
+// moins fortement, sur les mèches : chaque personnage garde la tête foncée
+// qu'il avait avant, la teinture se lit dans les reflets et les mèches.
+const lum=(c:V3)=>.299*c[0]+.587*c[1]+.114*c[2]
+/** Teinte des mèches : la teinture, assombrie si elle est claire. */
+export function teinteMeches(dye:string):V3{
+  const t=lineaire(dye),l=lum(t),k=l>.035?Math.pow(.035/l,.75):1
+  return t.map(v=>Math.max(.004,v*k)) as V3
+}
+/** Teinte du crâne : la teinture ramenée au niveau du pigment de la calotte. */
+export function teinteCalotte(dye:string):V3{
+  const t=lineaire(dye),l=lum(t),k=l>.024?.024/l:1
+  return t.map(v=>v*k) as V3
+}
+
+/** Fondu du taper : 0 à la lisière, 0,35 à 15 mm, 0,7 à 35 mm, 1 à 55 mm (d en mètres du repère tête). */
+export function fonduTaper(d:number){
+  const P=[[-.004,0],[.015,.35],[.035,.7],[.055,1]]
+  if(d<=P[0][0])return 0
+  for(let i=1;i<P.length;i++)if(d<=P[i][0])return mix(P[i-1][1],P[i][1],(d-P[i-1][0])/(P[i][0]-P[i-1][0]))
+  return 1
+}
+
 // Densité de cheveux sur la calotte, de 0 (peau) à 1 (cheveux serrés).
-// d : hauteur au-dessus de la lisière ; az : azimut ; x : repère tête.
-function densite(coupe:Member['hair'],d:number,az:number,x:number){
-  const devant=1-lisse(38,72,az)
-  // Les sommets de la calotte sont rares (un rang tous les 25 à 70 mm) : la
-  // lisière des coupes pleines reste nette, comme le bord du maillage.
-  const net=lisse(-.03,-.006,d)
+// d : hauteur au-dessus de la lisière ; az : azimut (0 devant).
+export function densite(coupe:Member['hair'],d:number,az:number){
   switch(coupe){
-    // Dégradés : la peau à la lisière, les cheveux pleins plus haut ; front net.
-    case 'court':return mix(lisse(-.012,.075,d),net,devant)
-    // Taper : fondu bas, sur une douzaine de centimètres du modèle aux tempes et à la nuque.
-    case 'taper':return mix(lisse(-.005,.125,d),net,devant*devant)
-    case 'crête':{
-      const bande=1-lisse(.062,.105,Math.abs(x))
-      // Côtés courts et foncés, fondus à la lisière : la tête de Nono garde sa
-      // calotte sombre, la bande médiane reste la plus dense.
-      return Math.max(bande*net,.8*mix(lisse(-.005,.11,d),net,devant))
-    }
-    // Raies visibles : la peau se voit entre les rangées.
-    case 'cornrows':return .42*net
-    default:return net
+    // Taper : fondu court aux tempes et à la nuque, front net. Le fondu fin
+    // est porté par le voile de la coiffure (haircuts.ts), la calotte du
+    // maillage, trop peu dense, n'en donne que l'esquisse.
+    case 'taper':return mix(fonduTaper(d),1,1-lisse(34,64,az))
+    // Nattes collées : la calotte reste sombre entre les rangées.
+    case 'cornrows':return .82
+    // Toutes les autres coupes : la calotte entière est couverte, comme avant.
+    default:return 1
   }
 }
 
 /** Peinture du cuir chevelu pour un profil : densité → couleur linéaire. */
 export function teinteCuir(m:Member){
-  const peau=lineaire(m.skin),teinte=lineaire(m.dye)
+  const peau=lineaire(m.skin),teinte=teinteCalotte(m.dye)
   const coupe=m.hair
   // Sous 0,019 de luminance le shader d'encre traite un pigment comme un
   // trait et ne l'éclaire plus : la calotte reste juste au-dessus.
-  const lum=.299*teinte[0]+.587*teinte[1]+.114*teinte[2]
-  const leve=Math.max(1.3,.0215/Math.max(1e-4,lum))
-  return (x:number,y:number,z:number,eclat=1):V3=>{
-    const az=azimut(x,z),k=densite(coupe,auDessus(x,y,z),az,x)
+  const leve=Math.max(1.3,.0215/Math.max(1e-4,lum(teinte)))
+  return (x:number,y:number,z:number,eclat=1,grain=0):V3=>{
+    const az=azimut(x,z),k=clamp01(densite(coupe,auDessus(x,y,z),az)+grain)
     // Les cheveux ras assombrissent la peau avant de la couvrir.
-    const s=.97-.2*k,t=leve*Math.max(1,eclat)
+    const s=1-.22*k,t=leve*Math.max(1,mix(1,eclat,k*k))
     return [mix(peau[0]*s,teinte[0]*t,k),mix(peau[1]*s,teinte[1]*t,k),mix(peau[2]*s,teinte[2]*t,k)]
   }
 }

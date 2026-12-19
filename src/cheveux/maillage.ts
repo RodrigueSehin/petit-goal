@@ -3,7 +3,7 @@
 // chaque personnage, avec la même déformation que le visage.
 import type { Member } from '../squads.ts'
 import type { Chaine, Reglage, Volume } from './chaines.ts'
-import { type V3, clamp01, lineaire } from './crane.ts'
+import { type V3, clamp01, lineaire, teinteMeches, teinteCalotte } from './crane.ts'
 
 const tau=2*Math.PI
 const {sin,cos,hypot}=Math
@@ -37,18 +37,24 @@ export type {Attache}
 export class Coiffe{
   readonly masse=lot()
   readonly cartes=lot()
+  /** Voile du dégradé : peint en couleurs de sommets, sans coque d'encre, ombré comme la peau. */
+  readonly voile=lot()
   readonly chaines:Chaine[]=[]
   /** Premier os de chaque chaîne dans la liste des os (0 = nœud Hair). */
   readonly premier:number[]=[]
   readonly volumes:Volume[]=[]
   readonly teinte:V3
+  /** Teinte du crâne, mêlée à la teinture : dessus des coupes rases. */
+  readonly calotte:V3
   readonly peau:V3
   readonly hasard:()=>number
   os=1
   readonly m:Member
   constructor(m:Member){
     this.m=m
-    this.teinte=lineaire(m.dye).map(v=>Math.max(.004,v)) as V3
+    this.teinte=teinteMeches(m.dye)
+    const cal=teinteCalotte(m.dye)
+    this.calotte=this.teinte.map((v,i)=>.5*v+.5*cal[i]*1.4) as V3
     this.peau=lineaire(m.skin)
     this.hasard=suite(m.face.jaw*23+m.face.skull*7+3)
   }
@@ -68,7 +74,7 @@ export class Coiffe{
       const a=pts[s],b=pts[s+1],ab=sub(b,a),l2=scal(ab,ab)||1e-9
       const t=scal(sub(p,a),ab)/l2,tc=clamp01(t)
       const d=dist(p,add(a,ab,tc))
-      if(d<bd-1e-9){bd=d;best=s;bt=t}
+      if(d<bd-1e-9){bd=d;best=s;bt=s?tc:Math.min(t,1)}
     }
     const seg=pts.length-1,fondu=.32
     // Avant la racine : la tête reprend la main, pour une courbure douce.
@@ -154,8 +160,8 @@ export class Coiffe{
    * Touffe : dôme posé sur la masse. Les normales sont tirées vers celles de
    * la masse (`fonte`), pour un volume d'un seul tenant plutôt que des boules.
    */
-  touffe(c:V3,axe:V3,r:number,h:number,o:{segments?:number,ton?:number,fonte?:number,centre?:V3,alea?:number,at?:Attache,ancre?:number}={}){
-    const {segments=6,ton=1,fonte=.5,centre=c,alea=this.hasard(),at=FIXE,ancre=.4}=o
+  touffe(c:V3,axe:V3,r:number,h:number,o:{segments?:number,ton?:number,fonte?:number,centre?:V3,alea?:number,at?:Attache,ancre?:number,rgb?:V3|null}={}){
+    const {segments=6,ton=1,fonte=.5,centre=c,alea=this.hasard(),at=FIXE,ancre=.4,rgb=null}=o
     const l=this.masse,n=norme(axe)
     const u=norme(croix(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),v=croix(n,u)
     const phase=alea*tau
@@ -171,11 +177,11 @@ export class Coiffe{
         const nn=norme(add([propre[0]*(1-fonte),propre[1]*(1-fonte),propre[2]*(1-fonte)],masse,fonte))
         // Cheveux crépus : la fibre tourne autour de la touffe.
         const fibre=norme(add(croix(n,dir),n,.35))
-        this.sommet(l,p,nn,null,ton*clair*(.95+.1*sin(a*2+alea*9)),fibre,alea,at)
+        this.sommet(l,p,nn,rgb,ton*clair*(.95+.1*sin(a*2+alea*9)),fibre,alea,at)
       }
       if(k)this.relier(l,segments)
     }
-    const sommet=this.sommet(l,add(c,n,h),norme(add([n[0]*(1-fonte),n[1]*(1-fonte),n[2]*(1-fonte)],norme(sub(add(c,n,h),centre)),fonte)),null,ton*1.1,u,alea,at)
+    const sommet=this.sommet(l,add(c,n,h),norme(add([n[0]*(1-fonte),n[1]*(1-fonte),n[2]*(1-fonte)],norme(sub(add(c,n,h),centre)),fonte)),rgb,ton*1.1,u,alea,at)
     for(let s=0;s<segments;s++)l.indices.push(sommet-segments+s,sommet-segments+(s+1)%segments,sommet)
   }
   /** Coque ellipsoïdale : latitudes de `bas` à `haut` (en radians), teinte par sommet. */
@@ -212,6 +218,26 @@ export class Coiffe{
       this.sommet(l,add(add(p,travers,a*large),dir,b*long),n,null,ton,dir,alea,at,a<0?u0:u1,b?v1:v0)
     l.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
+  /**
+   * Grille posée sur le crâne : rangées de points, normales et couleurs
+   * linéaires. Ses sommets portent une fibre de -2 : le shader d'encre les
+   * dessine comme la peau, sans reflet de cheveux.
+   */
+  grille(points:V3[][],normales:V3[][],couleurs:V3[][]){
+    const l=this.voile,n=points[0].length
+    for(const [j,rang] of points.entries()){
+      for(const [k,p] of rang.entries()){
+        const c=couleurs[j][k],q=normales[j][k]
+        l.positions.push(p[0],p[1],p[2]);l.normals.push(q[0],q[1],q[2])
+        l.colors.push(Math.min(1,c[0]),Math.min(1,c[1]),Math.min(1,c[2]),1)
+        l.fibres.push(0,1,0,-2);l.os.push(0,0,0,0);l.poids.push(1,0,0,0);l.uvs.push(0,0)
+      }
+      if(j){
+        const b=l.positions.length/3-n
+        for(let k=0;k<n-1;k++)l.indices.push(b-n+k,b-n+k+1,b+k,b+k,b-n+k+1,b+k+1)
+      }
+    }
+  }
   /** Nombre de triangles de la masse, hors coque d'encre. */
-  get triangles(){return (this.masse.indices.length+this.cartes.indices.length)/3}
+  get triangles(){return (this.masse.indices.length+this.cartes.indices.length+this.voile.indices.length)/3}
 }

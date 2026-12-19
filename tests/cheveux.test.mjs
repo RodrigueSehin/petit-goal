@@ -7,7 +7,7 @@ import {squads,setSquads} from '../src/squads.ts'
 import {hairGeometry,hairSwing} from '../src/haircuts.ts'
 import {Monture,temoinLeger} from '../src/cheveux/rendu.ts'
 import {Chaines,PAS} from '../src/cheveux/chaines.ts'
-import {cuirChevelu,echelleTete,lineaire,lisiere,rayon,teinteCuir} from '../src/cheveux/crane.ts'
+import {cuirChevelu,echelleTete,lineaire,lisiere,rayon,teinteCuir,teinteCalotte,teinteMeches} from '../src/cheveux/crane.ts'
 import {ATLAS,atlasCouverture,tuile} from '../src/cheveux/cartes.ts'
 
 const tous=squads.flatMap(c=>c.players)
@@ -23,8 +23,11 @@ test('Coupes • douze familles, 44 implantations, budgets de triangles et de n�
     const n=g.positions.length/3
     assert.ok(g.triangles>0&&g.triangles<=2500,p.name+' '+g.triangles+' triangles hors coque')
     assert.ok(g.noeuds<=18,p.name+' '+g.noeuds+' nœuds')
-    assert.equal(g.indices.length/3,2*(g.triangles-(g.cartes?g.cartes.indices.length/3:0)),'masse doublée par la coque d’encre')
-    assert.equal(g.sommets*2,n)
+    // Le voile du dégradé (fibre -2) n'a pas de coque d'encre.
+    const voile=g.fibres.filter((v,i)=>i%4===3&&v===-2).length
+    const tv=voile?(voile/23-1)*22*2:0
+    assert.equal(g.indices.length/3,2*(g.triangles-tv-(g.cartes?g.cartes.indices.length/3:0))+tv,'masse doublée par la coque d’encre')
+    assert.equal(g.sommets*2+voile,n)
     for(const k of ['positions','normals','colors','fibres','poids'])assert.ok(g[k].every(Number.isFinite),p.name+' '+k)
     assert.ok(g.indices.every(i=>i>=0&&i<n))
     assert.equal(g.colors.length,4*n);assert.equal(g.fibres.length,4*n);assert.equal(g.os.length,4*n)
@@ -36,7 +39,7 @@ test('Coupes • douze familles, 44 implantations, budgets de triangles et de n�
       assert.ok(g.os[4*i]===0&&g.os[4*i+1]<os&&g.os[4*i+2]<os)
       // La coque d'encre porte une fibre négative, la mèche une fibre de 0 à 1.
       const f=g.fibres[4*i+3]
-      assert.ok(i<g.sommets?f>=0&&f<=1:f===-1)
+      assert.ok(i<g.sommets?f>=0&&f<=1:i<2*g.sommets?f===-1:f===-2)
     }
     formes.add(g.positions.reduce((a,v,i)=>a+v*(1+i%7),0).toFixed(6))
     const m=mesures[p.hair]??={profils:0,triangles:0,noeuds:g.noeuds,bas:9}
@@ -77,19 +80,23 @@ test('Cuir chevelu • dégradés et lisières peints selon la coupe',()=>{
   try{
     const peindre=coupe=>teinteCuir(premier(coupe))
     const lum=c=>.299*c[0]+.587*c[1]+.114*c[2]
-    // Taper : la nuque est claire à la lisière et fonce vers le haut ; le front reste net.
+    // Taper : la nuque est claire à la lisière et fonce en 55 mm ; le front reste net.
     const taper=peindre('taper')
-    const nuque=[.145,.18,.22,.27].map(y=>lum(taper(0,y,-.26)))
+    const nuque=[.14,.155,.17,.185].map(y=>lum(taper(0,y,-.26)))
     for(let i=1;i<nuque.length;i++)assert.ok(nuque[i]<nuque[i-1],'la nuque du taper fonce en montant')
     assert.ok(nuque[0]>3*nuque[3])
+    assert.ok(Math.abs(lum(taper(0,.2,-.26))-lum(taper(0,.4,-.2)))<1e-6,'au-dessus de 55 mm, cheveux pleins')
     assert.ok(lum(taper(0,.4,.24))<lum(taper(0,.15,-.26))*.5)
-    // Crête : bande médiane pleine, côtés courts un peu plus clairs, fondus à la nuque.
-    const crete=peindre('crête')
-    assert.ok(lum(crete(0,.5,-.1))<.9*lum(crete(.2,.4,-.05)))
-    assert.ok(lum(crete(.2,.4,-.05))<.6*lum(crete(.12,.16,-.24)))
-    // Afro : calotte pleine jusqu'à la lisière.
-    const afro=peindre('afro')
-    assert.ok(Math.abs(lum(afro(0,.2,-.26))-lum(afro(0,.4,-.2)))<1e-6)
+    // Toutes les autres coupes gardent une calotte pleine et sombre, comme avant (21a26ac).
+    for(const coupe of ['afro','court','crête','vanilles','queue','chignon']){
+      const f=peindre(coupe)
+      assert.ok(Math.abs(lum(f(0,.15,-.26))-lum(f(0,.4,-.2)))<1e-6,coupe)
+    }
+    // Teintures claires (Cléo, Sacha, Naomi) : crâne ramené au niveau du pigment du GLB, mèches assombries.
+    for(const p of tous){
+      assert.ok(lum(teinteCalotte(p.dye))<=.0241,p.name)
+      assert.ok(lum(teinteMeches(p.dye))<=Math.max(.04,.7*lum(lineaire(p.dye))),p.name)
+    }
     // Tous les pigments de calotte restent éclairés par le shader d'encre (luminance > 0,019).
     for(const p of tous)assert.ok(lum(teinteCuir(p)(0,.5,0))>.0195,p.name)
     // Sourcils, yeux et oreilles ne sont pas repeints.
@@ -421,4 +428,19 @@ test('Coût • simulation des huit coiffures les plus chargées sous 0,15 ms pa
   console.log('Huit coiffures à chaînes, 60 images par seconde :',ms.toFixed(4),'ms par image')
   // Machine de test trois fois plus lente que la référence de bench-cloth : marge large.
   assert.ok(ms<.15)
+})
+
+test('Voile du taper • fondu fin de la peau aux cheveux, sans coque d’encre',()=>{
+  const p=premier('taper'),g=hairGeometry(p,pivot)
+  const peau=lineaire(p.skin),lum=c=>.299*c[0]+.587*c[1]+.114*c[2]
+  const ys=[],cs=[]
+  for(let i=0;i<g.fibres.length/4;i++)if(g.fibres[4*i+3]===-2){ys.push(g.positions[3*i+1]);cs.push([0,1,2].map(k=>g.colors[4*i+k]))}
+  assert.equal(ys.length,23*12)
+  // Rang du bas (sous la lisière) : la couleur de la peau ; rang du haut : celle du crâne.
+  const bas=cs.slice(0,23),haut=cs.slice(-23)
+  for(const c of bas)assert.ok(Math.abs(lum(c)-lum(peau))<.02*lum(peau)+1e-4)
+  for(const c of haut)assert.ok(lum(c)<.3*lum(peau))
+  // Rangs serrés dans le fondu : 12 mm au plus entre deux rangs voisins à la nuque.
+  const nuque=[];for(let j=0;j<12;j++)nuque.push(ys[23*j+11])
+  for(let j=1;j<10;j++)assert.ok(nuque[j]-nuque[j-1]<.0125,'rang '+j)
 })

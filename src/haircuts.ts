@@ -2,7 +2,7 @@ import * as pc from 'playcanvas'
 import { member, type Member } from './squads.ts'
 import { sculpt, builds, zone } from './appearance.ts'
 import { Coiffe, add, sub, norme, croix, dist, type Lot } from './cheveux/maillage.ts'
-import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete } from './cheveux/crane.ts'
+import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete, teinteCuir } from './cheveux/crane.ts'
 import type { Chaine, Reglage, Volume } from './cheveux/chaines.ts'
 import { installer, coiffure } from './cheveux/rendu.ts'
 import { TUILES, bordure } from './cheveux/cartes.ts'
@@ -30,12 +30,12 @@ const {sin,cos}=Math
 // Réglages des chaînes par famille. La pesanteur est stylisée (trois fois la
 // vraie) : une tresse de 35 cm oscille vers 1,8 Hz et ne flotte pas.
 const REGLAGES:Record<string,Reglage>={
-  tresses:{frequence:.75,amortissement:.27,gravite:30,air:.006,limite:54,secousse:.3},
-  queue:{frequence:.95,amortissement:.3,gravite:28,air:.007,limite:50,secousse:.3},
-  locks:{frequence:1.25,amortissement:.36,gravite:30,air:.0045,limite:42,secousse:.3},
-  vanilles:{frequence:3,amortissement:.45,gravite:14,air:.002,limite:22,secousse:.4},
-  chignon:{frequence:4.6,amortissement:.62,gravite:5,air:0,limite:8,secousse:.6},
-  couettes:{frequence:4.8,amortissement:.6,gravite:5,air:0,limite:9,secousse:.6},
+  tresses:{frequence:.75,amortissement:.24,gravite:30,air:.013,limite:58,secousse:.6},
+  queue:{frequence:.9,amortissement:.26,gravite:28,air:.014,limite:55,secousse:.6},
+  locks:{frequence:1.15,amortissement:.32,gravite:30,air:.01,limite:46,secousse:.55},
+  vanilles:{frequence:3,amortissement:.45,gravite:10,air:.002,limite:10,secousse:.4},
+  chignon:{frequence:4,amortissement:.5,gravite:5,air:.001,limite:10,secousse:.8},
+  couettes:{frequence:3.6,amortissement:.42,gravite:6,air:.002,limite:16,secousse:1},
   afro:{frequence:6.5,amortissement:.8,gravite:0,air:0,limite:1.5,secousse:1},
   boucles:{frequence:5,amortissement:.65,gravite:0,air:0,limite:2.6,secousse:1},
 }
@@ -129,7 +129,7 @@ function attachees(c:Coiffe,style:Member['hair']){
     // Queue de cheval ou tresses : la gerbe monte de l'attache, passe par-dessus et retombe.
     const tresse=style==='tresses',nombre=tresse?13:12
     const reglage=tresse?REGLAGES.tresses:REGLAGES.queue
-    const large=tresse?.116:.095,profond=tresse?.07:.06,recul=tresse?-.372:-.368
+    const large=tresse?.116:.052,profond=tresse?.07:.046,recul=tresse?-.372:-.352
     const guides=tresse?6:5
     const chaines:number[]=[]
     for(let g=0;g<guides;g++){
@@ -140,13 +140,13 @@ function attachees(c:Coiffe,style:Member['hair']){
     for(let k=0;k<nombre;k++){
       const a=tau*k/nombre+.2,dx=large*sin(a),dz=profond*cos(a)
       const t=.028*cos(a*3+graine),long=h()
-      const bas=tresse?.075+.085*long:.06+.1*long
+      const bas=tresse?.075+.085*long:.15+.07*long
       const chemin:V3[]=[[0,.45,-.14],[dx*.55,.51,-.192],[dx*.81,.527,-.245+dz*.45],[dx,.5,-.3+dz]]
       const rangs=tresse?9:7
       for(let j=1;j<=rangs;j++){
         const u=j/rangs,y=mix(.5,bas,u**.92)
         // Queue : la gerbe se resserre vers la pointe et ondule ; les tresses pendent droit.
-        const serre=tresse?1:1-.62*lisse(.3,1,u),onde=tresse?0:.016*sin(u*6+k*1.3)
+        const serre=tresse?1:(.6+.55*lisse(0,.3,u))*(1-.6*lisse(.5,1,u)),onde=tresse?0:.012*sin(u*6+k*1.3)
         chemin.push([(dx+t*u)*serre+.012*sin(u*5+k)+onde,y,mix(-.3,recul,lisse(0,.28,u))+dz*serre+.01*cos(u*4+k*2)])
       }
       // Chaque mèche suit la chaîne la plus proche de sa retombée.
@@ -160,7 +160,7 @@ function attachees(c:Coiffe,style:Member['hair']){
         const u=j/(n-1)
         if(tresse)return j===0?.013:j===n-1?.003:(.0185-.004*u)*(.92+.16*long)
         // Queue : mèches pleines jusqu'aux deux tiers, puis effilées sans finir en pointe d'épine.
-        return j===0?.02:(.034+.006*long)*Math.min(1,.45+u*4)*(1-.6*lisse(.55,1,u))
+        return j===0?.02:(.028+.005*long)*Math.min(1,.45+u*4)*(1-.6*lisse(.55,1,u))
       })
       c.meche(chemin,rayons,{facettes:5,style:tresse?'tresse':'lisse',ton:1+.3*cos(k*4),rond:!tresse,
         bague:tresse&&k%3===0?n-4:-1,chaine:chaines[proche],alea:h(),libre:3,gain:.84+.16*h()})
@@ -171,7 +171,6 @@ function attachees(c:Coiffe,style:Member['hair']){
     }
   }
   pattes(c)
-  bordure(c,8)
 }
 
 
@@ -218,7 +217,9 @@ function ras(c:Coiffe,haut:boolean){
   // Coupe courte et taper : petites mèches couchées sur le dessus du crâne.
   const h=c.hasard,graine=c.m.face.jaw*23
   const sens=c.m.face.skull>0?1:-1
-  const nombre=haut?30:66
+  const nombre=haut?16:66
+  // Coupe courte : le dessus mêle la teinture et le noir du crâne, comme avant.
+  const sombre=c.calotte
   for(let k=0;k<nombre;k++){
     const u=(k+.5)/nombre,el=mix(88,haut?40:27,u**.8),az=k*137.5+graine*40
     const {p,n}=surCrane(az,el,-.006)
@@ -228,14 +229,14 @@ function ras(c:Coiffe,haut:boolean){
     const axe=norme(add(n,avant,.55))
     // Coupe courte : petites mèches serrées, plus fines que le dessus d'un taper.
     const taille=haut?.05+.022*h():.04+.02*h()
-    c.touffe(p,axe,taille,taille*(haut?.5:.46),{segments:haut?6:5,ton:.9+.25*h(),fonte:.38,ancre:.5})
+    c.touffe(p,axe,taille,taille*(haut?.5:.46),{segments:haut?6:5,ton:.9+.25*h(),fonte:.38,ancre:.5,rgb:haut||k%3?sombre:null})
   }
   if(haut){
     // Dessus du taper : mèches plus longues, jetées vers l'avant et sur le côté.
     for(let k=0;k<25;k++){
       const a=k*2.4+graine,r=.13*Math.sqrt(k/25),x=r*cos(a),z=.02+r*sin(a)
-      const top=.576+.025*cos(7*a)-.34*r
-      c.meche([[x-.05*sens,.43,z],[x-.044*sens,top-.069,z],[x-.012*sens,top-.023,z+.009],
+      const top=.598+.025*cos(7*a)-.3*r
+      c.meche([[x-.05*sens,.408,z],[x-.044*sens,top-.069,z],[x-.012*sens,top-.023,z+.009],
         [x+.033*sens,top,z+.026],[x+.065*sens,top-.016,z+.058],[x+.031*sens,top-.024,z+.088]],
         [.029,.044,.046,.034,.017,.001],{facettes:5,ton:1.05+.25*cos(k*4),racine:.6})
     }
@@ -250,34 +251,73 @@ function ras(c:Coiffe,haut:boolean){
   }
 }
 
-function crete(c:Coiffe){
-  // Crête : deux rangs de pointes le long de la ligne médiane, du front à l'occiput.
+/**
+ * Couronne de torsades qui rayonnent depuis le sommet, comme les coiffures
+ * d'origine (21a26ac) : même chemin, même silhouette, mais en torsades à deux
+ * brins. Crête : gerbe étroite d'avant en arrière, côtés pleins et foncés.
+ * Vanilles : gerbe large qui monte puis retombe autour de la tête, guidée
+ * par six chaînes.
+ */
+/**
+ * Voile du dégradé (taper) : une grille fine posée à 3 mm du crâne, des
+ * tempes à la nuque, de 32 mm sous la lisière à 95 mm au-dessus. La calotte
+ * du maillage n'a qu'un rang de sommets tous les 25 à 70 mm (150 mm sur les
+ * têtes de base féminines) et des rainures sculptées : peinte seule, elle
+ * donnait une rampe rayée. Le voile porte le fondu sur des rangs de 6 à
+ * 12 mm, avec un grain de cheveux ras ; ses bords plongent sous la peau.
+ */
+function voile(c:Coiffe){
+  const peindre=teinteCuir(c.m),h=c.hasard
+  const D=[-.032,-.016,-.006,.003,.012,.021,.03,.039,.048,.058,.072,.095]
+  const colonnes=23,de=30,a=330
+  const points:V3[][]=[],normales:V3[][]=[],couleurs:V3[][]=[]
+  for(const [j,d] of D.entries()){
+    const rp:V3[]=[],rn:V3[]=[],rc:V3[]=[]
+    for(let k=0;k<colonnes;k++){
+      const az=de+(a-de)*k/(colonnes-1),af=Math.min(az,360-az)
+      const y=lisiere(af)+d
+      const el=Math.asin(Math.max(-.6,Math.min(.97,(y-CENTRE[1])/.262)))*180/Math.PI
+      // Bords enfouis : premier et dernier rang, première et dernière colonne.
+      const bord=j===0||j===D.length-1||k===0||k===colonnes-1
+      const {p,n}=surCrane(az,el,bord?-.004:.003)
+      rp.push(p);rn.push(n)
+      // Grain de cheveux ras : la densité varie d'un sommet à l'autre au milieu du fondu.
+      const g=(h()-.5)*.22*Math.sin(Math.PI*clamp01((d+.004)/.06))
+      // Sous la lisière, la peau partout (le front net des tempes s'arrête à la lisière).
+      rc.push(peindre(p[0],p[1],p[2],1,d<-.003?-1:g))
+    }
+    points.push(rp);normales.push(rn);couleurs.push(rc)
+  }
+  c.grille(points,normales,couleurs)
+}
+
+function gerbe(c:Coiffe,large:boolean){
   const h=c.hasard,graine=c.m.face.jaw*23
-  const rangs=11
-  // Point de la ligne médiane décalé de x, à l'angle phi (0 devant, 180 derrière) par-dessus le crâne.
-  const ligne=(x:number,phi:number,recul:number)=>{
-    const ro=Math.sqrt(.26*.26-x*x),f=phi*Math.PI/180
-    const n=norme([x,ro*sin(f),ro*cos(f)]),r=rayon(n[0],n[1],n[2])+recul
-    return {p:[CENTRE[0]+n[0]*r,CENTRE[1]+n[1]*r,CENTRE[2]+n[2]*r] as V3,n}
+  const nombre=22
+  const chemins:{chemin:V3[],rayons:number[],a:number}[]=[]
+  for(let i=0;i<nombre;i++){
+    const a=tau*i/nombre+.05*(h()-.5),dx=(large?.239:.09)*sin(a),dz=.266*cos(a)
+    const top=.532+.047*cos(a*5+graine),fin=large?.364+.023*cos(a*5):top+.021
+    const w=(.031+.008*sin(a*7))*(large?1:.92)
+    chemins.push({a,chemin:[[0,.425,0],[dx*.47,top-.046,dz*.53],[dx*.78,top-.016,dz*.79],
+      [dx,.75*top+.25*fin,dz],[dx+.014,.55*top+.45*fin,dz*1.06],
+      [dx,.29*top+.71*fin,dz*1.13],[dx-.019,fin,dz*1.06]],
+      rayons:[.012,w*1.4,w*1.29,w*1.12,w,w*.72,.004]})
   }
-  // Corps de la crête : touffes serrées, plus hautes au milieu.
-  for(let k=0;k<16;k++){
-    const u=(k+.5)/16
-    const {p,n}=ligne((k%2?.036:-.036)+.012*(h()-.5),mix(32,160,u),-.004)
-    const taille=.05+.016*h()
-    c.touffe(p,add(n,[0,.3,-.15]),taille,taille*(.75+.5*sin(Math.PI*u)),{segments:6,ton:.86+.24*h(),fonte:.4})
-    if(k%2)frisottis(c,add(p,n,taille*.5),add(n,[0,.2,-.3]),.05+.025*h(),c.attache(-1,p))
+  const chaines:number[]=[]
+  if(large)for(let g=0;g<9;g++){
+    // Neuf guides répartis autour de la tête, sur la retombée des torsades.
+    const m=chemins[Math.round(g*nombre/9+1)%nombre].chemin
+    chaines.push(c.chaine([m[3],m[4],m[5]],.014,varier(REGLAGES.vanilles,h)))
   }
-  // Pointes torsadées, penchées vers l'arrière.
-  for(let k=0;k<rangs;k++)for(const s of [-1,1]){
-    const u=k/(rangs-1)
-    const {p,n}=ligne(s*(.022+.01*sin(u*Math.PI)),mix(38,156,u)+(s>0?0:5.5),.006)
-    const haut=(.07+.055*sin(Math.PI*clamp01(u*1.15))+.02*cos(k*2.1+graine))*(1+.12*(h()-.5))
-    const dir=norme([n[0]+.12*s,n[1]+.1,n[2]-.4])
-    const milieu=add(add(p,dir,haut*.55),[0,.008,0])
-    const pointe=add(add(p,dir,haut),[.01*s,0,-.016])
-    c.meche([add(p,n,-.02),add(p,dir,haut*.2),milieu,add(milieu,sub(pointe,milieu),.6),pointe],[.026,.032,.026,.016,.002],
-      {facettes:5,style:'vanille',ton:1+.3*sin(k*5+s),racine:.66})
+  for(const [i,{chemin,rayons,a}] of chemins.entries()){
+    let proche=-1,ecart=9
+    for(const g of chaines){const d=dist(c.chaines[g].points[0],chemin[3]);if(d<ecart){ecart=d;proche=g}}
+    c.meche(chemin,rayons,{facettes:6,style:'vanille',ton:1.02+.3*sin(i*5),racine:.7,rond:true,
+      chaine:proche,libre:3,alea:h(),gain:proche<0?0:clamp01(1.25-ecart/.1)*(.85+.15*h())})
+    // Quelques frisottis au pied des torsades : la racine reste crépue.
+    if(i%4===1)frisottis(c,chemin[2],norme(sub(chemin[2],CENTRE)),.04+.015*h(),c.attache(-1,chemin[2]),TUILES.ressort)
+    void a
   }
 }
 
@@ -392,12 +432,12 @@ function construire(m:Member){
     case 'queue':case 'tresses':case 'chignon':case 'couettes':attachees(c,m.hair);break
     case 'cornrows':nattes(c);break
     case 'court':ras(c,false);break
-    case 'taper':ras(c,true);break
-    case 'crête':crete(c);break
+    case 'taper':ras(c,true);voile(c);break
+    case 'crête':gerbe(c,false);break
     case 'afro':crepus(c,true);break
     case 'boucles':crepus(c,false);break
     case 'locks':pendantes(c,true);break
-    case 'vanilles':pendantes(c,false);break
+    case 'vanilles':gerbe(c,true);break
   }
   return c
 }
@@ -429,7 +469,7 @@ export function hairGeometry(m:Member,pivot:{x:number,y:number,z:number},echelle
     const [a,b,d]=sculpt(bx,by,bz,m)
     return [a/sx-pivot.x,(b+(tall-1)*.39*zone(by+1.448,1.678,.42))/sy-pivot.y,d/sz-pivot.z]
   }
-  for(const lot of [l,c.cartes])for(let i=0;i<lot.positions.length;i+=3){
+  for(const lot of [l,c.cartes,c.voile])for(let i=0;i<lot.positions.length;i+=3){
     const p=poser(lot.positions[i],lot.positions[i+1],lot.positions[i+2])
     lot.positions[i]=p[0];lot.positions[i+1]=p[1];lot.positions[i+2]=p[2]
   }
@@ -450,6 +490,10 @@ export function hairGeometry(m:Member,pivot:{x:number,y:number,z:number},echelle
     l.uvs.push(0,0)
   }
   for(let j=0;j<count;j+=3)l.indices.push(sommets+l.indices[j+2],sommets+l.indices[j+1],sommets+l.indices[j])
+  // Voile du dégradé, après la coque : il n'a pas de trait d'encre.
+  const v=c.voile,base=l.positions.length/3
+  for(const k of ['positions','normals','colors','fibres','os','poids','uvs'] as const)for(const x of v[k])l[k].push(x)
+  for(const i of v.indices)l.indices.push(base+i)
   return {...l,triangles,sommets,chaines:chaines.length&&c.os>1?chaines:[],volumes,noeuds:c.os-1,
     cartes:c.cartes.indices.length?c.cartes:null,coupe:m.hair}
 }
