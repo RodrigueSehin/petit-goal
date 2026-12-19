@@ -83,6 +83,35 @@ test('la passe choisit le bon partenaire et le suit même si la direction reste 
   }
 })
 
+test('Chez LN • temps du départ du ballon à la prise de balle, sur les deux terrains', () => {
+  function travel(rule, distance, action) {
+    const m = create({rule, stadium:'chezln'})
+    m.placeForTraining(0, -distance / 2 - .61, 0)
+    Object.assign(m.players[1], {x:distance / 2, z:0})
+    // Dégager le couloir. Le receveur garde son déplacement automatique.
+    for (const p of m.players.slice(2)) Object.assign(p, {x:p.id - 6, z:p.team ? -8 : 8})
+    m.update(1 / 120, input({x:1, [action]:true}))
+    assert.equal(m.receiver, 1)
+    let ticks = 1
+    while (ticks < 240 && m.owner === -1) {
+      m.update(1 / 120)
+      ticks++
+    }
+    assert.equal(m.owner, 1)
+    return ticks / 120
+  }
+  for (const rule of ['timed','mini']) {
+    const times = [5, 6, 7, 8, 10, 15, 20].map(d => travel(rule,d,'pass'))
+    const expected = [.44, .52, .57, .60, .72, .90, 1.03]
+    for (const [i,t] of times.entries()) {
+      assert.ok(Math.abs(t - expected[i]) < .025, rule+' '+times)
+      if (i) assert.ok(t > times[i-1])
+    }
+    assert.ok(Math.abs(travel(rule,10,'through') - .75) < .025)
+    assert.ok(Math.abs(travel(rule,10,'lob') - 1.05) < .025)
+  }
+})
+
 test('sprint, petits appuis, demi-tour et freinage conservent la balle au pied', () => {
   for (const reverse of [false, true]) {
     const m = create({ difficulty: 0 })

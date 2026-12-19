@@ -2390,7 +2390,13 @@ export class Match {
     const q = this.players[receiver]
     if (this.isKeeper(receiver)) type = 'normal'
     const d = distance(q, this.ball)
-    const speed = clamp(8 + d * 0.38 + Math.max(0, d - 9) * 0.27, 8.5, 23)
+    // Accélérer les passes commandées en jeu, en gardant le temps de demander
+    // la remise d'un une-deux court. L'IA et les relances gardent leur rythme.
+    const pace = input ? 1 + 0.18 * clamp((d - 5.5) / 2.5, 0, 1) : 1
+    const lofted = type === 'lob' || (type === 'normal' && d > 22 && !this.isKeeper(receiver))
+    const baseSpeed = clamp(8 + d * 0.38 + Math.max(0, d - 9) * 0.27, 8.5, 23)
+    // Anticiper la course sur le nouveau temps de trajet, sans décaler les lobs.
+    const speed = lofted ? baseSpeed : baseSpeed * pace
     const lead = this.isKeeper(receiver) ? 0 : Math.min(0.5, d / speed * 0.64)
     let x = clamp(q.x + q.vx * lead, 0.8 - this.X, this.X - 0.8)
     let z = clamp(q.z + q.vz * lead, 0.8 - this.Z, this.Z - 0.8)
@@ -2401,9 +2407,10 @@ export class Match {
       const lateral = clamp(q.vz / 6, -0.72, 0.72)
       x = clamp(q.x + dir * depth * Math.sqrt(1 - lateral * lateral), 1.1 - this.X, this.X - 1.1)
       z = clamp(q.z + lateral * depth, 0.95 - this.Z, this.Z - 0.95)
-      this.launch(p, x, z, clamp(9 + 0.49 * distance(this.ball, { x, z }), 9.5, 22), 0.64, receiver)
+      const throughSpeed = clamp(9 + 0.49 * distance(this.ball, { x, z }), 9.5, 22)
+      this.launch(p, x, z, throughSpeed * pace, 0.64, receiver)
       this.passTarget = { x, z }
-    } else if (type === 'lob' || (d > 22 && !this.isKeeper(receiver))) this.lob(p, receiver, x, z)
+    } else if (lofted) this.lob(p, receiver, x, z)
     else {
       this.launch(p, x, z, speed, 0.48, receiver)
       if (d > 9) this.passTarget = { x, z }

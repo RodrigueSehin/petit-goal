@@ -1,5 +1,15 @@
 # Journal du projet
 
+## 19 décembre 2026 · Passes et accueil de Petit Goal
+
+Sur l’accueil, [la fiche Petit Goal](../src/shootout/modes.ts) indique « 3 buts ou 3 min. Nul possible. » ou « 3 goals or 3 min. Draws stand. ». Elle tient sur une ligne dans les deux langues. Les règles et la taille des buts restent les mêmes.
+
+Dans [le moteur du match](../src/match.ts), la vitesse initiale des passes au sol et en profondeur commandées en jeu augmente progressivement entre 5,5 et 8 m, jusqu’à +18 %. Les deux joueurs profitent du même réglage en versus. À courte distance, le rythme reste celui du une-deux. Les lobs, les relances du gardien et les passes automatiques de l’IA conservent leur réglage. Le calcul de la position du receveur tient compte du temps de trajet réduit.
+
+Le [test de réception](../tests/match.test.mjs) suit le ballon par pas de 1/120 s, du départ à la prise de balle par le coéquipier, en couloir libre chez LN. À 10 m, le trajet passe de 0,88 à 0,72 s. À 15 m, il passe de 1,12 à 0,90 s. Sur une passe de 5 m, il reste à 0,44 s.
+
+Les nouvelles séquences de jeu ont révélé des allocations mémoire à la première esquive et sur la Feuille morte. Le moteur prépare les minuteries dès la création des joueurs et réserve la chute du ballon à ce tir. Pendant le chargement, [les spéciales](../src/vfx/familles/speciales.ts) préparent aussi une image de chaque sillage hors écran avec deux tampons réutilisés. Les seuils des tests de performance restent inchangés.
+
 ## 19 décembre 2026 · Commandes en direct, Chez LN et tournage
 
 1. **Commandes → Réglages → Commandes en direct** affiche les entrées du joueur à l’écran. L’option est désactivée par défaut et son état est conservé dans `pg.showInputs`. Le [dessin des manettes](../src/ui/controllerArt.ts) et le [clavier](../src/ui/liveInputs.ts) suivent les commandes du jeu, y compris les appuis simultanés et les deux sticks. La lecture du même port évite de confondre un geste physique avec le résultat d’un combo. Le jeu laisse l’enregistrement vidéo à l’utilisateur. Les guides [français](guide/README.md) et [anglais](guide/README.en.md) expliquent le réglage.
