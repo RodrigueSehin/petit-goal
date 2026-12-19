@@ -69,7 +69,7 @@ function tir(i){
  return [m,m.players[dir>0?5:2]]
 }
 
-test('Garde • semelles au sol, genoux fléchis de 75 à 95°, mains à hauteur de taille devant le corps',()=>{
+test('Garde • semelles au sol, genoux fléchis de 80 à 100°, mains à hauteur de taille devant le corps',()=>{
  for(const id of [2]){
   const m=attente(),p=m.players[id],r=gardien(id)
   let bas=9,haut=-9,genou=[99,-99],mains=[9,-9],avance=9
@@ -96,7 +96,7 @@ test('Garde • semelles au sol, genoux fléchis de 75 à 95°, mains à hauteur
   }
   console.log({id,semelles:[bas,haut].map(x=>+(x*1000).toFixed(1)),genou:genou.map(x=>+x.toFixed(1)),mains:mains.map(x=>+x.toFixed(3)),avance:+avance.toFixed(3)})
   assert.ok(bas>=-.0005&&haut<=.004,'semelles '+bas+' '+haut)
-  assert.ok(genou[0]>=75&&genou[1]<=95,'genoux '+genou)
+  assert.ok(genou[0]>=80&&genou[1]<=100,'genoux '+genou)
   // Bassin à 0,79 m en garde : la taille est entre 0,80 et 1,05 m.
   assert.ok(mains[0]>=.8&&mains[1]<=1.05,'mains '+mains)
   assert.ok(avance>=.25,'mains devant le corps '+avance)

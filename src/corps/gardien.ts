@@ -212,6 +212,8 @@ export const memoire=()=>({
  geste:0,
  /** Poids de la garde à cette image (0 : bras pris par le jeu), et rebond des appuis. */
  garde:0,
+ /** Écartement des appuis en garde arrêtée, de 0 à 1. */
+ ecarte:0,
  /** Ballon tenu depuis (s), et armé du bras de relance, de 0 à 1. */
  tenuDepuis:0,armer:0,
  /** Hauteur du bassin écrite par le jeu à cette image. */
@@ -269,13 +271,13 @@ function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
   return
  }
  if(f.held&&!v.tenu){v.tenu=true;v.agePrise=v.t;v.prise.copy(n.cible)}
- let hate=1
+ let hate=1,tenue=1
  const reste=duree(v)-v.t
  if(v.tenu){
   // La simulation pose le ballon au pied 0,74 s après une prise autonome
   // (3 s pour un gardien dirigé) : le relevé doit être fini avant.
   const fin=(m.owner===m.active||m.owner===m.secondActive?3:.74)-.08-f.age
-  if(fin<reste)hate=clamp(reste/Math.max(.04,fin),1,5)
+  if(fin<reste)hate=tenue=clamp(reste/Math.max(.04,fin),1,5)
  }
  const pare=p.recovery>0&&m.lastKicker===p.id&&m.owner<0
  if(v.t>v.tv){
@@ -287,9 +289,10 @@ function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
   // La simulation repart en pas chassés : le relevé ne traîne pas.
   if(v.phase!=='envol'&&!pare)hate=Math.max(hate,1+.22*Math.min(3.5,Math.hypot(p.vx,p.vz)))
  }
- // Relevé lisible : d'un genou au sol à debout en 0,15 s au moins, même
- // quand la simulation repart (un nouveau tir seul presse jusqu'à 3,2 fois).
- if(v.phase==='relevé')hate=Math.min(hate,f.hop>0||f.contact>.2&&!pare&&!f.held?3.2:1.9)
+ // Relevé lisible : quand la simulation repart, le relevé ne va pas plus de
+ // 1,25 fois plus vite (0,56 s) ; seuls un nouveau tir (3,2) ou un ballon
+ // tenu à poser au pied le pressent davantage.
+ if(v.phase==='relevé'&&!(f.hop>0||f.contact>.2&&!pare&&!f.held))hate=Math.min(hate,Math.max(1.25,tenue))
  v.t+=dt*hate
  if(v.t>=duree(v))mem.vol=null
 }
@@ -312,7 +315,14 @@ export function poser(c:Corps,ctx:Contexte){
  const o=mem.outils??=outiller(c)
  if(n.genre!=='jeu'){
   mem.vol=null
-  if(n.genre==='penalty')poserPenalty(c,n);else poserRelance(c,n)
+  if(n.genre==='penalty')poserPenalty(c,n);else{
+   // Appuis posés par keeperPose : le bassin bouge, les chevilles restent.
+   for(const [k,j] of o.jambes.entries()){
+    j.tibia.getWorldTransform().transformPoint(j.chaine.bout,mem.appuis[2*k])
+    mem.appuis[2*k+1].copy(j.tibia.getPosition())
+   }
+   poserRelance(c,n)
+  }
   return
  }
  mem.raccord.t+=ctx.dt
@@ -353,18 +363,20 @@ export function poser(c:Corps,ctx:Contexte){
  // appuis (1,2 cm à 0,9 Hz), les genoux travaillent, les semelles restent au sol.
  const b=n.m.ball,menace=n.m.owner>=0&&n.m.players[n.m.owner].team!==n.p.team?clamp((16-Math.hypot(b.x-n.p.x,b.z-n.p.z))/6):0
  const sautille=.5+.5*Math.sin(ctx.horloge*11.9+ctx.id)
- mem.garde=garde
+ mem.garde=garde;mem.ecarte+=(garde*(1-pas)*(1-pas)-mem.ecarte)*Math.min(1,ctx.dt*3)
  // Ballon en main depuis 0,25 s : le gardien arme sa relance. Le ballon passe
  // sur la hanche droite, le buste tourne et recule, le poids passe derrière.
  mem.tenuDepuis=f.held>.9&&!v?mem.tenuDepuis+ctx.dt:0
  const armer=mem.armer=ramp((mem.tenuDepuis-.25)/.3)
  if(armer>0){
-  pose.bassin.q.mul(eul(-3*armer,-12*armer,0))
-  pose.colonne.mul(eul(-4*armer,-12*armer,0));pose.buste.mul(eul(-4*armer,-14*armer,3*armer))
+  // Poids sur la jambe arrière : le bassin recule de 6 cm et descend de 3 cm.
+  pose.bassin.p.z-=.06*armer;pose.bassin.p.y-=.03*armer
+  pose.bassin.q.mul(eul(-4*armer,-18*armer,0))
+  pose.colonne.mul(eul(-6*armer,-16*armer,0));pose.buste.mul(eul(-7*armer,-20*armer,4*armer))
  }
  // Garde basse : le bassin descend de 5 cm, genoux pliés ; sous la menace il
  // rebondit de 3 cm sur l'avant des pieds, à 1,9 Hz.
- pose.bassin.p.y+=creux-(.1+.03*sautille*menace)*garde*(1-.6*pas)
+ pose.bassin.p.y+=creux-(.1+.04*(1-pas)+.03*sautille*menace)*garde*(1-.6*pas)
  pose.bassin.p.x+=.012*Math.sin(ctx.horloge*1.1+ctx.id*2)*garde*(1-pas)
  // Le buste penche vers le ballon (poids vers l'avant), le bassin retient : la jambe d'appui reste sous le corps.
  const dos=5+16*garde-6*f.high*f.contact+60*-creux
@@ -459,15 +471,20 @@ export function finir(c:Corps,ctx:Contexte){
  if(v)voler(c,ctx,mem,n,v)
  // Hors plongeon, le bassin a bougé (balancement, amorti, retenue) : les
  // chevilles reviennent où le jeu les a posées, le genou du même côté.
- if(!v)for(const [k,j] of o.jambes.entries()){
-  pole.sub2(mem.appuis[2*k+1],j.cuisse.getPosition())
-  atteindre(j.chaine,mem.appuis[2*k],pole,{portee:.9995})
+ // En garde arrêtée, les pieds s'écartent de 7 cm chacun et les genoux s'ouvrent.
+ if(!v){
+  o.entite.getRotation().transformVector(Vec3.RIGHT,droite)
+  for(const [k,j] of o.jambes.entries()){
+   pied.copy(mem.appuis[2*k]).addScaled(droite,j.cote*.07*mem.ecarte)
+   pole.sub2(mem.appuis[2*k+1],j.cuisse.getPosition()).addScaled(droite,j.cote*.3*mem.ecarte)
+   atteindre(j.chaine,pied,pole,{portee:.9995})
+  }
  }
  if(!v&&mem.garde>.01)garder(c,o,n,mem.garde)
  if(!v&&mem.armer>0){
   const lacet=o.entite.getRotation()
   lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
-  p3.copy(o.corps.getPosition()).addScaled(droite,-.27).addScaled(devant,.1).addScaled(HAUT,.16)
+  p3.copy(o.corps.getPosition()).addScaled(droite,-.3).addScaled(devant,-.02).addScaled(HAUT,.24)
   n.tenu.lerp(n.tenu,p3,mem.armer);n.cible.copy(n.tenu)
  }
  // Mains sur le ballon : la cible reste celle de keeperPose.
@@ -501,7 +518,7 @@ function garder(c:Corps,o:Outils,n:Extract<Note,{genre:'jeu'}>,poids:number){
  const haut=loin>.3?clamp((b.y-.9)/Math.max(2,loin)*1.5,-.06,.14):0
  for(const b2 of o.bras){
   const avant=p2.copy(devant).addScaled(droite,lateral).normalize()
-  cibleMain.copy(bassin).addScaled(avant,.47).addScaled(droite,b2.cote*.34).addScaled(HAUT,.2+haut)
+  cibleMain.copy(bassin).addScaled(avant,.47).addScaled(droite,b2.cote*.4).addScaled(HAUT,.13+haut)
   normale.copy(avant).addScaled(droite,-b2.cote*.2).addScaled(HAUT,.05).normalize()
   doigts.copy(HAUT).addScaled(avant,.12).addScaled(droite,b2.cote*.3)
   pole.copy(droite).mulScalar(b2.cote).addScaled(HAUT,-.8).addScaled(avant,-.25)
@@ -939,7 +956,9 @@ function bras(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
 function poserRelance(c:Corps,n:Extract<Note,{genre:'relance'}>){
  const pose=c.pose,t=clamp(n.t),tour=mix(-34,34,ramp(t*1.3)),epaule=Math.sin(Math.PI*clamp(t*1.4))
  // Le buste part armé (tourné et en arrière, comme pendant la prise) et passe devant en se penchant.
- const penche=mix(-6,16,ramp(t*1.6))
+ const penche=mix(-10,24,ramp(t*1.6))
+ // Le poids passe de la jambe arrière à la jambe avant : le bassin avance de 15 cm et s'abaisse.
+ pose.bassin.p.z+=mix(-.06,.09,ramp(t*1.5));pose.bassin.p.y-=.03+.03*Math.sin(Math.PI*t)
  pose.bassin.q.mul(eul(.3*penche,.3*tour,0))
  pose.colonne.mul(eul(3+.4*penche,.3*tour,0));pose.buste.mul(eul(4+.5*penche,.45*tour,-3*epaule))
  pose.clavicules[1].mul(eul(0,12*epaule+6,-(6+8*epaule)))
@@ -948,7 +967,12 @@ function poserRelance(c:Corps,n:Extract<Note,{genre:'relance'}>){
 }
 const lancer=new Vec3(),travers=new Vec3(),depart=new Vec3(),tendu=new Vec3(),finGeste=new Vec3()
 function finirRelance(c:Corps,ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'relance'}>){
- const o=mem.outils!,t=clamp(n.t),b=n.m.ball,bras=o.bras[1],epaule=bras.haut.getPosition()
+ const o=mem.outils!
+ for(const [k,j] of o.jambes.entries()){
+  pole.sub2(mem.appuis[2*k+1],j.cuisse.getPosition())
+  atteindre(j.chaine,mem.appuis[2*k],pole,{portee:.9995})
+ }
+ const t=clamp(n.t),b=n.m.ball,bras=o.bras[1],epaule=bras.haut.getPosition()
  const lacet=o.entite.getRotation()
  lancer.set(b.vx,0,b.vz)
  if(lancer.lengthSq()<1)lacet.transformVector(Vec3.BACK,lancer)
