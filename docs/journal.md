@@ -1,5 +1,9 @@
 # Journal du projet
 
+## 19 décembre 2026 · Guide en anglais
+
+Le [README](../README.md) présente le foot de quartier à travers le Cameroun et donne accès au [guide anglais](guide/README.en.md) et au [guide français](guide/README.md). L’adresse du guide français reste inchangée. Les deux versions précisent le une-deux sur chaque support, le changement d’heure à la manette, la spéciale de Zeca et la règle de mort subite en coupe. Les deux guides partagent les mêmes annexes techniques en français.
+
 ## 19 décembre 2026 · Terrains, météo et gestes de victoire
 
 1. Le [README anglais](../README.md) présente le jeu et son lancement. Le [guide complet en français](guide/README.md) reste disponible. La [licence](../LICENSE) et sa copie distribuée passent en anglais. La [version française d’origine](guide/LICENSE.fr.txt) reste archivée avec le guide.

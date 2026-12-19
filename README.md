@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://petitgoal.lndev.me/">Play now</a></strong> · <a href="docs/guide/README.md">Guide en français</a> · <a href="LICENSE">License</a>
+  <strong><a href="https://petitgoal.lndev.me/">Play now</a></strong> · <a href="docs/guide/README.en.md">English guide</a> · <a href="docs/guide/README.md">Guide en français</a> · <a href="LICENSE">License</a>
 </p>
 
 **Petit Goal** is a browser game inspired by street football across Cameroon. 🇨🇲

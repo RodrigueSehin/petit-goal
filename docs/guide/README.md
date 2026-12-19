@@ -1,6 +1,8 @@
 # Petit Goal
 
-Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](../publication.md).
+[Jouer sur le site](https://petitgoal.lndev.me/) · [English guide](README.en.md) · [Accueil du projet](../../README.md)
+
+Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../publication.md)
 
 **Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Goal s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
@@ -18,7 +20,7 @@ Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque éq
 
 Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](../reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion. Deux chantiers sont prêts mais pas encore branchés au jeu : [Neon](../../neon/README.md) (Postgres) pour la partie rapide, les joueurs en ligne, les profils et les classements, et [un relais en direct](../../relay/README.md) pour jouer entre inconnus.
 
-**Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, redemande le ballon dès son départ, avant que ton partenaire le contrôle.
+**Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, maintiens **C** et appuie sur **J** pour passer et partir en courant. Rappuie sur **J** pendant le trajet du ballon, avant que ton partenaire le contrôle. Sur PS5, fais **L1 + ✕** puis **✕**. Sur Xbox, fais **LB + A** puis **A**. Sur téléphone, maintiens **Passe** pendant 0,3 seconde, relâche puis retouche **Passe** pendant le trajet.
 
 **Entraînement** enchaîne [15 exercices dans la cour de Mado](../commandes.md#la-cour-de-mado) puis passe en **Jeu libre** sans limite de temps. Pour travailler un geste au choix, mets le jeu en pause et utilise le sélecteur d’exercices. Tu y trouveras aussi les 11 attaques des clubs et les spéciales des 11 gardiens.
 
@@ -55,10 +57,10 @@ Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contr�
 | Passe lobée | U | Carré | X |
 | Geste technique | E + direction | Stick droit | Stick droit |
 | Prendre le gardien en défense | P | R3 | Clic du stick droit |
-| Appel | Maintenir C | Maintenir L1 | Maintenir LB |
+| Passe et appel | Maintenir C et appuyer sur J | Maintenir L1 et appuyer sur ✕ | Maintenir LB et appuyer sur A |
 | Combo d’équipe | O | L1 + R1 | LB + RB |
 | Caméra | V | R1 | RB |
-| Éclairage du quartier | N | Icône de lune | Icône de lune |
+| Moment de la journée | N | L3 | Clic du stick gauche (LS) |
 | Tir ou tacle | K ou Espace | Rond | B |
 | Spéciale en possession | Maintenir K ou Espace | Maintenir Rond | Maintenir B |
 | Changer, esquiver ou poser le ballon | L | L1 | LB |
@@ -84,9 +86,9 @@ Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardie
 
 **Ballon au pied.** Tu peux franchir le milieu, tirer ou passer. Après une passe, une frappe ou une perte, Yvan rentre en courant. Les Rouges peuvent profiter de la cage ouverte.
 
-Chaque joueur a sa spéciale. Le maintien dure 0,58 s, ou 0,25 s pour Bico. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](../specials.md).
+Chaque joueur a sa spéciale. Maintiens **Tir** pendant 0,58 s, ou 0,25 s pour le *Bico* de Zeca. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](../specials.md).
 
-**Tirs au but.** Dans La Santé, si les deux équipes sont à égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, le match reste nul. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
+**Tirs au but.** Dans La Santé, si les deux équipes sont à égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, un match simple reste nul. En Coupe des Quartiers, la séance continue jusqu’à la victoire d’une équipe. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
 
 **Duels et remises.** Un tacle ne provoque ni carton ni penalty. Pour récupérer le ballon, cherche l'ouverture sur le côté. Le dos du porteur protège la balle. Quand tu as le ballon, utilise Changer juste avant le contact pour sauter ou faire un crochet. À la sortie, les ramasseurs renvoient la balle. Changer accélère la remise. À la touche, vise puis utilise Passe ou Tir pour choisir la profondeur. [Voir les gestes](../regles08.md).
 
