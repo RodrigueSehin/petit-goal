@@ -36,6 +36,7 @@ if(flag('aide')||flag('help')){
   --cam <az,d,h,y>      autre caméra pour les films : azimut en degrés, distance, hauteur, hauteur visée
   --debit <n>           plafond de débit des films (défaut 950k)
   --qualite <n>         qualité WebP des planches côte à côte (défaut 82)
+  --leger               force le niveau de détail léger (tenues basses) ; fichiers suffixés « -leger »
   --images              garde les images des films dans apercus/<tag>/<film>-images/
   --journal             écrit l'état de Match image par image dans apercus/<tag>/<film>.json
   --sans-police         étiquettes dessinées sans police système`)
@@ -49,6 +50,8 @@ const motifs=arg('seulement','').split(',').filter(Boolean)
   .map(m=>new RegExp('^'+(m.includes('*')?m:'*'+m+'*').split('*').map(s=>s.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$'))
 const wanted=name=>!motifs.length||motifs.some(r=>r.test(name))
 const resume=flag('suite')
+// Niveau léger forcé : les fichiers portent « -leger », les prises ordinaires ne changent pas.
+const leger=flag('leger'),suffixe=leger?'-leger':''
 const dir=(...parts)=>{const d=join(out,...parts);mkdirSync(d,{recursive:true});return d}
 const seconds=t=>((Date.now()-t)/1000).toFixed(1)+' s'
 const cache=mkdtempSync(join(tmpdir(),'pg-banc-'))
@@ -124,7 +127,7 @@ async function fresh(width,height){
   const missing=[!state.cam&&'cam (la caméra de la scène)',state.rigs<6&&'rigs[i].entity (les personnages)',state.frame!=='function'&&'frame',!state.app&&'app',state.match!=='function'&&'Match (src/match.ts)'].filter(Boolean)
   if(missing.length)throw Error('Greffon : introuvable dans src/scene.ts → '+missing.join(', ')+'. Vérifie les noms locaux de createScene.')
   const [az,d,h,y]=arg('cam','').split(',').map(Number)
-  await page.evaluate(kit,{decor:flag('decor'),cam:Number.isFinite(y)?{az,d,h,y}:null})
+  await page.evaluate(kit,{decor:flag('decor'),leger,cam:Number.isFinite(y)?{az,d,h,y}:null})
   return page
 }
 const bytes=data=>Buffer.from(data.slice(data.indexOf(',')+1),'base64')
@@ -135,6 +138,8 @@ const bytes=data=>Buffer.from(data.slice(data.indexOf(',')+1),'base64')
 function kit(options){
   const B=window.banc,S=B.scene,app=S.app,H=S.__banc
   const {cam,rigs}=H,shadows=H.shadows??[]
+  // --leger : chaque appel du jeu ou du banc au niveau de détail demande le niveau léger.
+  if(options.leger)for(const r of rigs)if(r?.lod){const lod=r.lod;r.lod=()=>lod(true)}
   const rad=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
   const bone=(i,...names)=>{
     const e=rigs[i].entity
@@ -296,6 +301,7 @@ function kit(options){
   const runner=(id,x,input,extra={})=>({id,ball:false,cam:{az:50,d:4.7,h:1.75,y:.9},
     setup(m,c){place(c.p,x,2);freeze(m,[id])},input,...extra})
   const shooter=3
+  const PENALTY={shot:{u:.5,v:.3,power:.8},dive:{u:-1,v:0}}
   // Tir de l'adversaire figé, par la fonction de tir du jeu.
   function fire(m,aim){
     const q=m.players[shooter]
@@ -408,6 +414,15 @@ function kit(options){
       setup(m,c){place(c.p,-14,2);freeze(m,[0])},input:()=>N({x:1})},
     'ralenti-epaules-dos':{id:0,ball:false,slow:.25,lead:1.6,cam:{az:-102,d:1.75,h:1.35,y:1.15,rate:30,on:'shoulders'},
       setup(m,c){place(c.p,-14,2);freeze(m,[0])},input:()=>N({x:1})},
+    // Penalty arrêté : le tireur (hors champ) frappe à mi-hauteur à la droite
+    // du gardien, qui plonge du bon côté. Garde, appel, plongeon, réception.
+    'gardien-penalty':{id:2,ball:true,cast:[2],goal:true,lead:1.1,control:'team',cam:{az:70,d:6.4,h:1.6,y:.85,rate:6},
+      setup(m){
+        m.penalty(1)
+        if(m.spot?.keeper!==2)throw Error('Le gardien du penalty n’est pas le joueur 2')
+      },
+      input(c){const s=c.m.spot;return s&&s.tick===s.strike-11?{...N(),dive:PENALTY.dive}:N()},
+      second:c=>c.n===0?{...N(),shot:PENALTY.shot}:N()},
   }
   B.films=()=>Object.keys(films)
   let take
@@ -418,7 +433,7 @@ function kit(options){
       const input=def.input(c)
       if(def.ball===false)park(m,c,input)
       m.switchLock=1
-      m.update(1/120,input)
+      m.update(1/120,input,def.second?.(c))
       for(const e of m.events)c.events.push(e)
       if(m.phase==='play'&&!m.restartKind&&m.active!==def.id&&!m.isKeeper?.(def.id))m.active=def.id
       leash(m,c)
@@ -496,7 +511,7 @@ async function planches(){
   let count=0
   for(const g of groups){
     const files=g.views.flatMap(v=>[desktop,phone].map(size=>{
-      const name=g.name+'-'+(g.hair?v.replace('cheveux-',''):v)+(size===phone?'-mobile':'')
+      const name=g.name+'-'+(g.hair?v.replace('cheveux-',''):v)+suffixe+(size===phone?'-mobile':'')
       return {v,size,name,path:join(folder,name+'.webp')}
     })).filter(f=>wanted(f.name)&&!(resume&&existsSync(f.path)))
     if(!files.length)continue
@@ -529,7 +544,7 @@ async function films(kind){
   const t0=Date.now(),folder=dir('films',tag)
   await fresh(960,540)
   const all=await page.evaluate(()=>window.banc.films())
-  const names=all.filter(n=>n.startsWith('ralenti-')===(kind==='ralentis')).filter(wanted).filter(n=>!(resume&&existsSync(join(folder,n+'.webm'))))
+  const names=all.filter(n=>n.startsWith('ralenti-')===(kind==='ralentis')).filter(n=>wanted(n+suffixe)).filter(n=>!(resume&&existsSync(join(folder,n+suffixe+'.webm'))))
   if(!names.length)return
   if(!filmSize){
     const fixed=/^(\d+)x(\d+)$/.exec(arg('taille',''))
@@ -552,15 +567,15 @@ async function films(kind){
       writeFileSync(join(frames,i+'.jpg'),bytes(await page.evaluate(([n,i,r])=>window.banc.film(n,i,r),[name,i,RATE])))
       if(flag('journal'))journal.push(await page.evaluate(()=>window.banc.log()))
     }
-    if(flag('journal'))writeFileSync(join(dir('apercus',tag),name+'.json'),JSON.stringify(journal).replace(/\},/g,'},\n'))
-    encode(frames,join(folder,name+'.webm'))
+    if(flag('journal'))writeFileSync(join(dir('apercus',tag),name+suffixe+'.json'),JSON.stringify(journal).replace(/\},/g,'},\n'))
+    encode(frames,join(folder,name+suffixe+'.webm'))
     if(flag('images')){
-      const keep=dir('apercus',tag,name+'-images')
+      const keep=dir('apercus',tag,name+suffixe+'-images')
       for(const f of readdirSync(frames))writeFileSync(join(keep,f.padStart(7,'0')),readFileSync(join(frames,f)))
     }
     rmSync(frames,{recursive:true,force:true})
     count++
-    console.log(kind,name,seconds(t),Math.round(statSync(join(folder,name+'.webm')).size/1024)+' Ko')
+    console.log(kind,name+suffixe,seconds(t),Math.round(statSync(join(folder,name+suffixe+'.webm')).size/1024)+' Ko')
   }
   console.log(kind,':',count,'films en',seconds(t0))
 }
