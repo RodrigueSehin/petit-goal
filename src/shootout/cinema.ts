@@ -59,8 +59,7 @@ export class Cinema{
     const {frames,finish,contact}=this.flight!
     const elapsed=(shot.tick-shot.strike)/120
     const contactAt=contact?(contact.tick-shot.strike)/120:finish/120
-    const decision=!!shot.result&&(m.shootout?verdict(m.penaltyScore,m.penaltyShots).over:
-      m.options.rule==='sunday'&&Math.max(...m.score)===2&&Math.min(...m.score)===0)
+    const decision=!!shot.result&&m.shootout&&verdict(m.penaltyScore,m.penaltyShots).over
     const impact=shot.contact||shot.result
     if(!impact)return current
     if(this.elapsed<0)this.elapsed=0

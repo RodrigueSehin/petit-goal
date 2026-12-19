@@ -1,19 +1,27 @@
+import { bi } from './i18n.ts'
+
 // Une seule grille, commune au guide, aux consignes et aux raccourcis en match.
 // Les formes des quatre boutons sont des tracés vectoriels, sans glyphe Unicode.
 export type Device='keyboard'|'ps'|'xbox'|'touch'
+export const touchLabels={
+  pass:bi('Passe','Pass'),shoot:bi('Tir','Shoot'),through:bi('Percée','Through'),lob:'Lob',
+  swap:bi('Changer','Switch'),sprint:'Sprint',gesture:bi('Geste','Skill'),team:'Combo',
+  press:bi('Presser','Press'),tackle:bi('Tacle','Tackle'),clear:bi('Dégager','Clear'),
+  drop:bi('Poser','Drop'),dodge:bi('Esquive','Dodge')
+}
 const mapping={
   move:['arrows','stick','stick','Stick'],
-  pass:['J','cross','A','Passe'],
-  shoot:['K','circle','B','Tir'],
-  through:['I','triangle','Y','Percée'],
-  lob:['U','square','X','Lob'],
-  swap:['L','L1','LB','Changer'],
-  sprint:['shift','R2','RT','Sprint'],
-  camera:['V','R1','RB','Caméra'],
+  pass:['J','cross','A',touchLabels.pass],
+  shoot:['K','circle','B',touchLabels.shoot],
+  through:['I','triangle','Y',touchLabels.through],
+  lob:['U','square','X',touchLabels.lob],
+  swap:['L','L1','LB',touchLabels.swap],
+  sprint:['shift','R2','RT',touchLabels.sprint],
+  camera:['V','R1','RB',bi('Caméra','Camera')],
   pause:['esc','options','menu','Pause'],
-  light:['N','moon','moon','Lune'],
-  restart:['T','options','menu','Refaire'],
-  skip:['R','options','menu','Suivant']
+  light:['N','moon','moon',bi('Lune','Moon')],
+  restart:['T','options','menu',bi('Refaire','Retry')],
+  skip:['R','options','menu',bi('Suivant','Next')]
 } as const
 export type Action=keyof typeof mapping
 const devices:Device[]=['keyboard','ps','xbox','touch']
@@ -31,8 +39,9 @@ const drawing:Record<string,string>={
   moon:'<path d="M26.5 21A9.5 9.5 0 0 1 15 9.5 9.5 9.5 0 1 0 26.5 21Z"/>'
 }
 const labels:Record<string,string>={
-  cross:'Croix',circle:'Cercle',square:'Carré',triangle:'Triangle',stick:'Stick gauche',
-  arrows:'Flèches',shift:'Maj',space:'Espace',esc:'Échap',options:'Options',menu:'Menu',moon:'Bouton jour ou nuit'
+  cross:bi('Croix','Cross'),circle:bi('Cercle','Circle'),square:bi('Carré','Square'),triangle:'Triangle',stick:bi('Stick gauche','Left stick'),
+  arrows:bi('Flèches','Arrow keys'),shift:bi('Maj','Shift'),space:bi('Espace','Space'),esc:bi('Échap','Escape'),
+  options:'Options',menu:'Menu',moon:bi('Bouton jour ou nuit','Day or night button')
 }
 const cache=new Map<string,string>()
 function icon(device:Device,id:string){
@@ -56,22 +65,23 @@ export function glyph(device:Device,action:Action){
 }
 export function guideGlyph(device:Device,action:Action){
   if(device==='touch'){
-    const dual=action==='pass'?' / Presser':action==='shoot'?' / Tacle':''
+    const dual=action==='pass'?' / '+touchLabels.press:action==='shoot'?' / '+touchLabels.tackle:''
     return '<b class="finger">'+glyph(device,action)+dual+'</b>'
   }
   let icons=glyph(device,action)
   if(device==='keyboard'&&action==='shoot')icons+=' '+icon(device,'space')
-  if(device==='keyboard'&&action==='sprint')icons='<small>Maj</small>'+icons
+  if(device==='keyboard'&&action==='sprint')icons='<small>'+labels.shift+'</small>'+icons
   return '<span class="capGroup">'+icons+'</span>'
 }
 export const commands:readonly [Action,string][]=[
-  ['move','Se déplacer'],['pass','Passe / pressing'],['shoot','Tir / tacle'],['sprint','Accélérer'],
-  ['through','Profondeur'],['lob','Passe lobée'],['swap','Changer / esquiver / poser'],['camera','Changer de vue'],
-  ['pause','Pause'],['light','Jour / nuit']
+  ['move',bi('Se déplacer','Move')],['pass',bi('Passe / pressing','Pass / press')],['shoot',bi('Tir / tacle','Shoot / tackle')],['sprint',bi('Accélérer','Sprint')],
+  ['through',bi('Profondeur','Through ball')],['lob',bi('Passe lobée','Lob pass')],['swap',bi('Changer / esquiver / poser','Switch / dodge / drop')],['camera',bi('Changer de vue','Change view')],
+  ['pause','Pause'],['light',bi('Jour / nuit','Day / night')]
 ]
 export function hints(device:Device,defence:boolean,release:boolean,offer:boolean){
   const actions:Action[]=['move','pass','shoot','swap','sprint']
-  const names=['Bouger',defence?'Presser':'Passe',release?'Dégager':defence?'Tacle':'Tir',release?'Poser':offer?'Esquive':'Changer','Sprint']
-  if(offer){actions.push('through','lob');names.push('Percée','Lob')}
+  const t=touchLabels
+  const names=[bi('Bouger','Move'),defence?t.press:t.pass,release?t.clear:defence?t.tackle:t.shoot,release?t.drop:offer?t.dodge:t.swap,t.sprint]
+  if(offer){actions.push('through','lob');names.push(t.through,t.lob)}
   return {names,html:actions.map((a,i)=>'<span>'+glyph(device,a)+names[i]+'</span>').join('')}
 }

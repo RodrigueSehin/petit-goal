@@ -1,3 +1,5 @@
+import {english} from '../i18n.ts'
+
 // Le match ne transporte que des identifiants. Toutes les phrases de fin
 // sont choisies sur l'appareil qui affiche le résultat.
 export const matchCopy={
@@ -41,6 +43,47 @@ export const matchCopy={
     split:' · ',
     versus:'–',
     tabScore:(a:number,b:number)=>`(${a} – ${b} t.a.b.)`,
+  },
+  en:{
+    whistle:'Time’s up',
+    finish:'Full time',
+    draw:'Draw',
+    shootout:'Penalties',
+    death:'Sudden death',
+    coin:'Coin toss',
+    first:'First kick',
+    skip:'Skip',
+    shuffle:'Drag the names to change the order',
+    move:(name:string,n:number)=>`Move ${name}, position ${n}`,
+    early:'Unassailable lead',
+    won:'Win',
+    lost:'Loss',
+    youWon:'You won',
+    youLost:'You lost',
+    drawResult:'Draw',
+    summary:'Match stats',
+    total:'Match + penalties',
+    statNames:['Shots','On target','Possession','Tackles','Saves'],
+    highlights:'Highlights',
+    player:'Player of the match',
+    femalePlayer:'Player of the match',
+    own:'Own goal',
+    assist:'Assist by',
+    noMoments:'No highlights',
+    names:{goal:'Goal',miss:'Miss',save:'Save'},
+    keeper:(name:string)=>`Saved by ${name}`,
+    pending:'Up next',
+    kick:(n:number)=>`Kick ${n}`,
+    rematch:'Rematch',
+    change:'Change team',
+    home:'Menu',
+    waiting:'Waiting for the other player',
+    points:(n:number)=>`${n} pt${Math.abs(n)===1?'':'s'}`,
+    position:(n:number)=>String(n).padStart(2,'0'),
+    minute:(n:number)=>`${n}′`,
+    split:' · ',
+    versus:'–',
+    tabScore:(a:number,b:number)=>`(${a} – ${b} pens)`,
   }
 }
-export const endText=matchCopy.fr
+export const endText=english?matchCopy.en:matchCopy.fr

@@ -1,3 +1,4 @@
+import {english} from '../../i18n.ts'
 // Famille « interface », partie pure : le minutage commun des annonces
 // d'écran (bandeau de but, bandeau d'équipe, carte de spéciale), le son
 // du bandeau et le placement des bulles du public. Le DOM est dans
@@ -12,7 +13,7 @@ export const BUT={entree:.43,fin:1.25}
 /** Carte de spéciale : durée en pas de jeu (120 par seconde), sortie comprise. */
 export const CARTE={ticks:108,sortie:31}
 /** Cris du bandeau de but, un par variante de célébration. */
-export const CRIS=['Ça rentre !','Dedans !','Quel but !','Ça y est !','On est là !']
+export const CRIS=english?['It’s in!', 'Back of the net!', 'What a goal!', 'Get in!', 'Here we go!']:['Ça rentre !','Dedans !','Quel but !','Ça y est !','On est là !']
 /** 0 caché, 1 entré ou tenu, 2 en sortie. */
 export function phaseDuBut(age:number){
   return age>=BUT.entree&&age<BUT.fin?(age<BUT.fin-SORTIE?1:2):0

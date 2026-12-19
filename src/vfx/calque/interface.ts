@@ -1,3 +1,4 @@
+import {bi} from '../../i18n.ts'
 // Famille « interface » sur le calque 2D : bulles du public. Seul reste
 // du calque qui appartient vraiment à l'écran. La bulle s'accroche à un
 // spectateur du bon camp quand il est à l'image, sinon au bord d'écran le
@@ -157,7 +158,7 @@ export function createInterface(){
       const tag=penalty||!anchored||far
       if(!label||tag!==tagged){
         tagged=tag
-        label=tag?'Public  ·  '+speech.text:speech.text
+        label=tag?bi('Public  ·  ','Crowd  ·  ')+speech.text:speech.text
         width=0
       }
       const size=Math.round(clamp(h*.023,14,22))

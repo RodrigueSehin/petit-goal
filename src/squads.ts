@@ -1,4 +1,5 @@
 import {palette} from './contrast.ts'
+import {bi,english} from './i18n.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
 // Le quatrième joueur de chaque équipe entre pour les grandes cages.
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
@@ -6,6 +7,9 @@ type Build='vif'|'élancé'|'solide'|'compact'
 type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
 type Shirt='coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
 const positions=['Pointe','Relais','Gardien','Appui'] as const
+// Le catalogue utilise le rôle d’origine pour identifier les gardiens.
+const roles={Pointe:'Striker',Relais:'Midfield',Gardien:'Keeper',Appui:'Support'}
+export const roleLabel=(role:typeof positions[number])=>english?roles[role]:role
 const monk=['f6ede4','f3e7db','f7ead0','eadaba','d7bd96','a07e56','825c43','604134','3a312a','292420']
 const hex=(n:number)=>Math.min(255,Math.round(n)).toString(16).padStart(2,'0')
 export function channels(value:string){return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16))}
@@ -60,7 +64,7 @@ add('Los Pillos de Fiorito','Pillos','Buenos Aires','buenos',['7c2141','f8e6b4',
 add('I Lampi del Vicolo','Lampi','Naples','naples',['319ed7','ffe542','123766'],'fanions',[
   ['Ciro','M',4,'boucles','vif','34232a'],['Rosa','F',3,'couettes','compact','542d24'],
   ['Nino','M',5,'court','solide','30282a'],['Elio','M',7,'cornrows','élancé','322735']])
-add('The Alley Foxes','Foxes','Londres','london',['242339','fe782a','ede6d5'],'filet',[
+add('The Alley Foxes','Foxes',bi('Londres','London'),'london',['242339','fe782a','ede6d5'],'filet',[
   ['Darcy','M',8,'afro','solide','201827'],['Reni','F',9,'tresses','élancé','302531'],
   ['Finn','M',2,'boucles','compact','834928'],['Jem','M',7,'locks','vif','342133']])
 add('Yoru no Neko','Neko','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[

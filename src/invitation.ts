@@ -1,8 +1,10 @@
+import { bi } from './i18n.ts'
+
 export const codeFormat=/^[A-HJ-NP-Z2-9]{6}$/
-export const needInternet='Connecte-toi à Internet pour trouver ton partenaire sur le site du jeu.'
-export const unavailable='Impossible de trouver ton partenaire pour le moment. Réessaie dans un instant.'
-export const unknownCode='Code introuvable. Vérifie les lettres ou demande un nouveau code.'
-export const blocked='Ce Wi-Fi bloque peut-être les appareils entre eux. Essaie le partage de connexion d’un téléphone.'
+export const needInternet=bi('Connecte-toi à Internet pour trouver ton partenaire sur le site du jeu.','Connect to the Internet to find the other player on the game website.')
+export const unavailable=bi('Impossible de trouver ton partenaire pour le moment. Réessaie dans un instant.','Can’t find the other player right now. Try again in a moment.')
+export const unknownCode=bi('Code introuvable. Vérifie les lettres ou demande un nouveau code.','Code not found. Check the code or ask for a new one.')
+export const blocked=bi('Ce Wi-Fi bloque peut-être les appareils entre eux. Essaie le partage de connexion d’un téléphone.','This Wi-Fi network may block connections between devices. Try using a phone hotspot.')
 export class InvitationError extends Error {}
 export function failure(error:unknown){
   return error instanceof InvitationError?error.message:!navigator.onLine?needInternet:unavailable
@@ -30,10 +32,10 @@ export async function signal(action:string,fields:object={},abort?:AbortSignal):
       cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:cancel.signal,
       keepalive:action==='close',body:JSON.stringify({action,...fields})
     })
-    if(reply.status===403)throw new InvitationError('Connecte les deux appareils au même Wi-Fi.')
+    if(reply.status===403)throw new InvitationError(bi('Connecte les deux appareils au même Wi-Fi.','Connect both devices to the same Wi-Fi network.'))
     if(reply.status===404)throw new InvitationError(unknownCode)
-    if(reply.status===409)throw new InvitationError('Cette partie a déjà commencé. Demande un nouveau code.')
-    if(reply.status===429)throw new InvitationError('Trop de demandes. Réessaie dans une minute.')
+    if(reply.status===409)throw new InvitationError(bi('Cette partie a déjà commencé. Demande un nouveau code.','This game has already started. Ask for a new code.'))
+    if(reply.status===429)throw new InvitationError(bi('Trop de demandes. Réessaie dans une minute.','Too many requests. Try again in a minute.'))
     if(!reply.ok)throw new InvitationError(unavailable)
     return await reply.json()
   }finally{

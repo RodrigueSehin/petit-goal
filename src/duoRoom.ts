@@ -1,12 +1,14 @@
 import {skills} from './gestes.ts'
+import { bi } from './i18n.ts'
 import {situation,applySituation,kickCommand,orderChange} from './shootout/link.ts'
 import type { Match, MatchEvent, Input, Side } from './match.ts'
 import type { Route } from './duoLink.ts'
 import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup,
   type Setup, type PeerInput } from './duoProtocol.ts'
 
-export const incompatible='Mettez le jeu à jour sur les deux appareils.'
-export const isolated='Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.'
+export const incompatible=bi('Mettez le jeu à jour sur les deux appareils.','Update the game on both devices.')
+export const isolated=bi('Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.','No response. Check your Wi-Fi or try a phone hotspot.')
+const reconnected=bi('Connexion rétablie. Reprends le match.','Connection restored. Resume the match.')
 interface Hooks {
   choose?:(setup:Setup,unavailable?:number)=>void
   status:(message:string)=>void
@@ -120,7 +122,7 @@ export class Room {
       return
     }
     if(m.kind==='lost'){this.drop(now);return}
-    if(m.kind==='left'){this.terminate('L’autre joueur a quitté le match.');return}
+    if(m.kind==='left'){this.terminate(bi('L’autre joueur a quitté le match.','The other player left the match.'));return}
     if(m.kind==='mismatch'){this.terminate(incompatible);return}
     if(m.kind==='hello'&&!this.guest){
       if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){
@@ -170,7 +172,7 @@ export class Room {
       this.ready=true;this.last=now;this.lostAt=null
       if(!this.running||newRound)this.begin()
       this.send('ready',{round:this.round})
-      if(m.rejoin){this.hooks.pause(true);this.hooks.status('Connexion rétablie. Reprends le match.')}
+      if(m.rejoin){this.hooks.pause(true);this.hooks.status(reconnected)}
       return
     }
     if(m.session!==this.id||!this.id)return
@@ -185,7 +187,7 @@ export class Room {
         this.sentShot=undefined
         this.send('sync',{round:this.round})
         this.announce(true)
-        this.hooks.status('Connexion rétablie. Reprends le match.')
+        this.hooks.status(reconnected)
       }
       return
     }
@@ -203,7 +205,7 @@ export class Room {
     if(m.kind==='hidden'){
       this.remoteHidden=!!m.hidden
       if(this.remoteHidden){this.hooks.pause(true);this.pause(true)}
-      else this.hooks.status('De retour sur le terrain. Reprends le match.')
+      else this.hooks.status(bi('De retour sur le terrain. Reprends le match.','The other player is back. Resume the match.'))
     }
     if(m.kind==='pause'&&(m.stop||this.canResume())){
       if(!m.stop)this.hooks.status('')
@@ -286,7 +288,7 @@ export class Room {
       if(!this.votes[1])return
     }
     if(this.guest){
-      this.hooks.status('Seul l’hôte peut recommencer ce match.')
+      this.hooks.status(bi('Seul l’hôte peut recommencer ce match.','Only the host can restart this match.'))
       return
     }
     if(flip&&this.setup.mode==='versus')this.setup={...this.setup,flipped:!this.setup.flipped}
@@ -298,12 +300,12 @@ export class Room {
     if(this.deliberate||this.lostAt!==null)return
     this.lostAt=now;this.ready=false
     if(this.running)this.hooks.pause(true)
-    this.hooks.status(this.running?'Connexion coupée. Reconnexion automatique pendant 10 s…':isolated)
+    this.hooks.status(this.running?bi('Connexion coupée. Reconnexion automatique pendant 10 s…','Connection lost. Trying to reconnect for 10 seconds…'):isolated)
   }
   check(now:number){
     if(this.deliberate)return
     if(this.lostAt!==null&&now-this.lostAt>=10000){
-      this.terminate('Connexion interrompue pendant 10 s.');return
+      this.terminate(bi('Connexion interrompue pendant 10 s.','Couldn’t reconnect within 10 seconds.'));return
     }
     if(this.running&&now-this.last>=5000)this.drop(now)
     if(now-this.ping>=1000){
@@ -322,7 +324,7 @@ export class Room {
   }
   canResume(){
     if(!this.ready||this.background||this.remoteHidden){
-      this.hooks.status('Attends le retour de ton partenaire.')
+      this.hooks.status(bi('Attends le retour de ton partenaire.','Wait for the other player to return.'))
       return false
     }
     return true

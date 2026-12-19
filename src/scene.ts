@@ -1,3 +1,4 @@
+import {bi} from './i18n.ts'
 import {gate,routes} from './traffic.ts'
 import {pickupPose} from './pickupPose.ts'
 import {overhead,TOP} from './camera.ts'
@@ -91,7 +92,7 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   return {gaze:gaze(entity,get('_Head'),id),down:0,lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
-  stage(0,"On trace les lignes…")
+  stage(0,bi('On trace les lignes…','Marking out the pitch…'))
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
   const resize=()=>{

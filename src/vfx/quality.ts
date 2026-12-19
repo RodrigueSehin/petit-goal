@@ -1,3 +1,4 @@
+import {bi} from '../i18n.ts'
 // Réglage de qualité des effets. Auto choisit selon l'appareil puis
 // baisse si le débit chute. « Réduire les effets » est indépendant :
 // il coupe secousses, éclairs et ralentis sans toucher au nombre de particules.
@@ -16,7 +17,7 @@ export const BUDGETS:Record<Tier,Budget>={
   low:{particles:224,ribbons:2,points:16,additive:.09,density:.5,crowd:.35}
 }
 export const LEVELS:Level[]=['auto','high','low']
-export const LABELS:Record<Level,string>={auto:'Auto',high:'Élevée',low:'Économie'}
+export const LABELS:Record<Level,string>={auto:'Auto',high:bi('Élevée','High'),low:bi('Économie','Low')}
 export const qualityKey='pg.effects.quality'
 
 export type Device={mobile:boolean;cores:number;memory:number}

@@ -1,4 +1,5 @@
 import type { Match } from '../match.ts'
+import { bi } from '../i18n.ts'
 import { measuring,particleCount,trailFrames } from '../specials/rays.ts'
 import { instance } from '../vfx/index.ts'
 
@@ -24,8 +25,8 @@ class Samples {
       rank-=this.bins.get(key)!
       if(rank<=0){p95=key/10;break}
     }
-    const decimal=(v:number)=>v.toFixed(1).replace('.',',')
-    return decimal(this.count*1000/this.total)+' i/s · p95 '+decimal(p95)+' ms'
+    const decimal=(v:number)=>v.toFixed(1).replace('.',bi(',','.'))
+    return decimal(this.count*1000/this.total)+bi(' i/s',' fps')+' · p95 '+decimal(p95)+' ms'
   }
 }
 
@@ -68,14 +69,14 @@ function createMeter(){
     const end=m.phase==='end'
     const shots=m.penaltyShots[0]+m.penaltyShots[1]
     const snapshot=pens&&!fifth&&m.series.history.length>=5
-    if(snapshot)fifth='5 premiers tirs · '+series.summary()
+    if(snapshot)fifth=bi('5 premiers tirs','First 5 kicks')+' · '+series.summary()
     if(shots!==tally||snapshot||end&&last||!end&&now-lastPaint>=400){
       tally=shots
       lastPaint=now
-      const header=(pens?'Pénos · '+shots+' tir'+(shots===1?'':'s'):'Jeu')+' · '+series.summary()
-      const details=pens?fifth:particleCount+' particules · '+trail.count+' img · '+trail.summary()
-      const effects=fx&&instance?'\nEffets · '+fx.particles+' part. · pointe '+fx.peak+' · '+fx.refused+' refus · additif max '+
-        Math.round(glare*100)+' % · '+(instance.quality.tier==='high'?'Élevée':'Économie'):''
+      const header=(pens?bi('Pénos','Penalties')+' · '+shots+bi(' tir',' kick')+(shots===1?'':'s'):bi('Jeu','Play'))+' · '+series.summary()
+      const details=pens?fifth:particleCount+bi(' particules · ',' particles · ')+trail.count+bi(' img · ',' frames · ')+trail.summary()
+      const effects=fx&&instance?bi('\nEffets · ','\nEffects · ')+fx.particles+bi(' part. · pointe ',' particles · peak ')+fx.peak+' · '+fx.refused+bi(' refus · additif max ',' skipped · max additive ')+
+        Math.round(glare*100)+' % · '+(instance.quality.tier==='high'?bi('Élevée','High'):bi('Économie','Low')):''
       meter.textContent=(details?header+'\n'+details:header)+effects
     }
     last=end?0:now

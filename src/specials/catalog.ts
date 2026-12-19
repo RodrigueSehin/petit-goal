@@ -1,4 +1,6 @@
 import { squads,member } from '../squads.ts'
+import { english } from '../i18n.ts'
+import { englishMoves } from './english.ts'
 
 export type Kind='shot'|'pass'|'dribble'|'defence'|'keeper'
 type Pose=[pitch:number,yaw:number,roll:number,arm:number,leg:number]
@@ -8,12 +10,13 @@ const people=new Map(squads.flatMap(team=>team.players.map(player=>[player.name,
 
 // Les clés courtes désignent des gestes de simulation. Les textes publics,
 // les timbres et les poses sont définis ensemble, sans dépendre du camp.
-function art<K extends string>(id:K,player:string,name:string,kind:Kind,
+function art<K extends keyof typeof englishMoves>(id:K,player:string,name:string,kind:Kind,
   effect:string,profile:string,speed:number,trigger:string,counter:string,
   gesture:string,motif:string,hex:string,sound:string,
   pose:Pose,note:Tone,tune:Tuning={}){
   const person=people.get(player)
   if(!person)throw Error('Joueur absent du catalogue '+player)
+  if(english)[effect,profile,trigger,counter,gesture,motif,sound]=englishMoves[id]
   return {id,player,...person,name,kind,effect,profile,speed,trigger,counter,gesture,motif,color:'#'+hex,
     sound,pose,note,spread:tune.spread??1,charge:tune.charge??.58,duration:tune.duration??.72,bend:tune.bend??0,
     lift:tune.lift??0,legacy:tune.legacy,condition:tune.trigger}

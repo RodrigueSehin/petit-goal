@@ -1,3 +1,4 @@
+import {bi} from '../i18n.ts'
 // Effets qui appartiennent à l'écran et non au terrain : bandeau de but,
 // bandeau d'équipe, carte de spéciale, jauge de charge. Seul module de
 // la famille « interface » qui touche au DOM ; le style est dans
@@ -56,7 +57,7 @@ export function annonceBut(m:Match,age:number,nom:string,variant:number,reduit:b
   if(!phase){goalPhase=0;flash.hidden=true;return}
   if(!goalPhase){
     const theirs=m.scorer===1
-    el('shout').textContent=theirs?'Ils marquent !':CRIS[variant]??CRIS[0]
+    el('shout').textContent=theirs?bi('Ils marquent !','They scored!'):CRIS[variant]??CRIS[0]
     el('scoreFlash').textContent=nom+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
     flash.classList.toggle('red',theirs)
     flash.style.setProperty('--fx-teinte',club(m.scorer).accent)

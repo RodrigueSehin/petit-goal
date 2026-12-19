@@ -2,6 +2,7 @@ import { club, member, matchShirts, onSquads, tone } from './squads.ts'
 import { SIGNATURES } from './signatures.ts'
 import { portraits } from './portraits.ts'
 import { side, type Match } from './match.ts'
+import { bi } from './i18n.ts'
 import { carte } from './vfx/ecran.ts'
 
 export const names=Array.from({length:8},(_,i)=>member(i).name)
@@ -51,7 +52,7 @@ export function roster(select:(index:number)=>void) {
   }
   function display(id:number){
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
-    el('club').textContent=(club(side(id)).id<2?club(side(id)).name:club(side(id)).short).toUpperCase()+'   /   0'+(order.indexOf(id)+1)+' SUR 0'+order.length
+    el('club').textContent=(club(side(id)).id<2?club(side(id)).name:club(side(id)).short).toUpperCase()+'   /   0'+(order.indexOf(id)+1)+bi(' SUR 0',' OF 0')+order.length
     el('name').textContent=names[id]
     const skill=SIGNATURES[id]
     el('technique').textContent=skill.name
@@ -75,7 +76,7 @@ export function playerCard(game:Match,spot:boolean,id=game.active){
     active=id
     keeper=guarding
     el('face').innerHTML=portraits[id]??''
-    el('activeName').textContent=(names[id]??'')+(keeper?'  ·  Gardien':'')
+    el('activeName').textContent=(names[id]??'')+(keeper?bi('  ·  Gardien','  ·  Keeper'):'')
   }
 }
 

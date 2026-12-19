@@ -1,3 +1,4 @@
+import {bi} from './i18n.ts'
 // sRGB D65. Les coefficients du filtre rouge-vert sont appliqués en lumière linéaire.
 const linear=(c:string)=>[1,3,5].map(i=>{
   const x=parseInt(c.slice(i,i+2),16)/255
@@ -53,5 +54,5 @@ export function palette(a:Team,b:Team){
       const colors=[a.primary,away,h,v];games.set(key,colors);return colors
     }
   }
-  throw Error('Aucune tenue compatible')
+  throw Error(bi('Aucune tenue compatible','No compatible kit found'))
 }

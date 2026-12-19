@@ -1,14 +1,15 @@
+import {english} from './i18n.ts'
 import { type Sound, mixStorageKey } from './sound'
 import './mixer.css'
 
 const keys=['music','crowd','effects'] as const
-const labels=['Musique','Public','Effets']
+const labels=english?['Music','Crowd','Effects']:['Musique','Public','Effets']
 export function mountMixer(audio:Sound){
   const guide=document.getElementById('details')!
   if(guide.querySelector('.fieldMixer'))return
   const area=document.createElement('section')
   area.className='fieldMixer'
-  area.innerHTML='<b>Ambiance sonore</b><p>Active le son avec le haut-parleur. Les bulles restent visibles en silence.</p>'
+  area.innerHTML=english?'<b>Audio</b><p>Use the speaker to turn sound on. Speech bubbles stay visible when muted.</p>':'<b>Ambiance sonore</b><p>Active le son avec le haut-parleur. Les bulles restent visibles en silence.</p>'
   keys.forEach((key,i)=>{
     const label=document.createElement('label')
     label.textContent=labels[i]
@@ -16,9 +17,9 @@ export function mountMixer(audio:Sound){
     input.type='range';input.min='0';input.max='100';input.step='5'
     input.setAttribute('aria-label',labels[i])
     input.value=String(Math.round(100*audio.mix[key]))
-    reading.textContent=input.value+' %'
+    reading.textContent=input.value+(english?'%':' %')
     input.oninput=()=>{
-      reading.textContent=input.value+' %'
+      reading.textContent=input.value+(english?'%':' %')
       audio.setMix({[key]:input.valueAsNumber/100})
       try{localStorage.setItem(mixStorageKey,JSON.stringify(audio.mix))}catch{/* Sans persistance. */}
     }
