@@ -4,6 +4,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 
+if(process.argv.includes('--gameplay')){
+  await import('./tournage/verif8.mjs')
+  process.exit(0)
+}
+
 const dossier = join(import.meta.dirname, '..', 'brand', 'video')
 const planches = join(dossier, 'planches')
 const { fps, frames, shots, physics } = JSON.parse(readFileSync(join(dossier, 'plans.json'), 'utf8'))
