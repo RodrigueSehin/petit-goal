@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pack, unpack, MAX_FRAME} from '../client/frames.ts'
+import {pack, unpack, MAX_FRAME} from '../../src/relayFrames.ts'
 import {readPass, validPass} from '../src/pass.ts'
 import {relayPass} from '../../neon/lib/relayPass.mjs'
 
@@ -53,9 +53,9 @@ test('RelayLink : un envoi toutes les 50 ms, dernier instantané seulement',asyn
   }
   globalThis.WebSocket=FakeSocket
   globalThis.window={setTimeout}
-  const {RelayLink}=await import('../client/relayLink.ts')
+  const {RelayLink}=await import('../../src/relayLink.ts')
   const inbox=[]
-  const link=new RelayLink('https://relais.example',{room:'q-abc',role:'guest',exp:1,sig:'s'},m=>inbox.push(m))
+  const link=new RelayLink({url:'https://relais.example',room:'q-abc',role:'guest',exp:1,sig:'s'},m=>inbox.push(m))
   assert.match(FakeSocket.last.url,/^wss:\/\/relais\.example\/parties\/duo\/q-abc\?role=guest&exp=1&sig=s$/)
   for(let i=0;i<6;i++)link.send(bytes(i))
   link.send(bytes(70),true);link.send(bytes(71),true)

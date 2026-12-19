@@ -58,6 +58,7 @@ export class InvitationSession {
   private controller=new AbortController()
   private host?:Invitation
   get closed(){return this.controller.signal.aborted}
+  get signal(){return this.controller.signal}
   request(action:string,fields:object={}){
     return signal(action,fields,this.controller.signal)
   }

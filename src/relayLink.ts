@@ -1,15 +1,15 @@
-// Remplaçant de DirectLink (src/duoLink.ts) quand les deux joueurs passent
-// par le relais au lieu d'une connexion directe. Même interface pour Room
-// (src/duoRoom.ts) : send(valeur, rapide) et close(), et les mêmes
-// messages de lien dans la boîte de réception ({"kind":"linked"} et
-// {"kind":"lost"}). Room n'a donc pas à changer.
-// À copier dans src/ le jour où le relais est branché.
-import {pack, unpack, type Item} from './frames.ts'
+// Remplaçant de DirectLink (duoLink.ts) quand deux inconnus jouent « En
+// ligne » : les paquets passent par le relais en direct (dossier relay/,
+// sur Cloudflare) au lieu d'une connexion directe. Même interface pour Room
+// (duoRoom.ts) : send(valeur, rapide) et close(), et les mêmes messages de
+// lien dans la boîte de réception ({"kind":"linked"} et {"kind":"lost"}).
+import {pack, unpack, type Item} from './relayFrames.ts'
 
-export type RelayPass={room:string,role:'host'|'guest',exp:number,sig:string}
+export type RelayPass={url:string,room:string,role:'host'|'guest',exp:number,sig:string}
 type Inbox=(msg:string|ArrayBuffer)=>void
 
 const FLUSH_MS=50
+const MAX_QUEUE=2400                            // ~20 s de commandes pendant une coupure
 const RETRY_MS=[250,500,1000,2000,3000,3000]   // ~10 s, comme la pause de reconnexion
 
 export class RelayLink{
@@ -20,16 +20,15 @@ export class RelayLink{
   private tries=0
   private linked=false
   private stopped=false
-  private origin:string
   private pass:RelayPass
   private inbox:Inbox
-  constructor(origin:string,pass:RelayPass,inbox:Inbox){
-    this.origin=origin;this.pass=pass;this.inbox=inbox
+  constructor(pass:RelayPass,inbox:Inbox){
+    this.pass=pass;this.inbox=inbox
     this.open()
   }
   private url(){
-    const {room,role,exp,sig}=this.pass
-    const u=new URL('/parties/duo/'+encodeURIComponent(room),this.origin.replace(/^http/,'ws'))
+    const {url,room,role,exp,sig}=this.pass
+    const u=new URL('/parties/duo/'+encodeURIComponent(room),url.replace(/^http/,'ws'))
     u.search=new URLSearchParams({role,exp:String(exp),sig}).toString()
     return u.toString()
   }
@@ -64,7 +63,10 @@ export class RelayLink{
   send(value:string|ArrayBuffer,fast=false){
     if(this.stopped)return
     if(fast&&value instanceof ArrayBuffer)this.latest=value
-    else this.queue.push(value)
+    else{
+      this.queue.push(value)
+      if(this.queue.length>MAX_QUEUE)this.queue.splice(0,this.queue.length-MAX_QUEUE)
+    }
     if(!this.timer)this.timer=window.setTimeout(()=>this.flush(),FLUSH_MS)
   }
   private flush(){

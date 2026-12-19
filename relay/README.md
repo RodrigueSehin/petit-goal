@@ -1,6 +1,6 @@
 # Relais en direct pour jouer entre inconnus
 
-Ce dossier prépare le match à deux entre personnes qui ne se connaissent pas et ne partagent pas le même Wi-Fi. **Rien n’est branché au jeu** : aucun fichier du jeu n’importe ce dossier, et rien n’est déployé.
+Ce dossier contient le relais du mode **2J → En ligne**, le match entre personnes qui ne se connaissent pas et ne partagent pas le même Wi-Fi. Le jeu le rejoint par [src/relayLink.ts](../src/relayLink.ts), après la mise en relation de [api/quick.js](../api/quick.js) sur Upstash.
 
 ## Le problème
 
@@ -35,18 +35,19 @@ Sources : [formule Free d’Ably](https://ably.com/docs/platform/pricing/free), 
 | [src/server.ts](src/server.ts) | Le relais. Une salle par match, deux places (hôte et invité). Il vérifie l’origine et le laissez-passer, fait passer les paquets binaires à l’autre joueur, prévient quand l’autre arrive ou part, et remplace une ancienne connexion lors d’une reconnexion. Hibernation activée : une salle silencieuse ne coûte rien. |
 | [src/pass.ts](src/pass.ts) | Vérifie le laissez-passer signé (HMAC) que délivre la mise en relation. Sans lui, personne ne peut entrer dans une salle. |
 | [wrangler.jsonc](wrangler.jsonc) | Configuration Cloudflare, avec des Durable Objects adossés à SQLite comme l’exige le plan gratuit. |
-| [client/relayLink.ts](client/relayLink.ts) | Le remplaçant de `DirectLink` côté jeu, avec la même interface pour `Room`. Il regroupe les messages toutes les 50 ms, ne garde que le dernier instantané et se reconnecte seul pendant une dizaine de secondes. |
-| [client/frames.ts](client/frames.ts) | Le format de regroupement des messages. |
+| [src/relayLink.ts](../src/relayLink.ts) | Le remplaçant de `DirectLink` côté jeu, avec la même interface pour `Room`. Il regroupe les messages toutes les 50 ms, ne garde que le dernier instantané et se reconnecte seul pendant une dizaine de secondes. |
+| [src/relayFrames.ts](../src/relayFrames.ts) | Le format de regroupement des messages. |
 | [tests/](tests/) | 5 tests : regroupement, laissez-passer signé par Neon et vérifié par le relais, client. |
 
-Le serveur n’a pas encore été compilé ni lancé avec `wrangler`. Les tests couvrent le format, le laissez-passer et le client.
+Les tests couvrent le format, le laissez-passer et le client.
 
 ## Se trouver : Neon, Redis ou le relais lui-même
 
 Le relais ne fait que transporter. Il faut toujours un service qui met deux joueurs ensemble et leur donne le même nom de salle et chacun un laissez-passer.
 
-1. **Neon, déjà prêt.** [neon/lib/quick.mjs](../neon/lib/quick.mjs) avec `transport:'relay'` gère la file et renvoie `relay:{room, role, exp, sig}` à chaque joueur. Il faut seulement que `RELAY_SECRET` soit le même sur Vercel et sur Cloudflare. Voir [neon/README.md](../neon/README.md).
-2. **Redis (Upstash), plus tard.** Même logique, en un seul script Lua appelé avec `EVAL` par l’API REST d’Upstash, pour que la prise d’un adversaire soit atomique :
+1. **Redis (Upstash), en service.** [api/quick.js](../api/quick.js) et [server/quick.mjs](../server/quick.mjs) tiennent la file avec un script Lua atomique, sur la même base Upstash que les invitations Wi-Fi.
+2. **Neon, prêt mais pas branché.** [neon/lib/quick.mjs](../neon/lib/quick.mjs) avec `transport:'relay'` gère la file et renvoie `relay:{room, role, exp, sig}` à chaque joueur. Il faut seulement que `RELAY_SECRET` soit le même sur Vercel et sur Cloudflare. Voir [neon/README.md](../neon/README.md).
+   La version Redis suit la même logique, en un seul script Lua appelé avec `EVAL` par l’API REST d’Upstash, pour que la prise d’un adversaire soit atomique. En résumé :
 
    ```lua
    -- KEYS[1] = pg:queue:<mode>:<règle>   ARGV = ticket, club, salle, maintenant (ms)
@@ -68,23 +69,25 @@ Le relais ne fait que transporter. Il faut toujours un service qui met deux joue
    L’hôte relance toutes les secondes (`EXPIRE` à 30 s) et reçoit sa salle quand son ticket passe à `matched`. Le compteur en ligne tient en `ZADD pg:online <maintenant> <onglet>`, `ZREMRANGEBYSCORE` des plus vieux de 45 s et `ZCARD`.
 3. **Le relais lui-même, en option.** Une seconde salle PartyServer « Lobby » pourrait tenir la file et compter les joueurs en ligne par leurs connexions ouvertes, sans base de données. C’est la plus simple à faire vivre, mais chaque minute passée dans le menu compte alors dans le quota Cloudflare.
 
-Mon conseil : garder Upstash pour le Wi-Fi tel quel, et prendre Neon pour la partie rapide le jour où on la branche, puisqu’il garde aussi les profils et les classements.
 
 ## Mettre en service
 
-Tout se fait sur le compte Cloudflare de LN, avec la formule **Workers Free**. Rien n’a été créé.
+Sur Cloudflare, formule **Workers Free** :
 
-1. Créer un compte Cloudflare, puis dans ce dossier : `npm install`, `npx wrangler login`.
-2. Choisir un secret partagé (`openssl rand -base64 32`). Le donner au relais avec `npx wrangler secret put RELAY_SECRET`, et le même dans Vercel sous `RELAY_SECRET`.
-3. Vérifier `ALLOWED_ORIGINS` dans [wrangler.jsonc](wrangler.jsonc) (le site du jeu), puis `npm run deploy`. Wrangler affiche l’adresse du relais, du type `https://petit-goal-relay.<compte>.workers.dev`.
-4. Brancher la partie rapide côté Neon (voir [neon/README.md](../neon/README.md)) avec `transport:'relay'`.
+1. **Workers & Pages → Créer → Importer un dépôt**, dépôt `petit-goal`, nom `petit-goal-relay`, commande de déploiement `npx wrangler deploy`, dossier racine `relay`. Variante en terminal : `npm install`, `npx wrangler login`, `npm run deploy` dans ce dossier.
+2. Choisir un secret partagé (`openssl rand -base64 32`). Dans le Worker, **Settings → Variables and Secrets**, l’ajouter en type Secret sous `RELAY_SECRET`.
+3. Vérifier `ALLOWED_ORIGINS` dans [wrangler.jsonc](wrangler.jsonc) : le site du jeu.
 
-## Brancher dans le jeu
+Dans Vercel, projet Petit Goal, **Settings → Environment Variables**, pour Production :
 
-1. Copier [client/frames.ts](client/frames.ts) et [client/relayLink.ts](client/relayLink.ts) dans `src/`.
-2. Dans [src/duo.ts](../src/duo.ts), là où le jeu crée `new DirectLink(role, room.receive)` puis `room.attach(peer)`, créer à la place `new RelayLink(adresseDuRelais, relay, room.receive)` pour une partie rapide hors du Wi-Fi. `relay` est le laissez-passer reçu de `/api/quick`. `Room` ne change pas : il reçoit les mêmes `{"kind":"linked"}` et `{"kind":"lost"}`.
-3. Garder la connexion directe pour **Sur le même Wi-Fi** : elle est gratuite et plus rapide. Le relais ne sert qu’entre inconnus.
-4. Ajouter l’adresse du relais à la politique de sécurité du site si elle limite `connect-src`.
+- `RELAY_SECRET` : la même valeur que dans Cloudflare.
+- `RELAY_URL` : l’adresse du relais, par exemple `https://petit-goal-relay.<sous-domaine>.workers.dev`.
+
+Puis redéployer. Sans ces deux variables, **En ligne** affiche « Le jeu en ligne n’est pas disponible pour le moment » et rien d’autre ne change.
+
+## Dans le jeu
+
+**2J → En ligne → Trouver un adversaire** appelle [api/quick.js](../api/quick.js). Le premier qui cherche devient l’hôte et garde ses réglages (règle, niveau, terrain). Les deux reçoivent leur laissez-passer, se connectent au relais avec [RelayLink](../src/relayLink.ts), puis choisissent leur club comme sur le Wi-Fi. `Room` ne change pas : il reçoit les mêmes `{"kind":"linked"}` et `{"kind":"lost"}`. **Sur le même Wi-Fi** garde la connexion directe, gratuite et plus rapide.
 
 ## Limites
 

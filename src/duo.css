@@ -18,6 +18,9 @@ body:not([data-view=home]) #duo{display:none}
 #duoDesk button:hover,#duoDesk button:focus-visible{outline:2px solid #fff9e9;outline-offset:2px}
 #duoDesk button:disabled{cursor:default;opacity:.57}
 .duoModes,.duoTabs{display:grid;grid-template-columns:1fr 1fr;gap:.75em;margin:.86em 0}
+#duoSelect .duoTabs{grid-template-columns:repeat(3,1fr)}
+#duoDesk .duoTabs button{min-width:0}
+#duoNet[hidden]{display:none}
 #duoDesk .duoModes button{flex-direction:column;gap:.24em;padding:.75em .2em}
 .duoModes b{font:400 1.35em var(--display);text-transform:uppercase;letter-spacing:.02em;transform:skew(-6deg)}
 .duoModes small{font-size:.94em}
@@ -72,7 +75,7 @@ body:not([data-view=play]) #duoBadge,.celebrate #duoBadge{display:none}
   #duoDesk h2{margin:0;font-size:1.85em}
   #duoSelect{display:grid;grid-template-columns:1fr 1.35fr;column-gap:1.2em;align-items:start}
   #duoSelect .duoTabs{grid-column:1;margin-top:0}
-  #duoShared,#duoLan{grid-row:1/4;grid-column:2}
+  #duoShared,#duoLan,#duoNet{grid-row:1/4;grid-column:2}
   #duoDesk #duoGo{font-size:1.1em;padding:.42em}
   #duoDesk #duoPads,#duoDesk #duoScreen{margin:.35em 0;font-size:.85em}
   #duoDesk .duoModes{grid-template-columns:1fr}

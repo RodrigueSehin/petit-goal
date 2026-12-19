@@ -9,6 +9,8 @@ import type {PenaltyDesk} from './shootout/desk'
 import {orderChange} from './shootout/link'
 import type { Match, Side } from './match'
 import { DirectLink, type Route } from './duoLink'
+import { RelayLink } from './relayLink.ts'
+import { findOpponent } from './online.ts'
 import { InvitationSession, InvitationError, blocked, codeFormat, failure, inviteURL, needInternet, readInvite, unavailable, unknownCode } from './invitation'
 import { squads } from './squads'
 import { badge } from './badges'
@@ -31,9 +33,12 @@ const createGame=()=>bi('Créer une partie','Create game')
 const joinGame=()=>bi('Rejoindre','Join')
 const wifiHint=()=>bi('Ouvrez le jeu sur les deux appareils, sur le même Wi-Fi.','Open the game on both devices using the same Wi-Fi network.')
 const searching=()=>bi('Recherche sur ton Wi-Fi…','Searching your Wi-Fi network…')
+const playOnline=()=>bi('Jouer en ligne','Play online')
+const onlineHint=()=>bi('Affronte quelqu’un d’autre sur Internet, où qu’il soit.','Play against someone else on the Internet, wherever they are.')
 const gameOf=(name:string)=>bi('Partie de '+name,name+'’s game')
 const keys=(...ids:string[])=>ids.map(code=>buttonIcon('keyboard',code)).join(' ')
 type Caption=()=>string
+type Way='local'|'wifi'|'online'
 const actions=['through','lob','swap','sprint','pass','shoot','gesture','team'] as const
 const menu=`
 <div class="duoTop"><span></span><button id="duoCancel">×</button></div>
@@ -46,6 +51,7 @@ const menu=`
   <div class="duoTabs">
     <button id="duoLocal" aria-pressed="true"></button>
     <button id="duoWifi" aria-pressed="false"></button>
+    <button id="duoOnline" aria-pressed="false"></button>
   </div>
   <section id="duoShared">
     <div class="duoTable"></div>
@@ -56,6 +62,10 @@ const menu=`
     <p id="duoHint"></p>
     <button id="duoOffer" class="duoLaunch"></button>
     <button id="duoJoin"></button>
+  </section>
+  <section id="duoNet" hidden>
+    <p id="duoNetHint"></p>
+    <button id="duoFind" class="duoLaunch"></button>
   </section>
 </div>
 <section id="duoCodes" hidden>
@@ -95,6 +105,7 @@ export class Duo {
   private session?:InvitationSession
   private stream?:MediaStream
   private selected:Duel='versus'
+  private way:Way='local'
   private active?:Setup
   private local=false
   private timer=0
@@ -139,8 +150,10 @@ export class Duo {
     el('duoCancel').onclick=()=>this.cancel()
     el('duoVersus').onclick=()=>this.select('versus')
     el('duoCoop').onclick=()=>this.select('coop')
-    el('duoLocal').onclick=()=>this.tabs(false)
-    el('duoWifi').onclick=()=>this.tabs(true)
+    el('duoLocal').onclick=()=>this.tabs('local')
+    el('duoWifi').onclick=()=>this.tabs('wifi')
+    el('duoOnline').onclick=()=>this.tabs('online')
+    el('duoFind').onclick=()=>this.online()
     el('duoGo').onclick=()=>{
       if(this.preventTouch())return
       this.local=true;this.main.shared=true
@@ -159,7 +172,7 @@ export class Duo {
     el('duoScan').onclick=()=>this.scan()
     el('duoScan').hidden=!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia
     for(const state of ['online','offline'])window.addEventListener(state,()=>{
-      if(this.dialog.open&&!el('duoLan').hidden)this.tabs(true)
+      if(this.dialog.open&&el('duoShared').hidden)this.tabs(this.way)
     })
     document.addEventListener('visibilitychange',()=>this.room?.visible(!document.hidden))
     window.addEventListener('pagehide',()=>this.leave())
@@ -185,6 +198,8 @@ export class Duo {
     el('duoCoop').querySelector('small')!.textContent=bi('Deux contre l’IA','Both of you vs AI')
     el('duoLocal').textContent=bi('Sur cet appareil','On this device')
     el('duoWifi').textContent=bi('Sur le même Wi-Fi','On the same Wi-Fi')
+    el('duoOnline').textContent=bi('En ligne','Online')
+    el('duoFind').textContent=bi('Trouver un adversaire','Find an opponent')
     this.dialog.querySelector('.duoTable')!.innerHTML=`
       <span></span><b class="one">${bi('J1 · Or','P1 · Gold')}</b><b class="two">${bi('J2 · Cyan','P2 · Cyan')}</b>
       <span>${bi('Déplacement','Move')}</span><b>${keys('arrows')}</b><b>${keys(bi('ZQSD','WASD'))} / ${keys(bi('WASD','ZQSD'))}</b>
@@ -193,6 +208,7 @@ export class Duo {
       <span>Sprint</span><b>${keys('ShiftRight')} <span aria-hidden="true">${bi('droite','right')}</span></b><b>${keys('ShiftLeft')} <span aria-hidden="true">${bi('gauche','left')}</span></b>`
     el('duoGo').textContent=bi('Lancer le match','Start match')+' \u00a0 →'
     el('duoHint').textContent=(el('duoOffer') as HTMLButtonElement).disabled?needInternet:wifiHint()
+    el('duoNetHint').textContent=(el('duoFind') as HTMLButtonElement).disabled?needInternet:onlineHint()
     el('duoOffer').textContent=createGame()
     el('duoJoin').textContent=el('duoSubmit').textContent=joinGame()
     el('duoQR').setAttribute('aria-label',bi('Invitation à scanner avec l’appareil photo','Scan this invitation with your camera'))
@@ -230,15 +246,15 @@ export class Duo {
     if(!code)return
     history.replaceState(null,'',location.pathname)
     this.open()
-    this.tabs(true)
+    this.tabs('wifi')
     this.connect('guest',code)
   }
   private open(){
     this.dialog.showModal()
-    this.resetPanel(false)
+    this.resetPanel('local')
     el('duoVersus').focus()
   }
-  private resetPanel(wifi:boolean){
+  private resetPanel(way:Way){
     this.stopPairing()
     this.room?.close()
     this.room=undefined
@@ -246,7 +262,7 @@ export class Duo {
     el('duoSelect').hidden=false
     el('duoTeams').hidden=el('duoCodes').hidden=true
     this.select(this.selected)
-    this.tabs(wifi)
+    this.tabs(way)
     this.message()
     this.touchPads()
   }
@@ -255,15 +271,19 @@ export class Duo {
     el('duoCoop').setAttribute('aria-pressed',String(mode==='coop'))
     el('duoVersus').setAttribute('aria-pressed',String(mode==='versus'))
   }
-  private tabs(wifi:boolean){
-    el('duoShared').hidden=wifi
-    el('duoLan').hidden=!wifi
+  private tabs(way:Way){
+    this.way=way
+    el('duoShared').hidden=way!=='local'
+    el('duoLan').hidden=way!=='wifi'
+    el('duoNet').hidden=way!=='online'
     this.message()
     const online=navigator.onLine&&location.protocol!=='file:'&&!('__pg' in window)
     el('duoHint').textContent=online?wifiHint():needInternet
-    for(const id of ['duoOffer','duoJoin'])(el(id) as HTMLButtonElement).disabled=!online
-    el('duoLocal').setAttribute('aria-pressed',String(!wifi))
-    el('duoWifi').setAttribute('aria-pressed',String(wifi))
+    el('duoNetHint').textContent=online?onlineHint():needInternet
+    for(const id of ['duoOffer','duoJoin','duoFind'])(el(id) as HTMLButtonElement).disabled=!online
+    el('duoLocal').setAttribute('aria-pressed',String(way==='local'))
+    el('duoWifi').setAttribute('aria-pressed',String(way==='wifi'))
+    el('duoOnline').setAttribute('aria-pressed',String(way==='online'))
     this.touchPads()
   }
   private preventTouch(){
@@ -376,7 +396,7 @@ export class Duo {
     const session=this.panel(host?createGame:joinGame)
     const failed=(msg:Caption)=>{
       if(this.session!==session)return
-      if(host)this.resetPanel(true)
+      if(host)this.resetPanel('wifi')
       else{
         this.room?.close()
         this.room=undefined
@@ -390,20 +410,7 @@ export class Duo {
     }
     this.message(()=>host?bi('Création de la partie…','Creating game…'):bi('Connexion à la partie…','Joining game…'))
     const setup=host?this.settings():undefined
-    const room=this.room=new Room(role,{
-      choose:(setup,taken)=>this.teams(setup,taken),
-      status:(_,read)=>this.message(read),
-      start:setup=>this.play(setup),
-      pause:stop=>{
-        this.guard=true
-        try{this.hooks.pause(stop)}finally{this.guard=false}
-      },
-      end:(msg,read)=>{
-        if(!this.active)this.resetPanel(true)
-        else {this.disconnected=true;this.hooks.finish(msg)}
-        this.message(read)
-      },
-    },setup)
+    const room=this.room=this.newRoom(role,setup,'wifi')
     try{
       const peer=new DirectLink(role,room.receive)
       room.attach(peer)
@@ -434,6 +441,50 @@ export class Duo {
       }
       if(!session.closed)this.timer=window.setTimeout(()=>failed(()=>blocked),12000)
     }catch(e){failed(()=>failure(e))}
+  }
+  private newRoom(role:Route,setup:Setup|undefined,way:Way){
+    return new Room(role,{
+      choose:(setup,taken)=>this.teams(setup,taken),
+      status:(_,read)=>this.message(read),
+      start:setup=>this.play(setup),
+      pause:stop=>{
+        this.guard=true
+        try{this.hooks.pause(stop)}finally{this.guard=false}
+      },
+      end:(msg,read)=>{
+        if(!this.active)this.resetPanel(way)
+        else {this.disconnected=true;this.hooks.finish(msg)}
+        this.message(read)
+      },
+    },setup)
+  }
+  // En ligne : la file /api/quick trouve un inconnu, puis le match passe par
+  // le relais en direct. Le premier arrivé devient l'hôte et garde ses réglages.
+  private async online(){
+    const session=this.panel(playOnline)
+    const failed=(msg:Caption)=>{
+      if(this.session!==session)return
+      this.resetPanel('online')
+      this.message(msg)
+    }
+    if(!navigator.onLine){failed(()=>needInternet);return}
+    if(!window.WebSocket){
+      failed(()=>bi('Ouvre le site du jeu dans un navigateur à jour.','Open the game website in an up-to-date browser.'));return
+    }
+    const setup=this.settings()
+    this.message(()=>bi('Recherche d’un adversaire…','Looking for an opponent…'))
+    try{
+      const found=await findOpponent(setup.mode,setup.rule,session.signal,()=>{
+        if(!session.closed)this.message(()=>bi('En attente d’un adversaire… Garde cette page ouverte.','Waiting for an opponent… Keep this page open.'))
+      })
+      if(session.closed)return
+      this.message(()=>bi('Adversaire trouvé. Connexion…','Opponent found. Connecting…'))
+      const room=this.room=this.newRoom(found.role,found.role==='host'?setup:undefined,'online')
+      room.attach(new RelayLink(found.relay,room.receive))
+      this.timer=window.setTimeout(()=>failed(()=>bi('Ton adversaire ne répond pas. Relance la recherche.','Your opponent isn’t responding. Search again.')),15000)
+    }catch(e){
+      if(!session.closed)failed(()=>failure(e))
+    }
   }
   private async scan(){
     const Detector=(window as unknown as {BarcodeDetector?:new(options:{formats:string[]})=>Detector}).BarcodeDetector
