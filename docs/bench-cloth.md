@@ -115,3 +115,21 @@ Cadence sur téléphone Android de milieu de gamme : non mesurée. Le poste n'a 
 
 
 Les deux tours de corrections de la relecture (demi-tour planté sur un pied, élan de l'ourlet au freinage, bouches, garde du gardien) n'ont pas été remesurés avec ce banc : les valeurs ci-dessus sont celles de l'intégration.
+
+### Tour 3 de corrections (lot tissu, 19 décembre 2026)
+
+Mesures sur le poste du prompt 6, **pas sur le Mac**, machine chargée par les rendus des autres lots (charge moyenne 3,9 à 4,1). Le banc `npm run bench-cloth` y est trop bruité pour conclure. En alternant le code de départ du tour (`cb074c0`) et ce tour, à l'appel suivant : 0,377 et 0,383 ms de moyenne pour « solver » au niveau proche, 0,681 et 0,729 ms au 95ᵉ centile pour « solverAndMatrices ».
+
+Ce que compte « solver » dans le banc : pour huit joueurs, la couche corps (`apply`) puis le tissu (`tailoring` : pilotes des os de tissu, particules de l'ourlet, charnières, correctifs et, sans application, les ombres de contact recalculées à chaque image). Part du tissu, mesurée seule par une copie du banc qui chronomètre `tailoring` à part, médiane par image pour huit joueurs, trois paires alternées : 0,183 à 0,194 ms au départ, 0,183 à 0,188 ms après. L'élan de l'ourlet, son évasement et la poussée du short ont été ajoutés sans coût net, grâce à quatre changements :
+- capsules du corps lues sur les rotations locales, sans matrice monde ;
+- capsules écartées d'un test de sphère englobante quand elles sont loin ;
+- cuisses pendantes non testées ;
+- pas de Verlet déroulé.
+
+Dans le jeu, les ombres de contact ne sont plus recalculées au `prerender` pour un joueur dont aucun maillot n'a été dessiné à l'image précédente.
+
+Répartition dans le tissu, profil à 50 µs :
+- particules et pilotes de `drape.ts` : 56 %, dont pilotes 12 %, écriture des os 8 %, capsules 9 % ;
+- ombres de contact : 21 %. Presque tout ce temps vient de la synchronisation des matrices monde qu'elles déclenchent, qui serait faite de toute façon avant le dessin.
+
+L'objectif de 0,45 ms au 95ᵉ centile pour « solverAndMatrices » n'est pas atteint : le tissu n'en représente qu'environ 0,19 ms, le reste vient de la couche corps et des matrices.
