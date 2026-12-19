@@ -45,8 +45,9 @@ export const TACLE={ecart:40,leve:24}
 export const FRAPPE={ecart:48,avance:18,recul:28}
 /** Bras pendant un demi-tour (stride.ts, VOLTE), dans les conventions du jeu (degrés : bras, écart, coude ; bras
  * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
- * virage tire en arrière et l'autre passe devant, en travers. */
-export const VOLTE_BRAS={frein:{bras:-18,ecart:16,coude:-70},dedans:{bras:30,ecart:12,coude:-84},dehors:{bras:-44,ecart:8,travers:20,coude:-86}}
+ * virage tire en arrière et l'autre passe devant, en travers. Pendant le pivot le bas du maillot tourne en retard
+ * sur le buste (drape.ts) : 20 et 14° d'écart tiennent le bras hors du flanc (12 et 8° le traversaient). */
+export const VOLTE_BRAS={frein:{bras:-18,ecart:16,coude:-70},dedans:{bras:30,ecart:20,coude:-84},dehors:{bras:-44,ecart:14,travers:20,coude:-86}}
 type Cote={monte:Spring,avance:Spring,prise:number,lateral:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** Touche : les mains tournent autour du ballon, du dessous vers ses côtés et un peu vers l'arrière. `haut` : part de
  * la composante verticale gardée, `large` : gain sur la composante latérale, `recul` (m, avant normalisation),
