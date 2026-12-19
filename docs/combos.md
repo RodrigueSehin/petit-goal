@@ -37,7 +37,7 @@ Ces mesures portent sur une attaque placée autour de dix mètres du but avec un
 
 ## Travailler les combos
 
-Dans [la cour de Mado](commandes.md#la-cour-de-mado), les étapes 7 à 12 enchaînent la jauge, les quatre petits combos et l’attaque de l’équipe choisie à l’accueil. Pour les leçons de combos, regarde la démonstration puis reproduis le geste face à une défense immobile. Face à la défense active, vise trois réussites en cinq essais. Une fois l’attaque réussie, le parcours passe à la défense. Pour essayer une autre attaque, ouvre **Pause → Exercices → Attaques des clubs**. Les 11 clubs y figurent, y compris le tien.
+Dans [la cour de Mado](commandes.md#la-cour-de-mado), les étapes 7 à 12 enchaînent la jauge, les quatre petits combos et l’attaque de l’équipe choisie à l’accueil. Commence directement face à une défense immobile. Tu peux prendre le temps de lire et d’orienter le stick. L’essai commence à ta première commande de jeu sur le ballon. Pour voir un exemple, utilise **Démo** avant ton essai. À la fin de la démonstration ou si tu choisis **Stop**, tu retrouves le même exercice et tes compteurs. Face à la défense active, vise trois réussites en cinq essais. Une fois l’attaque réussie, le parcours passe à la défense. Pour essayer une autre attaque, ouvre **Pause → Exercices → Attaques des clubs**. Les 11 clubs y figurent, y compris le tien.
 
 ## Refaire les mesures
 

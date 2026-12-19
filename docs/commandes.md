@@ -76,6 +76,8 @@ Choisis ton club dans **Équipes et terrain**, puis lance **Entraînement**. Les
 | 7 à 12 · Combos | Remplis la jauge, pratique les quatre combos ci-dessus puis déclenche l’attaque de ton club. |
 | 13 à 15 · Défense | Presse le porteur, coupe une passe puis tacle au bon moment. |
 
+Dans les exercices de combos, tu peux viser sans lancer le chrono. Le bouton **Démo** montre un exemple à la demande. Utilise **H** au clavier, **L2** sur PS5, **LT** sur Xbox ou touche le bouton. Répète la commande pour arrêter la démo. Tu gardes tes essais et tes réussites. Après la première passe, redemande la balle ou frappe avant la réception selon le geste travaillé.
+
 Après la défense, le **Jeu libre** te laisse jouer avec gardiens sans limite de temps. Tu peux aussi le choisir à tout moment. Au clavier, **T** refait l’exercice et **R** passe au suivant. En jeu libre, **R** retourne aux bases.
 
 En pause, choisis le chapitre et l’exercice dans le panneau de droite. Sur téléphone en portrait, ouvre d’abord **Exercices**. Les flèches font défiler les choix. Appuie sur un nom pour ouvrir la liste complète, puis confirme avec **Lancer**. La commande de retour ferme la liste sans changer ton choix. Les chapitres facultatifs **Attaques des clubs** et **Spéciales des gardiens** donnent accès aux 11 attaques et aux 11 gestes de gardien, club par club.

@@ -1,5 +1,14 @@
 # Journal du projet
 
+## 19 décembre 2026 · Le joueur donne le départ
+
+- L’ancienne démo des [combos](../src/training.ts) lançait une passe après trois secondes. Une simple direction pouvait aussi démarrer un essai et entraîner « Trop tard ». Désormais, on peut lire et viser aussi longtemps que nécessaire. Le premier geste sur le ballon lance l’essai. Le délai de la remise commence avec la passe.
+- **Démo** se lance et s’arrête à la demande avec H, L2, LT ou le bouton à l’écran. Chaque retour à l’exercice conserve la phase de défense et les réussites. [Le script de capture](../scripts/filme-combos.mjs) demande sa démo explicitement.
+- [Les commandes](../src/controls.ts) attendent le retour au centre d’un stick déjà incliné à l’entrée d’un exercice de base ou de défense. Le jeu libre conserve son fonctionnement.
+- En pause de match et d’entraînement, [Reprendre](../src/signboard.css) gagne de l’espace au-dessus et au-dessous du texte. En portrait, [les outils](../src/matchday.css) passent au-dessus des consignes de combo pour dégager les boutons.
+- [Tests des exercices](../tests/combos.test.mjs) sur les 27 variantes avec et sans direction, après une démo, une réussite et un échec. [Tests des commandes](../tests/controls.test.mjs) avec manette simulée. [Contrôle dans Chromium](../tests/language.test.mjs) du bouton de pause et du lancement volontaire de la démo.
+- Vérification avec `npm run portable`, les 552 tests de `npm test` et `node scripts/controle-portable.mjs` en 1280 × 800, 844 × 390 et 390 × 844.
+
 ## 19 décembre 2026 · Réglages et guide des combos
 
 - À partir de `d21a916`, le panneau gauche de **Commandes** présente le support, les gestes et les enchaînements. Les onglets restent fixes au-dessus d’une zone de lecture indépendante. Le bouton **Combos** rejoint les explications directement. La pause d’un exercice de combo ouvre cette rubrique.
