@@ -47,7 +47,7 @@ const vue=new Float32Array(MAX)            // dernière charge lue
 const tours=new Int32Array(MAX)            // rang de la pose en cours
 const depuis=new Float32Array(MAX).fill(99) // secondes depuis le dernier départ du joueur
 const S=new Float64Array(24)
-const WAIT=0,TRAV=1,BORNE=2,PX=3,PY=4,PZ=5,VYP=6,T_GOAL=7,T_POST=8,T_SAVE=9,T_TACKLE=10,HX=11,HZ=12,VXP=13,VZP=14,RX=15,RY=16,RZ=17,LAT=18,NX=19,NY=20,NZ=21
+const WAIT=0,TRAV=1,BORNE=2,PX=3,PY=4,PZ=5,VYP=6,T_GOAL=7,T_POST=8,T_SAVE=9,T_TACKLE=10,HX=11,HZ=12,VXP=13,VZP=14,RX=15,RY=16,RZ=17,LAT=18,NX=19,NY=20,NZ=21,COUPE=22
 const I=new Int32Array(8)
 const PENDING=0,CUR=1,SERIAL=2,EMIS=3,FLY=4,BORNES=5,FED=6
 // Passages par les cas rares, comptés pour vérifier que la mise à chaud les a tous joués.
@@ -436,7 +436,7 @@ function lancer(id:number){
   at.x=near?B[0]:kx+(ball?fx*.4:0);at.z=near?B[2]:kz+(ball?fz*.4:0);at.dx=dx;at.dz=dz
   at.r2=kx-fx*RECUL_MARQUE;at.b2=kz-fz*RECUL_MARQUE;at.g2=Math.atan2(-fz,fx)
   S[PX]=ball?B[0]:kx;S[PY]=ball?B[1]:0;S[PZ]=ball?B[2]:kz
-  I[FLY]=1
+  I[FLY]=1;S[COUPE]=0
   VU[ball?V_TIR:V_GESTE]++
   K.feel.punch('medium')
   K.feel.stop('medium')
@@ -525,7 +525,7 @@ function voler(id:number,e:Effet){
     S[VXP]=vx;S[VZP]=vz
     return
   }
-  const ribbons=K.ribbons,r=ribbons.open(CLE+id)
+  const ribbons=K.ribbons,r=S[COUPE]?null:ribbons.open(CLE+id)
   if(r){
     const spacing=e.longueur/(ribbons.points-2)
     r.cell=e.ruban;r.width=e.largeur;r.spacing=spacing;r.period=Math.max(1,Math.round(e.largeur*e.etire/spacing))
@@ -639,6 +639,8 @@ function noter(kind:number){
     if(I[FLY]===1&&K.ribbons){
       const tail=K.ribbons.find(CLE+I[CUR])
       if(tail){tail.life=Math.min(tail.life,.016);K.ribbons.release(CLE+I[CUR])}
+      // Plus de sillage jusqu'au prochain départ : un ruban neuf naîtrait sur le ballon.
+      S[COUPE]=1
     }
   }
   else if(kind===M_SAVE)S[T_SAVE]=0
