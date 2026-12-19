@@ -653,6 +653,61 @@ function visage(c:Corps,o:Outils,ballon:{x:number,y:number,z:number}|null,rayon:
    b.haut.setLocalRotation(depart[0]);b.bas.setLocalRotation(depart[1]);b.main.setLocalRotation(depart[2])
   }
  }
+ crane(c,o)
+}
+
+// Crâne et coiffure : sphère de 0,205 m autour de (0 ; 0,21 ; 0) dans le
+// repère de l'os Head, plus 4,5 cm pour la coiffure. Le gant (7 cm autour
+// du milieu de la paume), le poignet (5 cm) et le milieu de l'avant-bras
+// (4,5 cm) restent dehors.
+const CRANE={centre:new Vec3(0,.21,0),rayon:.25}
+const centreCrane=new Vec3(),pointBras=new Vec3()
+/** Enfoncement le plus fort de la main k (gant, poignet, avant-bras) dans le crâne, en mètres ; ≤ 0 : dehors. */
+export function dansTete(c:Corps,k:number){
+ const s=k?'R':'L',main=c.os['Hand'+s],avant=c.os['Forearm'+s]
+ c.os.Head.getWorldTransform().transformPoint(CRANE.centre,centreCrane)
+ let pire=-9
+ pire=Math.max(pire,CRANE.rayon+.07-paumeMonde(c,k,pointBras).distance(centreCrane))
+ pire=Math.max(pire,CRANE.rayon+.05-main.getPosition().distance(centreCrane))
+ pointBras.add2(main.getPosition(),avant.getPosition()).mulScalar(.5)
+ pire=Math.max(pire,CRANE.rayon+.045-pointBras.distance(centreCrane))
+ return pire
+}
+const sortie=new Vec3()
+/** La main qui entre dans le crâne en ressort : la paume s'éloigne du centre
+ * de la tête, puis passe au-dessus ou à côté ; orientation gardée. */
+function crane(c:Corps,o:Outils){
+ for(const [k,b] of o.bras.entries()){
+  if(dansTete(c,k)<=0)continue
+  const monde=b.main.getRotation()
+  monde.transformVector(DOIGTS,doigts)
+  monde.transformVector(Vec3.RIGHT,normale).mulScalar(-b.cote)
+  pole.sub2(b.bas.getPosition(),b.haut.getPosition()).addScaled(HAUT,.5)
+  const depart=[b.haut.getLocalRotation().clone(),b.bas.getLocalRotation().clone(),b.main.getLocalRotation().clone()]
+  const tete=o.tete.getWorldTransform()
+  tete.transformPoint(CRANE.centre,centreCrane)
+  // Essais : dans le prolongement de la paume, puis au-dessus de la tête de son côté, puis sur son côté.
+  paumeMonde(c,k,sortie).sub(centreCrane)
+  if(sortie.lengthSq()<1e-6)tete.transformVector(Vec3.UP,sortie)
+  sortie.normalize()
+  const essaisCrane=[sortie.clone(),new Vec3(),new Vec3()]
+  tete.transformVector(p1.set(.45*b.cote,1,0),essaisCrane[1]).normalize()
+  tete.transformVector(p1.set(b.cote,.2,.1),essaisCrane[2]).normalize()
+  // Coude : d'abord là où il est, puis à l'opposé de la tête (l'avant-bras ne traverse plus le crâne).
+  const poles=[pole.clone(),new Vec3().sub2(b.bas.getPosition(),centreCrane).normalize().addScaled(HAUT,.3)]
+  let mieux=9,q:Quat[]|null=null
+  // Premier essai : la main reste où elle est, seul le coude change de côté.
+
+  const cibles=[paumeMonde(c,k,new Vec3()),...essaisCrane.flatMap(d=>[.13,.2].map(loin=>new Vec3().copy(centreCrane).addScaled(d,CRANE.rayon+loin)))]
+  essai:for(const coude of poles)for(const cible of cibles){
+   poserMain(c,b,cible,normale,doigts,coude,1,1.04)
+   const reste=Math.max(dansTete(c,k),masque(c,k)?.01:-9)
+   if(reste<mieux){mieux=reste;q=[b.haut.getLocalRotation().clone(),b.bas.getLocalRotation().clone(),b.main.getLocalRotation().clone()]}
+   if(reste<=0)break essai
+   b.haut.setLocalRotation(depart[0]);b.bas.setLocalRotation(depart[1]);b.main.setLocalRotation(depart[2])
+  }
+  if(q){b.haut.setLocalRotation(q[0]);b.bas.setLocalRotation(q[1]);b.main.setLocalRotation(q[2])}
+ }
 }
 
 const LIMITE_REGARD=.54
