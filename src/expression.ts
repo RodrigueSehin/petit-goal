@@ -58,11 +58,16 @@ export function expression(face:MorphInstance|null|undefined,id:number){
  const names=face?.morph.targets.map(t=>t.name)??[]
  const old=new Float32Array(names.length)
  const current=new Float32Array(names.length)
+ // Indices des clés, cherchés une fois (premier nom trouvé, comme indexOf) : la recherche par nom se faisait à chaque pose.
+ const indices=new Map<string,number>()
+ names.forEach((n,i)=>{if(!indices.has(n))indices.set(n,i)})
  const pose=(key:string,value:number,low=0)=>{
-  const index=names.indexOf(key)
-  if(index>=0)current[index]=Math.max(low,Math.min(1,value))
+  const index=indices.get(key)
+  if(index!==undefined)current[index]=Math.max(low,Math.min(1,value))
  }
- const sculpted=names.includes('Calme')
+ const sculpted=names.includes('Calme'),deuxPaupieres=names.includes('Blink_L')
+ /** Clés de paupières, posées sans lissage. */
+ const directes=names.map(n=>n.startsWith('Blink')||n.startsWith('Lid'))
  let previous=-1,charge=0,phase=id*1.7,held=0,extra=-9,slow=1,wasSad=false,wasSurprise=false,nextQuirk=2+id%5,quirkSide=id%2
  let wasRush=0,wasJoy=0,wasCharge=0,grim=0,inner=0
  let seed=(977+id*613)>>>0
@@ -106,7 +111,7 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const squint=.02+.015*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy+.08*laugh+.26*grim
   // En plongée ou de loin le regard demande d'écarter les paupières : poids négatif, sauf pendant un clignement.
   const lid=Math.max(shut,clip(squint)*(surprise?0:1))-(lien?.ouvre??0)*(1-shut)
-  if(names.includes('Blink_L')){pose('Blink_L',lid,-.5);pose('Blink_R',lid,-.5)}
+  if(deuxPaupieres){pose('Blink_L',lid,-.5);pose('Blink_R',lid,-.5)}
   else pose('Blink',shut)
   // Les paupières suivent le regard ; la déception les abaisse, la surprise découvre l'iris.
   const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.5:0))*(1-shut)
@@ -141,8 +146,7 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   pose('BrowUp_L',surprise?.97:sad?.5:left)
   pose('BrowUp_R',surprise?.93:sad?.5:right)
   for(let i=0;i<names.length;i++){
-    const direct=names[i].startsWith('Blink')||names[i].startsWith('Lid')
-    const v=direct?current[i]:old[i]+(current[i]-old[i])*mix
+    const v=directes[i]?current[i]:old[i]+(current[i]-old[i])*mix
     if(Math.abs(v-old[i])>1e-5||v===0&&old[i]!==0){
       face.setWeight(i,v);old[i]=v
     }
@@ -183,7 +187,9 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
  const skin=((root.findByName(root.name+'_Skin') as unknown as {render?:{meshInstances?:Paint[]}})?.render?.meshInstances?.[0])??null
  const morph=skin?.morphInstance,keys=morph?.morph.targets.map(t=>t.name)??[]
  const lien=morph?lienDe(morph):null
- const key=(name:string)=>{const i=keys.indexOf(name);return i<0?0:morph!.getWeight(i)}
+ // Indices des clés de paupières lues par shade(), cherchés une fois : Blink_L, Blink_R, Blink, Lid_L, Lid_R.
+ const paupieres=['Blink_L','Blink_R','Blink','Lid_L','Lid_R'].map(n=>keys.indexOf(n))
+ const key=(k:number)=>{const i=paupieres[k];return i<0?0:morph!.getWeight(i)}
  const u={OL:new Float32Array(3),OR:new Float32Array(3),XL:new Float32Array(3),XR:new Float32Array(3),Y:new Float32Array(3),
   Pli:new Float32Array(4),Etat:new Float32Array(4)}
  if(skin)for(const [name,data] of Object.entries(u))skin.setParameter('yeux'+name,data)
@@ -304,7 +310,7 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
     const sy=d[4]*d[4]+d[5]*d[5]+d[6]*d[6]
     u.Y[0]=d[4]/sy;u.Y[1]=d[5]/sy;u.Y[2]=d[6]/sy
    }
-   const side=i?'R':'L',shut=key('Blink_'+side)+key('Blink'),follow=key('Lid_'+side)
+   const shut=key(i)+key(2),follow=key(3+i)
    u.Pli[2*i]=orbite.haut*(1+orbite.nuance*(full-1))*(1-shut)-orbite.suiviHaut*follow
    u.Pli[2*i+1]=orbite.bas*full*(1-shut)+orbite.suiviBas*follow
    u.Etat[i]=shut
