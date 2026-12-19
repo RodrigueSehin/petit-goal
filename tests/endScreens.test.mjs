@@ -15,14 +15,14 @@ const match=(seed,opts={})=>new Match({rule:'timed',difficulty:seed%3,control:'t
 function endAt(m,a,b){
   const goals=[]
   for(const side of [0,1])for(let j=0;j<(side?b:a);j++){
-    const id=(side?[3,4,7]:[0,1,6])[j%3]
+    const id=(side?[3,4,m.hasKeepers?7:5]:[0,1,m.hasKeepers?6:2])[j%3]
     const dir=side?-1:1
     m.elapsed=Math.floor((goals.length+1)*DURATION*120/(a+b+1))
     m.owner=-1
     m.lastKick=id
     m.kickoffPending=false
     m.age=.36
-    Object.assign(m.ball,{x:dir*(m.pitch.halfLength+.15),z:(j%3)-1,y:1,vx:dir*20,vz:0,vy:0})
+    Object.assign(m.ball,{x:dir*(m.pitch.halfLength+.15),z:((j%3)-1)*m.goalHalfWidth/2,y:m.crossbar/2,vx:dir*20,vz:0,vy:0})
     m.update(1/120,idle)
     assert.equal(m.phase,'goal')
     assert.equal(m.goalPlayer,id)
@@ -30,9 +30,11 @@ function endAt(m,a,b){
     m.celebration=0
     m.update(1/120,idle)
   }
-  m.elapsed=120*DURATION-1
-  m.kickoffPending=false
-  m.update(1/120,idle)
+  if(m.phase!=='end'){
+    m.elapsed=120*DURATION-1
+    m.kickoffPending=false
+    m.update(1/120,idle)
+  }
   assert.deepEqual(m.score,[a,b])
   return goals
 }
@@ -156,19 +158,45 @@ test('Tirs au but • prolonger par paires, un arrêt compte seulement à l’is
   assert.equal((shotRows(m).match(/aria-label="Tir /g)??[]).length,8)
 })
 
-test('Fin • La Santé, 2-0 du dimanche et les deux formats de petite cage conservent le tableau final',()=>{
-  for(const rule of ['timed','sunday','three','mini']){
+test('Fin • le tableau reste disponible après une victoire au chrono ou au troisième but',()=>{
+  for(const rule of ['timed','mini']){
     const m=match(33,{rule})
-    if(rule==='timed')endAt(m,1,0)
-    else {
-      const n=rule==='sunday'?2:3
-      m.score[0]=n
-      m.kickoffPending=false
-      m.update(1/120,idle)
-    }
+    endAt(m,1,0)
     assert.equal(m.phase,'end')
     assert.equal(stageOf(m,1.5),'results')
     assert.ok(finalMarkup(m,{...view,waiting:true}).includes(endText.waiting))
+  }
+  for(const side of [0,1]){
+    const m=match(33,{rule:'mini'})
+    endAt(m,side?0:3,side?3:0)
+    assert.equal(m.phase,'end')
+    assert.ok(m.time<DURATION)
+    assert.equal(result(m).winner,side)
+    assert.equal(stageOf(m,1.5),'results')
+    assert.ok(finalMarkup(m,{...view,waiting:true}).includes(endText.waiting))
+  }
+})
+
+test('Petit Goal • un nul à la fin du chrono reste un nul pour les deux joueurs',()=>{
+  for(const duo of [undefined,'coop','versus'])for(const score of [0,1,2]){
+    const m=match(19,{rule:'mini',duo})
+    endAt(m,score,score)
+    assert.equal(m.phase,'end')
+    assert.equal(m.shootout,false)
+    assert.equal(stageOf(m,0),'whistle')
+    assert.equal(stageOf(m,1.5),'results')
+    const r=result(m)
+    assert.equal(r.winner,null)
+    assert.equal(r.penalties,null)
+    assert.deepEqual(r.attempts,[])
+    assert.equal(r.moments.length,2*score)
+    for(const side of [0,1]){
+      const html=finalMarkup(m,{...view,side})
+      assert.ok(html.includes(endText.draw))
+      assert.equal(html.split(endText.drawResult).length-1,2)
+      for(const label of ['pgWon',endText.won,endText.lost,endText.youWon,endText.youLost,endText.shootout])
+        assert.ok(!html.includes(label),label)
+    }
   }
 })
 

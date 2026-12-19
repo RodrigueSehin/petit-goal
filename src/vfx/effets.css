@@ -1,0 +1,160 @@
+/* Direction d'écran des effets : une seule écriture pour les annonces
+   (bandeau de but, bandeau d'équipe, carte de spéciale), la jauge de
+   charge et le mot du but. Minutage dans familles/interface.ts, états
+   posés par ecran.ts (data-fx="entre" puis "sort").
+   - Plaque : aplat sombre, trait d'encre des panneaux du match, ombre
+     portée dure, un filet de teinte (club ou spéciale). Ni dégradé, ni
+     trame, ni lueur.
+   - Entrée 0,18 s avec un léger rebond, tenue, sortie 0,26 s : la plaque
+     rétrécit au lieu de fondre.
+   - Aucune annonce ne clignote : chaque animation joue une seule fois.
+   - « Réduire les effets » (body.effets-reduits) et la préférence du
+     système remplacent tout mouvement par un fondu. */
+:root{
+  --fx-encre:#061c2b;
+  --fx-fond:#073b3e;
+  --fx-creux:#02222a;
+  --fx-creme:#fff2d0;
+  --fx-soleil:#ffdb41;
+  --fx-trait:max(2px,.13em);
+  --fx-entree:.18s;
+  --fx-sortie:.26s;
+  --fx-elan:cubic-bezier(.2,.8,.3,1.25);
+  --fx-penche:-8deg;
+  /* Hauteur du bandeau de but : 11 % de l'écran au plus. */
+  --fx-bandeau:clamp(46px,11vh,104px);
+}
+
+/* La plaque commune. */
+:where(#goalFlash,#teamAction b,#rush),#cue.glory:before{
+  background:var(--fx-fond);
+  border:var(--fx-trait) solid var(--fx-encre);
+  box-shadow:inset 0 -.2em 0 var(--fx-teinte,var(--fx-soleil)),0 .17em 0 var(--fx-encre);
+}
+:where(#goalFlash,#teamAction,#rush){pointer-events:none;color:var(--fx-creme);text-transform:uppercase}
+
+/* Entrées et sorties communes. Les propriétés translate et scale
+   laissent l'inclinaison de chaque plaque (transform) intacte. */
+@keyframes fx-entre{
+  from{translate:var(--fx-de,0) var(--fx-haut,0);scale:.84;opacity:0}
+  55%{opacity:1}
+  to{translate:0 0;scale:1;opacity:1}
+}
+@keyframes fx-sort{to{scale:1 0;opacity:.5}}
+@keyframes fx-trace{from{clip-path:inset(-1em 100% -1em 0)}to{clip-path:inset(-1em 0 -1em 0)}}
+@keyframes fx-file{from{scale:0 1}}
+@keyframes fx-defile{to{scale:0 1}}
+@keyframes fx-fondu{from{opacity:0}to{opacity:1}}
+@keyframes fx-fondu-sort{from{opacity:1}to{opacity:0}}
+#rush[data-fx=entre],
+#teamAction[data-fx=entre] b,
+#goalFlash[data-fx=entre] :is(#shout,#scoreFlash){animation:fx-entre var(--fx-entree) var(--fx-elan) both}
+:where(#goalFlash,#rush)[data-fx=sort],
+#teamAction[data-fx=sort] b{animation:fx-sort var(--fx-sortie) ease-in both}
+
+/* Bandeau de but : un tiers bas, mince. Il laisse voir le ballon dans le
+   filet puis le buteur, et rend sa place au panneau « BUT ! ». */
+#goalFlash{
+  position:absolute;left:-2%;right:-2%;bottom:max(3.6%,env(safe-area-inset-bottom));height:var(--fx-bandeau);
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:.5em;
+  border-width:var(--fx-trait) 0;rotate:-1.5deg;
+  box-shadow:inset 0 .13em 0 var(--fx-teinte,var(--fx-soleil)),inset 0 -.13em 0 var(--fx-teinte,var(--fx-soleil)),0 .12em 0 var(--fx-encre);
+  font:400 calc(var(--fx-bandeau)*.64)/1 var(--display);--fx-teinte:#00a67f;--fx-haut:.5em
+}
+#goalFlash.red{--fx-teinte:#e2503c}
+#goalFlash[data-fx=entre]{animation:fx-trace var(--fx-entree) cubic-bezier(.3,.7,.2,1) both}
+#shout{color:var(--fx-soleil);-webkit-text-stroke:.05em var(--fx-encre);paint-order:stroke;text-shadow:.03em .05em var(--fx-encre);white-space:nowrap}
+#scoreFlash{font:700 .5em/1.1 var(--bold);color:var(--fx-encre);letter-spacing:.05em;padding:.12em .7em .16em;background:var(--fx-creme);border:max(1.5px,.09em) solid var(--fx-encre);white-space:pre;transform:skew(var(--fx-penche))}
+#goalFlash[data-fx=entre] #scoreFlash{animation-delay:.05s}
+#hud.celebrate:has(#goalFlash:not([hidden])) #cue{display:none}
+@media(max-aspect-ratio:1/1){
+  :root{--fx-bandeau:clamp(46px,9.5vh,96px)}
+  #goalFlash{flex-direction:column;gap:.1em;font-size:min(calc(var(--fx-bandeau)*.45),9.6vw)}
+}
+
+/* Bandeau du combo d'équipe : une plaque sous le tableau et deux filets
+   aux bords haut et bas de l'écran. Rien ne voile le terrain. */
+#teamAction{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;--fx-teinte:var(--flash);--fx-haut:-.6em}
+#teamAction:before,#teamAction:after{content:'';position:absolute;left:0;right:0;height:max(4px,.56vh);background:var(--edgeColor)}
+#teamAction:before{top:0;border-bottom:2px solid var(--fx-encre)}
+#teamAction:after{bottom:0;border-top:2px solid var(--fx-encre)}
+#teamAction[data-fx=entre]:before,#teamAction[data-fx=entre]:after{animation:fx-file var(--fx-entree) ease-out both}
+#teamAction[data-fx=sort]:before,#teamAction[data-fx=sort]:after{animation:fx-defile var(--fx-sortie) ease-in both}
+#teamAction b{
+  margin-top:max(12vh,calc(var(--md-top,2.8vh) + 5.4*var(--md-unit,12px)));transform:skew(var(--fx-penche));
+  font:400 clamp(17px,3.5vh,42px)/1.1 var(--display);padding:.2em .9em .36em;border-radius:.14em;letter-spacing:.05em;white-space:nowrap
+}
+@media(orientation:portrait){
+  /* Sous la fiche du porteur et le chrono, qui occupent le haut du téléphone. */
+  #teamAction b{margin-top:calc(var(--md-top,2.8vh) + max(128px,12.4*var(--md-unit,10px)));font-size:clamp(17px,5.6vw,30px)}
+}
+
+/* Carte de spéciale : une étiquette dans la colonne du tableau, du côté
+   d'où part le ballon. Sa hauteur (--fx-y) est posée par ecran.ts sous
+   les éléments déjà présents. Elle ne couvre ni la cage ni le gardien. */
+#rush{
+  position:absolute;left:var(--md-left,2.25vw);top:var(--fx-y,calc(var(--md-top,2.8vh) + 7*var(--md-unit,12px)));
+  display:grid;grid-template:"p b" auto "p s" auto/2.7em auto;column-gap:.55em;align-items:center;
+  padding:.26em 1em .42em .34em;max-width:min(19em,60vw);box-sizing:border-box;
+  font-size:clamp(11px,2.05vmin,20px);border-radius:.3em;transform:skew(var(--fx-penche));
+  --fx-teinte:var(--accent);--fx-de:-1.6em;z-index:1
+}
+#rush.droite{left:auto;right:var(--md-right,2.25vw);--fx-de:1.6em}
+#rush .portrait{grid-area:p;width:2.7em;height:2.7em;border-radius:50%;border:2px solid var(--fx-creme);box-shadow:0 0 0 2px var(--fx-encre);transform:skew(8deg)}
+#rush b{grid-area:b;align-self:end;font:400 1.5em/1.32 var(--display);margin:-.1em 0 -.12em;color:var(--fx-soleil);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rush small{grid-area:s;align-self:start;font:700 .88em/1.15 var(--bold);letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud:has(.glory) #rush{display:none}
+
+/* Jauge de charge : une vraie barre, cernée, en trois tiers comme les
+   trois arcs de charge autour du ballon. Elle prend la couleur de la
+   spéciale ; pendant la charge elle s'épaissit et sa tête passe au crème. */
+#power:after{
+  content:'';display:block;box-sizing:border-box;width:100%;height:max(7px,.62em);margin-top:.3em;
+  border:max(1.5px,.11em) solid var(--fx-encre);border-radius:.4em;
+  background:
+    linear-gradient(90deg,#0000 calc(33.33% - 1px),var(--fx-encre) 0 calc(33.33% + 1px),#0000 0 calc(66.66% - 1px),var(--fx-encre) 0 calc(66.66% + 1px),#0000 0),
+    linear-gradient(90deg,var(--accent,var(--fx-soleil)) var(--load,0%),var(--fx-creux) 0);
+  transition:height var(--fx-entree) var(--fx-elan)
+}
+#power.loading:after{
+  height:max(10px,.9em);
+  background:
+    linear-gradient(90deg,#0000 calc(33.33% - 1px),var(--fx-encre) 0 calc(33.33% + 1px),#0000 0 calc(66.66% - 1px),var(--fx-encre) 0 calc(66.66% + 1px),#0000 0),
+    linear-gradient(90deg,var(--accent,var(--fx-soleil)) calc(var(--load,0%) - .5em),var(--fx-creme) 0 var(--load,0%),var(--fx-creux) 0)
+}
+
+/* Panneau « BUT ! » de la célébration : même plaque que les annonces. */
+#cue.glory:before{border-radius:.06em;--fx-teinte:var(--sun)}
+
+/* Mouvements coupés : fondus à la place, et plus aucun saut. Les deux
+   blocs sont identiques : l'option du jeu, puis la préférence du système.
+   L'opacité de départ est aussi posée hors animation : une annonce ne
+   peut pas apparaître pleine une image avant de fondre. */
+body.effets-reduits :is(#goalFlash,#rush)[data-fx=entre],
+body.effets-reduits #teamAction[data-fx=entre] b,
+body.effets-reduits #teamAction[data-fx=entre]:before,
+body.effets-reduits #teamAction[data-fx=entre]:after,
+body.effets-reduits #hud.celebrate #cue.glory{opacity:0;animation:fx-fondu var(--fx-entree) linear both}
+body.effets-reduits :is(#goalFlash,#rush)[data-fx=sort],
+body.effets-reduits #teamAction[data-fx=sort] b,
+body.effets-reduits #teamAction[data-fx=sort]:before,
+body.effets-reduits #teamAction[data-fx=sort]:after{animation:fx-fondu-sort var(--fx-sortie) linear both}
+body.effets-reduits #goalFlash[data-fx] :is(#shout,#scoreFlash),
+body.effets-reduits #hud.celebrate .score{animation:none!important}
+body.effets-reduits #power:after{transition:none}
+@media(prefers-reduced-motion:reduce){
+  :is(#goalFlash,#rush)[data-fx=entre],
+  #teamAction[data-fx=entre] b,
+  #teamAction[data-fx=entre]:before,
+  #teamAction[data-fx=entre]:after,
+  #hud.celebrate #cue.glory{opacity:0;animation:fx-fondu var(--fx-entree) linear both}
+  :is(#goalFlash,#rush)[data-fx=sort],
+  #teamAction[data-fx=sort] b,
+  #teamAction[data-fx=sort]:before,
+  #teamAction[data-fx=sort]:after{animation:fx-fondu-sort var(--fx-sortie) linear both}
+  #goalFlash[data-fx] :is(#shout,#scoreFlash){animation:none!important}
+  #power:after{transition:none}
+}
+
+/* Mesure de couverture du banc de tournage : tout l'habillage disparaît. */
+body.effets-masques :is(#goalFlash,#teamAction,#rush){visibility:hidden}

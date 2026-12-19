@@ -1,0 +1,194 @@
+2026-12-18T18:31:41 ok avant/A/speciales/thunder.webm 126 images 244 Ko 93 s douala/jour kick,boost,post,out  ballon max 0.9533
+2026-12-18T18:31:41 bilan avant A {"ok":1,"incomplet":0,"present":0,"echec":0}
+2026-12-18T18:35:37 ok avant/A/speciales/bend.webm 126 images 274 Ko 70 s kribi/nuit kick,boost,goal  ballon max 0.9912
+2026-12-18T18:36:47 ok avant/A/speciales/lead.webm 126 images 266 Ko 70 s tokyo/jour pass,boost  ballon max 0.6038
+2026-12-18T18:38:00 ok avant/A/speciales/skid.webm 126 images 248 Ko 73 s london/nuit pass,boost  ballon max 0.2476
+2026-12-18T18:39:17 ok avant/A/speciales/drive.webm 126 images 271 Ko 77 s rio/jour kick,boost,post,out  ballon max 0.9808
+2026-12-18T18:42:01 ok avant/A/speciales/dip.webm 126 images 261 Ko 164 s biyem/nuit kick,boost,post,tackle  ballon max 1
+2026-12-18T18:43:10 ok avant/A/speciales/bell.webm 126 images 247 Ko 69 s douala/nuit pass,boost  ballon max 0.9151
+2026-12-18T18:44:22 ok avant/A/speciales/clear.webm 126 images 273 Ko 72 s kribi/jour pass,boost  ballon max 0.7876
+2026-12-18T18:45:33 ok avant/A/speciales/thread.webm 126 images 253 Ko 72 s tokyo/nuit pass,boost  ballon max 1
+2026-12-18T18:46:44 ok avant/A/speciales/skip.webm 126 images 256 Ko 70 s london/jour kick,boost,save  ballon max 0.9626
+2026-12-18T18:48:05 ok avant/A/speciales/rush.webm 120 images 271 Ko 81 s rio/nuit boost,save,tackle  ballon max 0.1607
+2026-12-18T18:50:14 ok avant/A/speciales/cut.webm 126 images 258 Ko 129 s biyem/jour boost  ballon max 0.91
+2026-12-18T18:51:35 ok avant/A/speciales/float.webm 126 images 251 Ko 81 s douala/jour kick,boost,save  ballon max 0.8829
+2026-12-18T18:53:07 ok avant/A/speciales/chip.webm 126 images 259 Ko 91 s kribi/nuit pass,boost  ballon max 0.9211
+2026-12-18T18:54:25 ok avant/A/speciales/reach.webm 120 images 235 Ko 78 s tokyo/jour boost,kick,save,out  ballon max 0.5667
+2026-12-18T18:56:06 ok avant/A/speciales/slide.webm 126 images 241 Ko 101 s london/nuit boost,tackle  ballon max 0.4653
+2026-12-18T18:58:21 ok avant/A/speciales/fall.webm 126 images 264 Ko 135 s rio/jour kick,boost,out  ballon max 0.9204
+2026-12-18T19:04:40 ok avant/A/speciales/switch.webm 126 images 289 Ko 379 s biyem/nuit pass,boost  ballon max 1
+2026-12-18T19:07:17 ok avant/A/speciales/grip.webm 120 images 236 Ko 157 s douala/nuit boost,kick,save  ballon max 0.7431
+2026-12-18T19:22:06 ok avant/A/speciales/waves.webm 126 images 269 Ko 185 s kribi/jour boost  ballon max 1
+2026-12-18T19:26:00 ok avant/A/speciales/top.webm 126 images 271 Ko 234 s tokyo/nuit kick,boost,goal  ballon max 0.9635
+2026-12-18T19:30:03 ok avant/A/speciales/stop.webm 126 images 259 Ko 243 s london/jour pass,boost  ballon max 0.9397
+2026-12-18T19:32:56 ok avant/A/speciales/punch.webm 120 images 244 Ko 173 s rio/nuit boost,kick,save,out  ballon max 0.2101
+2026-12-18T19:40:02 ok avant/A/speciales/turn.webm 126 images 262 Ko 426 s biyem/jour boost  ballon max 0.8529
+2026-12-18T19:44:00 ok avant/A/speciales/toe.webm 126 images 248 Ko 238 s douala/jour kick,boost,post,out  ballon max 0.9574
+2026-12-18T19:47:35 ok avant/A/speciales/wall.webm 126 images 248 Ko 214 s kribi/nuit pass,boost  ballon max 1
+2026-12-18T19:50:54 ok avant/A/speciales/magnet.webm 120 images 247 Ko 199 s tokyo/jour boost,kick,save  ballon max 0.6422
+2026-12-18T19:55:07 ok avant/A/speciales/flip.webm 126 images 242 Ko 253 s london/nuit boost  ballon max 1
+2026-12-18T19:59:45 ok avant/A/speciales/cross.webm 126 images 273 Ko 277 s rio/jour kick,boost,save,pass  ballon max 0.96
+2026-12-18T20:07:32 ok avant/A/speciales/bike.webm 126 images 265 Ko 467 s biyem/nuit pass,kick,boost,save,tackle  ballon max 0.9758
+2026-12-18T20:11:43 ok avant/A/speciales/fake.webm 126 images 254 Ko 250 s douala/nuit boost  ballon max 0.9151
+2026-12-18T20:18:23 ok avant/A/speciales/zig.webm 126 images 266 Ko 400 s kribi/jour boost  ballon max 0.9505
+2026-12-18T20:22:52 ok avant/A/speciales/spiral.webm 126 images 243 Ko 269 s tokyo/nuit kick,boost,save,out  ballon max 0.9732
+2026-12-18T20:27:57 ok avant/A/speciales/spoon.webm 126 images 256 Ko 305 s london/jour kick,boost,save  ballon max 0.7565
+2026-12-18T20:29:55 ECHEC A/speciales/arc page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:30:45 ECHEC A/speciales/blind page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:31:19 ECHEC A/speciales/half page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:31:49 ECHEC A/speciales/rail page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:32:22 ECHEC A/speciales/bowl page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:32:52 ECHEC A/speciales/nutmeg page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:33:23 ECHEC A/speciales/outside page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:33:54 ECHEC A/speciales/heel page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:34:05 ok avant/A/speciales/arc.webm 126 images 259 Ko 368 s rio/nuit pass,boost  ballon max 1
+2026-12-18T20:34:36 ECHEC A/speciales/read page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:35:07 ECHEC A/speciales/sole page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:36:01 ECHEC A/speciales-variantes/skid-tir page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:36:42 ECHEC A/speciales-variantes/clear-tir page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:37:16 ECHEC A/combos-equipe/triangle page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:37:47 ECHEC A/combos-equipe/bras-de-fer page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:38:21 ECHEC A/combos-equipe/express page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:38:53 ECHEC A/combos-equipe/crete page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:39:46 ECHEC A/combos-equipe/maree page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=0", waiting until "domcontentloaded"[22m
+
+2026-12-18T20:51:08 ok avant/A/combos-equipe/correspondance.webm 150 images 263 Ko 682 s london/nuit rush,pass,kick,combo,post  ballon max 0.6038
+2026-12-18T20:53:39 ECHEC A/combos-equipe/escada page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T20:55:40 ECHEC A/combos-equipe/patio page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T20:57:41 ECHEC A/combos-equipe/vesuvio page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:00:12 ECHEC A/combos-equipe/underpass page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:02:14 ECHEC A/combos-equipe/neon page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:04:16 ECHEC A/petits-combos/une-deux page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:06:18 ECHEC A/petits-combos/directe page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:08:19 ECHEC A/petits-combos/profondeur page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:10:27 ECHEC A/petits-combos/talonnade page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:12:46 ECHEC A/gestes/crochet page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:14:48 ECHEC A/gestes/passement page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:15:22 ECHEC A/gestes/roulette page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T21:17:55 ECHEC A/gestes/petit-pont page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:19:57 ECHEC A/gestes/feinte-de-frappe page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:22:01 ECHEC A/ordinaires/frappe-puissante page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:24:36 ECHEC A/ordinaires/passe page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:26:36 ECHEC A/ordinaires/poteau page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:28:38 ECHEC A/ordinaires/transversale page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:29:10 ECHEC A/ordinaires/arret page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5179/?filmeEffets&graine=1&nuit=1", waiting until "domcontentloaded"[22m
+
+2026-12-18T21:32:00 ECHEC A/ordinaires/tacle page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:34:28 ECHEC A/ordinaires/tacle-glisse page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:36:31 ECHEC A/ordinaires/interception page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:38:35 ECHEC A/ordinaires/sortie page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:40:37 ECHEC A/ordinaires/coup-envoi page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T21:42:40 ECHEC A/ordinaires/fin-match page.waitForFunction: Timeout 120000ms exceeded.
+2026-12-18T22:09:42 ok avant/A/speciales/blind.webm 126 images 270 Ko 129 s biyem/jour pass,boost  ballon max 0.7143
+2026-12-19T02:30:19 ok avant/C/jour/thunder.webm 126 images 784 Ko 174 s naples/jour kick,boost,post,out  ballon max 0.9448
+2026-12-19T02:33:00 ok avant/C/nuit/thunder.webm 126 images 762 Ko 161 s naples/nuit kick,boost,post,out  ballon max 1
+2026-12-19T02:36:52 ok avant/C/jour/but-combo-equipe.webm 186 images 855 Ko 231 s naples/jour rush,pass,kick,boost,combo,goal  ballon max 0.9426
+2026-12-19T02:40:35 ok avant/C/nuit/but-combo-equipe.webm 186 images 857 Ko 223 s naples/nuit rush,pass,kick,boost,combo,goal  ballon max 0.987
+2026-12-19T02:42:42 ok avant/C/jour/arret.webm 105 images 820 Ko 127 s naples/jour kick,save  ballon max 0.0334
+2026-12-19T02:44:40 ok avant/C/nuit/arret.webm 105 images 776 Ko 118 s naples/nuit kick,save  ballon max 0.043
+2026-12-19T02:47:19 ok avant/C/jour/penalty-marque.webm 171 images 778 Ko 159 s naples/jour kick,goal  ballon max 0.0543
+2026-12-19T02:48:29 ok avant/A/speciales/half.webm 126 images 263 Ko 81 s douala/jour pass,kick,boost,save,out  ballon max 0.8
+2026-12-19T02:49:31 ok avant/A/speciales/rail.webm 126 images 258 Ko 62 s kribi/nuit pass,boost  ballon max 1
+2026-12-19T02:49:49 ok avant/C/nuit/penalty-marque.webm 171 images 716 Ko 149 s naples/nuit kick,goal  ballon max 0.0627
+2026-12-19T02:49:56 ok avant/stades/biyem-jour.webp 98 Ko
+2026-12-19T02:50:03 ok avant/stades/biyem-nuit.webp 67 Ko
+2026-12-19T02:50:10 ok avant/stades/douala-jour.webp 74 Ko
+2026-12-19T02:50:16 ok avant/stades/douala-nuit.webp 55 Ko
+2026-12-19T02:50:23 ok avant/stades/dschang-jour.webp 87 Ko
+2026-12-19T02:50:29 ok avant/stades/dschang-nuit.webp 62 Ko
+2026-12-19T02:50:36 ok avant/stades/kribi-jour.webp 74 Ko
+2026-12-19T02:50:42 ok avant/stades/kribi-nuit.webp 54 Ko
+2026-12-19T02:50:45 ok avant/A/speciales/bowl.webm 126 images 259 Ko 74 s tokyo/jour pass,boost  ballon max 1
+2026-12-19T02:50:49 ok avant/stades/paris-jour.webp 64 Ko
+2026-12-19T02:50:55 ok avant/stades/paris-nuit.webp 52 Ko
+2026-12-19T02:51:02 ok avant/stades/rio-jour.webp 70 Ko
+2026-12-19T02:51:08 ok avant/stades/rio-nuit.webp 54 Ko
+2026-12-19T02:51:15 ok avant/stades/naples-jour.webp 78 Ko
+2026-12-19T02:51:22 ok avant/stades/naples-nuit.webp 52 Ko
+2026-12-19T02:51:29 ok avant/stades/buenos-jour.webp 70 Ko
+2026-12-19T02:51:37 ok avant/stades/buenos-nuit.webp 50 Ko
+2026-12-19T02:51:44 ok avant/stades/london-jour.webp 74 Ko
+2026-12-19T02:51:50 ok avant/stades/london-nuit.webp 57 Ko
+2026-12-19T02:51:59 ok avant/stades/tokyo-jour.webp 78 Ko
+2026-12-19T02:52:02 ok avant/A/speciales/nutmeg.webm 126 images 242 Ko 77 s london/nuit boost  ballon max 1
+2026-12-19T02:52:06 ok avant/stades/tokyo-nuit.webp 69 Ko
+2026-12-19T02:53:17 ok avant/A/speciales/outside.webm 126 images 260 Ko 75 s rio/jour kick,boost,out  ballon max 0.9897
+2026-12-19T02:53:33 ok avant/B/jeu/thunder.webm 126 images 274 Ko 86 s paris/nuit kick,boost,post,out  ballon max 0.9831
+2026-12-19T02:54:26 ok avant/B/telephone/thunder.webm 126 images 249 Ko 53 s paris/nuit kick,boost,post,out  ballon max 1
+2026-12-19T02:55:11 ok avant/A/speciales/heel.webm 126 images 248 Ko 114 s biyem/nuit pass,boost  ballon max 0.9643
+2026-12-19T02:55:40 ok avant/B/jeu/switch.webm 126 images 259 Ko 75 s buenos/jour pass,boost  ballon max 0.85
+2026-12-19T02:56:22 ok avant/A/speciales/read.webm 120 images 238 Ko 71 s douala/nuit boost,kick,save  ballon max 0.1858
+2026-12-19T02:56:39 ok avant/B/telephone/switch.webm 126 images 299 Ko 58 s buenos/jour pass,boost  ballon max 0.9841
+2026-12-19T02:58:50 ok avant/A/speciales/sole.webm 126 images 266 Ko 83 s kribi/jour boost  ballon max 1
+2026-12-19T02:59:59 ok avant/A/speciales-variantes/skid-tir.webm 126 images 240 Ko 68 s tokyo/nuit kick,boost,save  ballon max 0.963
+2026-12-19T03:01:04 ok avant/A/speciales-variantes/clear-tir.webm 126 images 274 Ko 66 s london/jour kick,boost,goal  ballon max 0.9029
+2026-12-19T03:02:35 ok avant/A/combos-equipe/triangle.webm 150 images 246 Ko 91 s rio/nuit rush,pass,kick,boost,combo,out  ballon max 0.9901
+2026-12-19T03:05:14 ok avant/A/combos-equipe/bras-de-fer.webm 150 images 264 Ko 158 s biyem/jour rush,pass,kick,combo,out  ballon max 0.5437
+2026-12-19T03:06:38 ok avant/A/combos-equipe/express.webm 150 images 289 Ko 84 s douala/jour rush,pass,kick,combo,goal  ballon max 0.2981
+2026-12-19T03:08:27 ok avant/A/combos-equipe/crete.webm 150 images 264 Ko 109 s kribi/nuit rush,pass,kick,combo,out  ballon max 0.3333
+2026-12-19T03:10:09 ok avant/A/combos-equipe/maree.webm 150 images 255 Ko 102 s tokyo/jour rush,pass,kick,combo,out  ballon max 0.4609
+2026-12-19T03:11:31 ok avant/A/combos-equipe/escada.webm 150 images 271 Ko 82 s rio/jour rush,pass,kick,combo,goal  ballon max 0.1981
+2026-12-19T03:14:10 ok avant/A/combos-equipe/patio.webm 150 images 266 Ko 159 s biyem/nuit rush,pass,kick,combo,out  ballon max 0.3039
+2026-12-19T03:15:25 ok avant/A/combos-equipe/vesuvio.webm 150 images 274 Ko 75 s douala/nuit rush,pass,kick,combo,goal  ballon max 0.1887
+2026-12-19T03:16:50 ok avant/A/combos-equipe/underpass.webm 150 images 290 Ko 84 s kribi/jour rush,pass,kick,combo,goal  ballon max 0.219
+2026-12-19T03:18:03 ok avant/A/combos-equipe/neon.webm 150 images 280 Ko 73 s tokyo/nuit rush,pass,kick,combo,goal  ballon max 0.1333
+2026-12-19T03:19:09 ok avant/A/petits-combos/une-deux.webm 120 images 252 Ko 66 s london/jour pass,combo  ballon max 0.0286
+2026-12-19T03:20:10 ok avant/A/petits-combos/directe.webm 120 images 275 Ko 61 s rio/nuit pass,kick,combo,goal  ballon max 0
+2026-12-19T03:22:04 ok avant/A/petits-combos/profondeur.webm 120 images 273 Ko 114 s biyem/jour pass,kick,combo,goal  ballon max 0.1748
+2026-12-19T03:23:12 ok avant/A/petits-combos/talonnade.webm 120 images 248 Ko 68 s douala/jour pass,kick,combo,tackle  ballon max 0.1776
+2026-12-19T03:23:58 ok avant/A/gestes/crochet.webm 90 images 248 Ko 46 s kribi/nuit trick  ballon max 0

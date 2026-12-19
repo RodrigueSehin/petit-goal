@@ -1,14 +1,18 @@
-import {timedModes} from './series.ts'
+import {bi,onLanguageChange} from '../i18n.ts'
 import type {MatchOptions} from '../match.ts'
 
-export const DEFAULT=2
+export const DEFAULT=0
+export const PETIT_GOAL=1
 export const modes:[MatchOptions['rule'],string,string][]=[
-  ['three','Petit Goal','Le premier à 3 buts gagne.'],
-  ['sunday','2-0 du dimanche','2-0 ou 3 min. Égalité ? Pénos.'],
-  ['timed','La Santé','3 min au chrono. Égalité ? Pénos.'],
-  ['mini','Mini Goal','Cages de 1,65 m. Premier à 3 buts.'],
+  ['timed','La Santé',''],
+  ['mini','Petit Goal',''],
 ]
-export const timed=modes.filter(([mode])=>timedModes.includes(mode))
+function describe(){
+  modes[DEFAULT][2]=bi('3 min au chrono. Égalité ? Pénos.','3 min on the clock. Draw? Penalties.')
+  modes[PETIT_GOAL][2]=bi('Cages de 1,65 m. Premier à 3 buts ou 3 min. Nul possible.','1.65 m goals. First to 3 or 3 min. Draws stand.')
+}
+describe()
+onLanguageChange(describe)
 export function initial(params:URLSearchParams,storage?:Pick<Storage,'getItem'|'setItem'>){
   try{
     if(storage?.getItem('pg.settings.v2')===null){
@@ -16,9 +20,7 @@ export function initial(params:URLSearchParams,storage?:Pick<Storage,'getItem'|'
       storage.setItem('pg.settings.v2','timed')
     }
   }catch{/* Mode privé */}
-  const request=modes.findIndex(([code])=>code===params.get('mode'))
-  return request<0||params.get('penos')==='1'?DEFAULT:request
-}
-export function launched(from:'start'|'other'|'duo',choice=DEFAULT){
-  return from==='start'||!modes[choice]?DEFAULT:choice
+  // Les anciens liens « three » ouvrent Petit Goal, « sunday » revient à La Santé.
+  const request=params.get('mode')
+  return params.get('penos')!=='1'&&(request==='mini'||request==='three')?PETIT_GOAL:DEFAULT
 }

@@ -1,6 +1,8 @@
 # Petit Goal à deux
 
-Choisissez le stade, la règle et le niveau à l’accueil. Sur un même appareil, choisissez aussi les équipes à l’accueil. Le bouton **2J · Deux joueurs** ouvre deux modes. **Face à face** vous oppose. **Ensemble** place les deux humains dans la même équipe face à l’IA. L’or désigne le premier joueur, le cyan le second. Les gardiens s’ajoutent aux trois joueurs de champ sur les grands terrains. Une revanche inverse les commandes des équipes en face à face.
+À l’accueil, choisissez le stade, le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
+
+Sur un même appareil, choisissez aussi les équipes à l’accueil. Avec **2J**, choisissez ensuite comment jouer. **Face à face** vous oppose. **Ensemble** vous place dans la même équipe face à l’IA. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les commandes des équipes en face à face.
 
 ## Sur cet appareil
 
@@ -17,7 +19,7 @@ Chaque manette doit être réveillée avec un bouton. Avec une manette, elle rev
 
 ## Sur le même Wi-Fi
 
-Les deux appareils doivent avoir rechargé la version 0.9.0. Le protocole 5 synchronise notamment le ramassage du ballon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
+Les deux appareils doivent utiliser la même version du jeu et le [protocole 6](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
 1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **2J → Sur le même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.
@@ -30,7 +32,7 @@ Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de
 
 ## Une séance à deux
 
-Sur chaque appareil, une nouvelle partie propose La Santé. En face-à-face, les rôles de tireur et de gardien alternent. Chaque équipe peut classer ses quatre noms. Sur le même clavier, J1 utilise les flèches et K, J2 ZQSD et G. Après le résultat, J1 confirme la revanche avec Entrée, J2 avec F. Deux appareils doivent tous deux voter pour la revanche.
+Seul un nul après trois minutes dans La Santé déclenche les tirs au but. En face-à-face, les rôles de tireur et de gardien alternent. Chaque équipe peut classer ses quatre noms. Sur le même clavier, J1 utilise les flèches et K, J2 ZQSD ou WASD et G. Après le résultat, J1 confirme la revanche avec Entrée, J2 avec F. Deux appareils doivent tous deux voter pour la revanche.
 
 La visée libre ne sort pas de l’appareil du tireur. Au relâchement, l’invité envoie sa décision à l’hôte. Le gardien transmet son axe et l’instant de son impulsion. L’hôte arbitre et diffuse la frappe validée une fois, puis la graine de dispersion et les états de jeu. Une reconnexion renvoie la frappe en cours. Les deux postes peuvent reconstruire la même trajectoire pour la relecture. La charge d’une spéciale en jeu courant occupe un octet réservé du paquet existant, sans nouvelle trame.
 

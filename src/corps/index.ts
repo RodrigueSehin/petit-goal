@@ -58,6 +58,11 @@ export type Etat={
  porteur:boolean
  /** Centre du ballon tenu à deux mains pour une touche, repère monde, ou null : les paumes le prennent par les côtés. */
  ballon?:{x:number,y:number,z:number}|null
+ /** Mains posées sur un objet que le jeu place lui-même (coupe portée à deux mains) : les poignets restent où le
+  * jeu les a mis, sans geste de touche ni de gardien. */
+ prise?:boolean
+ /** Poids de la célébration du buste, de 0 à 1 (1 si absent) : un geste filmé sans coupure la fait entrer en fondu. */
+ fete?:number
 }
 export type Contexte={
  /** Durée de l'image en secondes. */
@@ -165,7 +170,7 @@ const registre=new WeakMap<GraphNode,Corps>()
 export const corpsDe=(racine:GraphNode)=>registre.get(racine)
 
 const repos:Etat={gardien:false,plongeon:0,tientBallon:false,touche:0,frappe:0,charge:0,tacle:0,duel:false,
- penalty:false,celebration:false,ramassage:false,porteur:false,ballon:null}
+ penalty:false,celebration:false,ramassage:false,porteur:false,ballon:null,prise:false,fete:1}
 const membre=():Bras=>({p:new Vec3(),q:new Quat(),s:new Vec3(1,1,1),avant:{q:new Quat(),s:new Vec3(1,1,1)},main:new Quat()})
 function copier(a:Bras,b:Bras){
  a.p.copy(b.p);a.q.copy(b.q);a.s.copy(b.s);a.avant.q.copy(b.avant.q);a.avant.s.copy(b.avant.s);a.main.copy(b.main)
@@ -245,7 +250,7 @@ export function creerCorps(racine:GraphNode):Corps{
   ctx.dt=dt
   // Sans allocation : l'état et l'accélération sont des objets du personnage, remplis à chaque image.
   etat.gardien=false;etat.plongeon=0;etat.tientBallon=false;etat.touche=0;etat.frappe=0;etat.charge=0;etat.tacle=0;etat.duel=false
-  etat.penalty=false;etat.celebration=false;etat.ramassage=false;etat.porteur=false;etat.ballon=null
+  etat.penalty=false;etat.celebration=false;etat.ramassage=false;etat.porteur=false;etat.ballon=null;etat.prise=false;etat.fete=1
   ctx.etat=entree.etat?Object.assign(etat,entree.etat):etat
   ctx.coupure=!!entree.coupure
   c.exageration=exageration(ctx.loin)

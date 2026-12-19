@@ -202,3 +202,83 @@ Les trois défauts les plus visibles relevés au tour 4, aucun classé net :
 3. En course, la main avant monte jusqu’à l’oreille (`cheveux-course-taper` à 1,46 s). Elle n’entre pas dans la tête, mais le geste est trop haut.
 
 Réserves mineures : la mèche du taper se lit comme une boule sombre sur le front vu de face, et la queue de cheval reste plus châtain que l’orange d’origine.
+
+## Effets
+
+Relecture de la refonte des effets (prompt 7) par un agent séparé, sans contexte de développement : il reçoit [effets.md](effets.md), les clips et planches avant et après, les mesures de couverture et de son, et note onze critères sur 5 (minimum visé : 4). Le relevé complet de chaque tour est dans [renders/effets/relecture](renders/effets/relecture/).
+
+### Tour 1
+
+| # | Critère | Note |
+|---|---|---|
+| 1 | Les moments forts se sentent | 3 |
+| 2 | Ballon et joueurs visibles | 3 |
+| 3 | Un seul style | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 |
+| 5 | Minutage net | 3 |
+| 6 | Hiérarchie juste | 3 |
+| 7 | Son (d'après les mesures) | 4 |
+| 8 | Confort et réduction | 3 |
+| 9 | Téléphone et vue de dessus | 3 |
+| 10 | Nuit et stades | 3 |
+| 11 | Fluide | 4 |
+
+Corrections faites avant le tour 2 :
+
+- **Paliers 1 et 2 visibles** : étoiles d'impact de la frappe puissante, du poteau, de la barre, de l'arrêt et des tacles agrandies (1,8 m au plus au lieu de 1,2 m), tenues six images ; traits de la frappe plus longs ; formes des gestes agrandies ; lien des petits combos plus épais ; anneau du petit combo porté à 2 m. Les tailles de la direction ont été relevées en conséquence.
+- **Joueurs dégagés** : la grille du gardien « Filet » est posée au sol entre lui et sa ligne ; l'éclair additif du départ des spéciales, qui couvrait le tireur, est retiré ; l'impact du poteau naît sur le montant et non sur le ballon ; le sillage d'une spéciale est coupé net quand le ballon rebondit sur un montant ou à l'arrivée.
+- **Marques qui traînent** : la marque frappée au départ d'une spéciale dure 0,26 s au lieu de 0,36 s et finit en rétrécissant.
+- **Combo d'équipe** : le motif du club est posé au sol sous les trois joueurs et sous chaque relais, en plus de l'anneau.
+- **Nuit** : les teintes des effets remontent vers le clair la nuit (matériau commun), pour que poussière et impacts neutres ne disparaissent plus dans le sol.
+- Le banc ne mesure plus la couverture sur une image tenue par l'arrêt sur image : elle comparait l'image d'avant l'impact à l'état d'après.
+
+### Tour 2
+
+| # | Critère | Tour 1 | Tour 2 |
+|---|---|---|---|
+| 1 | Les moments forts se sentent | 3 | 3 |
+| 2 | Ballon et joueurs visibles | 3 | 3 |
+| 3 | Un seul style | 4 | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 | 3 |
+| 5 | Minutage net | 3 | 4 |
+| 6 | Hiérarchie juste | 3 | 4 |
+| 7 | Son (d'après les mesures) | 4 | 4 |
+| 8 | Confort et réduction | 3 | 3 |
+| 9 | Téléphone et vue de dessus | 3 | 2 |
+| 10 | Nuit et stades | 3 | 3 |
+| 11 | Fluide | 4 | 4 |
+
+Le relecteur confirme les corrections du tour 1 sur les clips refaits (filet du gardien au sol, plus d'éclair au départ, étoile du poteau sur le montant, motif du club sous les trois relais, nuit lisible). La note 2 sur le téléphone et une partie des 3 viennent de clips des paliers B et C tournés avant ces corrections, et des images des dix stades pas encore tournées : il n'a pas pu les juger.
+
+Corrections faites ensuite :
+
+- **Contraste du palier 1** : sous l'étoile claire, l'étoile du club est assombrie de moitié ; elle ressort sur les sols pâles (Londres).
+- **Ballon et joueurs** : l'étoile du tacle se pose à côté du contact, plus sous les deux corps ; l'étoile du départ d'une spéciale est plus petite et un peu devant le pied ; un seul grand anneau, qui se referme en 0,3 s, à la frappe finale d'un combo d'équipe ; la bouffée de la frappe d'un penalty reste au ras du sol, sous la ligne du ballon vu par la caméra du tireur.
+- **Spéciales discrètes en gris** : sillages de la Spirale, de la Cuillère et de l'Arrêt plus larges ; semis et balises de Pomme de pin, Arrêt, Cloche, Arc et Bol agrandis.
+- **Mesure** : le banc mesure la couverture du ballon sur chaque image du dixième de seconde qui suit un événement, en plus d'une image sur trois.
+
+### Tour 3
+
+| # | Critère | Tour 1 | Tour 2 | Tour 3 |
+|---|---|---|---|---|
+| 1 | Les moments forts se sentent | 3 | 3 | 4 |
+| 2 | Ballon et joueurs visibles | 3 | 3 | 3 |
+| 3 | Un seul style | 4 | 4 | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 | 3 | 4 |
+| 5 | Minutage net | 3 | 4 | 3 |
+| 6 | Hiérarchie juste | 3 | 4 | 4 |
+| 7 | Son (d'après les mesures) | 4 | 4 | 4 |
+| 8 | Confort et réduction | 3 | 3 | 4 |
+| 9 | Téléphone et vue de dessus | 3 | 2 | 4 |
+| 10 | Nuit et stades | 3 | 3 | 4 |
+| 11 | Fluide | 4 | 4 | 3 |
+
+Le tour 3 juge les clips refaits après les corrections du tour 2, dont pour la première fois la vue trois quarts, le téléphone, le 1 920 × 1 080 et les dix stades. Les critères 5 et 11 retombent à 3 pour un seul défaut, vu sur trois clips : l'impact apparaît, disparaît deux images, puis revient. Ce défaut venait du banc et non du jeu : après chaque mesure de couverture, l'image « sans effets » restait affichée pendant un arrêt sur image. Corrigé (`vfx/index.ts`, `visible`).
+
+Corrections faites ensuite :
+
+- **Joueurs dégagés** : au départ d'une spéciale, quatre traits de recul au lieu de sept, partis à 0,9 m du ballon (`wall`) ; à la frappe finale d'un combo d'équipe, quatre formes de motif brèves, nées derrière le ballon (`triangle`, `correspondance`) ; l'éclat d'une spéciale sur un montant reste du côté du montant (`drive`).
+- **Tacle glissé** : étoile d'impact franche, à côté du contact.
+- **En gris** : la Cucchiaio sème des croix au sol, et non plus des anneaux proches des balises de la Cloche.
+
+Restent ouverts : la bulle du public pendant la reprise au ralenti d'un penalty (`penalty-gardien`, 0,43 du ballon sur une image) ; la boîte du porteur, qui n'est mesurée que lorsque quelqu'un a le ballon ; la secousse, qui ne se juge pas sur des images fixes (elle est vérifiée par les tests de `vfx-camera.test.mjs`).

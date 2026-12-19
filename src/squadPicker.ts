@@ -1,10 +1,14 @@
 import {lookBook} from './wardrobe.ts'
-import { getSquads, setSquads, squads, shirts, type Club } from './squads.ts'
-import { STADIUMS, type StadiumId } from './stadiums.ts'
+import { getSquads, setSquads, squads, shirts, roleLabel, type Club } from './squads.ts'
+import { STADIUMS, surfaceLabel, type StadiumId } from './stadiums.ts'
 import { badge, postcard } from './badges.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 
-const grounds=[...STADIUMS,{id:'random',name:'Surprise',city:'Au hasard',country:'10 terrains',
-  description:'Un nouveau tirage à chaque rencontre.',color:'#7442a7',surface:'Toutes surfaces'} as const]
+const grounds=[...STADIUMS,{id:'random',name:'Surprise',color:'#7442a7',
+  get city(){return bi('Au hasard','Random')},get country(){return bi('10 terrains','10 pitches')},
+  get description(){return bi('Un nouveau tirage à chaque rencontre.','A new draw for every match.')},
+  get surface(){return bi('Toutes surfaces','All surfaces')}
+} as const]
 let field:StadiumId|'random'='biyem'
 export const selectedStadium=()=>field
 export function setStadium(id:StadiumId|'random'){
@@ -31,17 +35,17 @@ export function fixtureDraft(){
 }
 
 type Input={navX:number;navY:number;confirm:boolean;pause:boolean;back:boolean}
-const arrow=(row:number,dir:number,what:string)=>`<button class="pgArrow" data-row="${row}" data-delta="${dir}" aria-label="${what} ${dir<0?'avant':'après'}">
+const arrow=(row:number,dir:number,what:string)=>`<button class="pgArrow" data-row="${row}" data-delta="${dir}" aria-label="${what} ${dir<0?bi('avant','· previous'):bi('après','· next')}">
   <svg viewBox="0 0 24 24"><path d="${dir<0?'M15 4l-8 8 8 8':'M9 4l8 8-8 8'}"/></svg></button>`
 function clubPanel(team:Club,idx:number,shirt:string){
-  const which=idx?'Adversaire':'Ton équipe'
+  const which=idx?bi('Adversaire','Opponent'):bi('Ton équipe','Your team')
   const strip=team.primary===shirt?team.secondary:team.primary
   return `<article class="pgSide" style="--kit:${shirt};--trim:${strip}">
     <h3>${which} <b>${String(team.id+1).padStart(2,'0')} / 11</b></h3>
     <div class="pgCarousel">${arrow(idx,-1,which)}<div class="pgLook">${badge(team)}${lookBook(team,idx)}</div>${arrow(idx,1,which)}</div>
     <strong>${team.name}</strong>
-    <p>${team.city} <i title="${shirt===team.primary?'Maillot':'Maillot de rechange'}"></i></p>
-    <ul>${team.players.map(m=>`<li><em>${m.role}</em>${m.name}</li>`).join('')}</ul>
+    <p>${team.city} <i title="${shirt===team.primary?bi('Maillot','Home kit'):bi('Maillot de rechange','Away kit')}"></i></p>
+    <ul>${team.players.map(m=>`<li><em>${roleLabel(m.role)}</em>${m.name}</li>`).join('')}</ul>
   </article>`
 }
 
@@ -56,7 +60,7 @@ export function squadPicker(onDone:()=>void){
     const [h,a]=getSquads()
     const ground=grounds.find(g=>g.id===field)!
     const text=squads[h].name+' · '+squads[a].name+' / '+ground.name
-    if(label){label.title=text;label.setAttribute('aria-label','Affiche · '+text)}
+    if(label){label.title=text;label.setAttribute('aria-label',bi('Affiche · ','Match setup · ')+text)}
   }
   try{
     const value=JSON.parse(localStorage.getItem('pg.fixture')??'null')
@@ -64,6 +68,13 @@ export function squadPicker(onDone:()=>void){
       &&setSquads(value[0],value[1]))setStadium(value[2])
   }catch{/* Revenir au terrain de départ si le stockage est indisponible. */}
   title()
+  onLanguageChange(()=>{
+    title()
+    if(!panel.open)return
+    const focus=[...panel.querySelectorAll('button')].findIndex(b=>b===document.activeElement)
+    render()
+    panel.querySelectorAll('button')[focus]?.focus({preventScroll:true})
+  })
   function select(i:number){
     row=(i+4)%4
     panel.querySelectorAll('.pgSide,.pgGround,.pgValidate').forEach((item,j)=>item.classList.toggle('pgFocus',row===j))
@@ -72,19 +83,20 @@ export function squadPicker(onDone:()=>void){
     const [a,b]=draft.sides.map(i=>squads[i])
     const [home,away]=shirts(a,b)
     const g=draft.ground
-    panel.innerHTML=`<div class="pgBanner"><h2 id="pgFixtureTitle">À l’affiche</h2>
-      <button aria-label="Annuler" data-close><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    const swap=bi('Échanger les équipes','Swap teams'),pitch=bi('Terrain','Pitch')
+    panel.innerHTML=`<div class="pgBanner"><h2 id="pgFixtureTitle">${bi('À l’affiche','Match setup')}</h2>
+      <button aria-label="${bi('Annuler','Cancel')}" data-close><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
       <section aria-live="polite" class="pgDuel">${clubPanel(a,0,home)}${clubPanel(b,1,away)}
-        <button aria-label="Échanger les équipes" title="Échanger les équipes" data-swap>
+        <button aria-label="${swap}" title="${swap}" data-swap>
           <svg viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>
         </button>
       </section>
-      <section class="pgGround" style="--venue:${g.color}" aria-live="polite">${arrow(2,-1,'Terrain')}
-        <figure class="lookIn">${postcard(g.id)}${g.id==='random'?'':'<canvas width="612" height="306" aria-label="Aperçu 3D de '+g.name+'"></canvas>'}</figure><div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
-        <p>${g.surface} · ${g.description}</p></div>${arrow(2,1,'Terrain')}</section>
+      <section class="pgGround" style="--venue:${g.color}" aria-live="polite">${arrow(2,-1,pitch)}
+        <figure class="lookIn">${postcard(g.id)}${g.id==='random'?'':'<canvas width="612" height="306" aria-label="'+bi('Aperçu 3D de ','3D preview of ')+g.name+'"></canvas>'}</figure><div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
+        <p>${g.id==='random'?g.surface:surfaceLabel(g.surface)} · ${g.description}</p></div>${arrow(2,1,pitch)}</section>
       <div class="pgBottom">
-        <button data-reset>Par défaut</button>
-        <button class="pgValidate" data-save>Valider <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+        <button data-reset>${bi('Par défaut','Reset')}</button>
+        <button class="pgValidate" data-save>${bi('Valider','Confirm')} <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
       </div>`
     select(row)
   }

@@ -17,7 +17,7 @@ test('Dessus au lancement, migration du défaut et conservation du choix',()=>{
   assert.ok(guardLens(1.7).distance<0&&penaltyLens(1.7).distance>0)
 })
 test('Les deux actifs, un ballon aérien et les lignes extrêmes restent dans la vue de dessus',()=>{
-  for(const rule of ['timed','sunday','three','mini'])for(const aspect of [375/667,390/844,844/390,768/1024,1.6,16/9]){
+  for(const rule of ['timed','mini'])for(const aspect of [375/667,390/844,844/390,768/1024,1.6,16/9]){
     const m=new Match({rule,control:'team',duo:'versus',difficulty:1,seed:4})
     const x=m.pitch.halfLength,z=m.pitch.halfWidth
     let prev

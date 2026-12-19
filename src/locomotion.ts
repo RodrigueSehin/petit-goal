@@ -1,3 +1,4 @@
+import {bi} from './i18n.ts'
 import { AnimCurve,AnimData,AnimTrack,AnimEvents,ANIM_BLEND_1D,INTERPOLATION_LINEAR,Quat,type Entity } from 'playcanvas'
 import { corpsDe } from './corps/index.ts'
 
@@ -68,7 +69,7 @@ let clips:AnimTrack[]=[]
 // Les pistes de rotation sont lues une fois. Le GLB ne contient aucune translation racine.
 export function readClips(bytes:ArrayBuffer){
  const data=new DataView(bytes),size=data.getUint32(12,true)
- if(data.getUint32(0,true)!==0x46546c67||bytes.byteLength!==data.getUint32(8,true))throw Error('Clips incomplets')
+ if(data.getUint32(0,true)!==0x46546c67||bytes.byteLength!==data.getUint32(8,true))throw Error(bi('Clips incomplets','Incomplete animations'))
  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,size)))
  const samples=(index:number,n:number)=>{
    const a=doc.accessors[index],v=doc.bufferViews[a.bufferView]
@@ -83,7 +84,7 @@ export function readClips(bytes:ArrayBuffer){
  visit(0,[])
  clips=gaits.map((name,i)=>{
    const clip=doc.animations[i]
-   if(clip.name!==name)throw Error('Allure manquante '+name)
+   if(clip.name!==name)throw Error(bi('Allure manquante ','Missing movement ')+name)
    const curves:AnimCurve[]=[],outputs:AnimData[]=[]
    for(const {target,sampler} of clip.channels){
      const path={entityPath:paths[target.node],component:'graph',propertyPath:['localRotation']}

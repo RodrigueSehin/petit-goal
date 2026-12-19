@@ -26,8 +26,14 @@ export function handOffset(side:number){
 // Les deux paumes se ferment sur les bords de la balle. Le coude sort du
 // plan du bras vers l'extérieur. Le bassin conserve l'appui des deux pieds.
 export function grip(upper:Segment,lower:Segment,side:number,center:Vec3,yaw:Quat){
-  const palm=handOffset(side)
   const target=yaw.transformVector(new Vec3(.165*side,-.139,-.034)).add(center)
+  reachPalm(upper,lower,side,target,yaw)
+}
+
+// La cible est le point de contact de la paume, en coordonnées du terrain.
+// Cette résolution sert aussi lors de la remise de la coupe.
+export function reachPalm(upper:Segment,lower:Segment,side:number,target:Vec3,yaw:Quat){
+  const palm=handOffset(side)
   const start=upper.getPosition()
   const axis=target.clone().sub(start), dist=axis.length()
   axis.normalize()

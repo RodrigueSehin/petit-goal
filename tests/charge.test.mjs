@@ -60,7 +60,7 @@ test('sur sortie de but, un appui court dégage et un maintien déclenche Flèch
 test('la charge est indisponible au penalty et à la touche, une passe annule la charge en cours', () => {
   const pen = new Match()
   pen.startShootoutForTesting()
-  const touch = new Match({ rule: 'three', difficulty: 1, control: 'team' })
+  const touch = new Match({ rule: 'mini', difficulty: 1, control: 'team' })
   touch.startThrowForTesting()
   for (const m of [pen, touch]) {
     assert.equal(m.canBoost, false)

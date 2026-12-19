@@ -50,7 +50,7 @@ function formes(c:Corps):Formes{
 export function poser(c:Corps,ctx:Contexte){
  const {pose}=c,m=c.memoire.secondaire,e=ctx.etat,dt=ctx.dt
  const neuf=ctx.coupure||dt<=0||dt>.15
- const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage||e.celebration
+ const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage||e.celebration||!!e.prise
  const v=Math.hypot(ctx.vitesse.x,ctx.vitesse.z)
  // Durée du cycle de foulée : 0,85 s en marche, 0,41 s au sprint.
  const tau=clamp(RETARD.cycle*2*Math.PI/(5+1.77*v),RETARD.min,RETARD.max)

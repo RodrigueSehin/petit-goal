@@ -2,12 +2,15 @@ import { decodePacket,framePacket } from '../src/duoProtocol.ts'
 import { progress,chargeAt } from '../src/specials/visual.ts'
 import { rays } from '../src/specials/rays.ts'
 import { cueSpecial } from '../src/specials/sound.ts'
+import { createEngine } from '../src/vfx/moteur.ts'
+import { createQuality,BUDGETS } from '../src/vfx/quality.ts'
+import { STRIDE } from '../src/vfx/pool.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Charge } from '../src/charge.ts'
 import { axes } from '../src/specials/catalog.ts'
-import { Match } from '../src/match.ts'
+import { CELEBRATION,Match } from '../src/match.ts'
 import { setSquads,squads } from '../src/squads.ts'
 import { catalog } from '../src/specials/catalog.ts'
 const shots=catalog.filter(s=>s.kind==='shot')
@@ -227,7 +230,7 @@ test('22 • aucune spéciale au tirage ou pendant une tentative, même avec la 
   for(const s of catalog){
     index(s)
     const m=new Match({rule:'timed',control:'team',difficulty:1,seed:93,duo:'versus'})
-    m.startShootoutForTesting()
+    assert.ok(m.startShootoutForTesting())
     for(let j=0;j<7*120&&m.shootout;j++){
       assert.equal(m.canBoost||m.secondBoost,false)
       assert.equal(m.chargeTarget(),-1)
@@ -236,6 +239,29 @@ test('22 • aucune spéciale au tirage ou pendant une tentative, même avec la 
       m.update(1/120,attempt,attempt)
       assert.ok(!m.events.includes('boost'))
     }
+  }
+}))
+
+test('Tonnerre au troisième but • le sillage s’arrête, seul Petit Goal se termine',()=>campaign(()=>{
+  setSquads(0,1)
+  for(const rule of ['timed','mini']){
+    const m=new Match({rule,control:'team',difficulty:1,seed:7})
+    m.score[0]=2
+    const x=m.pitch.halfLength-8
+    Object.assign(m.players[0],{x,z:0})
+    Object.assign(m.ball,{x:x+.6,z:0})
+    for(const p of m.players)if(p.team===1)Object.assign(p,{x:p.id,z:p.id%2?-6:6,think:4})
+    m.update(1/120,{...keys,shoot:true,boost:true})
+    assert.deepEqual(m.events,['kick','boost'])
+    assert.ok(rays(m,false))
+    for(let i=0;i<120&&m.phase==='play';i++)m.update(1/120)
+    assert.equal(m.phase,'goal')
+    assert.deepEqual(m.score,[3,0])
+    assert.equal(m.report.data.moments[0].special,true)
+    assert.equal(rays(m,false),false)
+    for(let i=0;i<CELEBRATION*120;i++)m.update(1/120)
+    assert.equal(m.phase,rule==='mini'?'end':'play')
+    assert.equal(m.shootout,false)
   }
 }))
 
@@ -341,23 +367,33 @@ test('Réception du second poste • charge, signal audio et phase visuelle du c
   assert.ok(Math.abs(progress(m,7)-progress(view,7))<.08)
 }))
 
-test('Projection • traînée 3D bornée et désactivable, sans effet sur le match',()=>campaign(()=>{
+test('Projection • sillage 3D borné et désactivable, sans effet sur le match',()=>campaign(()=>{
+  // Le tracé de segments a rejoint le système d'effets (src/vfx) : rays ne
+  // garde que la condition de vol. Le dessin, ses plafonds et le
+  // resserrement du champ sont vérifiés dans tests/vfx-speciales.test.mjs.
   const data=shots.find(t=>t.id==='thunder')
   const m=fire(data,0,14,0,.5)
-  const before=JSON.stringify(m),camera={fov:40}
-  let count=0
-  const draw=rays({drawLines(points,colors){
-    assert.equal(colors.length,points.length)
-    for(const p of points)assert.ok(Number.isFinite(p.x+p.y+p.z))
-    count+=points.length/2
-  }})
-  draw(m,camera,1,true)
-  assert.equal(count,0)
-  assert.equal(camera.fov,40)
-  draw(m,camera,1,false)
-  assert.equal(count,24)
-  assert.ok(camera.fov<40)
+  const before=JSON.stringify(m)
+  assert.equal(rays(m,true),false)
+  assert.equal(rays(m,false),true)
   assert.equal(JSON.stringify(m),before)
+  const engine=createEngine(createQuality('high',{mobile:false,cores:8,memory:16}))
+  engine.step(m,1/60,{quiet:true})
+  assert.equal(engine.pool.count,0)
+  assert.equal(engine.feel.offset(true).fov,1)
+  let narrow=1,peak=0
+  for(let i=0;i<24;i++){
+    engine.step(m,1/60,{})
+    narrow=Math.min(narrow,engine.feel.offset(true).fov)
+    peak=Math.max(peak,engine.pool.count)
+    for(let j=0;j<engine.pool.count*STRIDE;j++)assert.ok(Number.isFinite(engine.pool.data[j]))
+    if(i%2)m.update(1/120)
+  }
+  assert.ok(peak>0&&peak<=BUDGETS.high.particles)
+  assert.ok(narrow<1&&narrow>.97)
+  assert.equal(engine.ribbons.list.filter(r=>r.key>=0).length,1)
+  m.shootout=true
+  assert.equal(rays(m,false),false)
 }))
 
 test('Actions de champ • feinte de sortie et la portée de la glissade',()=>campaign(()=>{

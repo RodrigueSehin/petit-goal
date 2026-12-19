@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {enableAnalytics} from '../src/analytics.ts'
-import {glyph,hints,commands} from '../src/glyphs.ts'
+import {buttonIcon,glyph,hints,commands,touchLabels} from '../src/glyphs.ts'
+import {setLanguage} from '../src/i18n.ts'
 import {guidePage,devices} from '../src/guide.ts'
 import {setupFullscreen} from '../src/fullscreen.ts'
 import {Match} from '../src/match.ts'
@@ -13,7 +14,7 @@ import {Practice} from '../src/training.ts'
 test('Touches • un gabarit commun dans les commandes et les indications de match',()=>{
   for(const [page,device] of devices.entries()){
     const guide=guidePage(page)
-    assert.equal(guide.includes('id="stickSide"'),device==='touch')
+    assert.doesNotMatch(guide,/stickSide|buttonSize|pgSpotSettings|fieldMixer/)
     for(const [a] of commands){
       const icon=glyph(device,a)
       assert.ok(guide.includes(icon))
@@ -30,6 +31,65 @@ test('Touches • un gabarit commun dans les commandes et les indications de mat
     assert.ok(hints(device,true,false,false).html.includes('Tacle'))
     assert.ok(hints(device,false,true,false).html.includes('Dégager'))
   }
+})
+
+test('Combos • les raccourcis et les commandes partagent les mêmes icônes de boutons',()=>{
+  for(const [device,keys] of Object.entries({
+    ps:['cross','square','triangle','circle','L1','R1','L2','R2','L3','R3','stickL','stickR'],
+    xbox:['A','B','X','Y','LB','RB','LT','RT','stickL','stickR'],
+    keyboard:['J','K','L','Ctrl','Shift','Space','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown','WASD','ZQSD']
+  })){
+    const icons=keys.map(key=>buttonIcon(device,key))
+    assert.equal(new Set(icons).size,keys.length)
+    for(const icon of icons){
+      assert.match(icon,/^<svg class="keycap (pad|key)".* role="img" aria-label="[^"]+"/)
+      assert.doesNotMatch(icon,/undefined|NaN/)
+    }
+  }
+  assert.equal(buttonIcon('keyboard','KeyJ'),glyph('keyboard','pass'))
+  assert.equal(buttonIcon('keyboard','Maj'),glyph('keyboard','sprint'))
+  assert.equal(buttonIcon('ps','stickL'),glyph('ps','move'))
+  assert.equal(buttonIcon('xbox','A'),glyph('xbox','pass'))
+  assert.equal(buttonIcon('touch','Passe'),'Passe')
+})
+
+test('Guide • les schémas et les gestes utilisent les touches propres à chaque appareil',()=>{
+  for(const [i,device] of devices.entries()){
+    const guide=guidePage(i)
+    const map=guide.slice(guide.indexOf('<svg class="controlsMap"'),guide.indexOf('<ul>'))
+    const skills=guide.slice(guide.indexOf('<section class="coach">'),guide.indexOf('</section>'))
+    assert.doesNotMatch(map,/×|○|△|□|undefined|NaN/)
+    assert.equal(skills.match(/class="skillLine"/g)?.length,5)
+    if(device==='touch'){
+      assert.match(skills,/class="finger">Geste</)
+      assert.match(skills,/class="finger">Tir<.*class="finger">Passe</)
+      continue
+    }
+    const codes=device==='keyboard'?['E','P','K','J']:device==='ps'?['stickR','cross','circle']:['stickR','A','B']
+    for(const key of codes){
+      assert.ok(map.includes('data-keycap="'+key+'"'))
+      assert.ok(skills.includes(buttonIcon(device,key)))
+    }
+    const buttons=map.matchAll(/<svg [^>]*class="keycap [^>]*>/g)
+    for(const [tag] of buttons)assert.match(tag,/width="\d+" height="\d+"/)
+  }
+})
+
+test('Langue • les libellés et les icônes déjà en cache suivent la langue active',()=>{
+  const french=buttonIcon('ps','cross')
+  assert.match(french,/aria-label="Croix"/)
+  try{
+    setLanguage('en')
+    assert.match(glyph('ps','pass'),/aria-label="Cross".*<title>Cross<\/title>/)
+    assert.match(buttonIcon('keyboard','ShiftRight'),/aria-label="Right Shift"/)
+    assert.match(buttonIcon('xbox','stickR'),/aria-label="Right stick"/)
+    assert.equal(touchLabels.shoot,'Shoot')
+    assert.equal(glyph('touch','pass'),'Pass')
+    assert.equal(commands[0][1],'Move')
+  }finally{setLanguage('fr')}
+  assert.equal(glyph('ps','pass'),french)
+  assert.equal(touchLabels.shoot,'Tir')
+  assert.equal(commands[0][1],'Se déplacer')
 })
 
 test('DualSense • croix, cercle, triangle et carré correspondent aux bonnes actions',()=>{
@@ -109,7 +169,7 @@ test('Galerie • cartes du menu et effectifs restent synchronisés à chaque ch
     const gallery=roster(id=>{selected=id})
     assert.equal(new Set(portraits).size,8)
     assert.equal(new Set(SIGNATURES.map(v=>v.name)).size,8)
-    for(const rule of ['timed','three','sunday','mini','timed']){
+    for(const rule of ['timed','mini','timed']){
       const m=new Match({difficulty:1,control:'team',rule})
       const order=squadOrder(m.hasKeepers)
       gallery.arrange(m.hasKeepers)

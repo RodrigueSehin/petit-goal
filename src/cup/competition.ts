@@ -1,0 +1,219 @@
+import {squads} from '../squads.ts'
+import {catalog} from '../specials/catalog.ts'
+import {STADIUMS,stadiumById,type StadiumId} from '../stadiums.ts'
+import {verdict} from '../shootout/series.ts'
+
+type Pair=[number,number]
+type Score={score:Pair;pens?:Pair|null}
+type Stats={goals:number[];assists:number[];points:number[];saves:number}
+export type CupResult=Score&Stats&{round?:number}
+export type CupGame={a:number;b:number;score:Pair|null;pens:Pair|null;winner:number|null}
+export type Cup=Stats&{
+  team:number;difficulty:0|1|2;round:number;champion:number|null
+  stadiums:StadiumId[];rounds:CupGame[][];gf:number;ga:number
+}
+export type CupRecords={
+  entries:number;finals:number;wins:number;streak:number;bestStreak:number
+  titles:number[];goals:number[][]
+}
+export type CupBook={cup:Cup|null;records:CupRecords}
+
+const key='pg.cup.v1'
+const zero=()=>[0,0,0,0]
+function blank():CupBook{
+  return {cup:null,records:{entries:0,finals:0,wins:0,streak:0,bestStreak:0,
+    titles:squads.map(()=>0),goals:squads.map(zero)}}
+}
+const emptyGame=(a=-1,b=-1):CupGame=>({a,b,score:null,pens:null,winner:null})
+const sum=(v:number[])=>v.reduce((a,b)=>a+b,0)
+const add=(a:number[],b:number[])=>a.map((v,i)=>v+b[i])
+const club=(n:number)=>Number.isInteger(n)&&n>=0&&n<squads.length
+const count=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<1e9
+const counts=(a:number[],n=4)=>Array.isArray(a)&&a.length===n&&a.every(count)
+const validStats=(s:Stats,gf:number)=>counts(s.goals)&&counts(s.assists)&&counts(s.points)&&
+  count(s.saves)&&sum(s.goals)<=gf&&sum(s.assists)<=gf
+
+// Tirages sans remise. L'ordre des manches reste celui du tableau, y compris
+// si l'équipe du joueur arrive par la branche inférieure.
+function draw<T>(pool:T[],size:number,random:()=>number){
+  return Array.from({length:size},()=>pool.splice(Math.floor(random()*pool.length),1)[0])
+}
+export function drawCup(book:CupBook,team:number,difficulty:Cup['difficulty'],random=Math.random):CupBook{
+  if(!club(team)||![0,1,2].includes(difficulty))throw new RangeError('Tirage invalide')
+  const teams=draw(squads.map(s=>s.id).filter(id=>id!==team),7,random)
+  teams.splice(Math.floor(random()*8),0,team)
+  const quarters=Array.from({length:4},(_,i)=>emptyGame(teams[i*2],teams[i*2+1]))
+  const cup:Cup={team,difficulty,round:0,champion:null,
+    stadiums:draw(STADIUMS.map(s=>s.id),7,random),
+    rounds:[quarters,[emptyGame(),emptyGame()],[emptyGame()]],
+    gf:0,ga:0,goals:zero(),assists:zero(),points:zero(),saves:0}
+  const records={...book.records,entries:book.records.entries+1}
+  if(book.cup?.champion===null)records.streak=0
+  return {cup,records}
+}
+
+export function currentGame(cup:Cup){
+  if(cup.champion!==null)return null
+  return cup.rounds[cup.round].find(g=>g.a===cup.team||g.b===cup.team)??null
+}
+
+// L’ordre des sept terrains suit les quatre quarts, les deux demies et la finale.
+export function cupStadium(cup:Cup,round:number,g:CupGame):StadiumId{
+  return cup.stadiums[[0,4,6][round]+cup.rounds[round].indexOf(g)]
+}
+
+function validScore({score,pens}:Score){
+  return counts(score,2)&&(score[0]===score[1]
+    ? !!pens&&counts(pens,2)&&pens[0]!==pens[1] : pens==null)
+}
+
+function finish(game:CupGame,{score,pens}:Score):CupGame{
+  const [a,b]=pens??score
+  return {...game,score,pens:pens??null,winner:a>b?game.a:game.b}
+}
+
+// Trois tirs, arrêt anticipé puis mort subite. À égalité après la série,
+// seul le premier duel décisif départage deux tireurs de même niveau.
+function shootout(random:()=>number):Pair{
+  const shots:Pair=[0,0],pens:Pair=[0,0],first=random()<.5?0:1
+  for(let i=0;i<6;i++){
+    const side=(i+first)%2
+    shots[side]++
+    if(random()<.73)pens[side]++
+    if(verdict(pens,shots,true).over)return pens
+  }
+  pens[random()<.5?0:1]++
+  return pens
+}
+
+// Pas de classement fixe des clubs. Le terrain et le profil des spéciales
+// modulent les occasions de chaque camp selon les mêmes règles.
+const styles=squads.map(s=>catalog.filter(move=>move.team===s.id).map(move=>move.kind))
+function simulate(game:CupGame,id:StadiumId,random:()=>number):Score{
+  const ground=stadiumById(id)
+  function attack(team:number,opponent:number){
+    const ours=styles[team],theirs=styles[opponent]
+    const chance=.24*ground.run+(squads[team].home===id ? .02 : 0)-(theirs.includes('defence') ? .02 : 0)
+    let goals=0
+    for(let i=0;i<6;i++)if(random()<chance)goals++
+    // Une occasion spéciale. Les passes profitent des sols rapides, les
+    // dribbles des sols lents. Une parade spéciale réduit la conversion.
+    const move=ground.b<1.6?'pass':'dribble'
+    const bonus=ours.filter(k=>k===move||k==='shot').length*.035
+    if(random()<.36+bonus-(theirs.includes('keeper') ? .055 : 0))goals++
+    return goals
+  }
+  const score:Pair=[attack(game.a,game.b),attack(game.b,game.a)]
+  return {score,pens:score[0]===score[1]?shootout(random):null}
+}
+
+// Les scores reçus sont dans l'ordre joueur / adversaire. Seul le tableau
+// les remet dans l'ordre du tirage. Les tirs au but ne gonflent jamais les buts.
+export function advanceCup(book:CupBook,result:CupResult,random=Math.random):CupBook{
+  const old=book.cup
+  if(!old||old.champion!==null||result.round!==undefined&&result.round!==old.round)return book
+  const mine=currentGame(old)
+  if(!mine||!validScore(result)||!validStats(result,result.score[0]))return book
+  const order=(pair:Pair):Pair=>mine.a===old.team?[...pair]:[pair[1],pair[0]]
+  const played=finish(mine,{score:order(result.score),pens:result.pens&&order(result.pens)})
+  const won=played.winner===old.team
+  const cup:Cup={...old,rounds:old.rounds.slice(),
+    gf:old.gf+result.score[0],ga:old.ga+result.score[1],saves:old.saves+result.saves,
+    goals:add(old.goals,result.goals),assists:add(old.assists,result.assists),points:add(old.points,result.points)}
+  const records={...book.records,streak:won?book.records.streak+1:0,
+    goals:book.records.goals.map((v,i)=>i===cup.team?add(v,result.goals):v)}
+  records.bestStreak=Math.max(records.streak,records.bestStreak)
+  // Une défaite clôt aussi les tours restants pour attribuer la coupe.
+  for(let r=old.round;r<3;r++){
+    const games=cup.rounds[r].map(g=>g===mine?played:finish(g,simulate(g,cupStadium(cup,r,g),random)))
+    cup.rounds[r]=games
+    if(r===2){
+      cup.champion=games[0].winner
+      if(won){
+        records.wins++
+        records.titles=records.titles.slice()
+        records.titles[cup.team]++
+      }
+      break
+    }
+    cup.rounds[r+1]=Array.from({length:games.length/2},(_,i)=>emptyGame(games[2*i].winner!,games[2*i+1].winner!))
+    if(won){
+      cup.round=r+1
+      if(cup.round===2)records.finals++
+      break
+    }
+  }
+  return {cup,records}
+}
+
+export function awards(cup:Cup){
+  const {goals,assists,points,saves}=cup
+  const best=(a:number[],b:number[],c:number[])=>[0,1,2,3].sort((i,j)=>a[j]-a[i]||b[j]-b[i]||c[j]-c[i])[0]
+  // Le relevé du match inclut déjà les arrêts dans les points du gardien.
+  const merit=points.slice()
+  merit[2]=Math.max(merit[2],saves)
+  return {scorer:sum(goals)?best(goals,assists,merit):-1,
+    mvp:sum(merit)+sum(goals)+sum(assists)?best(merit,goals,assists):-1}
+}
+
+function validRecords(r:CupRecords){
+  return r&&[r.entries,r.finals,r.wins,r.streak,r.bestStreak].every(count)&&
+    r.entries>=r.finals&&r.finals>=r.wins&&r.streak<=r.bestStreak&&r.bestStreak<=r.entries*3&&
+    counts(r.titles,squads.length)&&sum(r.titles)===r.wins&&
+    Array.isArray(r.goals)&&r.goals.length===squads.length&&r.goals.every(v=>counts(v))
+}
+
+function validCup(c:Cup){
+  if(!c||!club(c.team)||![0,1,2].includes(c.difficulty)||![0,1,2].includes(c.round)||
+    !count(c.gf)||!count(c.ga)||!validStats(c,c.gf)||
+    !Array.isArray(c.stadiums)||c.stadiums.length!==7||new Set(c.stadiums).size!==7||
+    !c.stadiums.every(id=>STADIUMS.some(s=>s.id===id))||
+    !Array.isArray(c.rounds)||c.rounds.length!==3)return false
+  const teams=new Set<number>()
+  let gf=0,ga=0,last=-1
+  for(const [r,games] of c.rounds.entries()){
+    if(!Array.isArray(games)||games.length!==[4,2,1][r])return false
+    for(const [i,g] of games.entries()){
+      if(!g)return false
+      if(!r){
+        if(!club(g.a)||!club(g.b))return false
+        teams.add(g.a);teams.add(g.b)
+      }else{
+        const previous=c.rounds[r-1]
+        if(g.a!==(previous[i*2].winner??-1)||g.b!==(previous[i*2+1].winner??-1))return false
+      }
+      const ours=g.a===c.team||g.b===c.team
+      if(ours)last=r
+      if(c.champion===null&&r>=c.round){
+        if(g.score!==null||g.pens!==null||g.winner!==null)return false
+        continue
+      }
+      if(!g.score||g.pens===undefined||!validScore({score:g.score,pens:g.pens})||
+        g.winner!==finish(g,{score:g.score,pens:g.pens}).winner)return false
+      if(ours){
+        gf+=g.score[g.a===c.team?0:1]
+        ga+=g.score[g.a===c.team?1:0]
+      }
+    }
+  }
+  return teams.size===8&&last===c.round&&gf===c.gf&&ga===c.ga&&c.champion===c.rounds[2][0].winner
+}
+
+// Tableau et palmarès sont sérialisés en une seule écriture. Relire le
+// résultat d'une finale n'exécute ni simulation, ni incrément des compteurs.
+export function loadCup(storage?:Pick<Storage,'getItem'>):CupBook{
+  try{
+    const data=JSON.parse((storage??localStorage).getItem(key)??'null')
+    if(data&&validRecords(data.records)){
+      const cup=validCup(data.cup)?data.cup:null
+      return {cup,records:data.records}
+    }
+  }catch{/* L'accès au stockage peut être bloqué par le navigateur. */}
+  return blank()
+}
+export function saveCup(book:CupBook,storage?:Pick<Storage,'setItem'>){
+  try{
+    ;(storage??localStorage).setItem(key,JSON.stringify(book))
+    return true
+  }catch{return false}
+}

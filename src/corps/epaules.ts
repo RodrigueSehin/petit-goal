@@ -81,7 +81,7 @@ export function poser(c:Corps,ctx:Contexte){
  qC.mul2(pose.colonne,pose.buste)
  qI.copy(qC).conjugate()
  pose.colonne.transformVector(c.repos.buste,tC).add(c.repos.colonne)
- const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage
+ const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage||!!e.prise
  const gain=1-(1-CLAVICULE.foulee)*t.foulee
  const libreVolte=1-c.demande.foulee.volte
  const frein=tenue?0:Math.min(1,c.demande.foulee.frein)*libreVolte

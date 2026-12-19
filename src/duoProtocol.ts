@@ -1,8 +1,10 @@
 import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
 import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
+import { modes } from './shootout/modes.ts'
 
-export const PROTOCOL = 5
+// Les indices de règle ont changé de sens avec le passage à deux modes.
+export const PROTOCOL = 6
 export const GAME_VERSION = '0.9.0'
 export type Duel = 'versus' | 'coop'
 export type Setup = {
@@ -15,7 +17,7 @@ const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
 const uint=(n:unknown,max:number)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
 export function validSetup(v:unknown):v is Setup{
   const s=v as Partial<Setup> | null
-  return !!(s && (s.mode==='versus'||s.mode==='coop') && uint(s.rule,3) && uint(s.level,2)
+  return !!(s && (s.mode==='versus'||s.mode==='coop') && uint(s.rule,modes.length-1) && uint(s.level,2)
     && typeof s.flipped==='boolean' && s.fixture && uint(s.fixture.home,10)
     && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,9))
 }

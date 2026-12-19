@@ -146,7 +146,7 @@ test('Clavicules • elles montent, avancent et reculent avec le bras, dans les 
 test('Match simulé • coude jamais en hyperextension, tête jamais retournée, pose continue',()=>{
  let plus=Infinity,cou=0,nuque=0,images=0
  for(let seed=1;seed<=4;seed++){
-  const m=new Match({seed,difficulty:seed%3,control:'team',rule:seed%2?'timed':'sunday'}),rigs=m.players.map(p=>joueur(p.id))
+  const m=new Match({seed,difficulty:seed%3,control:'team',rule:'timed'}),rigs=m.players.map(p=>joueur(p.id))
   jouer(m,rigs,60*16,(r,p,e)=>{
    images++
    // La touche et la prise allongent le bras vers le ballon : le pli n'y a pas le même sens.

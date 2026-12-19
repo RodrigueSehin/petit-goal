@@ -104,25 +104,21 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .result #title{font-size:3.28em}
 .lessons #title{font-size:2.03em}
 .manual #title{font-size:2.62em}
-.station{display:grid;gap:.4em;grid-template-columns:1fr 1fr;margin:.86em 0}
-.station button{padding:.53em .32em;font-size:1em;justify-content:start;gap:.4em;text-align:left;background:#042d37;border:1px solid #73c1aa5c}
-.station button b{color:var(--gold)}
-.station button[aria-pressed=true],.manual #details nav [aria-pressed=true]{background:var(--teal);color:var(--pen)}
-.station button[aria-pressed=true] b{color:#084c44}
-.station button:last-child{grid-column:span 2;justify-content:center}
+.manual #details nav [aria-pressed=true]{background:var(--teal);color:var(--pen)}
 
 /* Le guide défile entre les sélecteurs et la commande de retour. */
 .manual .signboard{font-size:clamp(13px,min(1.16vw,2.1dvh),24px);width:37.5em}
 .manual .panel{display:flex;flex-direction:column;padding-top:2.37em;padding-bottom:2.08em;overflow:hidden}
 .manual .boardHeading,.lessons .boardHeading{margin:.62em 0 1.12em}
-.manual #details{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73daba99 transparent;line-height:1.3}
+.manual #details{display:flex;flex-direction:column;min-height:0}
+.manual #guideBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73daba99 transparent;line-height:1.3}
 .manual #details:focus-visible{outline:2px dotted var(--teal)}
-.manual #details nav{display:flex;justify-content:space-between;gap:.15em;position:sticky;top:0;background:#094649;z-index:1;padding:.25em 0;border-bottom:2px solid #67dfbc66}
+.manual #details nav{display:flex;justify-content:space-between;gap:.15em;flex:none;background:#094649;padding:.25em 0;border-bottom:2px solid #67dfbc66}
 .manual #details nav button{padding:.58em .48em;gap:.3em;text-transform:uppercase;font-style:italic;flex:auto}
-.manual #details>p{margin:.6em 0;font-size:.94em}
-.manual #details>p:first-of-type{font:700 1em/1.25 var(--hand);color:#8bedd2;margin:.8em 0}
+.manual #guideBody>p{margin:.6em 0;font-size:.94em}
+.manual #guideBody>p:first-of-type{font:700 1em/1.25 var(--hand);color:#8bedd2;margin:.8em 0}
 .manual ul{display:grid;grid-template-columns:1fr 1fr;grid-gap:0 1.35em;list-style:none;padding:0;margin:0 0 1em}
-.manual li,.manual #details>div{display:flex;align-items:center;gap:.23em;justify-content:space-between;border-bottom:1px solid #76cca944;font:700 1.11em/1.1 var(--bold);padding:.27em .05em}
+.manual li{display:flex;align-items:center;gap:.23em;justify-content:space-between;border-bottom:1px solid #76cca944;font:700 1.11em/1.1 var(--bold);padding:.27em .05em}
 .manual .coach{padding:.72em .9em;background:#062c3899;border-left:.27em solid #ffa71e}
 .manual .coach b{font:700 1em var(--bold);color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
 .manual .coach p{margin:.24em 0 .6em;font-size:.93em}
@@ -130,10 +126,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 #details .capGroup{--key:clamp(27px,2.4vw,36px);vertical-align:middle;flex:none}
 #details .keycap.key .cap{stroke:var(--pen);fill:#fffbec}
 #details .keycap.pad .cap{stroke:#fff8d7}
-#details .finger,#details div button{display:inline-flex;background:var(--pen);color:#fff9dc;border-radius:.22em;padding:.23em .43em;letter-spacing:0;font:700 .95em var(--bold);text-transform:none}
-#details div button{min-width:7em;background:#057965;padding:.55em}
-#details div button:after{content:'⇄'}
-#details div button:is(:hover,:focus-visible){background:var(--teal);color:var(--pen)}
+#details .finger{display:inline-flex;background:#8ceed1;color:var(--pen);border-radius:.38em;padding:.18em .45em;letter-spacing:0;font:700 1em var(--bold);text-transform:none;box-shadow:inset 0 -.13em #3fbba1}
 #details .coach .capGroup small{display:none}
 .manual .decisions{padding-top:.52em}
 .manual .decisions #continue{min-height:2.08em;font-size:1.44em;justify-content:center}
@@ -168,9 +161,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   .manual .panel{padding:1.7em 1.87em 1.54em}
   .manual #details nav button{padding:.44em .21em}
   .manual .corner,.lessons .corner{display:none}
-  .manual #details>p:first-of-type{margin:.35em 0}
-  .station{margin:.45em 0 .68em}
-  .station button{font-size:1.08em;padding:.43em .14em}
+  .manual #guideBody>p:first-of-type{margin:.35em 0}
 }
 @media (orientation:portrait){
   #overlay{justify-content:center;align-items:end;padding:0 0 max(3.5dvh,env(safe-area-inset-bottom))}
@@ -189,7 +180,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   .manual #details nav button svg{display:none}
   .manual ul{grid-template-columns:1fr}
   .manual .decisions #continue{min-height:2.37em}
-  .manual #details>p,.manual .coach p,.station button{font-size:1.06em}
+  .manual #guideBody>p,.manual .coach p{font-size:1.06em}
 }
 @media(max-width:640px) and (orientation:landscape){
   .corner{letter-spacing:.05em}
@@ -213,7 +204,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 }
 @media (orientation:landscape) and (max-height:530px){
   .lessons .decisions button,.lessons .decisions #continue{min-height:2em;font-size:1.4em}
-  .station{gap:.26em}
 }
 @media (orientation:portrait) and (max-aspect-ratio:1/2){
 }
@@ -227,7 +217,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 #overlay.manual #details svg.controlsMap{width:100%;height:auto;min-height:120px;max-height:210px;aspect-ratio:320/144;stroke:none}
 @media (min-width:1000px) and (min-height:660px){
   .manual .boardHeading{margin-bottom:.75em}
-  .manual #details>p:first-of-type{margin:.55em 0}
+  .manual #guideBody>p:first-of-type{margin:.55em 0}
   .manual #details li{padding-block:.19em}
   #overlay.manual #details svg.controlsMap{max-height:min(210px,22dvh)}
 }
@@ -243,7 +233,8 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 }
 #overlay.frozen .signboard{flex:none}
 #overlay.frozen .tally span:before{box-shadow:inset 0 0 0 5em #00192477}
-#overlay.frozen .decisions button,#overlay.frozen .station button{min-height:44px}
+#overlay.frozen .decisions button{min-height:44px}
+#overlay.frozen:not(.manual) #continue{min-height:48px;padding-block:7px}
 #matchPlayers{
   order:2;overflow:auto;scrollbar-width:thin;scrollbar-color:#72ddbb88 #002932;
   min-width:0;max-width:min(52vw,55em);max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -281,7 +272,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   #matchPlayers .face{width:2.83em;height:2.83em}
   #matchPlayers strong{display:block;margin:.14em 0}
   #overlay .manual .signboard{align-self:center}
-  .frozen:not(.manual) .panel{max-height:74dvh}
+  .frozen:not(.manual) .panel{max-height:calc(74dvh + 6px)}
 }
 @media(orientation:landscape) and (max-height:480px){
   #overlay.frozen:not(.manual){gap:3vw;padding-inline:max(2.7vw,env(safe-area-inset-left)) max(2.7vw,env(safe-area-inset-right))}
@@ -295,12 +286,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   #matchPlayers .face{width:3em;height:3em}
 }
 
-#matchPlayers output:not([hidden]){
-  display:block;position:sticky;bottom:0;padding:.48em 1em;background:#06343c;
-  color:#a4ffe1;border-top:1px solid #50c6a8;font:700 1.05em/1.18 var(--bold);
-  text-align:center;white-space:pre;pointer-events:none
-}
-#matchPlayers{scroll-padding-block:1em 3em}
 @media(min-width:1100px) and (min-height:680px){
   #matchPlayers{font-size:clamp(13px,min(1.08vw,1.7dvh),20px);width:50vw}
   #matchPlayers section{padding-bottom:.38em}
@@ -313,3 +298,18 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   #matchPlayers article{padding:.34em .25em;gap:.48em}
   #matchPlayers h3{padding:.39em 0 .25em}
 }
+
+#details .coach,#guideBody>p{--key:clamp(21px,1.65em,31px)}
+#details .comboGuide strong{color:var(--teal)}
+#details .comboGuide .comboSteps{background:#021e2780;border-radius:.46em;padding:.7em;line-height:1.55}
+#details .comboStep{display:inline-block;margin-top:.27em}
+#details .comboGuide .comboStep::first-letter{color:var(--gold)}
+#details .comboGuide .comboSteps strong{font-family:var(--bold);font-size:1.18em}
+
+#guideCombo{background:#042e38;border:1px solid #54ae96;color:var(--teal);text-transform:uppercase;
+  padding:.35em .62em;gap:.3em;white-space:nowrap;min-height:2.15em;line-height:1}
+#guideCombo:hover{background:#086059;color:#fff6cd}
+#guideCombo svg{width:1em;height:1em;stroke-width:2.8}
+#guideCombo.up svg{transform:rotate(180deg)}
+@media(max-height:530px) and (orientation:landscape){#guideCombo{margin-right:2em}}
+@media(max-width:390px) and (orientation:portrait){#guideCombo{font-size:1em}}

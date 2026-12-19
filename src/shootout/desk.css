@@ -15,23 +15,14 @@ body.spotInput #hud :is(#restart,#activeCard,#touch,#duoTouch,#duoBadge),body.pe
 .spotMeter:before{content:"";position:absolute;inset:0 25% 0 55%;background:#1bf0ad52;box-shadow:inset 1px 0 #a1ffd8,inset -1px 0 #a1ffd8}
 .spotMeter i{display:block;position:absolute;inset:0;background:linear-gradient(90deg,#dfebe6 0 55%,#42ffc7 55% 75%,#ffc539 75% 86%,#ff6950 86%);clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 .spotMeter:after{content:"";position:absolute;left:var(--p);inset-block:-.25em;background:white;border:1px solid #062632;width:.18em}
-.spotHelp{position:absolute;bottom:max(2.2%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:.35em;padding:.4em .85em;background:var(--shade);text-align:center;font-size:.95em;max-width:52%;white-space:nowrap;box-shadow:0 2px #0f8073}
+.spotHelp{--key:clamp(18px,3.25vw,26px);position:absolute;bottom:max(2.2%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:.35em;padding:.4em .85em;background:var(--shade);text-align:center;font-size:.95em;max-width:52%;white-space:nowrap;box-shadow:0 2px #0f8073}
 #spotDesk button{position:absolute;bottom:8%;right:5%;background:var(--sun);color:#072a30;font:1.24em var(--display);text-transform:uppercase;border-radius:50%;width:4.1em;aspect-ratio:1;box-shadow:0 4px #372119,0 0 0 3px #0f3441}
 #spotDesk button.spotAlt{right:auto;left:5%;bottom:40%;background:var(--mint);font-size:1em}
 #spotDesk button:active{scale:.94}
-.pgSpotSettings{padding:.8em}
-.pgSpotSettings b{color:var(--sun);text-transform:uppercase}
-.pgSpotSettings p{margin:.3em 0 .6em}
-.manual .pgSpotSettings button{margin:.3em 0;width:100%;min-height:48px;background:#08262c;color:white;font:700 1em var(--bold);justify-content:space-between;padding:.55em .85em}
-.pgSpotSettings button:after{content:"Non";margin-left:auto;color:#f8d992}
-.pgSpotSettings button[aria-pressed=true]:after{content:"Oui";color:#74ffca}
 @media(max-height:500px){.spotPad{font-size:13px;width:10.5em;bottom:6%;left:2.4%}.spotHelp{font-size:12px}.spotTarget{border-width:1.5px}}
-@media(max-aspect-ratio:1){.spotPad{bottom:13%}.spotHelp{max-width:94%;width:max-content;white-space:normal;bottom:5%}#spotDesk button{bottom:13%}}
 @media(prefers-reduced-motion:reduce){.spotTarget{transition:none}}
 
 #pgFilm{position:fixed;z-index:6;right:max(3%,env(safe-area-inset-right));bottom:max(7%,env(safe-area-inset-bottom));background:#002831f2;color:#fff9d9;border:1px solid #6ce8bd;border-radius:8px;min-height:48px;padding:0 1.2em;font:700 clamp(15px,2.6vh,23px) var(--bold);text-transform:uppercase}
-.launch #otherMode{font-size:1.4em;padding-block:.5em;line-height:1.14;min-height:2.72em}
-.launch #otherMode span{max-width:84%}
 #rules{position:relative}
 #rules:after{content:"AUTRES MODES";pointer-events:none;position:absolute;top:3%;right:.5em;font:700 .65em var(--bold);letter-spacing:.06em;color:#07544f}
 @media(max-height:550px){#rules:after{font-size:.55em}}
@@ -40,3 +31,9 @@ body.spotInput #hud :is(#restart,#activeCard,#touch,#duoTouch,#duoBadge),body.pe
 .spotTarget{outline:2px solid #04282b;box-shadow:0 0 0 4px #ffdd5240,inset 0 0 0 1px #06252d}
 .spotTarget i{width:6px;height:6px}
 @media(max-height:500px){.spotHelp{max-width:46%;white-space:normal;bottom:3%}.spotPad{bottom:4%}}
+@media(max-aspect-ratio:4/3),(max-width:560px){
+  .spotPad,#spotDesk button.spotFire{bottom:max(13%,calc(54px + env(safe-area-inset-bottom)))}
+  .spotHelp{max-width:94%;width:max-content;white-space:normal;bottom:max(3%,env(safe-area-inset-bottom))}
+}
+
+html:lang(en) #rules:after{content:"MATCH MODES"}

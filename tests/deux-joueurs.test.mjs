@@ -66,7 +66,7 @@ const chrome=[process.env.CHROME_PATH,'/Applications/Google Chrome.app/Contents/
   '/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',chromium.executablePath()].find(p=>p&&existsSync(p))
 
-test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans réglage réseau', {timeout:120000}, async t=>{
+test('Deux navigateurs • invitations et coups d’envoi en anglais et en français dans les deux modes', {timeout:120000}, async t=>{
   assert.ok(chrome,'Installer Chrome sur la machine de test ou définir CHROME_PATH.')
   const cacheDir=await mkdtemp(join(tmpdir(),'pg-duo-'))
   t.after(()=>rm(cacheDir,{recursive:true,force:true}))
@@ -76,8 +76,8 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
   const url=server.resolvedUrls.local[0]
   const browser=await chromium.launch({executablePath:chrome,headless:true,args:[...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())
-  const a=await browser.newPage({viewport:{width:1120,height:740}})
-  const b=await browser.newPage({viewport:{width:850,height:390},hasTouch:true})
+  const a=await browser.newPage({locale:'en-GB',viewport:{width:1120,height:740}})
+  const b=await browser.newPage({locale:'fr-CM',viewport:{width:850,height:390},hasTouch:true})
   const capture=async(page,stage)=>{
     if(process.env.PG_DUO_CAPTURE!=='1')return
     await page.mouse.move(1,1)
@@ -89,19 +89,37 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
     page.setDefaultTimeout(25000)
     page.on('pageerror',e=>errors.push(e.message))
   }
-  async function menu(page){
+  async function menu(page,mini=false){
     await page.goto(url)
     await page.locator('#start:enabled').waitFor()
+    assert.equal(await page.getAttribute('html','lang'),page===a?'en':'fr')
+    assert.equal(await page.textContent('#rule'),'La Santé')
+    if(mini){
+      await page.click('#rules [data-step="1"]')
+      assert.equal(await page.textContent('#rule'),'Petit Goal')
+    }
     await page.click('#duo')
+    assert.equal(await page.textContent('#duoTitle'),page===a?'Two players':'Deux joueurs')
     await inspect(page)
     await page.click('#duoWifi')
+    assert.equal(await page.textContent('#duoJoin'),page===a?'Join':'Rejoindre')
     await inspect(page)
+  }
+  async function kickoff(title){
+    const mini=title==='Petit Goal'
+    for(const page of [a,b]){
+      await page.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
+      assert.equal((await page.textContent('#timer')).replace(/\s+/g,' '),title+' · 3:00')
+      assert.equal(await page.textContent('.score sup'),page===a?'GOLD':'OR')
+      assert.match(await page.textContent('#teamSize'),page===a?
+        (mini?/No keeper/:/1 keeper/):(mini?/Sans gardien/:/1 gardien/))
+    }
   }
   await Promise.all([menu(a),menu(b)])
   await capture(a,'01-creer-rejoindre')
   await b.context().setOffline(true)
   await b.locator('#duoJoin:disabled').waitFor()
-  assert.match(await b.innerText('#duoHint'),/Internet/)
+  assert.match(await b.innerText('#duoHint'),/Connecte-toi à Internet/)
   await inspect(b)
   await b.context().setOffline(false)
   await b.click('#duoJoin')
@@ -112,11 +130,12 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
   await inspect(b)
   await b.click('#duoCancel')
   for(const method of ['code','qr','list']){
-    if(method!=='code')await menu(a)
+    if(method!=='code')await menu(a,method==='list')
     await a.click('#duoOffer')
     await a.locator('#duoQR').waitFor()
     const code=await a.innerText('#duoCode')
     assert.match(code,codeFormat)
+    assert.match(await a.textContent('#duoExplain'),/tap Join or scan this QR code/)
     await inspect(a)
     if(method==='qr'){
       const invitation=url+'#partie='+code
@@ -157,15 +176,21 @@ test('Deux navigateurs • liste, code, QR, équipes et coup d’envoi sans rég
         throw error
       }
       assert.equal(await page.locator('#duoClubs button').count(),11)
+      assert.equal(await page.textContent('#duoSide'),page===a?'Head-to-head · Player 1 · Gold':'Face à face · Joueur 2 · Cyan')
       await inspect(page)
     }))
-    if(method!=='list')await b.click('#duoCancel')
+    if(method==='code'){
+      await a.click('#duoClubs button[value="1"]')
+      await b.click('#duoClubs button[value="2"]')
+      await kickoff('La Santé')
+    }
+    if(method==='qr')await b.click('#duoCancel')
   }
   await capture(b,'04-equipes')
   await b.click('#duoClubs button[value="4"]')
   await a.click('#duoClubs button[value="4"]')
   await b.locator('#duoClubs button[value="4"]:disabled:not([aria-pressed])').waitFor()
   await b.click('#duoClubs button[value="8"]')
-  for(const page of [a,b])await page.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
+  await kickoff('Petit Goal')
   assert.deepEqual(errors,[])
 })

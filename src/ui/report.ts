@@ -43,6 +43,10 @@ export function validReport(d:ReportData){
 // Un seul relevé par pas de simulation, même si une image couvre plusieurs pas.
 // Aucun appel à l'aléatoire ni écriture dans Match.
 export class MatchReport{
+  // Les temps forts à l'écran sont limités à six. Le bilan de la coupe
+  // inclut aussi les buts et les passes décisives au-delà de cette limite.
+  readonly goals=Array<number>(8).fill(0)
+  readonly assists=Array<number>(8).fill(0)
   private log=blank()
   get data(){return this.log}
   set data(value:ReportData){if(validReport(value))this.log=value}
@@ -110,8 +114,10 @@ export class MatchReport{
         this.onTarget(team)
         const event:Moment={kind:'goal',player,team,minute:minute(m.time)}
         if(sideOf(player)===team){
+          this.goals[player]++
           d.points[player]+=3
           if(this.assist>=0&&this.receivedBy===player&&sideOf(this.assist)===team){
+            this.assists[this.assist]++
             d.points[this.assist]+=2
             event.assist=this.assist
           }

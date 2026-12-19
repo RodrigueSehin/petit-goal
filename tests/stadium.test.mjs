@@ -70,7 +70,7 @@ test('Stades • sable, bitume, pavés et course dans les deux formats',()=>{
 })
 
 test('Stades • les quatre murs de Peckham amortissent le tir, les deux cages restent ouvertes',()=>{
-  for(const sign of [-1,1])for(const rule of ['three','mini','timed','sunday']){
+  for(const sign of [-1,1])for(const rule of ['mini','timed']){
     const m=game('london',rule)
     m.owner=-1
     const {halfLength:x,halfWidth:z}=m.pitch

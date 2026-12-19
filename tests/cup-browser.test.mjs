@@ -1,0 +1,116 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {existsSync} from 'node:fs'
+import {chromium} from 'playwright-core'
+import {createServer} from 'vite'
+
+// Instrumentation du serveur de test uniquement. Les fins de match sont
+// accélérées, le tirage, la navigation et la remise utilisent le vrai jeu.
+const fast={name:'cup-test',enforce:'pre',transform(code,id){
+  if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
+    window.cupTest=()=>({ready:count<=0,teams:getSquads(),...game.options})
+    window.fullTime=(won)=>{
+      if(game.phase!=='play')throw Error(game.phase)
+      game.score[won?0:1]=1
+      if(won){game.report.goals[0]=1;game.report.data.points[0]=3}
+      game.time=180
+      game.settleMatch()
+    }`)
+}}
+const chrome=[process.env.CHROME_PATH,chromium.executablePath(),'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p=>p&&existsSync(p))
+test('Coupe · du tirage au souvenir des champions, reprise et retour au match rapide',{timeout:180000},async t=>{
+  const cacheDir=await mkdtemp(join(tmpdir(),'pg-cup-'))
+  const server=await createServer({cacheDir,plugins:[fast],logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false}})
+  t.after(async()=>{await server.close();await rm(cacheDir,{recursive:true,force:true})})
+  await server.listen()
+  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--enable-unsafe-swiftshader']})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:1280,height:800},locale:'fr-CM'})
+  page.setDefaultTimeout(30000)
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.warn(e.message)})
+  const out=process.env.PG_CUP_CAPTURE
+  const shot=async name=>{
+    if(!out)return
+    await page.waitForTimeout(450)
+    await page.screenshot({path:join(out,name+'.png')})
+  }
+  const book=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pg.cup.v1')))
+  const act=async name=>page.click('#cupDesk [data-act="'+name+'"]')
+  await page.goto(server.resolvedUrls.local[0]+'?mode=mini')
+  await page.waitForSelector('#cup:enabled')
+  await shot('home')
+  await page.click('#cup')
+  assert.equal(await page.locator('#cupDesk [data-team]').count(),12)
+  await page.click('#cupDesk [data-team="2"]')
+  await page.click('#cupDesk [data-cup-level="2"]')
+  await shot('pick')
+  await act('draw')
+  await page.waitForTimeout(1250)
+  await shot('draw')
+  const first=(await book()).cup
+  assert.equal(first.team,2)
+  assert.equal(await page.locator('.cupGame').count(),7)
+  assert.equal(new Set(first.stadiums).size,7)
+  for(let i=0;i<3;i++){
+    if(i===1){
+      await page.reload()
+      await page.waitForSelector('#cup:enabled')
+      assert.match(await page.innerText('#cup'),/DEMI-FINALE/i)
+      await page.click('#cup')
+      assert.deepEqual((await book()).cup.stadiums,first.stadiums)
+    }
+    const cup=(await book()).cup
+    assert.equal(cup.round,i)
+    const n=cup.rounds[i].findIndex(g=>g.a===2||g.b===2)
+    const g=cup.rounds[i][n]
+    await act('play')
+    await page.waitForFunction(()=>window.cupTest().ready)
+    const playing=await page.evaluate(()=>window.cupTest())
+    assert.equal(playing.stadium,first.stadiums[[0,4,6][i]+n])
+    assert.deepEqual(playing.teams,[2,g.a===2?g.b:g.a])
+    assert.equal(playing.rule,'timed')
+    assert.equal(playing.difficulty,2)
+    await shot('match'+i)
+    if(i===0){
+      await page.click('#pause')
+      assert.equal(await page.isVisible('#retry'),false)
+      await page.click('#continue')
+    }
+    await page.evaluate(()=>window.fullTime(true))
+    if(i<2){
+      await page.waitForSelector('#pgAgain')
+      await shot('result'+i)
+      await page.click('#pgAgain')
+      await page.waitForSelector('.cupTree')
+      await shot('bracket'+i)
+    }
+  }
+  await page.waitForSelector('#cupPhoto:visible')
+  await shot('victory')
+  const [file]=await Promise.all([page.waitForEvent('download'),page.click('#cupPhoto')])
+  assert.match(file.suggestedFilename(),/Champions\.png/)
+  assert.equal(await file.failure(),null)
+  if(out)await file.saveAs(join(out,'souvenir.png'))
+  await page.click('#cupContinue')
+  await page.waitForSelector('.cupRoute')
+  await shot('recap')
+  await act('records')
+  await shot('awards')
+  const {records}=await book()
+  assert.equal(records.titles[2],1)
+  assert.equal(records.goals[2][0],3)
+  await act('back')
+  await act('new')
+  await act('back')
+  await page.click('#start')
+  await page.waitForFunction(()=>window.cupTest().ready)
+  const normal=await page.evaluate(()=>window.cupTest())
+  assert.deepEqual(normal.teams,[0,1])
+  assert.equal(normal.rule,'mini')
+  assert.equal(normal.cupRound,undefined)
+  assert.deepEqual(errors,[])
+})

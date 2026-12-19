@@ -41,3 +41,23 @@ En défense, incline le stick gauche, utilise les flèches ou ZQSD, ou glisse su
 En séance, le tireur place la balle puis recule et regarde le gardien pendant 2,50 s. L'attente et les 72 pas d'élan portent la durée avant le tir à 4,05–5,9 s. Le joueur peut déjà préparer sa frappe. Après le premier tir, Passe ou le bouton « Passer l’entrée » saute la pose. Le chronomètre de l'hôte pilote les deux écrans, y compris le saut. Les 50 séances à deux instances avec 150 ms de retard dans chaque sens vérifient l'ordre, les résultats et les scores.
 
 La caméra du tireur conserve la projection utilisée pour viser et le repère de précision. Sur l'écran du gardien, le filet passe au premier plan en transparence et les commandes horizontales s'inversent une seule fois pour suivre la nouvelle vue. Le journal après correction donne donc le choix horizontal vu du gardien, opposé à l'axe du tireur. En local sur écran commun, la vue reste celle du tireur et le repère du gardien est caché. Le tableau de séance reste visible. Les encouragements et les sifflets proviennent des deux tribunes opposées.
+
+## Effets · 0.9 et refonte des effets
+
+Les effets de la séance et du penalty de match sont dessinés en 3D par [src/vfx/familles/penalties.ts](../src/vfx/familles/penalties.ts), avec la profondeur : le gardien, le tireur et le filet les cachent quand ils sont devant. Ils lisent `m.spot`, que l'invité reçoit tel quel, et rien d'autre : la reprise au ralenti et l'écran du gardien montrent donc les mêmes éclats que l'écran du tireur, tirés avec le même hasard. Le calque 2D ne dessine plus rien pour les penalties.
+
+| Moment | Effet nommé | Ce qu'on voit | Caméra, temps et son |
+| --- | --- | --- | --- |
+| Attente, chrono du duel | `penalties.tension` | Couronne de seize coins sombres à liseré clair posée au sol, pointes vers le ballon, un battement toutes les 0,9 s | `SON.tension` à chaque battement |
+| Élan, 0,6 s | `penalties.elan` | La couronne se referme en deux temps, de 2,6 m à 1 m | `SON.tension` ; resserrement léger qui culmine à la frappe |
+| Frappe | `penalties.frappe` | Étoile au-dessus du ballon, onde au sol aux couleurs du tireur, six traits de côté, brins ou grains selon le sol | Secousse légère, `SON.frappe` |
+| Contact du gardien | `penalties.arret` | Dix rayons autour du gant (centre vide), deux cercles fins dans le plan de la cage, sept éclats crème et or, un éclair au plus | Gel, ralenti et zoom du cinéma, inchangés ; secousse du cinéma passée par `feel.drive` ; `SON.contact` |
+| Réception du plongeon | `penalties.reception` | Brins sur l'herbe, grains et bouffée sur la terre et le sable, bouffée claire sur le dur | — |
+| Poteau, barre | `penalties.poteau` | Étoile sur le montant du côté opposé au ballon, trois vagues d'arcs de vibration de part et d'autre, six étincelles | Arrêt sur image léger, secousse moyenne dans l'axe du choc |
+| But | `buts.eclat` en direct, `penalties.but` sinon | Éclat creux aux couleurs du tireur, ondes dans le filet, douze losanges qui retombent | En direct : arrêt sur image fort, secousse forte, `SON.but` |
+
+- **Arrêt aussi fort qu'un but.** La force suit le contact : prise et renvoi à 1, claquette à 0,8, effleurement à 0,55, sans éclair sous 0,7.
+- **But.** Un but vu en direct est éclaté par la famille « buts », comme tout but. Si le ballon a touché le gant, le cinéma montre son ralenti et la famille « buts » ne voit pas ce but : `penalties.but` le joue alors, 0,075 s après la ligne, sans caméra ni son. Même règle pour le but décisif rejoué par la reprise.
+- **Reprise au ralenti.** Les impacts rejouent, à leur place et à la moitié de la vitesse. Ni secousse, ni éclair, ni arrêt, ni son.
+- **« Réduire les effets ».** Le cinéma coupe déjà gel, ralenti et zoom ; `feel` coupe secousse, éclair, arrêt sur image et resserrement. Les particules restent toutes (`tests/vfx-penalties.test.mjs`).
+- **Mesures** (960 × 540, palier A) : 24 particules au plus en même temps pour cette famille, 74 avec l'éclat de but ; ballon couvert au pire à 11 % pendant un arrêt, 17 % au poteau, 18 % sur l'image de la frappe.

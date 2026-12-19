@@ -1,18 +1,23 @@
 import {skills} from './gestes.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 import {situation,applySituation,kickCommand,orderChange} from './shootout/link.ts'
 import type { Match, MatchEvent, Input, Side } from './match.ts'
 import type { Route } from './duoLink.ts'
 import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup,
   type Setup, type PeerInput } from './duoProtocol.ts'
 
-export const incompatible='Mettez le jeu à jour sur les deux appareils.'
-export const isolated='Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.'
+const mismatch=()=>bi('Mettez le jeu à jour sur les deux appareils.','Update the game on both devices.')
+const noReply=()=>bi('Pas de réponse. Vérifie le Wi-Fi ou essaie le partage de connexion.','No response. Check your Wi-Fi or try a phone hotspot.')
+const reconnected=()=>bi('Connexion rétablie. Reprends le match.','Connection restored. Resume the match.')
+export let incompatible=mismatch(),isolated=noReply()
+onLanguageChange(()=>{incompatible=mismatch();isolated=noReply()})
+type Notice=()=>string
 interface Hooks {
   choose?:(setup:Setup,unavailable?:number)=>void
-  status:(message:string)=>void
+  status:(message:string,notice:Notice)=>void
   start:(setup:Setup)=>Match
   pause:(stop:boolean)=>void
-  end:(message:string)=>void
+  end:(message:string,notice:Notice)=>void
 }
 export interface Pipe { send(data:ArrayBuffer|string,fast?:boolean):void, close():void }
 const validEvents=new Set(['rush','combo','trick','pass','kick','tackle','post','goal','end','out','penalty','boost','miss','save','dodge'])
@@ -114,17 +119,17 @@ export class Room {
     if(!m || typeof m.kind!=='string')return
     if(m.kind==='linked'){
       this.last=now
-      if(this.picking){this.lostAt=null;this.hooks.status('')}
+      if(this.picking){this.lostAt=null;this.status()}
       else if(this.guest)this.hello()
       else if(this.running&&this.disconnected)this.sendSetup()
       return
     }
     if(m.kind==='lost'){this.drop(now);return}
-    if(m.kind==='left'){this.terminate('L’autre joueur a quitté le match.');return}
-    if(m.kind==='mismatch'){this.terminate(incompatible);return}
+    if(m.kind==='left'){this.terminate(()=>bi('L’autre joueur a quitté le match.','The other player left the match.'));return}
+    if(m.kind==='mismatch'){this.terminate(mismatch);return}
     if(m.kind==='hello'&&!this.guest){
       if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){
-        this.send('mismatch');this.terminate(incompatible);return
+        this.send('mismatch');this.terminate(mismatch);return
       }
       if(!this.setup||this.ready&&!m.recover)return
       if(this.running&&m.session&&m.session!==this.id)return
@@ -143,7 +148,7 @@ export class Room {
       return
     }
     if(m.kind==='choose'&&this.guest&&!this.running&&!this.picking&&validSetup(m.setup)){
-      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(incompatible);return}
+      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(mismatch);return}
       if(typeof m.session!=='string'||!m.session||m.session.length>80)return
       this.picking=true
       this.id=m.session;this.setup=m.setup
@@ -159,7 +164,7 @@ export class Room {
       return
     }
     if(m.kind==='setup'&&this.guest&&validSetup(m.setup)){
-      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(incompatible);return}
+      if(m.version!==GAME_VERSION||m.protocol!==PROTOCOL){this.terminate(mismatch);return}
       if(typeof m.session!=='string'||!m.session||m.session.length>80)return
       if(this.running&&this.id!==m.session)return
       if(!Number.isSafeInteger(m.round)||m.round<0||m.round<this.round)return
@@ -170,7 +175,7 @@ export class Room {
       this.ready=true;this.last=now;this.lostAt=null
       if(!this.running||newRound)this.begin()
       this.send('ready',{round:this.round})
-      if(m.rejoin){this.hooks.pause(true);this.hooks.status('Connexion rétablie. Reprends le match.')}
+      if(m.rejoin){this.hooks.pause(true);this.status(reconnected)}
       return
     }
     if(m.session!==this.id||!this.id)return
@@ -185,7 +190,7 @@ export class Room {
         this.sentShot=undefined
         this.send('sync',{round:this.round})
         this.announce(true)
-        this.hooks.status('Connexion rétablie. Reprends le match.')
+        this.status(reconnected)
       }
       return
     }
@@ -203,10 +208,10 @@ export class Room {
     if(m.kind==='hidden'){
       this.remoteHidden=!!m.hidden
       if(this.remoteHidden){this.hooks.pause(true);this.pause(true)}
-      else this.hooks.status('De retour sur le terrain. Reprends le match.')
+      else this.status(()=>bi('De retour sur le terrain. Reprends le match.','The other player is back. Resume the match.'))
     }
     if(m.kind==='pause'&&(m.stop||this.canResume())){
-      if(!m.stop)this.hooks.status('')
+      if(!m.stop)this.status()
       this.keys=new PeerKeys()
       this.hooks.pause(!!m.stop)
     }
@@ -267,7 +272,7 @@ export class Room {
     this.running=true
     this.game=this.hooks.start(this.setup!)
     if(this.guest)this.viewer=new Playback(this.game,this.round)
-    this.hooks.status('')
+    this.status()
   }
   advance(){
     if(this.game?.series.intro&&this.seen&&!this.guest)this.game.series.skip()
@@ -286,7 +291,7 @@ export class Room {
       if(!this.votes[1])return
     }
     if(this.guest){
-      this.hooks.status('Seul l’hôte peut recommencer ce match.')
+      this.status(()=>bi('Seul l’hôte peut recommencer ce match.','Only the host can restart this match.'))
       return
     }
     if(flip&&this.setup.mode==='versus')this.setup={...this.setup,flipped:!this.setup.flipped}
@@ -298,12 +303,12 @@ export class Room {
     if(this.deliberate||this.lostAt!==null)return
     this.lostAt=now;this.ready=false
     if(this.running)this.hooks.pause(true)
-    this.hooks.status(this.running?'Connexion coupée. Reconnexion automatique pendant 10 s…':isolated)
+    this.status(this.running?()=>bi('Connexion coupée. Reconnexion automatique pendant 10 s…','Connection lost. Trying to reconnect for 10 seconds…'):noReply)
   }
   check(now:number){
     if(this.deliberate)return
     if(this.lostAt!==null&&now-this.lostAt>=10000){
-      this.terminate('Connexion interrompue pendant 10 s.');return
+      this.terminate(()=>bi('Connexion interrompue pendant 10 s.','Couldn’t reconnect within 10 seconds.'));return
     }
     if(this.running&&now-this.last>=5000)this.drop(now)
     if(now-this.ping>=1000){
@@ -322,7 +327,7 @@ export class Room {
   }
   canResume(){
     if(!this.ready||this.background||this.remoteHidden){
-      this.hooks.status('Attends le retour de ton partenaire.')
+      this.status(()=>bi('Attends le retour de ton partenaire.','Wait for the other player to return.'))
       return false
     }
     return true
@@ -391,9 +396,12 @@ export class Room {
     this.presenting=updating
     this.link?.send(framePacket(this.game,++this.frameId,this.keys.seq,this.effort,this.round,this.setup?.flipped),!reliable)
   }
-  private terminate(msg:string){
+  private status(notice:Notice=()=>''){
+    this.hooks.status(notice(),notice)
+  }
+  private terminate(notice:Notice){
     this.close(false)
-    this.hooks.end(msg)
+    this.hooks.end(notice(),notice)
   }
   close(notify=true){
     if(notify)this.send('left')

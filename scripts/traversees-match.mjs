@@ -16,7 +16,7 @@ import {Match} from '../src/match.ts'
 import {joueur,jouer} from '../tests/fixtures/vivant.mjs'
 
 /** Les quatre matchs de la sonde : graine et règle. */
-export const MATCHS=[[517,'three'],[73,'timed'],[911,'three'],[29,'sunday']]
+export const MATCHS=[[517,'mini'],[73,'timed'],[911,'mini'],[29,'timed']]
 const noms=gltf.skins.map(s=>s.joints.map(j=>gltf.nodes[j].name))
 const compte=(id,n)=>gltf.meshes.find(v=>v.name==='P'+id+'_'+n).extras.counts[0]
 

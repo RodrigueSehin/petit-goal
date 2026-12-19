@@ -1,3 +1,4 @@
+import {bi} from './i18n.ts'
 import {gate,routes} from './traffic.ts'
 import {pickupPose} from './pickupPose.ts'
 import {overhead,TOP} from './camera.ts'
@@ -7,11 +8,10 @@ import { listenFrom } from './terrace'
 import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
-import { rays } from './specials/rays'
 import {fade,type Take} from './shootout/cinema'
-import {emotion,plant,shake,flecks} from './shootout/direction'
+import {emotion,plant} from './shootout/direction'
 import {signaturePose} from './specials/gesture'
-import { modelStreams } from './streams'
+import { modelStreams, localAsset } from './streams'
 import { measurements } from './metrics'
 import { poseKeeper } from './keeperPose'
 import { duelPose } from './duels'
@@ -24,9 +24,12 @@ import { attention, expression,gaze } from './expression'
 import { animateNeighborhood } from './neighborhood'
 import { grip,throwPose,throwFeet } from './throw'
 import { courtyard } from './courtyard'
-import { nextCelebration } from './goalShow'
+import { matchCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
+import { createVfx } from './vfx/index.ts'
+import { annonceBut } from './vfx/ecran.ts'
+import type { Stage } from './vfx/catalogue.ts'
 import type { Caption } from './sound'
 import { protectPlay } from './visibility'
 import { shoulderNumbers } from './shirtPrint'
@@ -38,14 +41,13 @@ import { creerCorps, type Etat } from './corps/index.ts'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
+import { winnerCeremony } from './cup/ceremony.ts'
 import { makePitch } from './pitch'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
 import { names } from './roster'
 
-export function localAsset(path:string) {
-  return (window as any).__pg?.[path] ?? './'+path
-}
+
 async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<ArrayBuffer>){
   const url=URL.createObjectURL(new Blob([await read(file)],{type:'model/gltf-binary'}))
   return new Promise<pc.Entity>((ok,fail)=>{
@@ -90,8 +92,9 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   const corps=creerCorps(entity)
   return {corps,gaze:gaze(entity,get('_Head'),id),down:0,lod,mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
+export type PlayerRig=ReturnType<typeof rig>
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
-  stage(0,"On trace les lignes…")
+  stage(0,bi('On trace les lignes…','Marking out the pitch…'))
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
   const resize=()=>{
@@ -150,7 +153,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const idleCloth={x:0,z:0,vx:0,vz:0}
   const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
-  const stroke=rays(app)
+  const vfx=createVfx(app,cam)
+  const staging:Stage={view:TOP,hero:-1,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
+  const vfxOptions={goal:0,quiet:false,top:true,charge:0}
   const protect=protectPlay(cam.camera!)
   const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
@@ -193,8 +198,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   app.start()
   const heldBall=new pc.Vec3()
   const goalLabel=document.getElementById('cue')!
-  const flash=document.getElementById('goalFlash')!
-  const shout=document.getElementById('shout')!,scoreFlash=document.getElementById('scoreFlash')!
   const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
     guardView?:boolean;age?:number;take?:Take;quiet?:boolean
@@ -202,7 +205,27 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
   }
+  // Hors simulation, comme la galerie. Le décor reste celui de la finale,
+  // même si le dernier tir a basculé sur la caméra des penalties.
+  const podium=winnerCeremony(app,cam,sun,rigs,shadows,incarner)
+  function ceremony(m:Match,elapsed:number,quiet=false){
+    const still=quiet||reduced.matches
+    const dt=podium.advance(elapsed,still)
+    clock+=dt
+    animate(clock,elapsed>=3.35||still,m)
+    updateGrass(clock,false,m.stadium.id)
+    cam.camera!.rect=full
+    frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
+    players.enabled=true
+    dress(2,5)
+    wasMenu=true
+    app.autoRender=false
+    app.renderNextFrame=true
+    return podium.pose(elapsed,dt,still)
+  }
   function frame(m:Match,dt:number,options:Frame) {
+    podium.hide()
+    if(m.options.cupRound===2&&m!==start)podium.prepare()
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {age=-1,take,quiet=false}=options
@@ -248,7 +271,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const a=m.players[m.active]
     const first=wasMenu||start!==m||(!goal&&lensTime>0)||!!(!delivery&&m.restartKind&&lastRestart!==m.restartKind)
     if(goal&&(lensTime===0||start!==m)){
-      variant=preview===undefined?nextCelebration(variant,celebrationVariants.length):previewVariant
+      variant=preview===undefined?matchCelebration(variant,celebrationVariants.length,m):previewVariant
       const team=m.players.filter(p=>p.team===m.scorer&&!m.isKeeper(p.id))
       hero=m.goalPlayer>=0&&!m.isKeeper(m.goalPlayer)&&m.players[m.goalPlayer]?.team===m.scorer?m.goalPlayer:
         team.sort((u,v)=>Math.hypot(u.x-b.x,u.z-b.z)-Math.hypot(v.x-b.x,v.z-b.z))[0].id
@@ -257,19 +280,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     start=m;lastRestart=m.restartKind
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
-    const announce=goal&&lensTime>=.43&&lensTime<1.06&&!reduced.matches&&!quiet
-    flash.hidden=!announce
-    if(announce){
-      const u=(lensTime-.43)/.63
-      const alpha=Math.min(1,u*6,(1-u)*7)
-      const phrase=m.scorer===1?'Ils marquent !':['Ça rentre !','Dedans !','Quel but !','Ça y est !','On est là !'][variant]
-      const label=names[hero]+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
-      if(shout.textContent!==phrase)shout.textContent=phrase
-      if(scoreFlash.textContent!==label)scoreFlash.textContent=label
-      flash.classList.toggle('red',m.scorer===1)
-      flash.style.opacity=String(alpha)
-      flash.style.transform='translateX('+((Math.max(0,u-.8)**2-Math.max(0,.2-u)**2)*2100)+'%) skew(-6deg) rotate(-3deg) scale('+(1+.075*Math.sin(4*u))+')'
-    }
+    // Bandeau de but : minutage et écriture dans src/vfx/ecran.ts.
+    annonceBut(m,goal?lensTime:0,names[hero],variant,quiet||reduced.matches)
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
@@ -382,7 +394,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         cam.camera!.fov=portrait?45:33
         cam.setPosition(end*(X-3.45),1.6,6.15*end)
         cam.lookAt(end*(X-1.04),1.13,0)
-      }else if(take)shake(cam,take,cam.camera!.fov)
+      }
     }
     if(goal&&!close){
       // Entrer au ras de la ligne en restant du côté ouvert de la cage.
@@ -415,7 +427,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       ring.enabled=partnerRing.enabled=false
       tip.hidden=true
     }
-    stroke(m,cam.camera!,clock,quiet||reduced.matches)
     let slide
     if(close){
       slide=celebrate(m,rigs,shadows,cam,hero,lensTime,clock,variant)
@@ -726,9 +737,16 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       }
     }
     protect(m,clock)
+    // Appel unique du système d'effets. Vrai : arrêt sur image, au rendu seulement.
+    staging.view=view;staging.hero=hero;staging.variant=variant;staging.bx=bx;staging.by=by;staging.bz=bz
+    staging.slide=!!slide;staging.slideX=slide?.x??0;staging.slideZ=slide?.z??0;staging.penalty=penalty;staging.demo=demo
+    staging.lesson=options.lesson??-1;staging.partner=partner;staging.trauma=take?.trauma??0;staging.takeAge=take?.age??0
+    // `quiet` vaut ici « Réduire les effets » : le système lit lui-même l'option et garde particules et sons.
+    vfxOptions.goal=lensTime;vfxOptions.top=view===TOP&&!goal&&!penalty;vfxOptions.charge=charge
+    // Arrêt sur image : rien n'est redessiné, ni la scène, ni le calque 2D, ni les repères.
+    if(vfx.frame(m,dt,vfxOptions,staging)){app.autoRender=false;return}
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
     if(portrait&&!goal&&!penalty&&demo<0)labels(flare,atGoal)
-    if(!quiet&&!reduced.matches)flecks(flare,cam.camera!,m)
     for(const seat of [0,1] as const){
       const current=seat?m.secondActive:m.active,marker=nextTips[seat]
       marker.hidden=true
@@ -754,6 +772,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   // La galerie utilise les vrais maillages du match, à un mètre du centre.
   function showcase(id:number,dt:number){
+    podium.hide()
     lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
@@ -798,6 +817,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la
   // surface WebGL, sans deuxième contexte ni simulation supplémentaire.
   function scout(match:Match,destination:HTMLCanvasElement){
+    podium.hide()
     const small=!match.hasKeepers
     updateGrass(clock,small,match.stadium.id)
     animate(clock,false,match)
@@ -877,5 +897,5 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       destination.classList.add('shown')
     })
   }
-  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting}
+  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting,ceremony}
 }

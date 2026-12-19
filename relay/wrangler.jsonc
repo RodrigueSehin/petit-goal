@@ -1,0 +1,16 @@
+{
+  // Relais en direct de Petit Goal. Déploiement : voir README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "petit-goal-relay",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{"name": "Duo", "class_name": "Duo"}]
+  },
+  // Le plan Workers Free n'accepte que des Durable Objects adossés à SQLite.
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Duo"]}],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://petitgoal.lndev.me"
+  }
+  // RELAY_SECRET n'est jamais écrit ici : `npx wrangler secret put RELAY_SECRET`.
+}

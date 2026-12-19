@@ -7,7 +7,7 @@
 .shade:before{filter:hue-rotate(calc(60deg * var(--twilight,0)));z-index:1}
 .shade:after{z-index:2}
 .launch{display:grid;grid-template-columns:1.12fr 1fr;gap:.72em}
-:is(#start,#otherMode){padding-inline:.5em 1em}
+#start{padding-inline:.5em 1em}
 #train{color:#fffae5;border:.15em solid var(--edge);border-radius:.5em;font:700 1.17em/1 var(--bold);letter-spacing:.015em;text-transform:uppercase;gap:.28em;transform:skew(-6deg);box-shadow:0 .24em #006056,0 .4em var(--edge),inset 0 .11em #69fbcb66;background:linear-gradient(173deg,#038774 46%,#007364 47%)}
 #train svg{color:var(--sun);width:1.22em}
 #train:is(:hover,.focused){background:#029884;transform:skew(-6deg) translateY(-3px)}
@@ -47,14 +47,7 @@
  [data-view=home] #tools button{height:2.95em;min-width:2.95em}
  [data-view=home] #tools{gap:.22em}
 }
-#goalFlash{position:absolute;inset:30% -10%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-transform:uppercase;pointer-events:none;font:400 min(12vw,15vh)/1.12 var(--display);--goalwash:#008769;isolation:isolate}
-#goalFlash.red{--goalwash:#c6382c}
-#goalFlash:before,#goalFlash:after{content:'';inset:6% 0;position:absolute;background:radial-gradient(#ffffff20 18%,transparent 24%) 0 0 / 8px 8px,linear-gradient(100deg,#061c2b,var(--goalwash) 43%,#062537);z-index:-1;clip-path:polygon(0 13%,39% 5%,30% 0,76% 8%,60% 11%,100% 6%,100% 81%,66% 93%,81% 95%,39% 98%,46% 94%,0 89%)}
-#goalFlash:after{z-index:-2;inset:3% 0;background:linear-gradient(90deg,#00f3bb,#fff486,var(--sun),#ff7537)}
-#shout{color:var(--sun);text-shadow:.025em .04em var(--edge);-webkit-text-stroke:.043em var(--edge);paint-order:stroke}
-#scoreFlash{font:700 .36em/1.1 var(--bold);color:#fffbd4;letter-spacing:.05em;padding:.06em .72em .1em;background:var(--edge);margin-top:.23em;white-space:pre}
-#hud.celebrate:has(#goalFlash:not([hidden])) #cue{visibility:hidden}
-@media(max-aspect-ratio:1/1){#goalFlash{inset:39% -10%}}
+/* Bandeau de but (#goalFlash, #shout, #scoreFlash) : src/vfx/effets.css. */
 @media(prefers-reduced-motion:reduce){#hud.celebrate #cue.glory{animation:none}}
 
 @media(max-aspect-ratio:1/1){

@@ -1,3 +1,4 @@
+import {bi,onLanguageChange} from './i18n.ts'
 // En paysage comme en portrait, le navigateur ne reçoit de demande
 // qu'après un appui. Certains appareils limitent le plein écran à la vidéo.
 type WebkitDocument = Document & {
@@ -15,13 +16,14 @@ export function setupFullscreen(doc:WebkitDocument,button:HTMLElement){
   const active=()=>!!(doc.fullscreenElement||doc.webkitFullscreenElement)
   const update=()=>{
     const on=active()
-    const label=on?'Quitter le plein écran':'Plein écran'
+    const label=on?bi('Quitter le plein écran','Exit full screen'):bi('Plein écran','Full screen')
     button.setAttribute('aria-label',label)
     button.title=label
-    button.querySelector('span')!.textContent=on?'Réduire':label
+    button.querySelector('span')!.textContent=on?bi('Réduire','Exit'):label
     button.querySelector('use')!.setAttribute('href',on?'#min':'#max')
   }
   doc.addEventListener(standard?'fullscreenchange':'webkitfullscreenchange',update)
+  onLanguageChange(update)
   update()
   button.onclick=async()=>{
     try{
@@ -32,7 +34,7 @@ export function setupFullscreen(doc:WebkitDocument,button:HTMLElement){
       else await root.webkitRequestFullscreen!()
     }catch{
       // Une autorisation refusée sur cet appui ne condamne pas le bouton.
-      button.title='Plein écran indisponible pour le moment'
+      button.title=bi('Plein écran indisponible pour le moment','Full screen is currently unavailable')
       return
     }
     update()

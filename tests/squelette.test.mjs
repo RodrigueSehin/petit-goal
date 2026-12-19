@@ -180,7 +180,7 @@ test('Parité • repos et cinq allures sur les huit squelettes, virage compris'
 test('Parité • quatre matchs simulés : course, frappe, tacle, gardien, touche',()=>{
  const out=bilan(),etats={}
  for(let seed=1;seed<=4;seed++){
-  const m=new Match({seed,difficulty:seed%3,control:'team',rule:seed%2?'timed':'sunday'})
+  const m=new Match({seed,difficulty:seed%3,control:'team',rule:'timed'})
   const vieux=m.players.map(p=>ancien(p.id)),neufs=m.players.map(p=>nouveau(p.id))
   for(let f=0;f<60*16;f++){
    const a=m.players[m.active],b=m.ball
@@ -223,7 +223,7 @@ test('Parité • 40 arrêts du gardien et 18 plongeons de penalty',()=>{
  const out=bilan(),tick={x:0,z:0,shoot:false,pass:false,swap:false,sprint:false}
  let stops=0
  for(let i=0;i<300&&stops<40;i++){
-  const m=new Match({rule:i%3?'timed':'sunday',difficulty:i%3,control:'team',seed:10+i})
+  const m=new Match({rule:'timed',difficulty:i%3,control:'team',seed:10+i})
   for(const p of m.players)if(!m.isKeeper(p.id))Object.assign(p,{x:p.id-2,z:p.id%2?6:-6,think:4})
   const dir=i%2===0?1:-1,d=4.5+(i*1.3180339887)%6,z=(i*2.17)%4-2,speed=12+i*2.581%12,u=speed/Math.hypot(d,z)
   m.owner=-1

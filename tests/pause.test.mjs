@@ -6,7 +6,7 @@ import {pauseRoster,pauseMarkup,freezeFrame} from '../src/pause.ts'
 
 const match=rule=>new Match({rule,control:'team',difficulty:1,seed:51})
 test('Le panneau est limité aux deux équipes présentes et suit les commandes',()=>{
-  for(const rule of ['timed','sunday','three','mini'])for(const d of ['keyboard','xbox','ps','touch']){
+  for(const rule of ['timed','mini'])for(const d of ['keyboard','xbox','ps','touch']){
     const g=match(rule)
     const before=JSON.stringify(g)
     const cards=pauseRoster(g,d).flatMap(s=>s.players)
@@ -51,19 +51,20 @@ test('Les illustrations restent en réserve, la mise en arrière-plan passe en p
 import {chromium} from 'playwright-core'
 import {existsSync} from 'node:fs'
 const browserPath=process.env.CHROME_PATH||chromium.executablePath()
-test('Six écrans · défilement vertical du panneau, aucun débordement horizontal, capture non uniforme',{skip:!existsSync(browserPath)},async()=>{
+test('Six écrans · une seule fiche visible, aucun débordement horizontal, capture non uniforme',{skip:!existsSync(browserPath)},async()=>{
   const browser=await chromium.launch({headless:true,executablePath:browserPath})
   const page=await browser.newPage()
   try{
     const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8')
     const menu=read('index.html').match(/<section id="overlay"[\s\S]*?<\/section>/)[0].replace(' hidden>',' class="frozen quiet">')
-    const css=['style','arcade','matchday','signboard'].map(f=>read('src/'+f+'.css').replace(/@import[^;]+;/g,'')).join('\n')
+    const css=['style','arcade','matchday','signboard','pauseRoster','course'].map(f=>read('src/'+f+'.css').replace(/@import[^;]+;/g,'')).join('\n')
     await page.setContent('<meta charset="utf-8"><style>'+css+'</style>'+menu)
     await page.evaluate(markup=>{
       document.getElementById('matchPlayers').innerHTML=markup
       document.getElementById('title').textContent='Pause'
       document.getElementById('details').innerHTML='<div class="tally"><span>Mboms</span><b>1</b>–<b>2</b><span>Têtus</span></div><p class="caption">La Santé · Confirmé</p>'
     },pauseMarkup(match('timed'),'touch'))
+    assert.equal(await page.locator('.pauseCards > :visible').count(),1)
     const varied=await page.evaluate(freeze=>{
       const src=document.createElement('canvas'),ctx=src.getContext('2d')
       ctx.fillStyle='#075d44';ctx.fillRect(0,0,300,150)

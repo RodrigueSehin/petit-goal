@@ -4,18 +4,18 @@ import {readFileSync} from 'node:fs'
 import {Match} from '../src/match.ts'
 import {verdict} from '../src/shootout/series.ts'
 import {Cinema,trace} from '../src/shootout/cinema.ts'
-import {initial,launched,modes} from '../src/shootout/modes.ts'
+import {DEFAULT,PETIT_GOAL,initial,modes} from '../src/shootout/modes.ts'
 import {stageOf} from '../src/ui/endScreens.ts'
 import {Room} from '../src/duoRoom.ts'
 import {idle} from '../src/duoProtocol.ts'
 
 const game=(seed,rule='timed',duo)=>new Match({seed,rule,control:'team',difficulty:1,duo})
-test('P03 — accès direct, tirage puis première frappe dans chaque mode chronométré',()=>{
+test('P03 — accès direct, tirage puis première frappe dans La Santé',()=>{
   const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8')
   assert.match(main,/quick=params.get\('penos'\)===['"]1['"]/)
   assert.match(main,/quick&&[^\n]+openMatch\(false,true\)/)
-  for(const rule of ['timed','sunday']){
-    const m=game(12,rule)
+  for(const seed of [12,12345]){
+    const m=game(seed)
     assert.ok(m.startShootoutForTesting())
     const steps=new Set()
     for(let i=0;i<504;i++){
@@ -96,17 +96,17 @@ test('P14 — les effets et les relectures ne modifient aucun tir ni le généra
 
 function session(seed){
   let now=0,pending=[],shots=0,dives=0,sent=0
-  const mode=seed%2?'timed':'sunday',flipped=seed%4>=2
+  const flipped=seed%4>=2
   function seat(role){
     const state={count:0}
     state.pipe=new Room(role,{
       status(){},pause(){},end:msg=>assert.fail(msg),
       start:setup=>{
-        const m=state.m=game(role==='host'?seed:seed+500,mode,setup.mode)
+        const m=state.m=game(role==='host'?seed:seed+500,modes[setup.rule][0],setup.mode)
         assert.ok(m.startShootoutForTesting())
         return m
       }
-    },role==='host'?{mode:'versus',level:1,flipped,rule:mode==='timed'?2:1,fixture:{home:1,away:6,ground:3}}:undefined)
+    },role==='host'?{mode:'versus',level:1,flipped,rule:DEFAULT,fixture:{home:1,away:6,ground:3}}:undefined)
     return state
   }
   const a=seat('host'),b=seat('guest')
@@ -169,7 +169,7 @@ test('P16 — La Santé en 3+1, migration et choix explicite',()=>{
   const params=new URLSearchParams()
   const legacy=new Map([['pg.rule','mini']])
   const storage={getItem:key=>legacy.get(key)??null,setItem:(key,val)=>legacy.set(key,val)}
-  for(const index of [initial(params),launched('start',3),launched('duo'),initial(params,storage)]){
+  for(const index of [initial(params),initial(params,storage)]){
     const m=game(20,modes[index][0])
     assert.equal(m.options.rule,'timed')
     for(const team of [0,1]){
@@ -178,9 +178,24 @@ test('P16 — La Santé en 3+1, migration et choix explicite',()=>{
     }
   }
   assert.equal(legacy.get('pg.rule'),'timed')
-  assert.equal(initial(new URLSearchParams('mode=mini')),3)
-  assert.equal(initial(new URLSearchParams('mode=mini&penos=1')),2)
-  assert.equal(launched('duo',1),1)
+  assert.equal(initial(new URLSearchParams('mode=mini&penos=1')),DEFAULT)
+})
+
+test('Deux modes dans le menu, les anciens liens pointent vers leur nouveau format',()=>{
+  assert.deepEqual(modes.map(([key,title])=>[key,title]),[['timed','La Santé'],['mini','Petit Goal']])
+  assert.equal(DEFAULT,0)
+  assert.equal(PETIT_GOAL,1)
+  for(const key of ['timed','sunday','inconnu'])assert.equal(initial(new URLSearchParams({mode:key})),DEFAULT)
+  for(const key of ['three','mini']){
+    const index=initial(new URLSearchParams({mode:key}))
+    assert.equal(index,PETIT_GOAL)
+    const m=game(24,modes[index][0])
+    assert.equal(m.players.length,6)
+    assert.equal(m.goalHalfWidth*2,1.65)
+    assert.equal(m.hasKeepers,false)
+    assert.equal(m.startShootoutForTesting(),false)
+    assert.equal(initial(new URLSearchParams({mode:key,penos:'1'})),DEFAULT)
+  }
 })
 
 test('Le contrôle individuel reste sur LN sans empêcher ses partenaires de tirer',()=>{

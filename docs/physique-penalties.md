@@ -21,13 +21,9 @@ La distance du point au but est de 7 m. Le ballon des pénalties a un rayon de 1
 
 Pour la puissance `p` et le sang-froid `c`, l’écart type en mètres vaut `0,068 + 0,05 × (1 − c) + 0,355 × max(0, 4p − 3)²`. Ces coefficients ont été ajustés à la taille du cadre et aux résultats des séries ci-dessous. Deux tirages gaussiens indépendants donnent les écarts horizontal et vertical. Le biais vertical vaut +0,6 écart type au-dessus de 85 %. Le multiplicateur de précipitation vaut 1,5 avant 0,3 s. La feinte de bras du gardien humain augmente de 12 % la dispersion du tireur IA.
 
-| But | Taille | Portée nominale à 39 % de la largeur |
-| --- | --- | --- |
-| La Santé et 2-0 du dimanche | 5,80 × 2,60 m | 2,262 m |
-| Petit Goal | 2,50 × 1,10 m | 0,975 m |
-| Mini Goal | 1,65 × 0,85 m | 0,6435 m |
+Dans **La Santé**, un nul après trois minutes déclenche la [séance de tirs au but](fin-match.md). Dans la cage de 5,80 × 2,60 m, la portée nominale du plongeon vaut 39 % de la largeur, soit 2,262 m. La portée effective varie selon la hauteur et le temps écoulé depuis l’impulsion.
 
-Les petits buts ne comportent pas de gardien courant ni de séance chronométrée. La portée est calculée pour leur duel exceptionnel sur faute. Elle varie en hauteur et avec le temps réellement écoulé depuis l’impulsion.
+En **Petit Goal**, les deux équipes jouent sans gardien. Une égalité à trois minutes reste un nul. Dans les deux modes, les tacles ne provoquent aucun penalty.
 
 ## Contact et animation
 

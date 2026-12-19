@@ -1,5 +1,6 @@
 import { celebrationVariants } from './celebration.ts'
 import { Match } from './match.ts'
+import { english } from './i18n.ts'
 
 // Plans fixes du mode de développement. Les valeurs sont exprimées en secondes.
 const poses=[
@@ -9,15 +10,22 @@ const poses=[
   ...celebrationVariants.slice(1).map(({name,time})=>[name,'goal',time] as const),
 ] as const
 
+const poseNames:Record<typeof poses[number][0],string>={
+  Jeu:'Match',Course:'Run',Parade:'Save',Prise:'Catch',Péno:'Penalty',Frappe:'Shot',
+  Touche:'Throw-in',Élan:'Wind-up',Lâcher:'Release',Filet:'Net',Mini:'Mini',Éclat:'Flash',
+  Saut:'Jump',Glisse:'Slide',Finale:'Finale',Glissade:'Knee slide','Poing levé':'Fist pump',Avion:'Plane',
+  'Pas croisés':'Cross steps','En cadence':'In sync'
+}
+
 export function workshop(){
   return poses.map(([name,kind,t])=>({
-    name,
+    get name(){return english?poseNames[name]:name},
     preview:kind==='goal'||kind==='mini'?t:0,
     variant:Math.max(0,celebrationVariants.findIndex(v=>v.name===name)),
     runner:kind==='run',
     stepIn:kind==='penalty'?t:0,
     create(){
-      const game=new Match({difficulty:1,rule:kind==='mini'?'mini':kind==='throw'?'three':'timed',control:'team',seed:7})
+      const game=new Match({difficulty:1,rule:kind==='mini'||kind==='throw'?'mini':'timed',control:'team',seed:7})
       if(kind==='penalty'){game.startShootoutForTesting();game.series.skip();game.update(1/120)}
       if(kind==='save'){
         // Tir réel vers Yvan, figé au premier contact.

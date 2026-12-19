@@ -1,5 +1,5 @@
-import { Vec3, type CameraComponent, type GraphNode } from 'playcanvas'
-import { fade, type Take } from './cinema.ts'
+import { Vec3, type GraphNode } from 'playcanvas'
+import { fade } from './cinema.ts'
 import type { Match } from '../match.ts'
 import {placeShoe} from '../stride.ts'
 type Rig={entity:GraphNode;body:GraphNode;head:GraphNode;limbs:{upper:GraphNode;lower:GraphNode;leg:GraphNode;shin:GraphNode}[];grip:(i:number,n:number)=>void}
@@ -54,45 +54,5 @@ export function plant(r:Rig,m:Match){
     blend(r.limbs[0],sweep,local.x+.035,local.z-lead+4.5*t,lift+Math.abs(t)*1.12)
   }
 }
-// Bruit de gradient à une dimension. L'angle et les translations sont
-// indépendants de l'aléatoire de la simulation.
-function noise(t:number){
-  const n=Math.floor(t),x=t-n
-  const g=(i:number)=>Math.sin(i*157.31+12.987)*1.85
-  const w=x*x*x*(x*(6*x-15)+10)
-  return g(n)*x*(1-w)+g(n+1)*(x-1)*w
-}
-export function shake(cam:GraphNode,t:Take,angle:number){
-  const w=t.trauma,sec=t.age*45
-  if(w<=0)return
-  const metres=2*24*Math.tan(angle*Math.PI/360)*8/innerHeight
-  cam.translateLocal(noise(sec)*w*metres,noise(sec+39)*w*metres,0)
-  cam.rotateLocal(0,0,noise(sec+14)*w*1.5)
-}
-const tmp=new Vec3(),out=new Vec3()
-export function flecks(c:CanvasRenderingContext2D,camera:CameraComponent,m:Match){
-  const s=m.spot
-  if(!s)return
-  const draw=(x:number,y:number,z:number,age:number,ground=false)=>{
-    if(age<0||age>.36)return
-    camera.worldToScreen(tmp.set(x,y,z),out)
-    c.save()
-    const k=Math.min(1.35,Math.max(.58,innerHeight/630))
-    const soil=m.stadium.surface.toLowerCase().includes('terre')||m.stadium.surface.toLowerCase().includes('sable')
-    c.translate(out.x,out.y)
-    c.globalAlpha=1-fade(age/.36)
-    for(let j=0;j<17;j++){
-      const t=j*2.4,velocity=k*(53+44*Math.sin(j*1.82))
-      c.fillStyle=ground?(soil?'#e1a46a':j%2?'#b8d54c':'#92b34b'):(j%3?'#fffbe0':'#ffce38')
-      const u=Math.cos(t)*velocity,v=Math.sin(t)*velocity
-      c.beginPath()
-      c.moveTo(u*age*1.38,(ground?-Math.abs(v)*1.75:v)*age+220*age*age)
-      c.lineTo(u*(age+.058)*1.38,(ground?-Math.abs(v)*1.75:v)*(age+.058)+220*age*age)
-      c.lineWidth=2*k;c.strokeStyle=c.fillStyle;c.stroke()
-    }
-    c.restore()
-  }
-  if(s.contact)draw(s.contact.x,s.contact.y,s.contact.z,(s.tick-s.contact.tick)/120)
-  const p=m.players[s.keeper]
-  if(s.dive?.u&&s.dive.tick!==undefined)draw(p.x,.1,p.z,(s.tick-s.dive.tick)/120-.62,true)
-}
+// La secousse et les éclats de l'arrêt vivent dans src/vfx : familles/penalties.ts
+// les dessine en 3D et feel.ts tient la caméra (limites par seconde, vue stable).

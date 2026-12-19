@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {Mat4,Vec3} from 'playcanvas'
 import {Match,DURATION,CELEBRATION} from '../src/match.ts'
 import {setSquads} from '../src/squads.ts'
-import {plays,smallNames,keepers} from '../src/combos.ts'
+import {plays,smallNames,keepers,comboKeys,lessonGuide,smallInstruction,teamInstruction,keeperKey} from '../src/combos.ts'
+import {setLanguage} from '../src/i18n.ts'
 import {Charge} from '../src/charge.ts'
 import {trigger,secondTrigger} from '../src/controls.ts'
-import {ComboPractice,lessons,drills,completed} from '../src/training.ts'
+import {ComboPractice,lessons,drills,firstTeam,completed} from '../src/training.ts'
 import {celebrate,celebrationVariants} from '../src/celebration.ts'
 import {device} from './fixtures/inputs.mjs'
 import {studio,screen} from './fixtures/rigs.mjs'
@@ -14,6 +15,51 @@ import {studio,screen} from './fixtures/rigs.mjs'
 const key={x:0,z:0,pass:false,shoot:false,sprint:false,swap:false}
 const make=seed=>new Match({difficulty:1,control:'team',rule:'timed',seed})
 const kinds=Object.keys(smallNames)
+const platforms=['keyboard','ps','xbox','touch']
+const keycaps=html=>[...html.matchAll(/data-keycap="([^"]+)"/g)].map(m=>m[1])
+const visible=html=>html.replace(/<svg\b[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'')
+
+test('Guide et leçons · mêmes gestes numérotés, boutons du HUD et changement de langue',()=>{
+  const p=new ComboPractice(drills.length+1,1,'ps')
+  const names={keyboard:['C','J','K','I','ArrowLeft','O'],ps:['L1','cross','circle','triangle','stick','L1','R1'],xbox:['LB','A','B','Y','stick','LB','RB']}
+  try{
+    for(const lang of ['fr','en']){
+      setLanguage(lang)
+      for(const d of platforms){
+        p.device=d
+        const guide=lessonGuide(d)
+        const initial=smallInstruction('return',d)
+        assert.ok(p.hint().includes(initial))
+        assert.match(initial,lang==='fr'?/pendant la passe/:/as the ball travels/)
+        assert.doesNotMatch(visible(guide),/Croix|Cercle|Cross\b|Circle\b|\b(?:L1|R1|LB|RB)\b|1[,.]5 s.*[Cc]roix/)
+        for(const kind of kinds){
+          const action=smallInstruction(kind,d)
+          assert.ok(guide.includes(action))
+          assert.match(action,/data-step="1".*<br>.*data-step="2"/)
+        }
+        const team=teamInstruction(d)
+        assert.ok(guide.includes(team))
+        assert.ok(new ComboPractice(firstTeam,1,d).hint().includes(team))
+        if(d==='touch'){
+          assert.match(visible(initial),lang==='fr'?/Maintiens Passe 0,3 s, puis relâche.*Rappuie sur Passe/:/Hold Pass for 0.3 s, then release.*Tap Pass again/)
+          assert.match(visible(smallInstruction('heel',d)),lang==='fr'?/Glisse sur Passe/:/Swipe Pass/)
+          assert.match(visible(smallInstruction('depth',d)),lang==='fr'?/Percée.*Tir/:/Through.*Shoot/)
+          assert.match(visible(keeperKey(0,d)),lang==='fr'?/Dégager/:/Clear/)
+          assert.match(visible(keeperKey(2,d)),lang==='fr'?/Tacle/:/Tackle/)
+          assert.match(visible(team),/Combo/)
+        }else{
+          const [call,pass,shot,through,back,...launch]=names[d]
+          assert.deepEqual(keycaps(initial),[call,pass,pass])
+          assert.deepEqual(keycaps(smallInstruction('direct',d)),[pass,shot])
+          assert.deepEqual(keycaps(smallInstruction('depth',d)),[through,shot])
+          assert.deepEqual(keycaps(smallInstruction('heel',d)),[back,pass,shot])
+          assert.deepEqual(keycaps(team),launch)
+          assert.deepEqual(keycaps(keeperKey(2,d)),[shot])
+        }
+      }
+    }
+  }finally{setLanguage('fr');setSquads(0,1)}
+})
 
 function simulate(c,kind,platform,frame){
   const first=frame===0,second=frame===12
@@ -83,17 +129,167 @@ test('Appel + Passe, Percée, Tir ou Combo ne déclenchent jamais l’esquive',(
     c.end()
   }
 })
-for(const platform of ['keyboard','xbox','touch']){
+// La caméra et le dessin de la consigne peuvent bouger. Le moteur, les
+// compteurs et le ballon doivent rester en attente jusqu’à une vraie action.
+function waitForInput(p,seconds=15){
+  const m=p.match
+  const snapshot=()=>JSON.stringify([p.stage,p.elapsed,p.hits,p.attempts,p.result,p.won,p.hint(),
+    m.playTick,m.ball,m.players,m.owner,m.active,m.meter,m.score,m.keeperRelease,m.link,m.rush,m.events])
+  const before=snapshot()
+  for(let i=0;i<60*seconds;i++){
+    // Lecture, dérive du stick, direction maintenue, modificateur déjà enfoncé.
+    p.update(1/60,i<300?undefined:{...key,x:i<480?.32:-1,shootHeld:true,callRun:true,sprint:true})
+    assert.equal(p.observe(1/60),undefined)
+  }
+  assert.equal(snapshot(),before,lessons[p.step])
+  assert.equal(p.result,'')
+  assert.equal(p.canShowDemo,true)
+}
+
+test('27 ateliers · aucune action, démo, sanction ou validation durant la lecture',()=>{
+  try{
+    for(let i=drills.length;i<lessons.length;i++){
+      const p=new ComboPractice(i,1)
+      assert.equal(p.stage,'passive')
+      waitForInput(p)
+      p.toggleDemo()
+      assert.equal(p.stage,'demo')
+      for(let f=0;f<20;f++){p.update(1/60);p.observe(1/60)}
+      p.toggleDemo()
+      assert.equal(p.stage,'passive')
+      waitForInput(p)
+    }
+  }finally{setSquads(0,1)}
+})
+
+test('Une-deux · la première commande est jouée, chaque nouvel essai attend son propre départ',()=>{
+  const p=new ComboPractice(drills.length+1,1,'ps')
+  const dt=1/60
+  const tick=(pass=false,callRun=false)=>{
+    p.update(dt,{...key,pass,callRun,shootHeld:false})
+    assert.equal(p.observe(dt),undefined)
+  }
+  const play=(returnPass=true)=>{
+    waitForInput(p)
+    tick(true,true)
+    assert.equal(p.match.link?.kind,'return')
+    assert.equal(p.canShowDemo,false)
+    p.toggleDemo()
+    assert.notEqual(p.stage,'demo')
+    for(let i=1;i<450&&p.elapsed>0;i++)tick(returnPass&&i===12)
+    assert.equal(p.elapsed,0)
+  }
+  play(false)
+  assert.equal(p.stage,'passive')
+  play()
+  assert.equal(p.stage,'active')
+  play()
+  assert.deepEqual([p.hits,p.attempts],[1,1])
+  p.toggleDemo()
+  for(let i=0;i<400&&p.stage==='demo';i++)tick()
+  assert.equal(p.stage,'active')
+  waitForInput(p)
+  assert.deepEqual([p.hits,p.attempts],[1,1])
+  play(false)
+  waitForInput(p)
+  assert.deepEqual([p.hits,p.attempts],[1,2])
+})
+
+test('Une-deux · la consigne change au départ du ballon, au second appui et à la remise',()=>{
+  const p=new ComboPractice(drills.length+1,1,'ps'),m=p.match,c=device(m)
+  c.pad.id='DualSense'
+  const tick=input=>{p.update(1/60,input);p.observe(1/60)}
+  try{
+    assert.match(p.hint(),/À toi · défense immobile/)
+    p.toggleDemo()
+    let demo=false
+    for(let f=0;f<420&&p.stage!=='passive';f++){
+      tick()
+      if(p.stage==='demo'&&m.link){assert.match(p.hint(),/Démo · regarde/);demo=true}
+    }
+    assert.ok(demo)
+    assert.match(p.hint(),/À toi · défense immobile/)
+    assert.deepEqual(keycaps(p.hint()),['L1','cross','cross'])
+    const phases=new Set()
+    for(let frame=0;frame<240&&p.stage==='passive';frame++){
+      tick(simulate(c,p.kind,'ps',frame))
+      const hint=p.hint()
+      if(m.link?.returning){
+        phases.add('remise')
+        assert.match(hint,/Le ballon revient/)
+        assert.deepEqual(keycaps(hint),[])
+      }else if(m.link?.queued){
+        phases.add('demandée')
+        assert.match(hint,/va te rendre le ballon/)
+        assert.deepEqual(keycaps(hint),[])
+      }else if(m.link){
+        phases.add('passe')
+        assert.match(hint,/Rappuie.*maintenant/)
+        assert.deepEqual(keycaps(hint),['cross'])
+      }
+    }
+    assert.deepEqual([...phases],['passe','demandée','remise'])
+    assert.match(p.hint(),/Défense active · 0\/3 réussis · essai 1\/5/)
+  }finally{c.end()}
+})
+
+test('Une-deux · appel oublié, deuxième appui trop tardif ou tir à la place du retour',()=>{
+  for(const error of ['appel','retard','tir']){
+    const p=new ComboPractice(drills.length+1,1,'ps')
+    for(let i=0;i<120&&!p.result;i++){
+      p.update(1/60,{...key,pass:i===0,callRun:i===0&&error!=='appel',shoot:i===12&&error==='tir',shootHeld:false})
+      p.observe(1/60)
+      if(!p.match.link&&i>12)break
+    }
+    assert.match(p.hint(),error==='appel'?/Mauvaise passe/:error==='retard'?/Trop tard/:/demandé un tir/)
+    assert.deepEqual(keycaps(p.hint()),error==='appel'?['L1','cross']:['cross'])
+  }
+})
+
+test('Percée tactile · le bouton du guide puis Tir suffisent, sans balayage',()=>{
+  const p=new ComboPractice(drills.length+3,1,'touch'),c=device(p.match)
+  const tick=i=>{p.update(1/60,c.read(i*1000/60));p.observe(1/60)}
+  try{
+    c.touch('through');c.lift();tick(0)
+    assert.equal(p.match.link?.kind,'depth')
+    assert.match(visible(p.hint()),/Tir maintenant/)
+    for(let i=1;i<12;i++)tick(i)
+    c.touch('shoot');c.lift();tick(12)
+    assert.match(p.hint(),/va frapper dès la réception/)
+    for(let i=13;i<120&&!p.result;i++)tick(i)
+    assert.equal(p.match.comboResult,'depth')
+    assert.match(p.result,/Bien joué/)
+  }finally{c.end()}
+})
+
+test('Jauge à 29 et attaques de club · les consignes suivent la passe puis l’action automatique',()=>{
+  for(const step of [drills.length,firstTeam]){
+    const p=new ComboPractice(step,1,'ps')
+    const meter=p.kind==='meter'
+    assert.match(p.hint(),meter?/29\/30/:/30 points/)
+    assert.deepEqual(keycaps(p.hint()),meter?['cross']:['L1','R1'])
+    p.update(1/60,{...key,pass:meter,team:!meter,shootHeld:false})
+    p.observe(1/60)
+    assert.deepEqual(keycaps(p.hint()),[])
+    assert.match(p.hint(),meter?/1 point à la réception/:/Laisse jouer ton équipe/)
+    for(let i=1;i<180&&!p.result;i++){p.update(1/60);p.observe(1/60)}
+    assert.match(p.result,/Bien joué/)
+  }
+})
+
+for(const platform of platforms){
   test('27 leçons, déclenchements, défense active et progression · '+platform,()=>{
     const store=new Map()
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}})
     for(let i=drills.length;i<lessons.length;i++){
       const p=new ComboPractice(i,1,platform),m=p.match,c=device(m)
+      if(platform==='ps')c.pad.id='DualSense'
+      p.toggleDemo()
       let frame=0,stage='',boost=false,solved=0
       const visited=new Set()
       for(let n=0;n<1300&&!p.won;n++){
         if(stage!==p.stage||!p.elapsed&&frame>40){frame=0;stage=p.stage;visited.add(stage)}
-        const input=stage==='demo'||stage==='explain'?undefined:simulate(c,p.kind,platform,frame++)
+        const input=stage==='demo'?undefined:simulate(c,p.kind,platform,frame++)
         if(input)assert.ok(!input.swap&&!input.gesture&&!input.flick)
         p.update(1/60,input)
         assert.ok(!m.events.includes('trick'))
@@ -109,8 +305,10 @@ for(const platform of ['keyboard','xbox','touch']){
         p.observe(1/60)
       }
       assert.ok(p.won&&p.hits===3&&p.attempts===3&&completed(i),lessons[i]+' · '+p.stage+' · '+p.hits+' · '+p.result)
+      assert.equal(p.observe(.5),undefined)
+      assert.equal(p.observe(.9),p.kind==='keeper'?6:p.kind==='team'?lessons.length:i+1)
       assert.equal(m.phase,'play','la célébration doit libérer la carte de validation')
-      assert.deepEqual([...visited],['explain','demo','passive','active'])
+      assert.deepEqual([...visited],['demo','passive','active'])
       if(p.kind==='keeper')assert.ok(boost)
       else if(p.kind!=='meter')assert.ok(solved>=5)
       c.end()
@@ -236,8 +434,8 @@ test('60, 120 et 144 Hz · même contact et même trajectoire',()=>{
 test('200 buts · les trois joueurs sont cadrés et le gardien reste dans la surface',()=>{
   const {camera,shadows,rigs}=studio()
   for(let i=0;i<200;i++){
-    const rule=i%2?'timed':'sunday',team=i%4<2?0:1
-    const m=new Match({rule,control:'team',difficulty:1,seed:i})
+    const team=i%4<2?0:1
+    const m=new Match({rule:'timed',control:'team',difficulty:1,seed:i})
     const id=[0,1,2,6][i%4],hero=team?(id===6?7:id+3):id
     const keeper=m.players[team?5:2]
     m.owner=hero
@@ -350,13 +548,14 @@ test('Pause · les deux combos, les deux jauges et les spéciales des gardiens s
     setSquads(i,j)
     const m=make(3)
     m.meter=[17,30]
-    for(const device of ['keyboard','xbox','touch']){
+    for(const device of platforms){
       const html=pauseMarkup(m,device)
-      const footers=[...html.matchAll(/<footer data-team="([01])">([^<]+)<\/footer>/g)]
+      const footers=[...html.matchAll(/<footer data-team="([01])">([\s\S]*?)<\/footer>/g)]
       assert.equal(footers.length,2)
       for(const [team,club] of [i,j].entries()){
         assert.equal(+footers[team][1],team)
         assert.ok(footers[team][2].includes(plays[club].name))
+        assert.ok(footers[team][2].includes(comboKeys(device).team))
         assert.ok(footers[team][2].includes(m.meter[team]+'/30'))
         assert.ok(html.includes('<strong>'+keepers[club].name+'</strong>'))
       }

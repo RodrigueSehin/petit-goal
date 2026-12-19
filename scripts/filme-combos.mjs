@@ -49,7 +49,7 @@ function capture({step,device,lesson,rate,index}){
     a.pad={id:'Xbox',index:0,connected:true,mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]}
     navigator.getGamepads=()=>device==='manette'?[a.pad]:[]
     Object.assign(a,{p:a.charge(step,device),f:0,stages:[],seen:new Set(),finish:0,serial:0})
-    if(!lesson)a.p.elapsed=2.52
+    a.p.toggleDemo()
   }
   const p=a.p,g=p.match,k=p.kind
   const press=(key,b,button,on)=>{
@@ -104,7 +104,7 @@ function encode(file,job){
   rmSync(dir,{recursive:true})
 }
 async function record(browser,queue){
-  const page=await browser.newPage({viewport:{width:896,height:504},deviceScaleFactor:1})
+  const page=await browser.newPage({locale:'fr-CM',viewport:{width:896,height:504},deviceScaleFactor:1})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e);console.error(e.message.slice(0,200))})
   await page.goto(server.resolvedUrls.local[0]+'?filmeCombos',{waitUntil:'domcontentloaded'})

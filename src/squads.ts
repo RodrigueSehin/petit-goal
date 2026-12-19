@@ -1,4 +1,5 @@
 import {palette} from './contrast.ts'
+import {bi,english} from './i18n.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
 // Le quatrième joueur de chaque équipe entre pour les grandes cages.
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
@@ -6,6 +7,9 @@ type Build='vif'|'élancé'|'solide'|'compact'
 type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
 type Shirt='coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
 const positions=['Pointe','Relais','Gardien','Appui'] as const
+// Le catalogue utilise le rôle d’origine pour identifier les gardiens.
+const roles={Pointe:'Striker',Relais:'Midfield',Gardien:'Keeper',Appui:'Support'}
+export const roleLabel=(role:typeof positions[number])=>english?roles[role]:role
 const monk=['f6ede4','f3e7db','f7ead0','eadaba','d7bd96','a07e56','825c43','604134','3a312a','292420']
 const hex=(n:number)=>Math.min(255,Math.round(n)).toString(16).padStart(2,'0')
 export function channels(value:string){return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16))}
@@ -31,7 +35,8 @@ const squads:Club[]=[]
 function add(name:string,short:string,city:string,home:string,palette:[string,string,string],pattern:Shirt,players:[Entry,Entry,Entry,Entry]){
   const [primary,secondary,accent]=palette.map(c=>'#'+c)
   const id=squads.length
-  squads.push({id,name,short,city,home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
+  squads.push({id,name,short,get city(){return home==='london'?bi(city,'London'):city},
+    home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
 }
 add('Les Mboms du Bloc','Mboms','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
   ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],

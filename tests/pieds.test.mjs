@@ -121,7 +121,7 @@ function noter(o,l){
 function matchs(etages){
  const out={}
  for(let seed=1;seed<=6;seed++){
-  const m=new Match({seed,difficulty:seed%3,control:'team',rule:seed%2?'timed':'sunday'})
+  const m=new Match({seed,difficulty:seed%3,control:'team',rule:'timed'})
   const rigs=m.players.map(p=>joueur(p.id,etages)),avant=rigs.map(()=>'')
   jouer(m,rigs,60*20,(r,p,e)=>{
    const v=Math.hypot(p.vx,p.vz)
@@ -321,7 +321,7 @@ test('Demi-tour du jeu • freinage, pied d\'appui planté pendant le pivot, rel
 test('Sauts • un pied posé ne se déplace jamais de plus de 3 cm d\'une image à l\'autre (frappe, course, tacle, gardien)',()=>{
  const res={}
  for(let seed=1;seed<=4;seed++){
-  const m=new Match({seed,difficulty:seed%3,control:'team',rule:seed%2?'timed':'sunday'})
+  const m=new Match({seed,difficulty:seed%3,control:'team',rule:'timed'})
   const rigs=m.players.map(p=>joueur(p.id))
   jouer(m,rigs,60*20,(r,p,e)=>{
    const v=Math.hypot(p.vx,p.vz)

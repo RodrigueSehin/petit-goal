@@ -4,6 +4,7 @@ import {badge} from '../badges.ts'
 import {club,member,sideOf} from '../squads.ts'
 import {result} from './report.ts'
 import {endText as copy} from './endText.ts'
+import {bi,english} from '../i18n.ts'
 
 type Hooks={
   rematch:(pointer:boolean)=>void
@@ -60,12 +61,13 @@ export function shotRows(m:Match){
   const settled=history.length%2===0
   const sudden=history.length>=6&&(!settled||m.penaltyScore[0]===m.penaltyScore[1])
   const count=Math.min(10,Math.max(3,Math.ceil(history.length/2)+Number(sudden&&settled)))
+  const offset=Math.max(0,Math.ceil(history.length/2)+Number(sudden&&settled)-count)
   const rows=teams.map(side=>{
     const results=history.filter(s=>s.team===side)
     const dots=Array.from({length:count},(_,i)=>{
-      const attempt=results[i]
+      const attempt=results[offset+i]
       const desc=attempt?player(attempt.player)+copy.split+copy.names[attempt.result]:copy.pending
-      return `<span role="img" class="pgDot ${attempt?.result??'pending'}" aria-label="${copy.kick(i+1)+copy.split+desc}" title="${desc}">${icon(attempt?attempt.result==='goal'?'check':'cross':'pending')}</span>`
+      return `<span role="img" class="pgDot ${attempt?.result??'pending'}" aria-label="${copy.kick(offset+i+1)+copy.split+desc}" title="${desc}">${icon(attempt?attempt.result==='goal'?'check':'cross':'pending')}</span>`
     }).join('')
     return `<div class="pgKickRow">${badge(club(side))}<b>${club(side).short}</b>
       <strong>${m.penaltyScore[side]}</strong>${dots}</div>`
@@ -130,7 +132,8 @@ export function finalMarkup(m:Match,v:View){
   const team=(side:Side)=>`<div class="pgFinalTeam ${r.winner===side?'pgWon':''}" style="--team:${club(side).primary}"><section class="pgLook">${badge(club(side))}${lookBook(club(side),side)}</section>
     <div><span>${tone(side)}</span><strong>${club(side).name}</strong></div></div>`
   const p=member(r.best)
-  const message=r.winner===null?copy.draw:m.options.duo&&!v.local?(r.winner===v.side?copy.youWon:copy.youLost):copy.finish
+  const cup=m.options.cupRound!==undefined
+  const message=cup?(r.winner===0?bi('Qualification !','Through!'):bi('Élimination','Knocked out')):r.winner===null?copy.draw:m.options.duo&&!v.local?(r.winner===v.side?copy.youWon:copy.youLost):copy.finish
   return `<section class="pgFinal" role="dialog" aria-modal="true" aria-labelledby="pgResultTitle" style="--home:${club(0).primary};--away:${club(1).primary}">
     <div class="pgCap"><span>${m.stadium.name+copy.split+m.stadium.city}</span><strong id="pgResultTitle">${message}</strong><span></span></div>
     <div class="pgPodium">${team(0)}
@@ -145,8 +148,8 @@ export function finalMarkup(m:Match,v:View){
       ${summary(r)}${timeline(m,r)}
     </div>
     <div class="pgButtons">
-      <button id="pgAgain" ${v.waiting&&!v.local?'disabled':''}>${icon('rematch')}${v.waiting?copy.waiting:copy.rematch}</button>
-      <button id="pgChange">${icon('change')}${copy.change}</button>
+      ${cup?`<button id="pgAgain">${bi("Tableau de la coupe","Cup bracket")}</button>`:`<button id="pgAgain" ${v.waiting&&!v.local?'disabled':''}>${icon('rematch')}${v.waiting?copy.waiting:copy.rematch}</button>
+      <button id="pgChange">${icon('change')}${copy.change}</button>`}
       <button id="pgHome">${icon('home')}${copy.home}</button>
     </div>
   </section>`
@@ -164,6 +167,7 @@ export function endScreens(hooks:Hooks){
   root.hidden=true
   document.body.appendChild(root)
   let game:Match|null=null,step:Step='hidden',cached='',cursor=0
+  let renderedEnglish=english
   let face:{canvas:HTMLCanvasElement;id:number}|null=null
   let canSkip=false
   let nextRank: {team:Side;index:number}|null=null
@@ -263,7 +267,15 @@ export function endScreens(hooks:Hooks){
     }else drag=null
     const key=[next,m.series.history.length,...m.score,...m.penaltyScore,v.waiting,canSkip,
       next==='draw'||next==='lineup'?m.series.order.join('.'):next==='results'?JSON.stringify(m.report.data):''].join(':')
-    if(game===m&&key===cached)return
+    if(game===m&&key===cached&&renderedEnglish===english)return
+    const translate=game===m&&step===next&&renderedEnglish!==english
+    const timeline=translate?root.querySelector<HTMLElement>('.pgTimeline>div'):null
+    const scroll=timeline?.scrollTop??0
+    const focus=translate&&root.contains(document.activeElement)?document.activeElement as HTMLElement:null
+    if(focus?.dataset.place){
+      nextRank={team:Number(focus.dataset.seat) as Side,index:Number(focus.dataset.place)}
+    }
+    renderedEnglish=english
     game=m
     step=next
     cached=key
@@ -275,14 +287,21 @@ export function endScreens(hooks:Hooks){
     else if(step==='results'){
       root.innerHTML=finalMarkup(m,v)
       face={canvas:root.querySelector<HTMLCanvasElement>('.pgBest canvas')!,id:result(m).best}
-      cursor=0
-      if(!v.waiting||v.local)root.querySelector<HTMLButtonElement>('#pgAgain')!.focus({preventScroll:true})
+      if(translate){
+        const list=root.querySelector<HTMLElement>('.pgTimeline>div')!
+        list.scrollTop=scroll
+        if(focus===timeline)list.focus({preventScroll:true})
+        else if(focus)root.querySelectorAll<HTMLButtonElement>('.pgButtons button')[cursor]?.focus({preventScroll:true})
+      }else{
+        cursor=0
+        if(!v.waiting||v.local)root.querySelector<HTMLButtonElement>('#pgAgain')!.focus({preventScroll:true})
+      }
     }else if(step==='draw'||step==='lineup'){
       root.innerHTML=intro(m,v,step)
       if(nextRank){
         root.querySelector<HTMLButtonElement>(`[data-seat="${nextRank.team}"][data-place="${nextRank.index}"]`)?.focus({preventScroll:true})
         nextRank=null
-      }
+      }else if(focus?.id==='pgSkip')root.querySelector<HTMLButtonElement>('#pgSkip')?.focus({preventScroll:true})
     }else root.innerHTML=banner(m,step)
   }
   return {frame,hide,get face(){return face},get step(){return step},navigate,confirm}

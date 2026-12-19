@@ -66,7 +66,7 @@ function attente(control='solo',seed=73){
 }
 // Tir libre vers la cage, comme tests/keeperPose.test.mjs, plus excentré.
 function tir(i){
- const m=new Match({rule:i%3?'timed':'sunday',difficulty:i%3,control:'team',seed:10+i})
+ const m=new Match({rule:'timed',difficulty:i%3,control:'team',seed:10+i})
  for(const p of m.players)if(!m.isKeeper(p.id))Object.assign(p,{x:p.id-2,z:p.id%2?9:-9,think:9})
  const dir=i%2===0?1:-1
  const d=6+(i*1.3180339887)%6,z=((i*2.17)%5.2-2.6),speed=13+i*2.581%10

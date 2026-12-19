@@ -1,0 +1,86 @@
+/* Deux enseignes du quartier, chacune avec sa propre zone de défilement. */
+#overlay.manual{
+  justify-content:center;align-items:center;gap:clamp(24px,4.2vw,88px);
+  padding:0 max(2.6vw,env(safe-area-inset-right)) 0 max(2.6vw,env(safe-area-inset-left))
+}
+#overlay.manual:before{background:linear-gradient(125deg,#001e29a6,#032e3678)}
+#guideTabs{display:none}
+#overlay.manual .signboard{flex:0 1 auto;min-width:0;transform:none}
+#overlay.manual .panel{min-height:0}
+#overlay.manual .boardHeading,#overlay.manual .decisions{flex:none}
+#overlay.manual #guideBody{padding-right:.18em}
+#gameSettings{
+  --side:1.38em;
+  width:min(38vw,27.5em);max-height:89dvh;min-width:0;display:flex;flex-direction:column;
+  border:2px solid #031e28;border-radius:1.03em;overflow:hidden;
+  font:700 clamp(15px,min(1.25vw,2.1dvh),25px)/1.18 var(--bold);
+  background:linear-gradient(144deg,#073e41,#052a32 72%);
+  box-shadow:0 .23em #021922,0 .8em 2em #00122355,inset 0 0 0 1px #68ccb895
+}
+#gameSettings h2,#gameSettings h3{margin:0;display:flex;align-items:center;gap:.53em}
+#settingsHeading{
+  flex:none;font:400 1.55em/1.2 var(--display);letter-spacing:.045em;text-transform:uppercase;
+  background:linear-gradient(115deg,#0e675e,#064c4c);padding:.56em .9em;
+  color:var(--gold);border-bottom:1px solid #74e6c755;box-shadow:inset 0 .12em #63e6bd
+}
+#settingsHeading:after{
+  content:"";height:.72em;width:1.7em;margin-left:auto;transform:skew(-19deg);
+  background:repeating-linear-gradient(90deg,var(--gold) 0 .35em,transparent .35em .54em)
+}
+#gameSettings h2 svg{width:1em;height:1em}
+#gameSettings h3{font:700 1.09em/1.3 var(--bold);letter-spacing:.045em;color:var(--teal);text-transform:uppercase}
+#gameSettings h3 svg{width:1.05em;height:1.05em;flex:none;stroke-width:2.1}
+.pgSettingsBody{overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 var(--side);scrollbar-width:thin;scrollbar-color:#69c2ab88 transparent;scroll-padding-block:.6em}
+.pgSettingsBody section{padding:.60em 0}
+.pgSettingsBody section+section{border-top:1px solid #9afad640}
+.pgSettingsBody section:nth-last-child(2),.pgSettingsBody section:last-child{padding-bottom:.86em}
+#gameSettings :is(button,input):focus-visible,#guideTabs button:focus-visible{outline:2px solid #fff6d4;outline-offset:2px}
+.pgSegments{
+  display:flex;gap:.18em;padding:.18em;background:#021f28;border-radius:.49em;
+  margin:.53em 0 .15em;box-shadow:0 1px #82ebd149
+}
+.pgSegments button,#touchSettings button,#guideTabs button{border-radius:.35em;min-height:max(2.02em,34px);padding:.3em .55em;flex:1}
+.pgSegments button{color:#c8e6dd}
+.pgSegments button:hover,#guideTabs button:hover{background:#176760;color:white}
+.pgSegments button[aria-pressed=true],#guideTabs button[aria-pressed=true],#touchSettings button{
+  color:var(--pen);background:linear-gradient(170deg,#89f2d3 48%,#74e6c6 49%);box-shadow:inset 0 -.12em #36bfa5
+}
+.pgSoundRow,#touchSettings>div,.pgToggle{display:flex;align-items:center;justify-content:space-between;gap:.65em}
+.pgSoundRow{margin-bottom:.25em}
+.pgToggle{min-height:2em;border-radius:.32em;text-align:left}
+section>.pgToggle{width:100%;margin-top:.38em}
+.pgToggle:hover{color:var(--gold)}
+.pgToggle i{flex:none;display:flex;padding:.14em;width:2.6em;border-radius:2em;background:#32595c;box-shadow:inset 0 0 0 1px #81cfb958}
+.pgToggle i:after{content:"";background:#fff9ea;border-radius:50%;width:1.06em;height:1.06em;box-shadow:0 1px 2px #041b25aa}
+.pgToggle[aria-pressed=true] i{justify-content:end;background:var(--gold)}
+.pgToggle[aria-pressed=true] i:after{background:var(--pen)}
+#shotTip{margin:.47em 0 0;line-height:1.72;color:#dcf2e9;--key:1.46em}
+#touchSettings>div{margin-top:.4em}
+#touchSettings button{flex:0 0 6.2em}
+#touchSettings button:after{content:'⇄'}
+@media (max-width:1020px),(max-height:570px){
+  #overlay.manual{gap:3vw}
+  #gameSettings{width:42vw;font-size:clamp(14px,1.65vw,18px);--side:1em;max-height:91dvh}
+  .pgSettingsBody section{padding:.56em 0}
+  #settingsHeading{font-size:1.32em}
+  .pgSegments button{padding-inline:.21em}
+}
+@media (orientation:portrait),(max-width:579px){
+  #overlay.manual{padding:max(66px,calc(58px + env(safe-area-inset-top))) 0 max(2dvh,env(safe-area-inset-bottom))}
+  #overlay.manual:not(.settingsOpen) #gameSettings,#overlay.manual.settingsOpen .signboard,#overlay.manual .decisions{display:none}
+  #overlay.manual .panel,#gameSettings{max-height:min(80dvh,calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+  #gameSettings{width:min(91vw,29em);font-size:clamp(16px,3.5vw,21px)}
+  #guideTabs{display:flex;position:absolute;top:max(9px,env(safe-area-inset-top));left:50%;translate:-50% 0;
+    gap:.22em;padding:.22em;background:#062d37;border-radius:.66em;font:700 clamp(15px,4vw,21px) var(--bold);z-index:2}
+  #guideTabs button{min-height:40px;padding:0 1em}
+  #guideTabs #closeGuide{color:var(--gold)}
+  #overlay.manual .signboard{width:min(91vw,37em)}
+  #overlay.manual .crest{width:4.7em;top:-.8em}
+  #gameSettings button{min-height:40px}
+}
+@media (max-height:480px) and (min-width:580px){
+  #gameSettings{font-size:14px;--side:.88em}
+  #settingsHeading{padding:.35em .72em}
+  #overlay.manual .crest{width:4em}
+  #overlay.manual .panel{max-height:92dvh}
+}

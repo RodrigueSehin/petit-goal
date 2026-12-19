@@ -1,7 +1,6 @@
-import type {Side,MatchOptions} from '../match.ts'
+import type {Side} from '../match.ts'
 import {member} from '../squads.ts'
 
-export const timedModes:ReadonlyArray<MatchOptions['rule']>=['timed','sunday']
 export const SETUP_TICKS=504
 export const SIDE_CHANGE=2.7
 export type Attempt={team:Side;player:number;keeper:number;result:'goal'|'save'|'miss'}
@@ -14,11 +13,11 @@ function ranking(team:number){
   const sorted=roster[team].slice().sort((a,b)=>composure(b)-composure(a))
   return [sorted[0],sorted[2],sorted[1],sorted[3]]
 }
-export function verdict([a,b]:number[],[x,y]:number[]){
+export function verdict([a,b]:number[],[x,y]:number[],knockout=false){
   const early=a>b+Math.max(0,3-y)||b>a+Math.max(0,3-x)
   const initial=x<=3&&y<=3
   if(initial&&early)return {over:true,early:x+y<6}
-  return {over:x===y&&x>=3&&(a!==b||x>=10),early:false}
+  return {over:x===y&&x>=3&&(a!==b||!knockout&&x>=10),early:false}
 }
 export class Series{
   first:Side=0

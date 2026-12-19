@@ -11,6 +11,56 @@
 7. Aucun appel de synthèse vocale ni service payant. Aucun code, modèle, animation ou image tiers dans le jeu.
 8. Limites : rien n'est mesuré sur le Mac de LN (budget de 0,5 ms non démontré) ni sur un téléphone Android (60 images/s non démontrées) ; tout est rendu en logiciel, sans processeur graphique. À la distance de match, l'avant et l'après se distinguent encore surtout par les coiffures, le col et la pente des épaules.
 
+## 19 décembre 2026 · Coupe des Quartiers
+
+- Départ sur `46465db` avec les préparatifs Neon et relay conservés. [La coupe](coupe.md) est un parcours solo distinct des deux règles de match. Première édition à huit clubs. Le joueur choisit son équipe parmi onze, puis sept autres sont tirées au sort. Pas de barrages.
+- [Le tournoi](../src/cup/competition.ts) associe sept stades tirés sans remise aux sept rencontres. Chaque stade peut accueillir n’importe quel tour. Les résultats des autres matchs sont simulés avec des occasions qui varient selon le sol et les spéciales. En cas d’élimination, le jeu termine la compétition et affiche le vainqueur. La sauvegarde locale conserve le tirage, les scores et le palmarès entre les matchs.
+- La Santé fournit les matchs de trois minutes avec gardiens. La mort subite de la coupe continue au-delà de dix paires si nécessaire. Le match rapide conserve sa limite. La lumière passe par le crépuscule en demie, avec un public de plus en plus nombreux. Le changement de lumière pendant un match de coupe reste temporaire.
+- [Écran bilingue](../src/cup/desk.ts), navigation au clavier, au doigt et à la manette. La coupe dispose de sa difficulté et laisse intact le choix des équipes, du terrain et de la règle de match rapide.
+- [Modélisation Blender](../art/cup/trophy.py) d’un ballon doré, de poignées en forme de cages, de rubans vert, rouge et jaune, d’une étoile et d’un socle gravé. [La remise en 3D](../src/cup/ceremony.ts) réunit les quatre personnages, cale les mains du capitaine sur la coupe et anime les rubans. La photo se télécharge en PNG. Utilisation des sons du jeu et de nouvelles bulles, sans crédits de synthèse vocale.
+- Tests du moteur et du stockage, parcours jusqu’au titre dans Chromium avec scores accélérés, contrôle d’une élimination, d’un abandon, d’une reprise et de la sélection des terrains dans la version autonome. Manettes et écrans mobiles simulés.
+- Compilation et version autonome via `npm run portable`. Les 564 tests de `npm test` ont réussi avec Chromium, ainsi que `node scripts/controle-portable.mjs` en 1280 × 800, 844 × 390 et 390 × 844.
+
+## 19 décembre 2026 · Le joueur donne le départ
+
+- L’ancienne démo des [combos](../src/training.ts) lançait une passe après trois secondes. Une simple direction pouvait aussi démarrer un essai et entraîner « Trop tard ». Désormais, on peut lire et viser aussi longtemps que nécessaire. Le premier geste sur le ballon lance l’essai. Le délai de la remise commence avec la passe.
+- **Démo** se lance et s’arrête à la demande avec H, L2, LT ou le bouton à l’écran. Chaque retour à l’exercice conserve la phase de défense et les réussites. [Le script de capture](../scripts/filme-combos.mjs) demande sa démo explicitement.
+- [Les commandes](../src/controls.ts) attendent le retour au centre d’un stick déjà incliné à l’entrée d’un exercice de base ou de défense. Le jeu libre conserve son fonctionnement.
+- En pause de match et d’entraînement, [Reprendre](../src/signboard.css) gagne de l’espace au-dessus et au-dessous du texte. En portrait, [les outils](../src/matchday.css) passent au-dessus des consignes de combo pour dégager les boutons.
+- [Tests des exercices](../tests/combos.test.mjs) sur les 27 variantes avec et sans direction, après une démo, une réussite et un échec. [Tests des commandes](../tests/controls.test.mjs) avec manette simulée. [Contrôle dans Chromium](../tests/language.test.mjs) du bouton de pause et du lancement volontaire de la démo.
+- Vérification avec `npm run portable`, les 552 tests de `npm test` et `node scripts/controle-portable.mjs` en 1280 × 800, 844 × 390 et 390 × 844.
+
+## 19 décembre 2026 · Réglages et guide des combos
+
+- À partir de `d21a916`, le panneau gauche de **Commandes** présente le support, les gestes et les enchaînements. Les onglets restent fixes au-dessus d’une zone de lecture indépendante. Le bouton **Combos** rejoint les explications directement. La pause d’un exercice de combo ouvre cette rubrique.
+- Dans [Réglages](../src/ui/settings.ts), le panneau droit permet de changer de langue, de gérer le son, les trois volumes, la visée tactile des tirs au but, la qualité et la réduction des effets, la caméra et la lumière du soir. Les réglages du stick et des boutons sont accessibles avec le tactile. En portrait ou sous 580 pixels de largeur, deux onglets en haut préservent l’espace de lecture.
+- [Le choix de langue](../src/i18n.ts) est disponible depuis l’accueil et la pause. Français ou English enregistre une préférence locale dans `pg.language`. Auto efface cette préférence et relit la langue principale du navigateur. Le chargeur suit le choix dès la première image. Les écrans déjà créés actualisent leurs libellés sur place. Cette opération conserve la partie, les volumes et la sélection des équipes. Les répliques et les voix restent inchangées.
+- [Les pictogrammes](../src/glyphs.ts) du match servent aux schémas, au guide, à l’entraînement, aux fiches de pause, aux tirs au but et aux commandes à deux. Le dernier périphérique utilisé peut être le clavier même avec une manette connectée. Les boutons tactiles portent le nom de l’action visible sur l’écran.
+- [Les enchaînements](../src/combos.ts) ont deux étapes numérotées. [L’exercice](../src/training.ts) montre ce qui est attendu avant la passe, au départ du ballon, après la commande et au retour. Il identifie une mauvaise passe, un tir au lieu d’une remise ou une demande trop tardive. Le délai de 1,5 s du une-deux est une limite supérieure. Le partenaire peut recevoir le ballon bien avant. Les consignes prennent donc la réception comme repère.
+- [Guide des commandes](commandes.md) mis à jour. Les tests couvrent les gestes sur les quatre supports, la bascule entre langues et périphériques et le maintien de la lecture lors du changement d’onglet. Les tests de manette et de téléphone utilisent des entrées simulées dans Chromium.
+- Vérification avec `npm run portable`, les 549 tests de `npm test` et `node scripts/controle-portable.mjs` aux formats 1280 × 800, 844 × 390 et 390 × 844. Le fichier autonome est disponible dans `portable/Petit-Goal.html`.
+
+## 19 décembre 2026 · Deux modes, deux langues et un entraînement continu
+
+- Reprise de `main` à `080b190` pour intégrer les effets de la dernière révision. Le palier décisif s’applique au troisième but de Petit Goal et aux égalisations ou prises d’avance d’un but dans les 30 dernières secondes des deux formats.
+- Le sélecteur de l’accueil alterne entre La Santé et Petit Goal. **Jouer** démarre le choix affiché. La Santé reste le choix initial, à trois joueurs de champ et un gardien, avec une séance à égalité après 180 secondes. Petit Goal se joue à trois, sans gardien, dans des cages de 1,65 × 0,85 m. Le troisième but ou la fin des 180 secondes met fin au match, y compris sur un nul. Le [guide de simulation](simulation.md) précise la compatibilité des anciens liens. Le protocole 6 protège les deux appareils d’une confusion avec les anciens indices.
+- Le chargeur lit la langue principale du navigateur dès l’ouverture. Les variantes de français affichent le français. Les autres langues affichent l’anglais. Les libellés statiques sont dans [localizeMenu.ts](../src/localizeMenu.ts), les libellés interactifs utilisent [i18n.ts](../src/i18n.ts). Les voix, les mots des tribunes et les noms des clubs, des joueurs et des techniques restent en version originale.
+- En pause de match, les deux colonnes montrent les effectifs et une seule fiche est détaillée. En entraînement, le panneau propose les [sélecteurs du jeu](../src/ui/choicePanel.ts). Les actions et les sélecteurs restent distincts. Seule la liste ouverte défile. Retour annule le choix en cours.
+- Le [parcours](../src/course.ts) enchaîne les six bases avec les joueurs de démonstration, la jauge, les quatre petits combos et une attaque avec le club choisi. Trois [exercices défensifs](../src/defence.ts) suivent, puis le jeu libre. Les onze variantes d’attaque et les onze spéciales des gardiens restent accessibles séparément dans les sélecteurs.
+- Contrôles réalisés avec `npm run portable`, `npm test` (539 tests réussis) et `node scripts/controle-portable.mjs`. Vérifications dans Chromium en français du Cameroun, anglais britannique et espagnol du Mexique pour la langue de repli. Essai multijoueur entre deux navigateurs de langues différentes. Essais hors ligne en 1280 × 800, 844 × 390 et 390 × 844, avec saisie tactile et manette simulées. Les commandes restent à confirmer sur un téléphone et une manette physiques.
+
+## 19 décembre 2026 · Effets spéciaux (prompt 7)
+
+Refonte de tous les effets du jeu dans un système commun, [src/vfx](../src/vfx/), sur la branche `effets-prompt-7` fusionnée ensuite dans `main`. La [fiche de la refonte](revision-effets.md) donne les étapes, les mesures et ce qui reste ; l'[audit et la direction](effets.md), la [recherche](recherche-effets.md) et les [décisions](decisions.md#effets-spéciaux-prompt-7) en donnent les raisons. Aucune règle de jeu, valeur de simulation, personnage ni message réseau n'a changé. Aucune voix générée ; aucun fichier d'image ou de son ajouté.
+
+## 19 décembre 2026 · Bande-annonce « Le quartier s’allume »
+
+LN a demandé deux montages de 29 secondes pour présenter Petit Goal. Le [découpage](../brand/video/decoupage.md) suit une frappe de quartier jusqu’au but du soir. Les deux [films](../brand/video/) ont 1 740 images chacun. Le cadrage vertical a ses propres prises et reprend le vrai HUD du téléphone.
+
+- Le [studio](../scripts/tournage.mjs) lit les entrées de [plans.json](../brand/video/plans.json) et filme à pas fixe, sans modification du gameplay. Les écrans du duo Wi-Fi utilisent un registre de salles simulé et local. Aucun essai réseau sur deux téléphones physiques dans ce tournage.
+- Le montage Remotion et ses deux compositions sont dans le dossier petit-goal du dépôt de vidéos de lancement. La musique originale et les bruits du jeu sont assemblés avec le [mixeur local](../brand/video/audio/mixage.mjs). Aucun achat, service de génération ou réseau social utilisé.
+- La première relecture a conduit à reprendre le cadrage de la volée et les coutures du ballon. La [grille](../brand/video/relecture.md), les [mesures](../brand/video/controle.json) et le [carnet de tournage](../brand/video/notes.md) documentent les reprises et les limites. Les commandes de contrôle sont `npm run build`, `npm test` et `node scripts/verif-video.mjs`.
+
 ## 18 décembre 2026 · 0.8.0
 
 La [revue des quinze étapes](revision-08.md) précise les réalisations, les corrections de la relecture, les mesures et ce qui reste à valider sur matériel. Les [décisions](decisions.md) expliquent les changements de règles. Les jalons précédents restent ici pour l'historique.

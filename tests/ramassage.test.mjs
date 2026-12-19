@@ -65,7 +65,7 @@ test('Distance depuis le ballon de reprise et exclusions, même si le joueur est
     assert.equal(scenario('throw',1,false,input).retrieval.self,false,JSON.stringify(input))
   }
   assert.equal(scenario('throw',1,false,{},{stadium:'london'}).retrieval.self,false)
-  assert.equal(scenario('goalKick',1,false,{},{rule:'three'}).retrieval.method,'foot')
+  assert.equal(scenario('goalKick',1,false,{},{rule:'mini'}).retrieval.method,'foot')
   assert.equal(scenario('goalKick',1,false,{vx:-1.53}).retrieval.method,'foot')
 })
 test('Franchissement réel à 60, 120 et 144 Hz, le choix reste fixé après la sortie',()=>{

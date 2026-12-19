@@ -1,3 +1,4 @@
+import {bi} from './i18n.ts'
 import { Vec3, type Application,type CameraComponent } from 'playcanvas'
 import type { FootLock } from './grounding'
 
@@ -32,8 +33,8 @@ export function measurements(app:Application,cam:CameraComponent){
     if(delta>20)slow++
     if(now-display>400||seconds>=120){
       total=n/seconds
-      line.textContent=seconds.toFixed(1)+' / 120 s  ·  '+total.toFixed(1)+' i/s  ·  '+(1000/total).toFixed(2)+' ms/image\n'+
-       'Poses '+(ms/n).toFixed(2)+' ms  ·  '+app.stats.drawCalls.total+' appels  ·  '+(slow*100/n).toFixed(1)+' % > 20 ms'
+      line.textContent=seconds.toFixed(1)+' / 120 s  ·  '+total.toFixed(1)+bi(' i/s  ·  ',' fps  ·  ')+(1000/total).toFixed(2)+bi(' ms/image\n',' ms/frame\n')+
+       'Poses '+(ms/n).toFixed(2)+' ms  ·  '+app.stats.drawCalls.total+bi(' appels  ·  ',' draw calls  ·  ')+(slow*100/n).toFixed(1)+' % > 20 ms'
       if(seconds>=120)line.textContent+='\nP95 '+frames.sort((a,b)=>a-b)[Math.floor(n*.95)].toFixed(1)+' ms'
       display=now
     }

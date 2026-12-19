@@ -1,8 +1,10 @@
+import {openingCall} from './cup/atmosphere.ts'
 import {streetClock,streetNoise,routes,locateTraffic} from './traffic.ts'
 import { steps } from './sole.ts'
 import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
 import { cueSpecial } from './specials/sound.ts'
+import { effectCues } from './vfx/sons.ts'
 import { type Match } from './match.ts'
 import {plays} from './combos.ts'
 import { CHANTS, Highlights, Variants, type Highlight, reactions } from './stadiumAudio.ts'
@@ -59,6 +61,9 @@ export class Sound {
   private nextStep = 0
   private nextHit = 0
   private called=false
+  // Générateurs des sons d'effets (src/vfx/sons.ts), créés une fois : rien n'est alloué par image.
+  private effectTone=(at:number,delay:number,a:number,b:number,v:number,d:number)=>this.tone(pan(at),delay,a,b,v,d)
+  private effectHiss=(at:number,delay:number,hz:number,v:number,d:number)=>this.hiss(pan(at),delay,hz,v,d)
 
   constructor(url: (path: string) => string) {
     this.url = url
@@ -154,10 +159,23 @@ export class Sound {
     this.clock = this.nextHit = this.nextStep = this.nextEffort = 0
     this.nextChirp = rand(3, 7)
     this.called=false
+    const text=openingCall(m)
+    if(text)this.caption={text,actor:-1,team:0,index:0,cue:'chance',x:-7,from:.65,until:3}
     if(this.enabled && this.context){
       this.unlock()
       this.ambience()
       if(!m.series.intro){this.whistle(false);this.jingle()}
+    }
+  }
+
+  liftCup(m:Match){
+    if(!this.enabled||!this.context||this.context.state!=='running')return
+    this.reaction(m,{cue:'score',team:0})
+    this.jingle()
+    // Éclats au lever de la coupe, sur le canal des effets.
+    for(const [i,pan] of [-.46,.55,-.18].entries()){
+      this.tone(pan,i*.48,142,42,.082,.32)
+      this.hiss(pan,i*.48+.06,3200,.068,.51)
     }
   }
 
@@ -437,6 +455,7 @@ export class Sound {
       this.called=true;this.whistle(true)
     }
     cueSpecial(m,charge,(at,a,b,v,d)=>this.tone(x,at,a,b,v,d),(at,hz,v,d)=>this.hiss(x,at,hz,v,d))
+    effectCues(this.effectTone,this.effectHiss,this.clock)
     for (const event of m.events) {
       if(event==='rush'&&m.rush){
         const {team,club}=m.rush
@@ -452,8 +471,9 @@ export class Sound {
         }
       }else if (event==='boost'){
         if(!m.events.includes('kick'))this.effort(m,'effort')
-        this.tone(x,0,175,740,.07,.27)
-        this.hiss(x,0,1300,.18,.42)
+        // La note montante a laissé sa place au son de départ des effets
+        // (SON.depart, SON.gardien) ; reste le souffle du vol, plus bas.
+        this.hiss(x,0,1300,.12,.42)
       } else if (event==='penalty'||event==='out') {
         this.whistle(false)
         if(event==='penalty'&&m.spot){

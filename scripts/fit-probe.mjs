@@ -26,7 +26,7 @@ export function testFit(){
    return {lock:new Contact(points),shin:r.get('Shin'+s),foot:r.get('Foot'+s),toe:r.get('Toe'+s)}
   })
   const motion=tailoring(r.entity,[m.morph,s.morph])
-  const match=level<5?null:new Match({difficulty:1,control:'team',rule:'three',seed:517+level})
+  const match=level<5?null:new Match({difficulty:1,control:'team',rule:'mini',seed:517+level})
   const p=match?.players[id]??{x:0,z:0,vx:0,vz:speeds[level],id}
   const clip=level<5?authoredClip(level):null
   const duration=match?180+(level-5)*7:60

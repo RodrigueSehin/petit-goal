@@ -16,7 +16,7 @@ test('20 coupes de stade • zone de dégagement, montants et côté',()=>{
  }
 })
 test('Formats et profondeur, frappes à 34 m/s sur les deux côtés',()=>{
- for(const {id:stadium} of STADIUMS)for(const [rule,w,h,x,z] of [['timed',2.9,2.6,21,12],['mini',.825,.85,18,10],['three',1.25,1.1,18,10]])for(const sign of [-1,1]){
+ for(const {id:stadium} of STADIUMS)for(const [rule,w,h,x,z] of [['timed',2.9,2.6,21,12],['mini',.825,.85,18,10]])for(const sign of [-1,1]){
    const m=new Match({rule,stadium,difficulty:1,control:'team',seed:123})
    assert.deepEqual([m.goalHalfWidth,m.crossbar,m.pitch.halfLength,m.pitch.halfWidth],[w,h,x,z])
    m.owner=-1;m.kickoffPending=false

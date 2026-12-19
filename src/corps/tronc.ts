@@ -141,12 +141,13 @@ export function poser(c:Corps,ctx:Contexte){
  // Tacle : le buste part en arrière pour équilibrer la jambe lancée. Célébration : poitrine sortie, buste qui se
  // balance au rythme de la joie.
  const tacle=e.duel?GESTES.tacle*e.tacle:0
- const fete=e.celebration?GESTES.fete:0
+ const joie=e.celebration?clamp(e.fete??1,0,1):0
+ const fete=GESTES.fete*joie
  const tangage=redresse+penche+jet-tacle-fete-1.3*ampleur*m.souffle+1.2*Math.cos(2*ctx.phase)*actif*w
  // Frappe : le buste se penche au-dessus du pied d'appui, côté opposé à la jambe de frappe (lue sur les pieds).
  m.pieds??=['FootL','FootR'].map(n=>c.racine.findByName(n) as GraphNode)
  const appuiFrappe=e.frappe>.02&&m.pieds[0]&&m.pieds[1]?(m.pieds[0].getPosition().y>m.pieds[1].getPosition().y?1:-1):0
- const balance=(e.celebration?GESTES.balance*Math.sin(3.4*ctx.horloge+ctx.id):0)+GESTES.penche*appuiFrappe*e.frappe
+ const balance=GESTES.balance*joie*Math.sin(3.4*ctx.horloge+ctx.id)+GESTES.penche*appuiFrappe*e.frappe
  pose.colonne.setFromEulerAngles(.5*tangage,.25*(lacet+contre)+REGARD.colonne*m.tour,.4*roulis-.55*REPOS.epaules*appui+.4*balance)
  pose.buste.setFromEulerAngles(.5*tangage,.75*(lacet+contre)+REGARD.buste*m.tour,.6*roulis-.45*REPOS.epaules*appui+.6*balance)
  // Bassin : report de poids et bascule à deux fois la cadence (maximum avant à 28 % du cycle après la pose du pied).

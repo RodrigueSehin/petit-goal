@@ -1,9 +1,10 @@
-import { progress,chargeAt } from './visual.ts'
-import type { Match } from '../match.ts'
-import { catalog,type Signature } from './catalog.ts'
+import { catalog } from './catalog.ts'
 
-// Tracés au trait dans un repère de 24 unités. La pointe regarde vers la
-// droite, avant rotation dans la direction du dernier segment projeté.
+// Les 44 marques : un tracé au trait par spéciale, dans un repère de 24
+// unités (de -12 à 12), pointe vers la droite. Elles ne sont plus
+// dessinées ici : src/vfx/familles/speciales-marques.ts les peint une
+// fois dans l'atlas des effets, et le système 3D les pose au sol, dans
+// le sillage et à l'arrivée, avec la profondeur.
 const ink=[
   'M-7 11 1 0H-6L5-11 2-2H8Z',
   'M-11 8Q-4-10 9-7M-7 10Q-1-3 11-5',
@@ -50,70 +51,8 @@ const ink=[
   'M-11 0Q0-13 11 0Q0 13-11 0ZM-3 0A3 3 0 1 0 3 0A3 3 0 1 0-3 0',
   'M-4 9-6 2-6-6Q-4-12 4-8L5 1 2 9ZM-6-3H4M-4 2H3'
 ]
-const strokes=new Map(catalog.map((s,i)=>[s.id,ink[i]]))
-const cache=new Map<string,Path2D>()
-type Pixel={x:number,y:number}
-const TAU=Math.PI*2
-
-function seal(c:CanvasRenderingContext2D,s:Signature,size:number){
-  if(typeof Path2D==='undefined')return
-  let path=cache.get(s.id)
-  if(!path){path=new Path2D(strokes.get(s.id));cache.set(s.id,path)}
-  c.save()
-  c.scale(size,size)
-  c.lineJoin=c.lineCap='round'
-  c.strokeStyle='#071C27';c.lineWidth=4.2;c.stroke(path)
-  c.strokeStyle=s.color;c.lineWidth=2.1;c.stroke(path)
-  c.restore()
-}
-
-export function flourish(c:CanvasRenderingContext2D,s:Signature,points:Pixel[],t:number,k:number,fade:number){
-  const n=points.length
-  if(n<2)return
-  c.save()
-  c.globalAlpha=fade*.9
-  for(let i=n-2;i>0;i-=5){
-    const a=points[i],b=points[i+1],f=i/n
-    c.save();c.translate(a.x,a.y)
-    c.rotate(Math.atan2(b.y-a.y,b.x-a.x)+Math.sin(6*t+i)*.25)
-    seal(c,s,k*(.36+.7*f));c.restore()
-  }
-  c.restore()
-}
-
-type Point=[number,number,number]
-export function signal(c:CanvasRenderingContext2D,m:Match,project:(p:Point)=>Pixel,time:number,k:number,charge:number){
-  if(m.penaltyActive||m.shootout)return
-  for(const p of m.players){
-    const phase=progress(m,p.id)
-    const preview=chargeAt(m,p.id,charge)
-    const active=phase>0
-    const hit=m.boostPlayer===p.id&&p.kick>0&&m.boosted
-    if(!preview&&!active&&!hit)continue
-    const s=m.techniques[p.id]
-    const weight=preview?preview:active?Math.min(1,6*(1-phase)):p.kick/.32
-    const radius=(preview?.43+.47*preview:s.kind==='keeper'?.98:.74)
-    const at=project([p.x,s.kind==='keeper'?1.18:.13,p.z])
-    c.save()
-    c.lineCap='round'
-    // Éclats projetés depuis le sol, communs aux caméras du jeu et de la galerie.
-    for(let j=0;j<14;j++){
-      const a=(j/14+time*.16)*TAU,phase=(j*.63+time*1.36)%1
-      const dx=Math.cos(a)*radius,dz=Math.sin(a)*radius
-      const y=.045+phase*weight*(s.kind==='keeper'?1.6:.44)
-      const u=project([p.x+dx,y,p.z+dz]),v=project([p.x+dx*.79,y*.67,p.z+dz*.79])
-      c.globalAlpha=weight*(1-phase)
-      c.strokeStyle=j%4?s.color:'#fff6cf';c.lineWidth=(j%4?3:2)*k
-      c.beginPath();c.moveTo(u.x,u.y);c.lineTo(v.x,v.y);c.stroke()
-    }
-    c.globalAlpha=Math.min(1,weight*2)
-    c.translate(at.x,at.y);c.rotate(Math.sin(time*5)*.12)
-    seal(c,s,k*(.76+.72*weight))
-    c.restore()
-    if(s.id==='top'&&preview){
-      const corner=-Math.sign(m.players[p.team?2:5]?.z||1)
-      const aim=project([(p.team?-1:1)*m.pitch.halfLength,m.crossbar*.84,corner*m.goalHalfWidth*.8])
-      c.save();c.translate(aim.x,aim.y);seal(c,s,k);c.restore()
-    }
-  }
-}
+const strokes=new Map(catalog.map((s,i)=>[s.id as string,ink[i]]))
+/** Demi-côté du repère des tracés. */
+export const BOX=12
+/** Tracé SVG de la marque d'une spéciale (`catalog[i].id`). */
+export const trace=(id:string)=>strokes.get(id)!

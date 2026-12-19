@@ -5,15 +5,17 @@
 - Maintenir **Tir** pendant 0,58 s. Zeca déclenche son pointu après 0,25 s. La recharge de **12 secondes** est partagée par toute l’équipe. Appuyer brièvement conserve l’action ordinaire.
 - En défense, maintenir **Tacle** avec Teddy pour glisser. Avec un autre défenseur, si le ballon adverse est dans le dernier tiers, la même commande prépare la parade du gardien lorsque son profil le permet.
 - Avec Luz, préparer la reprise sur la passe puis attaquer un ballon à plus de 1,2 m près du but. Avec Darcy, viser le premier rebond. Une tentative hors de la fenêtre de contact ne dépense pas la recharge spéciale.
-- Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les pouvoirs de parade nécessitent un gardien en poste. Les pénaltys et les tirs au but bloquent les spéciales des deux équipes.
+- Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les parades nécessitent un gardien en poste dans La Santé. Pendant les tirs au but, les spéciales des deux équipes sont bloquées.
 
 ### Les deux équipes de Biyem-Assi
 
-La version de départ comptait déjà huit gestes. Yvan et Brice occupent les cages alors que le cahier des charges leur réserve aussi Flèche et Cloche. Ils conservent leurs passes historiques. Les deux nouvelles relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
+Dans La Santé, Yvan et Brice gardent les cages. Dans Petit Goal, ils jouent dans le champ à la place de Nono et Grâce. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
 
 Nono et Grâce peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
 
 ## Au poste de gardien
+
+Pour essayer ces gestes avec le club de ton choix, ouvre **Entraînement → Pause → Exercices → Spéciales des gardiens**. Les onze leçons sont facultatives.
 
 Maintiens la commande indiquée **0,58 s**. L’entrée au clavier vaut aussi avec Espace. Sur manette, les boutons indiquent d’abord PlayStation puis Xbox. Les cinq actions avec possession partent après une prise. Pour les six parades, attends que l’adversaire entre dans ton dernier tiers. Si Teddy est sélectionné, passe d’abord sur un autre joueur pour lui laisser sa glissade.
 
@@ -138,11 +140,98 @@ Les vitesses de référence sont en m/s. La portée, la distance de passe et la 
 | Haru · **Œil** | Attend 0,12 s de plus pour lire le prochain tir. Profil lecture retardée. | Guetter une frappe courbée · Viser tôt et fort | Regard par-dessus le poing · iris #EA2238 | battement | Sur place · 12 s | 103 arrêts |
 | Rui · **Ashiura** | Retrait de la semelle et demi-tour. Profil freinage puis pivot. | Pression frontale · Fermer le retour | Semelle en retrait · semelle #2AE8F7 | semelle frottée | 5,4 m/s · 0,72 s | 287 duels |
 
+## Effets
+
+Chaque spéciale se joue en quatre temps, dessinés en 3D par [le système d’effets](../src/vfx/familles/speciales.ts), avec la profondeur : un joueur placé devant un effet le cache.
+
+| Temps | Ce qu’on voit | Déclencheur |
+| --- | --- | --- |
+| Préparation | Un anneau épais aux pieds du joueur, sa marque au sol derrière ses talons et des traits qui convergent. Le tout grandit avec la charge, à huit poses par seconde. À pleine charge, l’anneau claque une fois. La Lucarne pose aussi sa marque sur la lucarne visée. | La charge du joueur, de l’ordinateur ou de l’invité du Wi-Fi (`chargeAt`) |
+| Départ | Étoile et anneau de choc à plat sous le ballon, la marque qui claque au sol, un éclair bref, des traits de recul. L’étoile tient six images. Resserrement moyen du champ et arrêt sur image de trois images. | Événement `boost` |
+| Vol | Le sillage de la signature : un ruban à motif, un semis rythmé au mètre et la marque du joueur laissée tous les 1,7 m. Pour un dribble ou la glissade, le ruban suit le joueur au ras du sol et sa marque reste posée derrière ses talons pendant tout le geste. | `boosted` et `boostPlayer` |
+| Arrivée | Dans le filet, la marque dressée derrière la ligne, sans secousse : le but a la sienne. Sur le gardien, le montant ou un contre, une étoile au sol et des éclats autour du ballon, avec une secousse moyenne. À la réception d’une passe, un anneau aux pieds du receveur. | Fin de `boosted`, avec `goal`, `save`, `post` ou `tackle` |
+
+Le ballon reste visible : la tête du ruban se tient à 0,46 m derrière son centre, les semis partent plus loin encore, et tout ce qui est grand est posé à plat au sol, sous lui. Une spéciale ne dépasse pas 2,5 m ni quatorze formes par temps, hors semis.
+
+Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/specials/catalog.ts). Une couleur sombre est seulement tirée vers la crème des rehauts, pour rester lisible de nuit. Les 44 marques de [mark.ts](../src/specials/mark.ts) sont peintes une fois dans l’atlas des effets. La [table](../src/vfx/familles/speciales-table.ts) donne à chaque spéciale de champ un couple ruban et semis qui n’appartient qu’à elle. Trois canaux la font reconnaître sans la couleur : le motif et la silhouette du ruban, la marque, et le rythme du semis, compté en mètres pour se lire sur une image fixe.
+
+### Tirs
+
+| Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
+| --- | --- | --- | --- | --- | --- |
+| LN · **Tonnerre** | éclair brisé | 0,62 × 2,4 m, droit | éclairs | deux éclairs de côté tous les 0,9 m | éclair `thunder` |
+| Aïcha · **Banane** | ruban vrillé | 0,5 × 2,5 m, sinueux | croissants | un croissant tous les 0,8 m | ruban `bend` |
+| Loïc · **Canon** | bande pleine | 0,7 × 2,2 m, droit | ondes de choc | une onde en travers tous les 1,5 m | ondes `drive` |
+| Mélissa · **Feuille morte** | tige à pétales | 0,6 × 2,2 m, sinueux | pétales | un pétale qui tombe tous les 0,55 m | pétales `dip` |
+| Naomi · **Boulè** | pointillés | 0,52 × 2 m, droit | gouttes | une goutte tous les 0,7 m, gerbe à chaque rebond | gerbe `skip` |
+| Joël · **Brume** | nuage festonné | 0,62 × 2,3 m, sinueux | bouffées | une bouffée lente tous les 0,75 m | brume `float` |
+| Manou · **Chute de la Lobé** | chapelet de gouttes | 0,6 × 2,3 m, droit | traits de pluie | trois traits verticaux tous les 0,4 m | cascade `fall` |
+| Issa · **Lucarne** | cadres carrés | 0,46 × 2 m, droit | viseurs | un viseur debout tous les 1,2 m | carré `top` |
+| Zeca · **Bico** | tiret-point | 0,44 × 1,5 m, droit | étincelles | une étincelle tous les 0,5 m, sillage court | étincelle `toe` |
+| Tano · **Rabona** | croix enchaînées | 0,46 × 2,2 m, droit | croix croisées | deux croix qui se croisent tous les 0,9 m | croix `cross` |
+| Luz · **Chilena** | rayons couchés | 0,6 × 2 m, droit | étoiles | une étoile qui tourne tous les 0,7 m | soleil `bike` |
+| Ciro · **Tiraggiro** | torsade | 0,62 × 2,4 m, en vrille | perles | une perle en hélice tous les 0,3 m | spirale `spiral` |
+| Rosa · **Cucchiaio** | filet fin | 0,7 × 2,4 m, droit | croix au sol | une croix au sol tous les 0,9 m | cuillère `spoon` |
+| Darcy · **Demi-volée** | chevrons | 0,66 × 1,7 m, droit | traits de vitesse | deux traits tous les 0,6 m, sillage court et large | flash `half` |
+| Sōta · **Trivela** | vague en S | 0,46 × 2,4 m, sinueux | losanges | un losange tous les 0,6 m | S néon `outside` |
+
+### Passes
+
+| Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
+| --- | --- | --- | --- | --- | --- |
+| Nono · **Relance fusée** | filet fin | 0,72 × 2,5 m, droit | poussière | une bouffée au ras du sol tous les 0,7 m | sillage `skid` |
+| Grâce · **Six mètres** | zigzag | 0,58 × 2,2 m, droit | grains | deux grains qui rebondissent tous les 0,6 m | poussière `clear` |
+| Eboa · **Nzolo** | tiret-point | 0,46 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
+| Prisca · **Pomme de pin** | écailles | 0,5 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
+| Nadia · **Pagaie** | vague en S | 0,56 × 2,5 m, sinueux | coups de pagaie | une onde au sol tous les 1,3 m, un côté puis l’autre | sillage courbe `switch` |
+| Cléo · **Ligne 6** | rails | 0,66 × 2,4 m, droit | stations | un point fixe tous les mètres | rails `stop` |
+| Bia · **Tabelinha** | chevrons | 0,46 × 2 m, droit | flèches de retour | une flèche vers l’arrière tous les 0,8 m | flèches croisées `wall` |
+| Elio · **Vicolo** | corde à linge | 0,5 × 2,2 m, à peine ondulé | bouts de linge | un carré de linge tous les 0,6 m | linge `blind` |
+| Reni · **Off the wall** | grillage | 0,5 × 2,2 m, droit | losanges | un losange tous les 0,9 m, éclat au ricochet | grille `rail` |
+| Mio · **Ura** | bande pleine | 0,4 × 1,3 m, droit | éclats arrière | un éclat vers l’arrière tous les 0,6 m, sillage court | éclat arrière `heel` |
+
+### Dribbles et défense
+
+| Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
+| --- | --- | --- | --- | --- | --- |
+| Willy · **Wash** | griffures | 0,72 × 1,8 m, droit | coups de griffe | une griffe au sol tous les 0,45 m | griffures `cut` |
+| Teddy · **Racine** | racines | 0,75 × 2,2 m, droit | mottes | deux mottes tous les 0,3 m | racines `slide` |
+| Boris · **Marée** | vague en S | 0,66 × 2,2 m, sinueux | embruns | un embrun tous les 0,4 m | houle `waves` |
+| Sacha · **Roulette** | bande pleine | 0,44 × 2,4 m, droit | cercles | ruban en cercle, un rond tous les 0,5 m | cercle `turn` |
+| Nilton · **Elástico** | zigzag | 0,62 × 1,8 m, droit | spires | une spire au sol tous les 0,5 m | élastique `flip` |
+| Dante · **Gambeta** | pointillés | 0,5 × 1,8 m, droit | empreintes | une empreinte tous les 0,34 m, gauche puis droite | empreintes `zig` |
+| Jem · **Panna** | chevrons | 0,5 × 1,6 m, droit | gouttes de peinture | trois points de peinture tous les 0,4 m | graffiti `nutmeg` |
+| Rui · **Ashiura** | rails | 0,56 × 1,6 m, droit | poussière | une bouffée tous les 0,4 m | semelle `sole` |
+
+### Gardiens
+
+| Gardien et geste | Forme | Où | Rythme | Marque |
+| --- | --- | --- | --- | --- |
+| Yvan · **Flèche** | balises en chevron | au sol, sous le ballon | une balise au sol tous les 1,1 m | chevrons `lead` |
+| Brice · **Cloche** | balises en anneau | au sol, sous le ballon | un anneau au sol tous les 2,2 m, plus grand quand le ballon est haut | anneaux `bell` |
+| Thierry · **Sortie du Wouri** | fronts de vague | au sol, devant lui | un front de vague tous les 0,5 m de sortie | vague `rush` |
+| Armel · **Grande envergure** | deux ailes | debout, de part et d’autre des épaules | deux ailes ouvertes, tenues 1,5 s | pin `reach` |
+| Cédric · **Filet de pêcheur** | nappe de mailles | debout, derrière lui | une nappe tendue, tenue 3 s | maille `grip` |
+| Ziad · **Main ferme** | pan de mur | debout, derrière lui | un mur de briques, tenu 2 s | étoile `punch` |
+| Cauê · **Ímã** | aimants | au sol, devant la cage | deux aimants qui reviennent aux gants, cinq temps | halo vert `magnet` |
+| Mati · **Salida** | ronds de leurre | au sol, à sa place de départ | la marque reste sur place, un rond tous les 0,5 m de feinte | halo ciel `fake` |
+| Nino · **Rinvio a giro** | balises en arc | au sol, sous le ballon | un arc au sol tous les 1,4 m, tourné vers la courbe | arc citron `arc` |
+| Finn · **Bowling** | balises en point | au sol, sous le ballon | un point au sol tous les 0,9 m | arc écarlate `bowl` |
+| Haru · **Œil** | œil | au-dessus de la tête | un œil dont la pupille suit le ballon | iris `read` |
+
+Les onze gardiens forment une famille à part, dans [speciales-gardien.ts](../src/vfx/familles/speciales-gardien.ts). Elle est défensive : rien n’y ressemble à une frappe. Ni ruban, ni étoile de départ, ni éclair, ni arrêt sur image. La préparation trace une ligne de garde au sol devant la cage et deux anneaux à hauteur de mains. Une parade dure son temps de jeu sur une horloge partie du départ. Les quatre relances ne laissent pas de sillage en l’air mais des balises au sol, sous la trajectoire.
+
+En Wi-Fi, tout se déduit de ce que l’invité reçoit : les événements, `boosted`, `boostPlayer`, les positions, la recharge d’équipe et la charge transmise sur un octet. Aucune forme ne dépend de la phase fine d’un geste. Chez l’invité l’événement précède l’état d’un dixième de seconde : le départ attend que la recharge de l’équipe, repartie de douze secondes, confirme l’état. Le hasard des effets est semé par le rang du départ et du lot, identique sur les deux écrans.
+
+Un cas reste sans effet de départ, faute d’événement dans la simulation : une parade ou une glissade armée pendant le vol d’une autre spéciale. Sa préparation, elle, se voit.
+
+Le code d’un vol de spéciale ne tourne qu’une seconde toutes les douze : laissé tel quel, V8 l’exécute en interprété et y alloue chaque nombre flottant, 0,8 à 4 Ko par image. La famille recopie donc à chaque image, en nombres, ce qu’elle lit du match ([speciales-etat.ts](../src/vfx/familles/speciales-etat.ts)), et joue une fois au chargement les quatre temps des 44 spéciales sur un état factice et une réserve privée (`echauffer`, 4 passes). Mesuré sur un match de deux minutes, famille seule : 99,86 % d’images sans allocation et 49 Ko au total, contre 98,41 % et 236 Ko avant.
+
 ## Simulation et présentation
 
 - [Match](../src/match.ts) décide des contacts, des actions, de la recharge et de la dispersion sur la graine du match. [Flight](../src/specials/flight.ts) calcule les vols et les rebonds au pas de 1/120 s. L’effet latéral est approché par une courbe dont les différences successives corrigent la vitesse. Brume produit deux oscillations par vol. La plongée de Manou retire 1,5 m sur les derniers mètres. Le rebond de Boulè augmente la vitesse horizontale de 23 %. Ces profils servent le jeu d’arcade et ne simulent pas tous les effets aérodynamiques d’un ballon réel.
 - [Play](../src/specials/play.ts) pilote la conduite et les décalages au pied. Une perte de balle arrête la conduite spéciale. Les dérobades consomment leur première esquive. Le tacle de Teddy garde le contrôle des fautes.
-- [Gesture](../src/specials/gesture.ts) module le squelette par profil pendant la préparation et le geste. Le retourné est une pose animée sur le squelette existant. Il reste à affiner avec une prise de mouvement complète. [Mark](../src/specials/mark.ts) trace les motifs projetés à l’écran. [Rays](../src/specials/rays.ts) dessine 24 segments PlayCanvas dans le repère de la vitesse, avec une variation de champ de vision limitée à 2,3 %. Le mode réduit coupe ces deux effets. La poussière projetée est plafonnée à 160 points.
+- [Gesture](../src/specials/gesture.ts) module le squelette par profil pendant la préparation et le geste. Le retourné est une pose animée sur le squelette existant. Il reste à affiner avec une prise de mouvement complète. [Mark](../src/specials/mark.ts) porte les 44 tracés des marques. Leur dessin, le sillage et le resserrement du champ de 2,3 % appartiennent au système d’effets, décrit dans la section [Effets](#effets). [Rays](../src/specials/rays.ts) ne garde que la condition de vol et le compteur du lien de mesure. « Réduire les effets » coupe le resserrement, l’arrêt sur image et la secousse. Les particules et le sillage restent.
 - [Sound](../src/specials/sound.ts) prépare une montée synthétique par profil dès 18 % de charge, via le bus d’effets existant. La spéciale réussie peut déclencher une réaction des [tribunes](sons.md). Les joueurs ne prononcent aucune réplique.
 - L’ordinateur prépare les nouvelles frappes et actions offensives au moment choisi. Les réflexes défensifs et les anciennes actions de l’ordinateur gardent leur chronologie et peuvent donner moins de préavis. Les deux postes de l’hôte utilisent leur propre charge. [Visual](../src/specials/visual.ts) estime le geste actif sur l’invité à partir de la recharge transmise au vingtième de seconde. Un octet déjà réservé envoie aussi le joueur qui arme et la progression de sa charge. En coopération, la préparation de l’IA est prioritaire si les deux commencent ensemble.
 
@@ -168,4 +257,4 @@ Chaque série d’équilibrage comporte 300 essais reproductibles. Les tirs part
 
 Les six gestes de parade affrontent exactement les mêmes tirs avec et sans activation. Les relances sont mesurées parmi les passes. La feinte de sortie et la glissade ont un contrôle de commande et de déplacement ou de portée distinct. Ces bancs vérifient des actions isolées. Ils ne prédisent pas le taux de réussite en partie complète.
 
-Les six [traces historiques](../tests/fixtures/specials-060.json) ont été capturées sur la révision `8617ee8` avant modification, en galerie, toutes les 50 ms. La vérification des 24 segments graphiques et de leur désactivation ne constitue pas une mesure de fréquence sur téléphone.
+Les six [traces historiques](../tests/fixtures/specials-060.json) ont été capturées sur la révision `8617ee8` avant modification, en galerie, toutes les 50 ms. Les effets des spéciales ont leurs propres [tests](../tests/vfx-speciales.test.mjs) : table complète, couples ruban et semis distincts, gardiens sans ruban, plafonds, identité entre hôte et invité, ballon dégagé. Ils ne constituent pas une mesure de fréquence sur téléphone.
