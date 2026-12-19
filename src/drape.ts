@@ -1,4 +1,4 @@
-import {Mat4,Quat,Vec3,type GraphNode} from 'playcanvas'
+import {Quat,Vec3,type GraphNode} from 'playcanvas'
 import {Spring,fraction} from './corps/rotations.ts'
 
 // Os de tissu du maillot (squelette 0.10) : pilotes de Drape, Yoke, Back,
@@ -43,7 +43,6 @@ const ANGLE=25*deg
 
 const qA=new Quat(),qB=new Quat(),qC=new Quat(),qD=new Quat(),qE=new Quat()
 const vA=new Vec3(),vB=new Vec3(),vC=new Vec3(),vD=new Vec3(),vE=new Vec3()
-const inverse=new Mat4()
 
 /** Plus courte rotation qui amène a sur b (non normés). */
 function arc(a:Vec3,b:Vec3,out:Quat){
@@ -109,7 +108,7 @@ export function drape(root:GraphNode){
  const tSpine=spine.getLocalPosition().clone(),tChest=chest.getLocalPosition().clone()
  // Particules : i < 8 à mi-hauteur, i ≥ 8 sur l'ourlet. Repos dans le repère de Drape.
  const repos=new Float64Array(2*N*3),x=new Float64Array(2*N*3),p=new Float64Array(2*N*3),cible=new Float64Array(2*N*3)
- const ancres=new Float64Array(N*3),avant=new Float64Array(N*3)
+ const ancres=new Float64Array(N*3),avant=new Float64Array(N*3),foulee=new Float64Array(N),bat=new Float64Array(N),levee=[false,false]
  for(const [k,h] of hems.entries()){
   vA.add2(h.ancre,h.d0);repos.set([vA.x,vA.y,vA.z],3*k)
   vA.add(h.e0);repos.set([vA.x,vA.y,vA.z],3*(k+N))
@@ -210,15 +209,21 @@ export function drape(root:GraphNode){
   const qS=spine.getLocalRotation()
   qS.transformVector(vA.set(.055,0,0),ventre.a).add(tSpine);qS.transformVector(vA.set(-.055,0,0),ventre.b).add(tSpine)
   qBuste.transformVector(vA.set(.075,-.04,0),cotesCage.a).add(pBuste);qBuste.transformVector(vA.set(-.075,-.04,0),cotesCage.b).add(pBuste)
-  // Avant-bras : du coude au poignet, dans le repère de Body.
-  inverse.copy(body.getWorldTransform()).invert()
+  // Avant-bras : du coude au poignet, dans le repère de Body, par la chaîne
+  // Spine → Chest → Clavicle → Arm → Forearm des rotations locales : pas de
+  // matrice monde à recalculer en cours d'image.
   for(const c of cotes){
-   inverse.transformPoint(c.fore.getPosition(),c.capsule.a)
-   inverse.transformPoint(c.hand.getPosition(),c.capsule.b)
+   qA.mul2(qBuste,c.clav.getLocalRotation())
+   qA.transformVector(c.arm.getLocalPosition(),vA).add(qBuste.transformVector(c.clav.getLocalPosition(),vB).add(pBuste))
+   qA.mul(c.arm.getLocalRotation())
+   qA.transformVector(c.fore.getLocalPosition(),c.capsule.a).add(vA)
+   qA.mul(c.fore.getLocalRotation()).transformVector(c.hand.getLocalPosition(),c.capsule.b).add(c.capsule.a)
    // Cuisse, du haut de la jambe du short au genou : rayon du short + 25 mm.
-   inverse.transformPoint(c.thigh.getPosition(),c.cuisse.a)
-   inverse.transformPoint(c.shin.getPosition(),c.cuisse.b)
+   // Body → Pelvis → Thigh, par les rotations locales : pas de matrice monde.
+   qP.transformVector(c.thigh.getLocalPosition(),c.cuisse.a).add(tP)
+   qA.mul2(qP,c.thigh.getLocalRotation()).transformVector(c.shin.getLocalPosition(),c.cuisse.b).add(c.cuisse.a)
   }
+  levee[0]=cotes[0].cuisse.b.y-cotes[0].cuisse.a.y>-.32;levee[1]=cotes[1].cuisse.b.y-cotes[1].cuisse.a.y>-.32
  }
  /** Sort la particule i de la capsule, avec frottement. */
  function repousser(i:number,c:Capsule){
@@ -235,8 +240,8 @@ export function drape(root:GraphNode){
   p[o]+=FROTTEMENT*(wx-wn*nx);p[o+1]+=FROTTEMENT*(wy-wn*ny);p[o+2]+=FROTTEMENT*(wz-wn*nz)
  }
  function poserAncres(){
-  for(const [k,h] of hems.entries()){
-   versBody(h.ancre,vA)
+  for(let k=0;k<N;k++){
+   versBody(hems[k].ancre,vA)
    ancres[3*k]=vA.x;ancres[3*k+1]=vA.y;ancres[3*k+2]=vA.z
   }
   for(let i=0;i<2*N;i++){
@@ -251,7 +256,8 @@ export function drape(root:GraphNode){
  }
  function ecrire(){
   qD.copy(qDrape).conjugate()
-  for(const [k,h] of hems.entries()){
+  for(let k=0;k<N;k++){
+   const h=hems[k]
    // Particule de mi-hauteur dans le repère de Drape, puis direction depuis le pivot.
    qD.transformVector(vA.set(x[3*k]-pDrape.x,x[3*k+1]-pDrape.y,x[3*k+2]-pDrape.z),vA)
    borner(arc(h.d0,vB.sub2(vA,h.ancre),qA),ANGLE)
@@ -287,6 +293,8 @@ export function drape(root:GraphNode){
   // l'accélération il recule contre le short : entraînement d'origine.
   const az=clamp(e.az,-limite,limite)
   const fx=-ENTRAINEMENT*clamp(e.ax,-limite,limite),fz=-(az<0?FREIN:ENTRAINEMENT)*az-10*e.vent
+  // Foulée : une valeur par pan et par image, pas par sous-pas.
+  for(let k=0;k<N;k++)foulee[k]=.3+Math.sin(e.phase+.84*k)
   avance+=dt
   let pas=0
   const total=Math.min(3,Math.floor(avance/PAS+1e-9))
@@ -295,11 +303,13 @@ export function drape(root:GraphNode){
    if(pas>=3)continue
    pas++
    const u=pas/total,horloge=e.horloge-avance
+   // Battement à grande vitesse : seul terme qui change d'un sous-pas à l'autre.
+   if(e.claque>0)for(let k=0;k<N;k++)bat[k]=17*e.claque*Math.sin(horloge*45.24+2*k)
    // 1. Ancres interpolées entre l'image précédente et celle-ci.
    // 2. Verlet : inertie, pseudo-forces, rappel vers le repos.
    for(let i=0;i<2*N;i++){
     const o=3*i,rang=i<N?0:1,h=hems[i%N]
-    const roulis=e.run*(rang?13.5:6)*(.3+Math.sin(e.phase+.84*(i%N)))+(rang?17*e.claque*Math.sin(horloge*45.24+2*(i%N)):0)
+    const roulis=e.run*(rang?13.5:6)*foulee[i%N]+(rang&&e.claque>0?bat[i%N]:0)
     const accX=fx+PENTE[rang]*gx+roulis*h.sin,accZ=fz+PENTE[rang]*gz+roulis*h.cos
     for(let c=0;c<3;c++){
      const now=x[o+c],v=(now-p[o+c])*INERTIE
@@ -335,7 +345,9 @@ export function drape(root:GraphNode){
     if(i<N){repousser(i,cotesCage);repousser(i,ventre)}
     else repousser(i,bassin)
     // Cuisse levée (tacle glissé, frappe en course) : l'ourlet passe devant.
-    repousser(i,cotes[0].cuisse);repousser(i,cotes[1].cuisse)
+    // Cuisse pendante (flexion sous 37°) : trop loin de l'ourlet, pas de test.
+    if(levee[0])repousser(i,cotes[0].cuisse)
+    if(levee[1])repousser(i,cotes[1].cuisse)
     const k=i%N
     if(k>=1&&k<=3)repousser(i,cotes[0].capsule)
     else if(k>=5)repousser(i,cotes[1].capsule)
