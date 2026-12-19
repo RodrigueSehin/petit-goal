@@ -1,0 +1,31 @@
+--- a/tests/tournage.test.mjs
++++ b/tests/tournage.test.mjs
+@@ -31,8 +31,18 @@
+  const dir='brand/video'
+  const {shots}=JSON.parse(readFileSync(join(dir,'plans.json')))
+  const files=readdirSync(dir,{recursive:true}).map(p=>p.replaceAll('\\','/'))
+-   .filter(p=>!/^(rushes|reference)\//.test(p)&&/\.(mp4|jpg|png|svg)$/.test(p))
++   .filter(p=>!/^(rushes|reference|gameplay\/(?:rushes|master|extraits))\//.test(p)&&/\.(mp4|jpg|png|svg)$/.test(p))
+  const expected=['planches/zones-sures-9x16.jpg']
++ const trailer='gameplay/petit-goal-trailer-1440p.mp4'
++ expected.push(trailer,'gameplay/poster.jpg','gameplay/niveaux.png')
++ const size=statSync(join(dir,trailer)).size
++ assert.ok(size>0&&size<95_000_000)
++ const poster=await sharp(join(dir,'gameplay/poster.jpg')).metadata()
++ assert.deepEqual([poster.width,poster.height],[3840,2160])
++ for(const part of ['00-ensemble','01-ouverture','02-rue','03-gestes','04-speciales','05-combos',
++                    '06-gardiens','07-stades','08-finale','09-signature']){
++  expected.push('gameplay/planches/'+part+'.jpg')
++ }
+  for(const [format,w,h] of [['16x9',1920,1080],['9x16',1080,1920]]){
+   const file='petit-goal-presentation-'+format+'.mp4', poster='poster-'+format+'.jpg'
+   expected.push(file,poster,'planches/finale-'+format+'.jpg')
+@@ -43,7 +53,7 @@
+   for(const s of shots)expected.push('planches/'+format+'/'+s.id+'.jpg')
+  }
+  assert.deepEqual(files.sort(),expected.sort())
+- for(const image of expected.filter(p=>p.startsWith('planches/'))){
++ for(const image of expected.filter(p=>p.startsWith('planches/')||p.startsWith('gameplay/planches/'))){
+   const {width,height,format}=await sharp(join(dir,image)).metadata()
+   assert.ok(format==='jpeg'&&width>0&&height>0,image)
+  }

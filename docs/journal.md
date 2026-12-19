@@ -1,5 +1,11 @@
 # Journal du projet
 
+## 19 décembre 2026 · Le film en jeu
+
+[Petit Goal en 68 secondes](../brand/video/gameplay/petit-goal-trailer-1440p.mp4) suit le ballon du premier appui de LN à la remise de la coupe. Huit plans gardent la caméra de jeu. La seconde avant le but décisif laisse entendre la frappe et la tribune. Les [notes du tournage](../brand/video/gameplay/notes.md) réunissent les prises retenues, le mixage, les mesures et la reproduction d’une parade qui renvoie le ballon trop haut à Naples.
+
+Les deux exports à 60 i/s ont passé le contrôle vidéo et la [relecture](../brand/video/gameplay/relecture.md). Le master 4K reste sur le Mac. Les outils de tournage restent hors de la compilation du site. L’inventaire des anciens films dans `tests/tournage.test.mjs` attend une liste fermée de médias. L’[adaptation de cet inventaire](../scripts/tournage/inventaire.patch) est fournie séparément, le fichier de test étant en lecture seule pour le tournage.
+
 ## 19 décembre 2026 · Face-à-face et échauffement en ligne
 
 Sur [l’accueil](../src/ui/duoHome.ts), **Deux joueurs** prend place à côté de **Jouer**. **Entraînement** rejoint la barre du haut. Les deux maillots or et cyan reprennent les repères des joueurs. La [fenêtre de duel](../src/duo.ts) ouvre **Même Wi-Fi** sur tous les appareils, puis propose **En ligne** et **Sur cet appareil**. En paysage sur téléphone, les onglets passent à gauche pour garder les boutons visibles. Le choix « Ensemble » a été retiré. Les invitations, la file et le protocole refusent désormais une partie coopérative.

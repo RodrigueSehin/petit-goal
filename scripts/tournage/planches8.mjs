@@ -37,7 +37,7 @@ async function sheet(name,keys,width,cols){
 }
 const mode=process.argv[2]||'all'
 if(mode!=='clips'){
-  await sharp(still(3877,3840)).jpeg({quality:96,chromaSubsampling:'4:4:4'}).toFile(base+'/poster.jpg')
+  await sharp(still(3890,3840)).jpeg({quality:96,chromaSubsampling:'4:4:4'}).toFile(base+'/poster.jpg')
   for(const [id,,,keys] of parts){
     await sheet(id,keys,960,3)
     console.log(id)
