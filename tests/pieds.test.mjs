@@ -238,7 +238,9 @@ test('Demi-tour • un pied tenu ne glisse pas pendant que le corps pivote, un a
    r.graph(Math.abs(p.vz),r.stride/(2*Math.PI),dt,turn)
    r.contexte.vitesse={x:0,z:p.vz};r.contexte.horloge=t;r.contexte.coupure=f===0
    r.finir(dt,true)
-   const pendant=t>instant&&t<instant+.45,pivote=angle>20/deg&&angle<150/deg
+   // Rotation mesurée sur le corps affiché : stride.ts retient le cap pendant le demi-tour.
+   const avant=r.entity.getLocalRotation().transformVector(new Vec3(0,0,-1)),corps=Math.abs(Math.atan2(-avant.x,-avant.z))
+   const pendant=t>instant&&t<instant+.45,pivote=corps>45/deg&&corps<150/deg
    if(pivote)pivot++
    let pose=false
    for(const l of r.feet){
@@ -265,7 +267,54 @@ test('Demi-tour • un pied tenu ne glisse pas pendant que le corps pivote, un a
  const avecPivot=bilans.filter(b=>b.part>.6).length
  console.log('Demi-tour •',bilans.length,'cas, un pied posé pendant la rotation dans',avecPivot,'cas ; pied tenu déplacé de',(1000*Math.max(...bilans.map(b=>b.pire))).toFixed(0),
   'mm au pire, tourné de',Math.max(...bilans.map(b=>b.tourne)).toFixed(1),'° par image au plus, cheville étirée de',(1000*Math.max(...bilans.map(b=>b.cheville))).toFixed(1),'mm au plus')
- // Mesure, pas exigence : la foulée déplace son appui pendant que le cap tourne, et le pied le rejoint par petits pas.
- // Le corps ne pivote sur un pied resté posé que dans une minorité de cas.
- assert.ok(avecPivot>=1)
+ // Le corps pivote sur un pied posé (VOLTE) : le pied d'appui reste au sol pendant l'essentiel de la rotation.
+ // Vitesse inversée ici en 0,08 s, plus vite que la simulation (0,13 s) : le pivot posé n'a pas toujours le temps.
+ assert.ok(avecPivot>=bilans.length/2,'pivot '+avecPivot)
+})
+test('Demi-tour du jeu • freinage, pied d\'appui planté pendant le pivot, relance',()=>{
+ const deg=180/Math.PI,lignes=[]
+ for(const [id,quand] of [[0,1.3],[3,1.33],[6,1.37],[1,1.41]]){
+  const m=new Match({difficulty:1,rule:'timed',control:'team',seed:73})
+  m.training=true;m.kickoffPending=false
+  const act=m.active
+  for(const q of m.players){m.trainingSpeed[q.id]=q.id===act?1:0;if(q.id!==act)Object.assign(q,{x:30,z:20,vx:0,vz:0,dx:0,dz:0,think:9})}
+  const p=m.players[act];Object.assign(p,{x:-10,z:2,vx:0,vz:0,dx:0,dz:0,fx:1,fz:0})
+  const r=joueur(id),dt=1/60,q={id,x:0,z:0,vx:0,vz:0}
+  let angle=Math.atan2(p.fx,p.fz),pire=0,cheville=0,pivot=0,pose=0,retard=0
+  const prec=[null,null]
+  for(let f=0;f<60*2.2;f++){
+   const t=f*dt,sens=t<quand?1:-1
+   m.update(dt,{x:sens,z:0,pass:false,shoot:false,sprint:true,swap:false})
+   m.owner=-1;Object.assign(m.ball,{x:p.x+8*sens,z:2,y:.18,vx:0,vy:0,vz:0})
+   const turn=Math.atan2(p.fx,p.fz)-angle
+   angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*16)
+   Object.assign(q,{x:p.x,z:p.z,vx:p.vx,vz:p.vz})
+   r.debut();r.entity.setLocalPosition(p.x,0,p.z);r.entity.setLocalEulerAngles(0,angle*deg,0);r.angle=angle
+   stridePose(r,q,turn,t,dt,false)
+   r.graph(Math.hypot(p.vx,p.vz),r.stride/(2*Math.PI),dt,turn)
+   r.contexte.vitesse={x:p.vx,z:p.vz};r.contexte.horloge=t;r.contexte.coupure=f===0
+   r.finir(dt,true)
+   const avant=r.entity.getLocalRotation().transformVector(new Vec3(0,0,-1)),corps=Math.atan2(-avant.x,-avant.z)
+   // Le corps est en retard sur le cap du jeu pendant le freinage : il ne pivote pas en glissant.
+   if(t>quand&&t<quand+.12)retard=Math.max(retard,Math.abs(Math.atan2(Math.sin(angle-corps),Math.cos(angle-corps)))*deg)
+   const tourne=Math.abs(corps*deg)<60
+   let pose_=false
+   for(const [k,l] of r.feet.entries()){
+    l.lock.place(l.shin,l.foot,l.toe,q,dt,true,false,()=>0)
+    const c=[l.lock.arriere.clone(),l.lock.avant.clone()]
+    if(t>quand-.05&&t<quand+.6){
+     const lp=l.foot.getLocalPosition();cheville=Math.max(cheville,Math.hypot(lp.x,lp.y+.391,lp.z))
+     if(l.lock.locked&&prec[k]&&!l.lock.justLanded)pire=Math.max(pire,Math.min(...c.map((x,i)=>Math.hypot(x.x-prec[k][i].x,x.z-prec[k][i].z))))
+    }
+    prec[k]=l.lock.locked?c:null
+    if(l.lock.locked)pose_=true
+   }
+   if(tourne&&t>quand){pivot++;if(pose_)pose++}
+  }
+  lignes.push({id,quand,pire:+(pire*1000).toFixed(1),cheville:+(cheville*1000).toFixed(1),pose:+(pose/Math.max(1,pivot)).toFixed(2),retard:+retard.toFixed(0)})
+  assert.ok(pire<.012&&cheville<.015,'pied '+id+' '+pire+' '+cheville)
+  assert.ok(pose/Math.max(1,pivot)>.8,'appui pendant le pivot '+pose+'/'+pivot)
+  assert.ok(retard>40,'retard du corps '+retard)
+ }
+ console.log('Demi-tour du jeu •',JSON.stringify(lignes))
 })
