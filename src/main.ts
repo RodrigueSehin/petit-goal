@@ -946,8 +946,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       if(ends.step==='results')return
       const take=film.show(game,dt,preferences.motion)
       replay.hidden=!take.replay
-      const age=game.series.intro?game.series.clock:game.phase==='end'?finishAge:-1
-      scene.frame(take.match,game.phase==='end'||age>=0&&age<.4?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
+      const freezePlay=game.phase==='end'||game.series.intro&&game.series.clock<.4
+      scene.frame(take.match,freezePlay?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,take,quiet:preferences.motion})
     }else{
       if(state==='home'&&input.timeOfDay)el('dusk').click()
       if(state==='guide'&&input.through&&!el('gameSettings').contains(document.activeElement)&&el('details').offsetWidth){
@@ -963,9 +963,11 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
           if(demo.finished)demonstration(false)
         }
       }
-      menuTime+=dt
-      if((menuDirty||menuTime>=1/24)&&(state==='home'||(state==='guide'&&guideFrom==='home'))){
-        scene.frame(game,menuTime,{menu:true});menuTime=0;menuDirty=false
+      if(state==='home'||(state==='guide'&&guideFrom==='home')){
+        menuTime+=dt
+        if(menuDirty||menuTime>=1/30){
+          scene.frame(game,menuTime,{menu:true});menuTime=0;menuDirty=false
+        }
       }
     }
   })

@@ -160,6 +160,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const vfxOptions={goal:0,quiet:false,top:true,charge:0}
   const protect=protectPlay(cam.camera!)
   const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
+  let courtTime=0
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
   const metrics=new URLSearchParams(location.search).has('appuis')?measurements(app,cam.camera!):null
@@ -202,7 +203,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const goalLabel=document.getElementById('cue')!
   const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
-    guardView?:boolean;age?:number;take?:Take;quiet?:boolean
+    guardView?:boolean;take?:Take;quiet?:boolean
     menu?:boolean; view?:number; speech?:Caption|null; charge?:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
@@ -230,7 +231,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(m.options.cupRound===2&&m!==start)podium.prepare()
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
-    const {age=-1,take,quiet=false}=options
+    const {take,quiet=false}=options
     const intro=m.series.intro,transition=intro?fade((m.series.clock-2.7)/1.5):0
     const s=m.spot
     clock+=dt
@@ -256,8 +257,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       players.enabled=ball.enabled=true
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right
-      playRally(reduced.matches?.12:clock,ratio)
-      for(const [i,r] of rigs.entries())if(r.entity.enabled){incarner(r,i,idleCloth,dt);r.cloth?.(idleCloth,dt,r.stride,false,false)}
+      const step=reduced.matches?0:Math.min(dt,.09)
+      courtTime+=step
+      playRally(courtTime,ratio,i=>{
+        const r=rigs[i]
+        incarner(r,i,idleCloth,step,false,0,null,{},!wasMenu)
+        r.cloth?.(idleCloth,step,r.stride,false,true)
+        if(r.hair)r.locks(step,.4*Math.sin(courtTime*3.31+i),.28*Math.cos(courtTime*4+i))
+      })
       for(const r of rigs)if(r.entity.enabled){r.down=r.gaze(clock,sun,menu?ball.getPosition():b);r.lod(lightKit||r.entity.getPosition().distance(cam.getPosition())>26)}
       app.autoRender=false; app.renderNextFrame=true
       wasMenu=true
