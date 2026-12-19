@@ -44,8 +44,12 @@ import { Charge } from './charge'
 import { Controls } from './controls'
 import { selectedFixture,applyFixture } from './fixture'
 import { Duo } from './duo'
-import { createScene, localAsset } from './scene'
+import { createScene } from './scene'
+import { localAsset } from './streams'
 import { Sound } from './sound'
+import { CupDesk,stageName } from './cup/desk'
+import { cupStadium,currentGame } from './cup/competition'
+import { Victory } from './cup/victory'
 
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
 const el=(id:string)=>document.getElementById(id)!
@@ -157,13 +161,34 @@ function locationLabel(){
 }
 locationLabel()
 el('clubs').onclick=()=>clubs.open()
+type CupTicket={squads:[number,number],stadium:Match['stadium']['id'],level:MatchOptions['difficulty'],round:number,recorded:boolean}
+let ticket:CupTicket|undefined
+let updateLight=()=>{}
+let cupLight:number|undefined
+const cup=new CupDesk({
+  reset(){controls.clear();menuDirty=true},
+  reduced:()=>preferences.motion,
+  play(run,away){
+    ticket={squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:run.round,recorded:false}
+    setSquads(run.team,away)
+    cupLight=run.round/2
+    updateLight()
+    openMatch()
+  }
+})
+el('cup').onclick=()=>cup.open(getSquads()[0],difficulty)
+function backToCup(){
+  home()
+  cup.open(getSquads()[0],difficulty,true)
+}
+const parade=new Victory(backToCup)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function buttons(){
-  if(state==='home')return ['rules','levels','start','train','clubs','roster','duo','guide','sound','dusk']
+  if(state==='home')return ['rules','levels','start','train','cup','clubs','roster','duo','guide','sound','dusk']
   if(state==='guide')return ['continue']
   if(state==='end')return ['continue','leave']
-  return pauseActions(!!practice)
+  return pauseActions(!!practice).filter(id=>!ticket||id!=='retry')
 }
 function highlight(){
   document.querySelectorAll('.focused').forEach(i=>i.classList.remove('focused'))
@@ -242,6 +267,8 @@ window.addEventListener('pointerdown',event=>{
   if(state==='play' && game.retrieval && !(event.target as Element)?.closest('button,[data-action],#stick,#duoStick'))skipReturn=true
 })
 window.addEventListener('keydown',e=>{
+  if(cup.active){cup.key(e);return}
+  if(parade.active){parade.key(e);return}
   if(state==='play'&&ends.step==='results'&&!e.repeat){
     if(duo.shared&&e.code==='KeyF'){e.preventDefault();rematch(2);return}
     if(e.key.startsWith('Arrow')){e.preventDefault();ends.navigate(/Left|Up/.test(e.key)?-1:1)}
@@ -379,16 +406,27 @@ function openMatch(rematch=false,direct=false){
   audio.stop();audio.enable(enabled)
   desk.hide();ends.hide();finishAge=localVotes=0;facePainted=null
   replay.hidden=true
-  game=new Match({stadium:rematch?game.stadium.id:chooseStadium(selectedStadium()),difficulty:difficulty as MatchOptions['difficulty'],rule:modes[index][0],control:'team',duo:duo.mode})
+  game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
+    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?'timed':modes[index][0],
+    cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
-  if(testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
+  if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
   el('pitch').setAttribute('aria-label','Petit Goal, '+game.stadium.name+bi(' à ',' in ')+game.stadium.city)
   count=practiceKicks?0:3.1
   if(practiceKicks)audio.start(game)
+  else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
   else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>modes[index][2],game.stadium)
   previous='';mode('play');hud()
 }
-function home(){duo.leave();endPractice();demonstration(false);audio.stop();mode('home')}
+function home(){
+  duo.leave();endPractice();demonstration(false);audio.stop()
+  if(ticket){
+    const {squads}=ticket
+    ticket=undefined;cupLight=undefined
+    setSquads(...squads);updateLight()
+  }
+  mode('home')
+}
 function sound(){
   el('sound').querySelector('use')!.setAttribute('href',enabled?'#speaker':'#silent')
   el('sound').setAttribute('aria-label',enabled?bi('Couper le son','Mute sound'):bi('Activer le son','Enable sound'))
@@ -418,7 +456,7 @@ function panel(s:'guide'|'end'|'pause'){
     picker=mountPicker(el('drillPicker'),practice.step,practiceClubs![0],training)
   }else{
     const owner=duo.mode?(duo.mode==='versus'?bi('Or','Gold'):bi('Ensemble','Together')):undefined
-    const board=matchBoard(game,s==='end',modes[index][1],levels()[difficulty],owner)
+    const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):modes[index][1],levels()[game.options.difficulty],owner)
     const [a,b]=game.shootout?game.penaltyScore:game.score
     set('title',s==='end'&&duo.mode==='versus'&&a!==b?club(a>b?0:1).short+bi(' gagne !',' wins!'):board.title)
     set('timeLeft',board.clock)
@@ -429,7 +467,8 @@ function panel(s:'guide'|'end'|'pause'){
   el('details').parentElement!.scrollTop=0
   el('continue').querySelector('span')!.textContent=s==='guide'?(guideFrom==='pause'?bi('Retour à la pause','Back to pause menu'):bi('Retour','Back')):
     s==='end'?duo.stopped?bi('Terminer','Finish'):bi('Revanche','Rematch'):bi('Reprendre','Resume')
-  el('retry').hidden=el('matchGuide').hidden=s!=='pause'
+  el('retry').hidden=s!=='pause'||!!ticket
+  el('matchGuide').hidden=s!=='pause'
   el('leave').hidden=s==='guide'
   el('retry').querySelector('span')!.textContent=practice?bi('Refaire l’exercice','Retry drill'):bi('Recommencer','Restart')
   mode(s)
@@ -511,7 +550,7 @@ el('continue').onclick=resume
 el('retry').onclick=()=>{if(practice)training(practice.step);else if(!duo.restart(false))openMatch()}
 el('leave').onclick=home
 el('pause').onclick=()=>{reveal();panel('pause')}
-function pause(){if(game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
+function pause(){if(!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('resize',()=>{
@@ -528,9 +567,9 @@ function hud(target=-1){
   const spot=shootout||game.penaltyActive
   const watching=duo.secondSeat&&game.secondActive>=0?game.secondActive:game.active
   const mySide=game.players[watching].team
-  const title=modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
+  const title=ticket?stageName(ticket.round):modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
   set('timer',shootout?bi('Pénos  ','Pens  ')+game.penaltyScore.join(' – ')+bi('   ·   Tir ','   ·   Kick ')+
-    Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
+    Math.min(ticket?Infinity:10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
     title+'  ·  '+remaining(game.time))
   const action=restart?restartNames()[restart]:''
   const device=inputType(),phone=device==='touch'
@@ -672,6 +711,7 @@ function advanceShow(){
   else if(game.series.intro&&seen)duo.skip(game)
 }
 function rematch(seat=1){
+  if(ticket){backToCup();return}
   if(duo.shared){
     localVotes|=seat
     if(localVotes!==3)return
@@ -694,13 +734,19 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   let dusk=pref('light')==='dusk'
   let previousView:HTMLCanvasElement|null=null,previewTime=0
   function light(){
-    el('dusk').setAttribute('aria-pressed',String(dusk))
-    el('dusk').setAttribute('aria-label',dusk?bi('Jouer de jour','Play in daylight'):bi('Jouer le soir','Play at dusk'))
-    el('dusk').querySelector('svg')!.innerHTML=dusk?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
-    scene.timeOfDay(dusk)
+    const dark=cupLight!==undefined?cupLight>=.5:dusk
+    el('dusk').setAttribute('aria-pressed',String(dark))
+    el('dusk').setAttribute('aria-label',dark?bi('Jouer de jour','Play in daylight'):bi('Jouer le soir','Play at dusk'))
+    el('dusk').querySelector('svg')!.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
+    scene.timeOfDay(cupLight??dusk)
 
   }
-  el('dusk').onclick=()=>{dusk=!dusk;save('light',dusk?'dusk':'day');light()}
+  updateLight=light
+  el('dusk').onclick=()=>{
+    if(cupLight!==undefined)cupLight=cupLight>=.5?0:1
+    else {dusk=!dusk;save('light',dusk?'dusk':'day')}
+    light()
+  }
   light()
   onLanguageChange(()=>{
     fragments.clear();previous=''
@@ -724,7 +770,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   stage(100,()=>bi('Le terrain est prêt','The pitch is ready'))
   await new Promise(requestAnimationFrame)
   reveal()
-  ready=true;(el('train') as HTMLButtonElement).disabled=false;(el('roster') as HTMLButtonElement).disabled=false;play.disabled=false;play.querySelector('span')!.textContent=bi('Jouer','Play')
+  ready=true;(el('cup') as HTMLButtonElement).disabled=false;(el('train') as HTMLButtonElement).disabled=false;(el('roster') as HTMLButtonElement).disabled=false;play.disabled=false;play.querySelector('span')!.textContent=bi('Jouer','Play')
   duo.afterLoad()
   if(quick&&!duo.openDialog)openMatch(false,true)
   const lesson=Number(params.get('atelierCombo'))
@@ -807,6 +853,11 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     const dt=Math.min(.08,delta)*(game.rush&&state==='play'?.6:1)
     const input=controls.read(game,performance.now(),duo.secondSeat)
     input.pick=touched;touched=undefined
+    if(cup.active){cup.read(input);return}
+    if(parade.active){
+      parade.frame(scene,game,input,dt,preferences.motion,()=>audio.liftCup(game))
+      return
+    }
     if(duo.read(input,game))return
     if(clubs.active){
       clubs.input(input)
@@ -877,6 +928,17 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
           training(practice.won?plan.next(practice.step):next)
         }
         desk.draw(game)
+      }
+      if(ticket&&game.phase==='end'){
+        if(!ticket.recorded){
+          cup.complete(game)
+          ticket.recorded=true
+        }
+        if(cup.champion&&finishAge>=1.45){
+          desk.hide();ends.hide();replay.hidden=true;controls.clear()
+          parade.start(cup.run!)
+          return
+        }
       }
       const target=game.passPreview(input.x,input.z,duo.secondSeat)
       hud(target)

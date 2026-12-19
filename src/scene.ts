@@ -11,7 +11,7 @@ import { chargeAt } from './specials/visual'
 import {fade,type Take} from './shootout/cinema'
 import {emotion,plant} from './shootout/direction'
 import {signaturePose} from './specials/gesture'
-import { modelStreams } from './streams'
+import { modelStreams, localAsset } from './streams'
 import { measurements } from './metrics'
 import { poseKeeper } from './keeperPose'
 import { duelPose } from './duels'
@@ -41,14 +41,13 @@ import { neckMotion } from './neck'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
+import { winnerCeremony } from './cup/ceremony.ts'
 import { makePitch } from './pitch'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
 import { names } from './roster'
 
-export function localAsset(path:string) {
-  return (window as any).__pg?.[path] ?? './'+path
-}
+
 async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<ArrayBuffer>){
   const url=URL.createObjectURL(new Blob([await read(file)],{type:'model/gltf-binary'}))
   return new Promise<pc.Entity>((ok,fail)=>{
@@ -91,6 +90,7 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   const mood=expression(face,id),look=attention()
   return {gaze:gaze(entity,get('_Head'),id),down:0,lod,neck:neckMotion(entity,get('_Head')),mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
+export type PlayerRig=ReturnType<typeof rig>
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
   stage(0,bi('On trace les lignes…','Marking out the pitch…'))
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
@@ -189,7 +189,27 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
   }
+  // Hors simulation, comme la galerie. Le décor reste celui de la finale,
+  // même si le dernier tir a basculé sur la caméra des penalties.
+  const podium=winnerCeremony(app,cam,sun,rigs,shadows)
+  function ceremony(m:Match,elapsed:number,quiet=false){
+    const still=quiet||reduced.matches
+    const dt=podium.advance(elapsed,still)
+    clock+=dt
+    animate(clock,elapsed>=3.35||still,m)
+    updateGrass(clock,false,m.stadium.id)
+    cam.camera!.rect=full
+    frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
+    players.enabled=true
+    dress(2,5)
+    wasMenu=true
+    app.autoRender=false
+    app.renderNextFrame=true
+    return podium.pose(elapsed,dt,still)
+  }
   function frame(m:Match,dt:number,options:Frame) {
+    podium.hide()
+    if(m.options.cupRound===2&&m!==start)podium.prepare()
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {age=-1,take,quiet=false}=options
@@ -726,6 +746,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   // La galerie utilise les vrais maillages du match, à un mètre du centre.
   function showcase(id:number,dt:number){
+    podium.hide()
     lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
@@ -768,6 +789,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la
   // surface WebGL, sans deuxième contexte ni simulation supplémentaire.
   function scout(match:Match,destination:HTMLCanvasElement){
+    podium.hide()
     const small=!match.hasKeepers
     updateGrass(clock,small,match.stadium.id)
     animate(clock,false,match)
@@ -844,5 +866,5 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       destination.classList.add('shown')
     })
   }
-  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting}
+  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting,ceremony}
 }

@@ -17,7 +17,15 @@ try {
     const start=page.locator('#start:enabled')
     await start.waitFor({timeout:20000})
     assert.equal(await page.locator('#sound').getAttribute('aria-label'),'Activer le son')
-    assert.equal(await page.evaluate(()=>Object.keys(window.__pg).length),153)
+    const files=await page.evaluate(()=>Object.keys(window.__pg))
+    assert.equal(files.filter(name=>name.startsWith('tribunes/')).length,150)
+    assert.deepEqual(files.filter(name=>name.startsWith('models/')).sort(),['models/anims.glb','models/motion.glb','models/town.glb'])
+    assert.deepEqual(files.filter(name=>name.startsWith('cup/')).sort(),['cup/spin.webp','cup/trophy.glb','cup/trophy.webp'])
+    await page.click('#cup')
+    await page.waitForFunction(()=>document.querySelector('.cupHero img')?.naturalWidth>0)
+    await page.click('[data-act="draw"]')
+    assert.equal(await page.locator('.cupGame').count(),7)
+    await page.click('#cupDesk [data-act="back"]')
     const rule=page.locator('#rule'),next=page.locator('#rules [data-step="1"]')
     assert.equal(await rule.textContent(),'La Santé')
     for(const title of ['Petit Goal','La Santé']){
@@ -47,6 +55,6 @@ try {
     await players.first().waitFor({state:'hidden',timeout:3000})
     assert.deepEqual(errors,[])
     await page.close()
-    console.log(width+' × '+height+' · jeu, pause, 8 fiches et reprise hors connexion OK')
+    console.log(width+' × '+height+' · coupe, jeu, pause, 8 fiches et reprise hors connexion OK')
   }
 }finally{await browser.close()}
