@@ -9,6 +9,8 @@
   },
   // Le plan Workers Free n'accepte que des Durable Objects adossés à SQLite.
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Duo"]}],
+  // Garde les variables ajoutées dans le tableau de bord à chaque build.
+  "keep_vars": true,
   "vars": {
     "ALLOWED_ORIGINS": "https://petitgoal.lndev.me"
   }
