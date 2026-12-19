@@ -44,7 +44,7 @@ export const TACLE={ecart:22}
 /** Bras pendant un demi-tour (stride.ts, VOLTE), dans les conventions du jeu (degrés : bras, écart, coude ; bras
  * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
  * virage tire en arrière et l'autre passe devant, en travers. */
-export const VOLTE_BRAS={frein:{bras:-22,ecart:30,coude:-52},dedans:{bras:38,ecart:26,coude:-62},dehors:{bras:-48,ecart:10,travers:22,coude:-82}}
+export const VOLTE_BRAS={frein:{bras:-22,ecart:30,coude:-52},dedans:{bras:30,ecart:12,coude:-84},dehors:{bras:-44,ecart:8,travers:20,coude:-86}}
 type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
