@@ -146,3 +146,32 @@ Validé. Lisibilité 4, envie de rejouer 4, différences 4, équité 4 et gardie
 | Partage | 5 | 5 | 5 |
 
 Le premier passage a relevé une ligne de commandes coupée et des passants discrets en match. Le second confirme que Pause et Jour/nuit sont désormais visibles ensemble. Les 336 paires de même nom du dossier de rendus, anciennes séries comprises, partagent résolution et cadence. La durée change pour les nouvelles entrées en penalty, les sorties et les deux célébrations de plus. Le visuel de partage, hors de ces paires, conserve sa largeur et passe de 890 à 909 px de haut.
+
+## Personnages (prompt 6)
+
+Chaque tour est jugé par un agent séparé, sans contexte de développement. Il reçoit les références de LN (`docs/references/`), ses reproches mot pour mot, les planches et les films avant et après (`docs/renders/personnages/`), et rien d’autre. Il note douze critères sur 5. Le minimum est de 4 partout. Un défaut net (traversée, pied qui flotte, membre retourné, personnage méconnaissable) plafonne le critère à 3. Les relecteurs changent d’un tour à l’autre ; chacun lit le rendu du précédent et forme son propre jugement.
+
+| # | Critère | Tour 1 | Tour 2 |
+|---|---|---:|---:|
+| 1 | Épaules naturelles, en pente, qui bougent avec les bras | 3 | 4 |
+| 2 | Bras et coudes : balancier, angle, rotation, mains détendues | 2 | 3 |
+| 3 | Buste et bassin en contre-rotation, poids aux départs et aux arrêts | 2 | 3 |
+| 4 | Tête et cou d’un seul tenant | 4 | 4 |
+| 5 | Visage vivant, yeux intégrés à l’orbite | 3 | 3 |
+| 6 | Cheveux crédibles pour chaque famille de coupe, en mouvement | 3 | 3 |
+| 7 | Maillot porté : il tombe des épaules, ouvertures visibles, par-dessus le short | 4 | 4 |
+| 8 | Tissu en mouvement : plis, glissement, retard, aucune traversée | 2 | 3 |
+| 9 | Pieds au sol dans tous les gestes | 2 | 3 |
+| 10 | Gardien naturel en attente, en plongeon et au relevé | 3 | 3 |
+| 11 | Lisibilité à la distance de jeu et sur téléphone | 3 | 3 |
+| 12 | Les personnages restent reconnaissables | 3 | 4 |
+
+### Tour 1 · renvoyé en correction
+
+Deux critères à 4. Le relecteur constate que les poses fixes ont progressé (pente des épaules, col, yeux dans l’orbite, plongeon du gardien refait) mais que les films avant et après se ressemblent presque image pour image au sprint, au freinage, au demi-tour, à la frappe, au tacle et à la touche. Contrôle sur images extraites : la différence de pose existait mais restait faible à 960 × 540. Deux défauts nets : plusieurs personnages avaient changé de coupe ou de couleur de cheveux (un chignon devenu une crête, des mèches devenues des couettes, une coupe courte rousse sur une calotte couleur peau), et les visages gardaient le même sourire dans toutes les actions. Cause du sourire, trouvée ensuite : la bouche de repos sculptée était un sourire ouvert chez six visages sur huit, et toutes les clés de bouche en dérivaient.
+
+Corrections : amplitudes du corps relevées (coude, clavicule, freinage accroupi, pivot du demi-tour sur un pied d’appui), six bouches sculptées et pilotées par l’action, coupes et teintes d’origine rendues à chaque personnage, garde et envol du gardien, retard de l’ourlet, capsules de cuisse pour le tissu.
+
+### Tour 2 · renvoyé en correction
+
+Cinq critères à 4. Les animations ne sont plus celles de l’avant au sprint, au freinage, au demi-tour, dans les ralentis et chez le gardien. Restent sous le seuil : le coude au sprint lu comme bloqué à 90°, les mains sous le ballon à la touche, un freinage encore trop droit, un visage qui varie trop peu dans les plans larges, le dégradé du taper vu de dos (crâne clair sous une calotte sombre), aucun film de tresses ou de locks en course, un retard du maillot mesuré mais pas lisible, le gant du gardien devant son visage pendant deux images du penalty, et une vue de match où l’avant et l’après se distinguent à peine. Le relecteur signale aussi qu’il ne peut pas prouver l’absence de glissement des pieds quand la caméra suit le joueur. Le banc reçoit donc des prises d’appuis en caméra fixe, des films à la distance de match et des films de cheveux en course.
