@@ -339,11 +339,11 @@ export function drape(root:GraphNode){
     const o=3*i,rang=i<N?0:1,h=hems[i%N]
     const roulis=e.run*(rang?13.5:6)*foulee[i%N]+(rang&&e.claque>0?bat[i%N]:0)
     const accX=fx+PENTE[rang]*gx+roulis*h.sin,accZ=fz+PENTE[rang]*gz+roulis*h.cos
-    for(let c=0;c<3;c++){
-     const now=x[o+c],v=(now-p[o+c])*INERTIE
-     p[o+c]=now
-     x[o+c]=now+v+(c===0?accX:c===2?accZ:0)*PAS*PAS+RAPPEL*(cible[o+c]-now)
-    }
+    const x0=x[o],x1=x[o+1],x2=x[o+2]
+    x[o]=x0+(x0-p[o])*INERTIE+accX*PAS*PAS+RAPPEL*(cible[o]-x0)
+    x[o+1]=x1+(x1-p[o+1])*INERTIE+RAPPEL*(cible[o+1]-x1)
+    x[o+2]=x2+(x2-p[o+2])*INERTIE+accZ*PAS*PAS+RAPPEL*(cible[o+2]-x2)
+    p[o]=x0;p[o+1]=x1;p[o+2]=x2
    }
    // 3. Contraintes, des ancres vers l'ourlet.
    for(let k=0;k<N;k++){
