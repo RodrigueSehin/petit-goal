@@ -876,7 +876,10 @@ function bras(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
    const dessous=s*b.cote>0,epaule=b.haut.getPosition()
    // Au départ le corps est encore droit : les bras partent vers le côté du plongeon, pas au-dessus de la tête.
    va.copy(axeCorps).addScaled(droite,s*.9*(1-f.fall)).normalize()
-   cibleMain.copy(epaule).addScaled(va,dessous?.5:.43).addScaled(devant,dessous?.14:.2)
+   // Le bras du dessus passe devant le corps, de son côté, pas sur le visage.
+   o.corps.getRotation().transformVector(Vec3.RIGHT,p3).mulScalar(b.cote)
+   if(dessous)cibleMain.copy(epaule).addScaled(va,.5).addScaled(devant,.14)
+   else cibleMain.copy(epaule).addScaled(va,.24).addScaled(devant,.5).addScaled(p3,.14)
    normale.copy(devant).mulScalar(.8).addScaled(droite,s*.3).addScaled(HAUT,-.2).normalize()
    doigts.copy(va).addScaled(devant,.2)
    pole.copy(devant).mulScalar(-.6).addScaled(axeCorps,-.3).addScaled(HAUT,.4)
