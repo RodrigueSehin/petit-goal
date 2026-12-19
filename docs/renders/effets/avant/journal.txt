@@ -135,3 +135,9 @@ Call log:
 2026-12-18T21:40:37 ECHEC A/ordinaires/coup-envoi page.waitForFunction: Timeout 120000ms exceeded.
 2026-12-18T21:42:40 ECHEC A/ordinaires/fin-match page.waitForFunction: Timeout 120000ms exceeded.
 2026-12-18T22:09:42 ok avant/A/speciales/blind.webm 126 images 270 Ko 129 s biyem/jour pass,boost  ballon max 0.7143
+2026-12-19T02:30:19 ok avant/C/jour/thunder.webm 126 images 784 Ko 174 s naples/jour kick,boost,post,out  ballon max 0.9448
+2026-12-19T02:33:00 ok avant/C/nuit/thunder.webm 126 images 762 Ko 161 s naples/nuit kick,boost,post,out  ballon max 1
+2026-12-19T02:36:52 ok avant/C/jour/but-combo-equipe.webm 186 images 855 Ko 231 s naples/jour rush,pass,kick,boost,combo,goal  ballon max 0.9426
+2026-12-19T02:40:35 ok avant/C/nuit/but-combo-equipe.webm 186 images 857 Ko 223 s naples/nuit rush,pass,kick,boost,combo,goal  ballon max 0.987
+2026-12-19T02:42:42 ok avant/C/jour/arret.webm 105 images 820 Ko 127 s naples/jour kick,save  ballon max 0.0334
+2026-12-19T02:44:40 ok avant/C/nuit/arret.webm 105 images 776 Ko 118 s naples/nuit kick,save  ballon max 0.043
