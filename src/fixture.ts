@@ -6,7 +6,6 @@ export type Fixture={home:number,away:number,ground:number}
 export function selectedFixture():Fixture{
  const [home,away]=getSquads()
  const pick=chooseStadium(selectedStadium())
- if(selectedStadium()==='random')setStadium(pick)
  return {home,away,ground:STADIUMS.findIndex(s=>s.id===pick)}
 }
 export function applyFixture({home,away,ground}:Fixture){

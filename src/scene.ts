@@ -300,7 +300,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
-    const wave=netMotion(m.goalHalfWidth,m.crossbar,netTime,sign,b.y,b.z,dt,onPost)
+    const practiceHit=m.warmupGoalTime>0
+    const wave=netMotion(m.goalHalfWidth,m.crossbar,practiceHit?Math.max(.008,.65-m.warmupGoalTime):netTime,
+      practiceHit?Math.sign(b.x):sign,b.y,b.z,dt,onPost)
     goalLabel.classList.toggle('glory',close)
     if(goal){
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
@@ -459,7 +461,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const r=rigs[i],v=Math.hypot(p.vx,p.vz)
       const rally=s?.result==='save'&&!!take?.decision&&!take.replay&&p.team!==s.team&&i!==guard
       const signal=goal&&p.team===m.scorer&&m.isKeeper(i)
-      const visible=signal||!goal&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate)
+      const visible=(!m.warmup||p.team===0)&&(signal||!goal&&(!inSpot||i===taker||i===guard||rally)&&(demo<0||i===demo||i===demoMate))
       r.entity.enabled=shadows[i].enabled=visible
       if(!visible)continue
       r.run=first?0:follow(r.run,Math.min(1,v/4.65),Math.min(1,dt*14))

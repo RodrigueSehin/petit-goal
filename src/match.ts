@@ -129,6 +129,8 @@ export class Match {
   readonly hasKeepers: boolean
   readonly pitch: Pitch
   training = false
+  warmup = false
+  warmupGoalTime = 0
   trainingSpeed: number[]
   private roaming = false
   private exitReady = true
@@ -324,6 +326,15 @@ export class Match {
     if (this.hasKeepers || options.duo) this.restart(0)
   }
 
+  /** Match local jetable pendant la recherche, sans chrono ni feuille de match. */
+  startWarmup() {
+    this.options.control = 'team'
+    this.options.duo = undefined
+    this.warmup = true
+    this.warmupGoalTime = 0
+    this.placeForTraining(0, -0.61, 0)
+  }
+
   /** Exercice libre. Réutiliser la même instance conserve les objets suivis
    * par le rendu et les vitesses de travail choisies par l'atelier. */
   placeForTraining(id: number, x: number, z: number, held = false): boolean {
@@ -511,6 +522,18 @@ export class Match {
   private step(keys: Input) {
     if (this.phase === 'end') return
     returnHome(this)
+    if (this.warmupGoalTime > 0) {
+      // Laisser voir le ballon dans le filet avant de le rendre au centre.
+      this.ball.y = Math.max(R, this.ball.y - 3 * STEP)
+      for (const p of this.players) {
+        p.vx *= 0.9
+        p.vz *= 0.9
+        p.kick = Math.max(0, p.kick - STEP)
+      }
+      this.warmupGoalTime = Math.max(0, this.warmupGoalTime - STEP)
+      if (!this.warmupGoalTime) this.restart(0)
+      return
+    }
     if(this.series.intro){
       if(this.series.tick())this.penalty(this.series.first)
       return
@@ -625,6 +648,8 @@ export class Match {
     }
     if (this.owner >= 0) this.dribble()
     else this.freeBall()
+    // Après un rebond sur un montant ou un mur, personne en face ne relance.
+    if (this.warmup && !this.warmupGoalTime && this.owner < 0 && this.age > 3.5) this.restart(0)
     if (this.phase === 'play') this.settleMatch()
   }
 
@@ -728,6 +753,22 @@ export class Match {
     for (const p of this.players) {
       Object.assign(p, spawn(p.id, team), {slide:0,stumble:0,tackleFoot:0,evade:0,dodge:0,sprinting:false,jump:false})
       if (this.isKeeper(p.id)) Object.assign(p, { x: -direction(p.team) * this.keeperHome, z: 0 })
+    }
+    if (this.warmup) {
+      // Conserver les indices des maillots et des spéciales. Les adversaires
+      // restent hors de portée du ballon, sans IA, même après un nouveau tir.
+      for (const p of this.players) {
+        if (p.team === 1) {
+          this.trainingSpeed[p.id] = 0
+          p.x = this.X + 10 + p.id
+          p.z = 0
+        } else if (p.id !== 0 && !this.isKeeper(p.id)) {
+          p.x = p.id === 1 ? 4 : -4
+        }
+      }
+      this.boosted = false
+      this.releaseLimit = 0
+      this.comboResult = null
     }
     Object.assign(this.ball, { x: 0, z: 0, y: R, vx: 0, vz: 0, vy: 0 })
     this.active = 0
@@ -2201,6 +2242,20 @@ export class Match {
 
   private crossedLine(lastTeam: Side) {
     const b = this.ball
+    if (this.warmup && (Math.abs(b.x) >= this.X + R || Math.abs(b.z) >= this.Z + R)) {
+      // Un nouveau ballon remplace les touches, corners et célébrations.
+      if (!this.inGoalMouth()) {
+        this.restart(0)
+        return true
+      }
+      this.warmupGoalTime = 0.65
+      b.x = Math.sign(b.x) * (this.X + 0.42)
+      this.owner = this.receiver = -1
+      this.link = this.rush = this.trick = null
+      this.boosted = false
+      b.vx = b.vy = b.vz = 0
+      return true
+    }
     // À Peckham les quatre grilles renvoient la balle, sauf dans l’ouverture
     // du but. Un porteur peut longer le mur sans perdre la balle à chaque pas.
     const wall = this.stadium.fence
