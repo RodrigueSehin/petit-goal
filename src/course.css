@@ -1,0 +1,119 @@
+/* Deux zones distinctes pour reprendre la séance ou choisir un autre exercice. */
+#overlay.lessons #matchPlayers,
+#overlay:not(.lessons) #drillPicker {display:none}
+#overlay.lessons .panel {
+  overflow:visible;
+  max-height:none;
+}
+#overlay.lessons .boardHeading{margin:.65em 0 .35em}
+#overlay.lessons #details{
+  font:700 1.12em/1.2 var(--bold);
+  text-align:left;color:var(--teal);
+  margin-bottom:.88em;
+}
+#drillPicker{
+  position:relative;order:2;
+  width:min(41vw,26em);
+  padding:1.5em;
+  font-size:clamp(14px,min(1.35vw,2.28dvh),24px);
+  color:var(--ivory);
+  text-align:left;
+  border-radius:1em;
+  border:1px solid #7dead487;
+  background:linear-gradient(142deg,#0a4946fa,#042533fa);
+  box-shadow:0 .42em 1.3em #011a2266,inset 0 .18em #5ed2ab;
+}
+#drillPicker label{
+  display:block;
+  font:700 .96em var(--bold);
+  color:var(--teal);
+  letter-spacing:.095em;
+  text-transform:uppercase;
+  margin:0 0 .42em;
+}
+#drillPicker .pgPick{
+  display:grid;
+  grid-template-columns:max(44px,2.4em) 1fr max(44px,2.4em);
+  min-height:max(44px,2.8em);
+  margin-bottom:1.12em;
+  background:#01242c;
+  border-radius:.55em;
+  border:1px solid #83dfbc59;
+}
+#drillPicker .pgPick [aria-haspopup]{
+  min-width:0;width:100%;
+  font:700 1.12em var(--bold);
+  background:#062f37;
+  color:var(--ivory);
+  padding:0 .52em;
+  border:none;
+  cursor:pointer;
+  justify-content:space-between;gap:.3em;
+}
+#drillPicker button{
+  border-radius:.4em;
+  color:inherit;
+  font:700 1.12em var(--bold);
+  min-height:44px;
+  padding:0 .5em;
+}
+#drillPicker .pgPick button{color:var(--gold);padding:0}
+#drillPicker .pgPick span{min-width:0;overflow-wrap:anywhere;text-align:left;line-height:1.14;padding-block:.23em}
+#drillPicker svg{width:1em;height:1em;flex:none}
+#drillPicker .pgPick button:first-child svg,#drillPicker .pgPickBack svg{transform:rotate(180deg)}
+#drillPicker [aria-haspopup] svg{transform:rotate(90deg);color:var(--teal);width:.74em}
+#drillPicker .pgFields[inert]{visibility:hidden}
+#drillPicker .pgOptions:not([hidden]){
+  display:flex;flex-direction:column;position:absolute;inset:.68em .7em .98em;
+  padding:0 .4em;
+}
+#drillPicker .pgPickBack{
+  align-self:stretch;flex:none;justify-content:flex-start;gap:.75em;
+  font:400 1.22em var(--display);letter-spacing:.055em;text-transform:uppercase;
+  color:var(--gold);border-bottom:1px solid #86e9d171;
+  border-radius:0;padding-bottom:.23em;margin-bottom:.36em
+}
+#drillPicker [role=listbox]{
+  overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-color:var(--teal) #063036;scrollbar-width:thin;
+  padding:.18em .27em;
+}
+#drillPicker [role=option]{
+  width:100%;text-align:left;justify-content:flex-start;gap:.72em;
+  padding:.33em .6em;font-size:1.02em;
+  border-bottom:1px solid #b1eac617
+}
+#drillPicker [role=option] b{font:400 .81em var(--display);color:var(--teal);letter-spacing:.02em}
+#drillPicker [role=option] i{color:#7feaca}
+#drillPicker [aria-selected=true]{background:var(--teal);color:#032a34}
+#drillPicker [aria-selected=true] :is(b,i){color:#0a5559}
+#drillPicker [aria-selected=true]:after{content:'★';margin-left:auto;font-size:.87em;color:#09535a}
+#drillPicker [role=option]:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#drillPicker .pgPick button:hover,#drillPicker button:not([aria-selected=true]):hover{background:#12625d}
+#drillPicker .pgDrillActions{display:grid;grid-template-columns:1fr 1fr;gap:.55em;padding-top:.45em}
+#drillPicker #startLesson{background:var(--teal);color:var(--pen)}
+#drillPicker #practiceFree{border:1px solid #acedcc88}
+#drillPicker :is(.focused,:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+@media(orientation:portrait) and (max-width:699px){
+  #overlay:not(.playersOpen) #drillPicker{display:none}
+  #drillPicker{width:100%;font-size:clamp(15px,4.4vw,20px);padding:1.15em}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #drillPicker{padding:.9em;width:46vw}
+  #drillPicker .pgPick{margin-bottom:.6em}
+  #drillPicker .pgDrillActions{padding-top:.25em}
+  #overlay.lessons .panel{padding-block:1.7em}
+  #overlay.lessons .boardHeading{margin:0 0 .25em}
+  #overlay.lessons .decisions button{padding-inline:.4em}
+}
+@media(max-height:350px){
+  #overlay.lessons #details{display:none}
+  #overlay.lessons .boardHeading{margin-bottom:.55em}
+  #overlay.lessons:not(.manual) #title{font-size:1.95em}
+}
+@media(max-width:680px) and (orientation:landscape){
+  #drillPicker{padding:.75em}
+  #drillPicker .pgPick{grid-template-columns:36px 1fr 36px}
+  #drillPicker .pgPick [aria-haspopup]{font-size:1em;padding:0 .18em}
+  #overlay.lessons .decisions button{font-size:1.26em}
+}

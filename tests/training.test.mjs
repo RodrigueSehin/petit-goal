@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Controls } from '../src/controls.ts'
 import { Charge } from '../src/charge.ts'
 import { Approach } from '../src/approach.ts'
-import { Practice, drills, freePlay } from '../src/training.ts'
+import { Practice, drills, lessons, freePlay } from '../src/training.ts'
 import { CELEBRATION, DURATION } from '../src/match.ts'
 
 // Seuls les points de réception des événements clavier remplacent le navigateur.
@@ -47,11 +47,11 @@ function session(step,difficulty=1,hz=60){
   }
   function finish(won=true){
     run(8)
-    const expected=step+Number(won)
+    const expected=won&&step===5?drills.length:step+Number(won)
     assert.equal(practice.won,won,drills[step]+'  '+events.join(' '))
     assert.equal(next,expected,'prochaine étape après '+drills[step])
     assert.equal(practice.hint(labels),practice.result)
-    if(won)assert.ok(practice.result.includes(drills[expected]))
+    if(won)assert.ok(practice.result.includes(lessons[expected]))
     else assert.equal(practice.result,'On reprend !')
   }
   return {practice,m,tick,run,finish,events,power,get next(){return next},get elapsed(){return frames*dt}}
@@ -199,7 +199,7 @@ test('05 • le maintien de K déclenche une seule Banane d’Aïcha et infléch
   assert.equal(events.filter(e=>e==='boost').length,1)
 }))
 
-test('06 • approche et tir court pour battre Brice, puis passage au jeu libre après le but',()=>allSettings((level,hz)=>{
+test('06 • approche et tir court pour battre Brice, puis passage direct aux combos après le but',()=>allSettings((level,hz)=>{
   const s=session(5,level,hz)
   s.run(.6,'ArrowRight')
   s.run(.08,'KeyK')
@@ -209,7 +209,7 @@ test('06 • approche et tir court pour battre Brice, puis passage au jeu libre 
   assert.deepEqual(s.events,['kick','goal'])
   const goal=s.elapsed
   s.finish()
-  assert.equal(s.next,freePlay)
+  assert.equal(s.next,drills.length)
   assert.ok(s.elapsed-goal>CELEBRATION-.5)
 }))
 
