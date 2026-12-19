@@ -134,9 +134,9 @@ def jersey(long=False):
                 tilt=(.25 if side>0 else .81) if j==0 else (.22 if side>0 else .43) if j==1 else (.24 if y>1.07 else 0) if long and j>2 else .28+.03*j
                 h=y+side*r*tilt+.005*cos(a*3)+(.014*abs(cos(a)) if j<2 else 0)
                 # La tête de manche tombe de l'épaule au lieu de la prolonger :
-                # son dessus, côté extérieur, descend de 8 puis 6 mm (de face, elle
+                # son dessus, côté extérieur, descend de 7 mm au deuxième anneau (de face, elle
                 # se lisait encore comme une épaulette).
-                if j<2 and not long:h-=(.008,.006)[j]*max(0,side)**2
+                if j<2 and not long:h-=(0,.007)[j]*max(0,side)**2
                 shift=0
                 joint={'Arm'+label:t,'Chest':1-t}
                 if long and j>=3:
