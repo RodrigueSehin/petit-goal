@@ -151,20 +151,20 @@ Le premier passage a relevé une ligne de commandes coupée et des passants disc
 
 Chaque tour est jugé par un agent séparé, sans contexte de développement. Il reçoit les références de LN (`docs/references/`), ses reproches mot pour mot, les planches et les films avant et après (`docs/renders/personnages/`), et rien d’autre. Il note douze critères sur 5. Le minimum est de 4 partout. Un défaut net (traversée, pied qui flotte, membre retourné, personnage méconnaissable) plafonne le critère à 3. Les relecteurs changent d’un tour à l’autre ; chacun lit le rendu du précédent et forme son propre jugement.
 
-| # | Critère | Tour 1 | Tour 2 |
-|---|---|---:|---:|
-| 1 | Épaules naturelles, en pente, qui bougent avec les bras | 3 | 4 |
-| 2 | Bras et coudes : balancier, angle, rotation, mains détendues | 2 | 3 |
-| 3 | Buste et bassin en contre-rotation, poids aux départs et aux arrêts | 2 | 3 |
-| 4 | Tête et cou d’un seul tenant | 4 | 4 |
-| 5 | Visage vivant, yeux intégrés à l’orbite | 3 | 3 |
-| 6 | Cheveux crédibles pour chaque famille de coupe, en mouvement | 3 | 3 |
-| 7 | Maillot porté : il tombe des épaules, ouvertures visibles, par-dessus le short | 4 | 4 |
-| 8 | Tissu en mouvement : plis, glissement, retard, aucune traversée | 2 | 3 |
-| 9 | Pieds au sol dans tous les gestes | 2 | 3 |
-| 10 | Gardien naturel en attente, en plongeon et au relevé | 3 | 3 |
-| 11 | Lisibilité à la distance de jeu et sur téléphone | 3 | 3 |
-| 12 | Les personnages restent reconnaissables | 3 | 4 |
+| # | Critère | Tour 1 | Tour 2 | Tour 3 |
+|---|---|---:|---:|---:|
+| 1 | Épaules naturelles, en pente, qui bougent avec les bras | 3 | 4 | 4 |
+| 2 | Bras et coudes : balancier, angle, rotation, mains détendues | 2 | 3 | 4 |
+| 3 | Buste et bassin en contre-rotation, poids aux départs et aux arrêts | 2 | 3 | 4 |
+| 4 | Tête et cou d’un seul tenant | 4 | 4 | 4 |
+| 5 | Visage vivant, yeux intégrés à l’orbite | 3 | 3 | 4 |
+| 6 | Cheveux crédibles pour chaque famille de coupe, en mouvement | 3 | 3 | 3 |
+| 7 | Maillot porté : il tombe des épaules, ouvertures visibles, par-dessus le short | 4 | 4 | 4 |
+| 8 | Tissu en mouvement : plis, glissement, retard, aucune traversée | 2 | 3 | 3 |
+| 9 | Pieds au sol dans tous les gestes | 2 | 3 | 3 |
+| 10 | Gardien naturel en attente, en plongeon et au relevé | 3 | 3 | 4 |
+| 11 | Lisibilité à la distance de jeu et sur téléphone | 3 | 3 | 3 |
+| 12 | Les personnages restent reconnaissables | 3 | 4 | 4 |
 
 ### Tour 1 · renvoyé en correction
 
@@ -175,3 +175,11 @@ Corrections : amplitudes du corps relevées (coude, clavicule, freinage accroupi
 ### Tour 2 · renvoyé en correction
 
 Cinq critères à 4. Les animations ne sont plus celles de l’avant au sprint, au freinage, au demi-tour, dans les ralentis et chez le gardien. Restent sous le seuil : le coude au sprint lu comme bloqué à 90°, les mains sous le ballon à la touche, un freinage encore trop droit, un visage qui varie trop peu dans les plans larges, le dégradé du taper vu de dos (crâne clair sous une calotte sombre), aucun film de tresses ou de locks en course, un retard du maillot mesuré mais pas lisible, le gant du gardien devant son visage pendant deux images du penalty, et une vue de match où l’avant et l’après se distinguent à peine. Le relecteur signale aussi qu’il ne peut pas prouver l’absence de glissement des pieds quand la caméra suit le joueur. Le banc reçoit donc des prises d’appuis en caméra fixe, des films à la distance de match et des films de cheveux en course.
+
+### Tour 3 · renvoyé en correction
+
+Huit critères à 4. Sont jugés corrigés : la touche (mains sur les côtés du ballon, coudes écartés), les expressions (bouche ouverte en course, yeux fermés d’effort, rire à la célébration, six images d’action toutes différentes), le penalty (le gant ne masque plus le visage), le relevé du plongeon, les genoux au freinage, les locks et la queue qui se balancent avec du retard. Le banc a reçu entre-temps des appuis en caméra fixe, des films à la distance de match et des films de cheveux en course pour les douze coupes : ils servent à ce tour.
+
+Restent à 3. Cheveux : le taper vu de dos se lit encore comme une calotte avec un rebord et deux pointes au-dessus des oreilles. Tissu en mouvement : l’ourlet ne part pas assez franchement au freinage, le retard au demi-tour et le battement du short au sprint ne se lisent pas. Pieds : la caméra fixe montre le pied d’appui qui change de place en une image pendant la frappe, défaut déjà présent avant et resté invisible tant que la caméra suivait le joueur. Lisibilité : en vue de match, sur ordinateur comme sur téléphone, on ne distingue pas l’avant de l’après sans agrandir.
+
+Réserves sans effet sur les notes : la teinte de la queue de cheval s’est éloignée du roux d’origine, les locks ont perdu leurs perles, et un bout de gant apparaît dans les cheveux du gardien pendant deux images du penalty.
