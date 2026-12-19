@@ -131,12 +131,12 @@ test('Pas chassés • l\'appui planté ne glisse pas, aucune semelle sous le so
 })
 
 test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le sol, à moins de 1,2 m de la simulation',()=>{
- const bilan={tirs:0,plongeons:0,arrets:0,gauche:0,droite:0,peau:9,tissu:9,ecart:0,duree:[9,0],pause:0,couche:9}
+ const bilan={tirs:0,plongeons:0,arrets:0,gauche:0,droite:0,peau:9,tissu:9,ecart:0,duree:[9,0],pause:0,couche:9,debout:9}
  const rigs={2:gardien(2),5:gardien(5)}
  for(let i=0;i<220&&bilan.plongeons<40;i++){
   const [m,p]=tir(i),r=rigs[p.id],mem=r.corps.memoire.gardien
   bilan.tirs++
-  let vu=new Set(),debut=-1,fin=-1,cote=0,arret=false,avant
+  let vu=new Set(),debut=-1,fin=-1,cote=0,arret=false,avant,genou=-1
   for(let f=0;f<230;f++){
    const jeu=JSON.stringify(m)
    image(r,m,p.id,1/60,f/60,f===0)
@@ -154,6 +154,8 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
     assert.ok(peau>=-.004,'peau ou chaussure sous le sol : '+peau+' tir '+i+' image '+f+' '+phase)
     assert.ok(tissu>=-.045,'tissu sous le sol : '+tissu+' tir '+i+' image '+f+' '+phase)
     if(phase==='sol'){bilan.couche=Math.min(bilan.couche,y);assert.ok(Math.abs(y-FLANC)<.002)}
+    // Relevé : d'un genou au sol (bassin sous 0,45 m) à debout (au-dessus de 0,7 m).
+    if(phase==='relevé'){if(y<.45)genou=f;else if(y>.7&&genou>=0){bilan.debout=Math.min(bilan.debout,(f-genou)/60);genou=-2}}
    }else{
     if(debut>=0&&fin<0)fin=f
     r.corps.reprendre()
@@ -176,13 +178,14 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
    assert.ok(Math.hypot(e.x-p.x,e.z-p.z)<.31,'retour à la simulation, tir '+i)
   }
  }
- for(const k of ['peau','tissu','ecart','couche'])bilan[k]=+bilan[k].toFixed(3)
+ for(const k of ['peau','tissu','ecart','couche','debout'])bilan[k]=+bilan[k].toFixed(3)
  bilan.duree=bilan.duree.map(x=>+x.toFixed(2))
  console.log(bilan)
  assert.equal(bilan.plongeons,40)
  assert.ok(bilan.gauche>=8&&bilan.droite>=8)
  assert.ok(bilan.arrets>=10)
  assert.ok(bilan.duree[0]>=.6,'plongeon le plus court '+bilan.duree[0])
+ assert.ok(bilan.debout>=.15,'relevé d\'un genou à debout en '+bilan.debout+' s')
 })
 
 test('Plongeon repris par le jeu • ballon au pied ou sortie pendant que le corps est à terre : relevé sans saut de pose',()=>{

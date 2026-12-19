@@ -287,6 +287,9 @@ function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
   // La simulation repart en pas chassés : le relevé ne traîne pas.
   if(v.phase!=='envol'&&!pare)hate=Math.max(hate,1+.22*Math.min(3.5,Math.hypot(p.vx,p.vz)))
  }
+ // Relevé lisible : d'un genou au sol à debout en 0,15 s au moins, même
+ // quand la simulation repart (un nouveau tir seul presse jusqu'à 3,2 fois).
+ if(v.phase==='relevé')hate=Math.min(hate,f.hop>0||f.contact>.2&&!pare&&!f.held?3.2:1.9)
  v.t+=dt*hate
  if(v.t>=duree(v))mem.vol=null
 }
@@ -554,7 +557,7 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
  // devrait passer devant le visage, reste tendu dans l'axe du plongeon.
  const ecarts=o.bras.map(b=>b.haut.getPosition().distance(ballon))
  for(const [k,b] of o.bras.entries()){
-  const loin=enVol&&serre<=0?ramp((ecarts[k]-ecarts[1-k]-.06)/.12):0
+  const loin=enVol&&serre<=0?ramp((ecarts[k]-ecarts[1-k])/.1):0
   if(loin>=.99){mem.mesure.mains[k]=0;continue}
   const epaule=b.haut.getPosition()
   // Derrière le ballon, vu du gardien : le pouce vers l'autre main.
@@ -727,7 +730,7 @@ function voler(c:Corps,_ctx:Contexte,mem:Memoire,n:Extract<Note,{genre:'jeu'}>,v
   const epaule=dessus.haut.getPosition()
   // Devant le corps et de son côté, pas au-dessus de la tête : vu du terrain le gant ne passe pas sur le visage.
   o.corps.getRotation().transformVector(Vec3.RIGHT,p3).mulScalar(dessus.cote)
-  cibleMain.copy(epaule).addScaled(axeCorps,.34).addScaled(v.avant,.4).addScaled(p3,.1)
+  cibleMain.copy(epaule).addScaled(axeCorps,.24).addScaled(v.avant,.5).addScaled(p3,.14)
   const descente=v.phase==='envol'?.55*ramp((v.u-.7)/.3):v.phase==='réception'?.55+.45*ramp(v.u*2):1
   if(descente>0){
    const buste=o.buste.getPosition()
