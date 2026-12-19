@@ -1,0 +1,263 @@
+[
+  {
+    "id": "a01",
+    "take": "A",
+    "frames": 240,
+    "visible": 234,
+    "tests": 76,
+    "mean": 0.001541,
+    "peak": 0.040849,
+    "margin": 0.161208,
+    "maxStep": 0.046004,
+    "events": [
+      [
+        160,
+        "kick",
+        "boost"
+      ],
+      [
+        236,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a02",
+    "take": "A",
+    "frames": 300,
+    "visible": 300,
+    "tests": 100,
+    "mean": 0.000582,
+    "peak": 0.009294,
+    "margin": 0.450761,
+    "maxStep": 0.010317,
+    "events": [
+      [
+        28,
+        "pass"
+      ],
+      [
+        103,
+        "pass"
+      ],
+      [
+        161,
+        "combo"
+      ],
+      [
+        252,
+        "pass"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a03",
+    "take": "A",
+    "frames": 80,
+    "visible": 80,
+    "tests": 27,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.219589,
+    "maxStep": 0.0049,
+    "events": [
+      [
+        28,
+        "pass"
+      ],
+      [
+        103,
+        "pass"
+      ],
+      [
+        161,
+        "combo"
+      ],
+      [
+        252,
+        "pass"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a04",
+    "take": "A",
+    "frames": 80,
+    "visible": 80,
+    "tests": 27,
+    "mean": 0.000022,
+    "peak": 0.000331,
+    "margin": 0.233254,
+    "maxStep": 0.008605,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a05",
+    "take": "A",
+    "frames": 80,
+    "visible": 80,
+    "tests": 27,
+    "mean": 0.000227,
+    "peak": 0.003555,
+    "margin": 0.287216,
+    "maxStep": 0.010421,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a06",
+    "take": "A",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.00002,
+    "peak": 0.000587,
+    "margin": 0.466937,
+    "maxStep": 0.005388,
+    "events": [
+      [
+        19,
+        "trick"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a07",
+    "take": "B",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000033,
+    "peak": 0.000221,
+    "margin": 0.269009,
+    "maxStep": 0.007075,
+    "events": [
+      [
+        19,
+        "trick"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a08",
+    "take": "A",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000126,
+    "peak": 0.002779,
+    "margin": 0.376761,
+    "maxStep": 0.014391,
+    "events": [
+      [
+        19,
+        "trick"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a09",
+    "take": "B",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000026,
+    "peak": 0.000324,
+    "margin": 0.287208,
+    "maxStep": 0.006233,
+    "events": [
+      [
+        19,
+        "trick"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a10",
+    "take": "A",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000878,
+    "peak": 0.009581,
+    "margin": 0.468726,
+    "maxStep": 0.002298,
+    "events": [
+      [
+        19,
+        "trick"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "a11",
+    "take": "A",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000006,
+    "peak": 0.000127,
+    "margin": 0.23088,
+    "maxStep": 0.00728,
+    "events": [
+      [
+        42,
+        "dodge"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  }
+]
