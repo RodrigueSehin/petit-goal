@@ -37,8 +37,6 @@ export type {Attache}
 export class Coiffe{
   readonly masse=lot()
   readonly cartes=lot()
-  /** Voile du dégradé : peint en couleurs de sommets, sans coque d'encre, ombré comme la peau. */
-  readonly voile=lot()
   readonly chaines:Chaine[]=[]
   /** Premier os de chaque chaîne dans la liste des os (0 = nœud Hair). */
   readonly premier:number[]=[]
@@ -218,26 +216,6 @@ export class Coiffe{
       this.sommet(l,add(add(p,travers,a*large),dir,b*long),n,null,ton,dir,alea,at,a<0?u0:u1,b?v1:v0)
     l.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
-  /**
-   * Grille posée sur le crâne : rangées de points, normales et couleurs
-   * linéaires. Ses sommets portent une fibre de -2 : le shader d'encre les
-   * dessine comme la peau, sans reflet de cheveux.
-   */
-  grille(points:V3[][],normales:V3[][],couleurs:V3[][]){
-    const l=this.voile,n=points[0].length
-    for(const [j,rang] of points.entries()){
-      for(const [k,p] of rang.entries()){
-        const c=couleurs[j][k],q=normales[j][k]
-        l.positions.push(p[0],p[1],p[2]);l.normals.push(q[0],q[1],q[2])
-        l.colors.push(Math.min(1,c[0]),Math.min(1,c[1]),Math.min(1,c[2]),1)
-        l.fibres.push(0,1,0,-2);l.os.push(0,0,0,0);l.poids.push(1,0,0,0);l.uvs.push(0,0)
-      }
-      if(j){
-        const b=l.positions.length/3-n
-        for(let k=0;k<n-1;k++)l.indices.push(b-n+k,b-n+k+1,b+k,b+k,b-n+k+1,b+k+1)
-      }
-    }
-  }
   /** Nombre de triangles de la masse, hors coque d'encre. */
-  get triangles(){return (this.masse.indices.length+this.cartes.indices.length+this.voile.indices.length)/3}
+  get triangles(){return (this.masse.indices.length+this.cartes.indices.length)/3}
 }

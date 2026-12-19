@@ -144,7 +144,10 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const lift=part==='Skin'?1.448:0,back=part==='Skin'?.013:0
     const encode=(v:number)=>scale===1?clamp(v):Math.round(clamp(v)*scale)
     for(let i=0;i<src.length;i+=6){
-      const x=src[i],y=src[i+1],z=src[i+2]
+      let x=src[i],y=src[i+1],z=src[i+2]
+      // Bord de la calotte rentré sur le crâne pour les coupes à dégradé (src/cheveux/crane.ts).
+      const q=scalp?.rentrer?.(x,y-lift,z-back)
+      if(q){x=q[0];y=q[1]+lift;z=q[2]+back}
       if(glove&&y>.5){
         const sign=Math.sign(x)
         p.set(.349*sign+(x-.349*sign)*1.26,.782+(y-.782)*1.055,.099+(z-.099)*1.14)

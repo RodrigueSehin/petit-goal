@@ -2,7 +2,7 @@ import * as pc from 'playcanvas'
 import { member, type Member } from './squads.ts'
 import { sculpt, builds, zone } from './appearance.ts'
 import { Coiffe, add, sub, norme, croix, dist, type Lot } from './cheveux/maillage.ts'
-import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete, teinteCuir } from './cheveux/crane.ts'
+import { CENTRE, ECHELLE, type V3, azimut, clamp01, lisiere, lisse, mix, rayon, surCrane, echelleTete } from './cheveux/crane.ts'
 import type { Chaine, Reglage, Volume } from './cheveux/chaines.ts'
 import { installer, coiffure } from './cheveux/rendu.ts'
 import { TUILES, bordure } from './cheveux/cartes.ts'
@@ -259,39 +259,6 @@ function ras(c:Coiffe,haut:boolean){
  * Vanilles : gerbe large qui monte puis retombe autour de la tête, guidée
  * par six chaînes.
  */
-/**
- * Voile du dégradé (taper) : une grille fine posée à 3 mm du crâne, des
- * tempes à la nuque, de 12 mm sous la lisière à 62 mm au-dessus, collé de plus près au-dessus des oreilles. La calotte
- * du maillage n'a qu'un rang de sommets tous les 25 à 70 mm (150 mm sur les
- * têtes de base féminines) et des rainures sculptées : peinte seule, elle
- * donnait une rampe rayée. Le voile porte le fondu sur des rangs de 4 à
- * 16 mm, avec un grain de cheveux ras ; ses bords plongent sous la peau.
- */
-function voile(c:Coiffe){
-  const peindre=teinteCuir(c.m),h=c.hasard
-  const D=[-.012,-.006,-.002,.003,.008,.013,.018,.024,.03,.037,.046,.062]
-  const colonnes=23,de=30,a=330
-  const points:V3[][]=[],normales:V3[][]=[],couleurs:V3[][]=[]
-  for(const [j,d] of D.entries()){
-    const rp:V3[]=[],rn:V3[]=[],rc:V3[]=[]
-    for(let k=0;k<colonnes;k++){
-      const az=de+(a-de)*k/(colonnes-1),af=Math.min(az,360-az)
-      const y=lisiere(af)+d
-      const el=Math.asin(Math.max(-.6,Math.min(.97,(y-CENTRE[1])/.262)))*180/Math.PI
-      // Bords enfouis : premier et dernier rang, première et dernière colonne.
-      const bord=j===0||j===D.length-1||k===0||k===colonnes-1
-      const {p,n}=surCrane(az,el,bord?-.008:(j===1?.001:.0026)*mix(.35,1,lisse(80,140,af)))
-      rp.push(p);rn.push(n)
-      // Grain de cheveux ras : la densité varie d'un sommet à l'autre au milieu du fondu.
-      const g=(h()-.5)*.26*Math.sin(Math.PI*clamp01((d+.008)/.05))
-      // Rang enfoui du bas : la peau, pour se fondre dans le cou.
-      rc.push(peindre(p[0],p[1],p[2],1,j===0?-1:g))
-    }
-    points.push(rp);normales.push(rn);couleurs.push(rc)
-  }
-  c.grille(points,normales,couleurs)
-}
-
 function gerbe(c:Coiffe,large:boolean){
   const h=c.hasard,graine=c.m.face.jaw*23
   const nombre=22
@@ -417,7 +384,9 @@ function pendantes(c:Coiffe,longues:boolean){
     const gros=longues?.0245+.007*h():.0225+.005*h()
     const rayons=ch.map((_,j)=>j===0?gros*.6:j===n-1?(longues?gros*.8:.004):gros*(1.1-.26*j/(n-1)))
     // Trop loin de toute chaîne : la mèche reste solidaire de la tête.
-    c.meche(ch,rayons,{facettes:5,style:longues?'lock':'vanille',ton:.96+.34*h(),
+    // Perles dorées sur une lock sur sept, comme les coiffures d'origine.
+    const perle=longues&&chemins.indexOf(m)%7===0&&n>4?n-3:-1
+    c.meche(ch,rayons,{facettes:5,style:longues?'lock':'vanille',ton:.96+.34*h(),bague:perle,
       chaine:ecart<.2?proche.i:-1,rond:longues,alea:h(),racine:.62,libre:Math.max(1,m.libre-1),
       gain:clamp01(1.25-ecart/.16)*(.86+.14*h())})
   }
@@ -433,7 +402,7 @@ function construire(m:Member){
     case 'queue':case 'tresses':case 'chignon':case 'couettes':attachees(c,m.hair);break
     case 'cornrows':nattes(c);break
     case 'court':ras(c,false);break
-    case 'taper':ras(c,true);voile(c);break
+    case 'taper':ras(c,true);break
     case 'crête':gerbe(c,false);break
     case 'afro':crepus(c,true);break
     case 'boucles':crepus(c,false);break
@@ -470,7 +439,7 @@ export function hairGeometry(m:Member,pivot:{x:number,y:number,z:number},echelle
     const [a,b,d]=sculpt(bx,by,bz,m)
     return [a/sx-pivot.x,(b+(tall-1)*.39*zone(by+1.448,1.678,.42))/sy-pivot.y,d/sz-pivot.z]
   }
-  for(const lot of [l,c.cartes,c.voile])for(let i=0;i<lot.positions.length;i+=3){
+  for(const lot of [l,c.cartes])for(let i=0;i<lot.positions.length;i+=3){
     const p=poser(lot.positions[i],lot.positions[i+1],lot.positions[i+2])
     lot.positions[i]=p[0];lot.positions[i+1]=p[1];lot.positions[i+2]=p[2]
   }
@@ -491,10 +460,6 @@ export function hairGeometry(m:Member,pivot:{x:number,y:number,z:number},echelle
     l.uvs.push(0,0)
   }
   for(let j=0;j<count;j+=3)l.indices.push(sommets+l.indices[j+2],sommets+l.indices[j+1],sommets+l.indices[j])
-  // Voile du dégradé, après la coque : il n'a pas de trait d'encre.
-  const v=c.voile,base=l.positions.length/3
-  for(const k of ['positions','normals','colors','fibres','os','poids','uvs'] as const)for(const x of v[k])l[k].push(x)
-  for(const i of v.indices)l.indices.push(base+i)
   return {...l,triangles,sommets,chaines:chaines.length&&c.os>1?chaines:[],volumes,noeuds:c.os-1,
     cartes:c.cartes.indices.length?c.cartes:null,coupe:m.hair}
 }

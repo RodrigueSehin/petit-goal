@@ -57,10 +57,9 @@ const lum=(c:V3)=>.299*c[0]+.587*c[1]+.114*c[2]
 export const PIGMENT:V3=[.035,.016,.043]
 /** Teinte des mèches : la teinture, assombrie si elle est claire. */
 export function teinteMeches(dye:string):V3{
-  const t=lineaire(dye),l=lum(t),k=l>.028?Math.pow(.028/l,.8):1
-  // Teinture claire : un tiers du violet du GLB, pour que la mèche ne vire pas à l'orange.
-  const f=l>.028?.35:0
-  return t.map((v,i)=>Math.max(.004,mix(v*k,PIGMENT[i]*1.3,f))) as V3
+  // Teinture claire : la mèche garde sa teinte (roux, magenta), à peine assombrie.
+  const t=lineaire(dye),l=lum(t),k=l>.028?Math.pow(.028/l,.5):1
+  return t.map(v=>Math.max(.004,v*k)) as V3
 }
 /** Teinte du crâne : la teinture ramenée au niveau du pigment de la calotte. */
 export function teinteCalotte(dye:string):V3{
@@ -86,9 +85,9 @@ export function fonduTaper(d:number){
 // d : hauteur au-dessus de la lisière ; az : azimut (0 devant).
 export function densite(coupe:Member['hair'],d:number,az:number){
   switch(coupe){
-    // Taper : fondu court aux tempes et à la nuque, front net. Le fondu fin
-    // est porté par le voile de la coiffure (haircuts.ts), la calotte du
-    // maillage, trop peu dense, n'en donne que l'esquisse.
+    // Taper : fondu court aux tempes et à la nuque, front net. Les rangs de
+    // la calotte sont espacés de 25 à 150 mm : l'interpolation entre eux
+    // donne un fondu doux, qui reste foncé (55 % de couverture à la lisière).
     case 'taper':return mix(fonduTaper(d),1,1-lisse(34,64,az))
     // Nattes collées : la calotte reste sombre entre les rangées.
     case 'cornrows':return .82
@@ -127,19 +126,39 @@ export function echelleTete(noeud:{parent?:any,name?:string,getLocalScale?:()=>{
  * mètres du monde ; couleurs linéaires 0..1. Rend undefined hors calotte.
  */
 export function cuirChevelu(noeud:any,id:number){
-  const m=member(id),s=echelleTete(noeud,id),peindre=teinteCuir(m)
-  return (x:number,y:number,z:number,r:number,g:number,b:number):V3|undefined=>{
+  const m=member(id),s=echelleTete(noeud,id),peindre=teinteCuir(m),fondu=m.hair==='taper'
+  const vers=(x:number,y:number,z:number)=>{
+    const hx=x/s[0],hy=y/s[1],hz=z/s[2],dx=hx-CENTRE[0],dy=hy-CENTRE[1],dz=hz-CENTRE[2],l=Math.hypot(dx,dy,dz)||1
+    return {hx,hy,hz,dx:dx/l,dy:dy/l,dz:dz/l,l,az:azimut(hx,hz),d:hy-lisiere(azimut(hx,hz))}
+  }
+  // Bande du fondu derrière les oreilles, de 30 mm sous la lisière à 75 mm au-dessus.
+  const bande=(v:ReturnType<typeof vers>)=>fondu&&v.az>100&&v.d>-.03&&v.d<.075
+  const peint=(x:number,y:number,z:number,r:number,g:number,b:number):V3|undefined=>{
+    const v=vers(x,y,z),{hx,hy,hz,az}=v
+    // Taper : le rebord rentré (dessus, dessous et coque d'encre) et le trait
+    // brun de la nuque prennent la couleur du fondu, sans trait ni liseré clair.
+    if(bande(v)&&v.d<-.015&&r<.04&&g<.02&&b<.04)return peindre(hx,hy,hz,1)
+    if(bande(v)&&v.d>-.015&&v.d<.02&&!(az<116&&v.l>rayon(v.dx,v.dy,v.dz)+.022))return peindre(hx,hy,hz,1)
     if(!(r<.06&&g<.04&&b<.13))return
-    const hx=x/s[0],hy=y/s[1],hz=z/s[2]
     if(hy<.1||auDessus(hx,hy,hz)<-.03)return
     // Les traits des oreilles dépassent du crâne : ils gardent leur encre.
-    const az=azimut(hx,hz)
-    if(az>68&&az<116&&hy<.3){
-      const dx=hx-CENTRE[0],dy=hy-CENTRE[1],dz=hz-CENTRE[2],l=Math.hypot(dx,dy,dz)
-      if(l>rayon(dx/l,dy/l,dz/l)+.017)return
-    }
+    if(az>68&&az<116&&hy<.3&&v.l>rayon(v.dx,v.dy,v.dz)+.017)return
     // Le modelé des mèches sculptées dans la calotte est conservé.
     const eclat=Math.min(1.5,Math.max(.72,(r+g+b)/.083))
     return peindre(hx,hy,hz,eclat)
   }
+  /**
+   * Taper : le rebord du bas de la calotte (un anneau qui sort de 7 à 18 mm,
+   * avec ses deux pointes au-dessus des oreilles et sa coque d'encre) est
+   * rentré à 1 mm du crâne : la masse sombre suit le crâne sans marche. Rend la position
+   * corrigée, dans le repère de l'appel, ou undefined.
+   */
+  const rentrer=(x:number,y:number,z:number):V3|undefined=>{
+    const v=vers(x,y,z)
+    if(!bande(v))return
+    const cible=rayon(v.dx,v.dy,v.dz)+.001
+    if(v.l<=cible)return
+    return [(CENTRE[0]+v.dx*cible)*s[0],(CENTRE[1]+v.dy*cible)*s[1],(CENTRE[2]+v.dz*cible)*s[2]]
+  }
+  return Object.assign(peint,{rentrer})
 }
