@@ -5,14 +5,13 @@ import {defenceNames} from './defence.ts'
 
 const range=(start:number,end:number)=>Array.from({length:end-start},(_,i)=>i+start)
 export const chapters=[
-  {name:bi('Les bases','Basics'),steps:range(0,freePlay)},
+  {get name(){return bi('Les bases','Basics')},steps:range(0,freePlay)},
   {name:'Combos',steps:range(drills.length,firstTeam)},
-  {name:bi('Défense','Defence'),steps:defenceNames.map((_,i)=>lessons.length+i)},
-  {name:bi('Attaques des clubs','Club attacks'),steps:range(firstTeam,firstKeeper)},
-  {name:bi('Spéciales des gardiens','Keeper specials'),steps:range(firstKeeper,lessons.length)}
+  {get name(){return bi('Défense','Defence')},steps:defenceNames.map((_,i)=>lessons.length+i)},
+  {get name(){return bi('Attaques des clubs','Club attacks')},steps:range(firstTeam,firstKeeper)},
+  {get name(){return bi('Spéciales des gardiens','Keeper specials')},steps:range(firstKeeper,lessons.length)}
 ]
-const attack=bi('Attaque d’équipe','Team attack')
-const names=lessons.concat(defenceNames)
+const lessonName=(step:number)=>lessons[step]??defenceNames[step-lessons.length]
 
 export function course(home:number){
   // Les équipes ont des animations propres. Un exemple suffit pour enseigner
@@ -23,10 +22,10 @@ export function course(home:number){
     const i=path.indexOf(step)
     return step===freePlay?0:i<0?freePlay:path[i+1]??freePlay
   }
-  const title=(step:number)=>step===example?attack:names[step]
+  const title=(step:number)=>step===example?bi('Attaque d’équipe','Team attack'):lessonName(step)
   const caption=(step:number)=>{
     const i=path.indexOf(step)
-    if(i<0)return names[step]
+    if(i<0)return lessonName(step)
     const section=step===example?chapters[1]:chapters.find(c=>c.steps.includes(step))!
     return section.name+'  ·  '+String(i+1).padStart(2,'0')+' / '+path.length+'  ·  '+title(step)
   }
@@ -39,7 +38,7 @@ export function mountPicker(pane:HTMLElement,step:number,home:number,play:(step:
   let current=Math.max(0,groups.findIndex(c=>c.steps.includes(step)))
   const picker=choicePanel(pane)
   const entries=()=>groups[current].steps.map(n=>({
-    text:current===1?plan.title(n):names[n],done:completed(n)
+    text:current===1?plan.title(n):lessonName(n),done:completed(n)
   }))
   const initial=()=>Math.max(0,groups[current].steps.indexOf(step))
   let exercise=initial()
@@ -50,7 +49,7 @@ export function mountPicker(pane:HTMLElement,step:number,home:number,play:(step:
   const updateDrills=picker.add('drillPick',bi('Exercice','Drill'),entries(),exercise,i=>{exercise=i})
   picker.form.insertAdjacentHTML('beforeend',
     '<div class="pgDrillActions"><button id="startLesson">'+bi('Lancer','Start')+'</button>'+
-    '<button id="practiceFree">'+names[freePlay]+'</button></div>')
+    '<button id="practiceFree">'+lessonName(freePlay)+'</button></div>')
   pane.querySelector<HTMLButtonElement>('#startLesson')!.onclick=()=>play(groups[current].steps[exercise])
   pane.querySelector<HTMLButtonElement>('#practiceFree')!.onclick=()=>play(freePlay)
   return picker

@@ -283,8 +283,19 @@ body[data-view=play] #tools button:active { transform: translateY(2px) }
 #meters[hidden],#teamAction[hidden],[data-action=team][hidden],[data-second=team][hidden]{display:none!important}
 .actions [data-action=team],#duoTouch [data-second=team]{right:5.15em;bottom:13.94em;width:4.6em;height:4.6em;min-width:44px;min-height:44px;background:#ffdf38;color:#042930;border:2px solid #fff8be}
 #matchPlayers footer{color:#ffd556;border-top:1px solid #86deb647;padding:.5em .3em}
-.inCombos #task svg{display:inline-block;vertical-align:middle;margin-right:.32em;max-width:18%}
-.inCombos #task{line-height:1.28}
+.inCombos #task>svg:not(.keycap){display:inline-block;vertical-align:middle;margin-right:.32em;max-width:18%}
+.inCombos #task{line-height:1.34;font-size:1.16em}
+.inCombos #task .keycap{--key:clamp(21px,1.43em,34px)}
+.inCombos .lesson{transform:none}
+.inCombos .comboPhase{font-size:.86em;color:#1b5e58}
+.inCombos .comboStep{display:inline-block;margin-top:.17em}
+:is(#task,.skillHint,#matchPlayers) .finger{display:inline-block;line-height:1;padding:.24em .39em;border-radius:.28em;color:#0a3138;background:#ffdb53}
+#matchPlayers,.skillHint{--key:1.47em}
+#matchPlayers .keycap{vertical-align:middle}
+@media (max-height:480px){
+ .inCombos #task{font-size:1.12em}
+ .inCombos #practice .drillButtons{margin-top:.35em}
+}
 .inCombos .lesson{padding-inline:.7em}
 .inCombos #hud #meters{top:var(--md-top)}
 @media (orientation:portrait){

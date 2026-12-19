@@ -273,3 +273,19 @@ test('une passe interrompt le tir en charge sans laisser de frappe en attente',(
     assert.ok(!release.shoot)
   }
 })
+
+test('les indications suivent le clavier puis la manette sans débrancher celle-ci',()=>{
+  const pad=gamepad('DualSense')
+  pads=[pad]
+  controls.read()
+  key('KeyC');key('KeyJ')
+  const call=controls.read()
+  assert.ok(call.callRun&&call.pass&&controls.keyboardActive)
+  up('KeyC');up('KeyJ')
+  controls.read()
+  assert.equal(controls.pad,'ps')
+  assert.equal(controls.keyboardActive,true)
+  pad.buttons[0].pressed=true
+  assert.equal(controls.read().pass,true)
+  assert.equal(controls.keyboardActive,false)
+})

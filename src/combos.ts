@@ -1,11 +1,14 @@
 import {catalog} from './specials/catalog.ts'
 import type {Side} from './match.ts'
-import type {Device} from './glyphs.ts'
-import {bi,english} from './i18n.ts'
+import {buttonIcon,glyph,touchLabels,type Device} from './glyphs.ts'
+import {bi} from './i18n.ts'
 
-export const smallNames=english
-  ? {return:'One-two',direct:'Pass and first-time shot',depth:'Through ball and finish',heel:'Backheel and shot'}
-  : {return:'Une-deux',direct:'Passe et frappe directe',depth:'Profondeur et reprise',heel:'Talonnade et frappe'}
+export const smallNames={
+  get return(){return bi('Une-deux','One-two')},
+  get direct(){return bi('Passe et frappe directe','Pass and first-time shot')},
+  get depth(){return bi('Profondeur et reprise','Through ball and finish')},
+  get heel(){return bi('Talonnade et frappe','Backheel and shot')}
+}
 export type Small=keyof typeof smallNames
 export type Link={kind:Small;source:number;target:number;since:number;queued:boolean;returning:boolean;length:number}
 export type Rush={team:Side;club:number;source:number;relay:number;finisher:number;stage:number;since:number;finish?:number}
@@ -26,8 +29,11 @@ function play(name:keyof typeof englishPlays,steps:string,counter:string,motif:s
   first:number,second:number,loft:number,curve:number,finish:'drive'|'chip'|'volley'|'low',
   order:'far'|'near'|'wing'|'back',note:number,
   spread:number,speed:number,height:number){
-  if(english)[steps,counter,motif,sound]=englishPlays[name]
-  return {name,steps,counter,motif,sound,first,second,loft,curve,finish,order,note,spread,speed,height}
+  const [enSteps,enCounter,enMotif,enSound]=englishPlays[name]
+  return {name,
+    get steps(){return bi(steps,enSteps)},get counter(){return bi(counter,enCounter)},
+    get motif(){return bi(motif,enMotif)},get sound(){return bi(sound,enSound)},
+    first,second,loft,curve,finish,order,note,spread,speed,height}
 }
 export const plays=[
   play('Triangle du Bloc','Appui court, diagonale et frappe en force','Ferme la diagonale','Éclair','Trois coups de tambour',15,21,.25,0,'drive','near',144,2.34,21.8,1.39),
@@ -42,46 +48,83 @@ export const plays=[
   play('Underpass','Relance tendue, rebond et demi-volée','Attaque le rebond','Chevrons','Impact métallique',27,19,.4,0,'volley','back',290,1.95,21.8,1.53),
   play('Néon','Deux relais éclair inversés, extérieur du pied','Ferme le côté ouvert','Zigzag','Impulsion double',24,28,.3,-18,'drive','wing',721,1.35,26,1.55)
 ]
+const finger=(label:string)=>'<span class="finger">'+label+'</span>'
 export function comboKeys(d:Device){
-  return d==='keyboard'?{call:'C',pass:'J',through:'I',shot:'K',team:'O'}:
-    d==='touch'?{call:bi('Maintenir 0,3 s','Hold for 0.3 s'),pass:bi('Passe','Pass'),through:bi('Glisser vers le but sur Passe','Swipe Pass towards goal'),shot:bi('Tir','Shoot'),team:'Combo'}:
-    d==='ps'?{call:'L1',pass:bi('Croix','Cross'),through:'Triangle',shot:bi('Cercle','Circle'),team:'L1 + R1'}:
-    {call:'LB',pass:'A',through:'Y',shot:'B',team:'LB + RB'}
-}
-export function smallInstruction(kind:Small,d:Device){
-  const k=comboKeys(d)
-  if(english){
-    if(kind==='return')return (d==='touch'?'Hold Pass for 0.3 s':k.call+' + '+k.pass)+', then '+k.pass+' within 1.5 s'
-    if(kind==='depth')return k.through+', then '+k.shot+' while the ball is in the air'
-    if(kind==='heel')return (d==='touch'?'Swipe back on Pass':'Back + '+k.pass)+', then '+k.shot
-    return k.pass+', then '+k.shot+' before the ball arrives'
+  const button=(id:string)=>buttonIcon(d,id)
+  if(d==='touch')return {
+    call:bi('Maintenir 0,3 s','Hold for 0.3 s'),pass:finger(touchLabels.pass),
+    through:finger(touchLabels.through),shot:finger(touchLabels.shoot),team:finger(touchLabels.team)
   }
-  if(kind==='return')return (d==='touch'?'Maintiens Passe 0,3 s':k.call+' + '+k.pass)+' puis '+k.pass+' avant 1,5 s'
-  if(kind==='depth')return k.through+' puis '+k.shot+' en vol'
-  if(kind==='heel')return (d==='touch'?'Glisse en arrière sur Passe':k.pass+' vers l’arrière')+' puis '+k.shot
-  return k.pass+' puis '+k.shot+' pendant le trajet'
+  const call=button(d==='keyboard'?'C':d==='ps'?'L1':'LB')
+  const team=d==='keyboard'?button('O'):call+' + '+button(d==='ps'?'R1':'RB')
+  return {call,pass:glyph(d,'pass'),through:glyph(d,'through'),shot:glyph(d,'shoot'),team}
+}
+
+const step=(n:number,text:string)=>'<span class="comboStep" data-step="'+n+'">'+n+'. '+text+'</span>'
+export function firstAction(kind:Small,d:Device){
+  const k=comboKeys(d)
+  if(kind==='return')return d==='touch'?
+    bi(`Maintiens ${k.pass} 0,3 s, puis relâche.`,`Hold ${k.pass} for 0.3 s, then release.`):
+    bi(`Maintiens ${k.call} et appuie sur ${k.pass} pour passer et courir.`,`Hold ${k.call} and tap ${k.pass} to pass and run.`)
+  if(kind==='heel'){
+    if(d==='touch')return bi(`Glisse sur ${k.pass} vers ton but pour talonner.`,`Swipe ${k.pass} towards your own goal to backheel.`)
+    const back=buttonIcon(d,d==='keyboard'?'ArrowLeft':'stick')
+    return d==='keyboard'?bi(`Maintiens ${back} et appuie sur ${k.pass} pour talonner.`,`Hold ${back} and tap ${k.pass} to backheel.`):
+      bi(`Incline ${back} vers ton but et appuie sur ${k.pass}.`,`Push ${back} towards your goal and tap ${k.pass}.`)
+  }
+  if(kind==='depth')return bi(`Appuie sur ${k.through} pour passer dans la course.`,`Tap ${k.through} to lead your teammate.`)
+  return bi(`Appuie sur ${k.pass} pour passer à un partenaire.`,`Tap ${k.pass} to pass to a teammate.`)
+}
+
+// Le receveur doit encore attendre le ballon. Dès que la commande est
+// mémorisée, inviter à appuyer à nouveau risquerait de changer le geste.
+export function smallInstruction(kind:Small,d:Device,link?:Link|null){
+  if(link?.returning)return bi('Le ballon revient vers toi.','The ball is coming back to you.')
+  if(link?.queued)return kind==='return'?
+    bi('Ton partenaire va te rendre le ballon.','Your teammate will pass it back.'):
+    bi('Ton partenaire va frapper dès la réception.','Your teammate will shoot first time.')
+  const k=comboKeys(d)
+  if(link)return kind==='return'?
+    bi(`Rappuie sur ${k.pass} maintenant pour recevoir le ballon !`,`Tap ${k.pass} again now for the return pass!`):
+    bi(`Appuie sur ${k.shot} maintenant pour tirer sans contrôler !`,`Tap ${k.shot} now for a first-time shot!`)
+  const finish=kind==='return'
+    ? bi(`Rappuie sur ${k.pass} pendant la passe. Le ballon te revient.`,`Tap ${k.pass} again as the ball travels. You get it back.`)
+    : bi(`Appuie sur ${k.shot} pendant la passe pour frapper sans contrôler.`,`Tap ${k.shot} as the ball travels to shoot first time.`)
+  return step(1,firstAction(kind,d))+'<br>'+step(2,finish)
+}
+
+export function teamInstruction(d:Device){
+  const keys=comboKeys(d).team
+  return d==='ps'||d==='xbox'
+    ? bi(`Appuie sur ${keys} en même temps pour lancer l’attaque.`,`Press ${keys} together to start the attack.`)
+    : bi(`Appuie sur ${keys} pour lancer l’attaque.`,`Tap ${keys} to start the attack.`)
 }
 
 export const keepers=catalog.filter(s=>s.role==='Gardien')
-export function keeperKey(i:number,device:Device){
-  const s=keepers[i]
-  const key=device==='touch'?(s.condition?bi('Tacle','Tackle'):bi('Dégager','Clear')):comboKeys(device).shot
-  return bi('Maintiens '+key+' pendant 0,58 s','Hold '+key+' for 0.58 s')
+export function keeperKey(i:number,d:Device){
+  const key=d==='touch'?finger(keepers[i].condition?touchLabels.tackle:touchLabels.clear):comboKeys(d).shot
+  return bi(`Maintiens ${key} pendant 0,58 s`,`Hold ${key} for 0.58 s`)
 }
 export function lessonGuide(d:Device){
   const k=comboKeys(d)
-  const run=d==='touch'
-    ? bi('En possession, maintiens Passe 0,3 s pour lancer un appel.','With the ball, hold Pass for 0.3 s to start a run.')
-    : bi('En possession, maintiens '+k.call+' pour un appel. Avec '+k.through+', la passe est lobée.',
-      'With the ball, hold '+k.call+' to start a run. Add '+k.through+' for a lobbed pass.')
+  const lob=d==='touch'
+    ? bi(`Pour une passe lobée, touche ${finger(touchLabels.lob)}.`,`For a lobbed pass, tap ${finger(touchLabels.lob)}.`)
+    : bi(`Pour lober, maintiens ${k.call} et appuie sur ${k.through}.`,`For a lob, hold ${k.call} and tap ${k.through}.`)
   const dodge=d==='ps'||d==='xbox'
-    ? bi(' Pour esquiver, relâche '+k.call+' seul en moins de 0,2 s.',' To dodge, press and release '+k.call+' alone in under 0.2 s.'):''
-  return '<section class="coach"><b>Combos</b><p>'+run+dodge+'</p>'+
-    Object.entries(smallNames).map(([id,name])=>'<p class="skillLine"><strong>'+name+'</strong><span>'+smallInstruction(id as Small,d)+'</span></p>').join('')+
-    '<b>'+bi('Combo d’équipe','Team combo')+' · '+k.team+'</b><p>'+
-    bi('+1 par passe, +2 par interception et +3 par combo. Points doublés dans le dernier quart. À 30, joue dans le camp adverse avec le ballon. Une fois par match.',
-      '+1 per pass, +2 per interception and +3 per combo. Points double in the final quarter. At 30, use your combo with the ball in the opposition half. Once per match.')+'</p>'+
-    plays.map(p=>'<p><strong>'+p.name+'</strong> · '+p.steps+'. '+p.counter+'.</p>').join('')+
+    ? bi(` Pour esquiver, relâche ${k.call} seul en moins de 0,2 s.`,` To dodge, press and release ${k.call} alone in under 0.2 s.`):''
+  return '<section class="coach comboGuide"><b>Combos</b><p>'+
+    bi('Passe à un joueur de champ. Fais le deuxième geste dès que le ballon part, avant que ton partenaire le reçoive.',
+      'Pass to an outfield player. Press the next button as soon as the ball leaves your foot, before your teammate receives it.')+'</p>'+
+    Object.entries(smallNames).map(([id,name])=>'<p class="comboSteps"><strong>'+name+'</strong>'+(id==='return'?bi(' · Le passeur part vers le but.',' · The passer runs towards goal.'):'')+'<br>'+smallInstruction(id as Small,d)+'</p>').join('')+
+    '<p>'+lob+dodge+'</p>'+
+    '<b>'+bi('Attaque d’équipe','Team attack')+'</b><p>'+
+    bi('Une passe réussie vaut 1 point, une interception 2 et un combo 3. Les points doublent dans le dernier quart du match.',
+      'Earn 1 point per completed pass, 2 per interception and 3 per combo. Points double in the final quarter.')+'</p>'+
+    '<p class="comboSteps">'+step(1,bi('À 30 points, avance avec le ballon dans le camp adverse.','At 30 points, take the ball into the opposition half.'))+'<br>'+
+    step(2,teamInstruction(d))+'<br>'+
+    bi('Ton équipe enchaîne les passes et le tir automatiquement. Une fois par match.',
+      'Your team passes and shoots automatically. Once per match.')+'</p>'+
+    plays.map(p=>'<p><strong>'+p.name+'</strong> · '+p.steps+bi('. En défense, ','. To defend, ')+p.counter.toLowerCase()+'.</p>').join('')+
     '<b>'+bi('Les gardiens','Keepers')+'</b>'+
     keepers.map((s,i)=>'<p><strong>'+s.player+' · '+s.name+'</strong> · '+s.trigger+'. '+keeperKey(i,d)+'. '+s.effect+bi(' Contre · ',' Counter · ')+s.counter+'.</p>').join('')+'</section>'
 }

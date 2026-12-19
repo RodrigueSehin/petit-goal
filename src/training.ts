@@ -1,9 +1,10 @@
 import { Match, type Input, type MatchOptions } from './match.ts'
-import { bi, english } from './i18n.ts'
+import { bi, english, onLanguageChange } from './i18n.ts'
 
-export const drills=english
-  ? ['Dribble forward','Find the gap','Yvan’s Flèche','Flying keeper','Aïcha’s Banane','One on one with Brice','Free play'] as const
-  : ['Dans le couloir','Le bon décalage','La Flèche d’Yvan','Gardien volant','La Banane d’Aïcha','Duel avec Brice','Jeu libre'] as const
+const drillNames=()=>english
+  ? ['Dribble forward','Find the gap','Yvan’s Flèche','Flying keeper','Aïcha’s Banane','One on one with Brice','Free play']
+  : ['Dans le couloir','Le bon décalage','La Flèche d’Yvan','Gardien volant','La Banane d’Aïcha','Duel avec Brice','Jeu libre']
+export const drills=drillNames()
 export const freePlay=drills.length-1
 export type Keys={run:string; pass:string; shoot:string; drop?:string}
 
@@ -33,7 +34,9 @@ export class Practice {
   private boost=false
   private wait=0
   private loose=0
-  result=''
+  // Un changement de langue peut survenir pendant le retour d’une action.
+  protected outcome?:()=>string
+  get result(){return this.outcome?.()??''}
   won=false
   constructor(step:number,difficulty:MatchOptions['difficulty']){
     this.step=step
@@ -98,7 +101,7 @@ export class Practice {
     if(success||wrongPass||lost){
       this.won=success
       if(success)remember(this.step)
-      this.result=success?bi('Bien joué !  ·  ','Well played!  ·  ')+lessons[nextBasic(this.step)]+' →':bi('On reprend !','Try again!')
+      this.outcome=()=>success?bi('Bien joué !  ·  ','Well played!  ·  ')+lessons[nextBasic(this.step)]+' →':bi('On reprend !','Try again!')
       this.wait=success?1.35:1
     }
   }
@@ -106,15 +109,20 @@ export class Practice {
 
 import {Charge} from './charge.ts'
 import type {Device} from './glyphs.ts'
-import {comboKeys,keeperKey,keepers,plays,smallInstruction,smallNames,type Small} from './combos.ts'
+import {comboKeys,firstAction,keeperKey,keepers,plays,smallInstruction,smallNames,teamInstruction,type Small} from './combos.ts'
 import {setSquads,squads} from './squads.ts'
 
 const first=drills.length,starters=Object.keys(smallNames) as Small[]
 export const firstTeam=first+1+starters.length,firstKeeper=firstTeam+plays.length
 // Le jeu libre est disponible à la demande et à la fin du parcours.
 const nextBasic=(step:number)=>step+1===freePlay?first:step+1
-export const lessons:string[]=[...drills,bi('La jauge d’équipe','Team meter'), ...Object.values(smallNames),
+const basics=()=>[...drills,bi('La jauge d’équipe','Team meter'),...Object.values(smallNames)]
+export const lessons:string[]=[...basics(),
   ...plays.map((p,i)=>squads[i].short+' · '+p.name),...keepers.map(s=>s.player+' · '+s.name)]
+onLanguageChange(()=>{
+  drills.splice(0,drills.length,...drillNames())
+  lessons.splice(0,firstTeam,...basics())
+})
 const lessonKey=(step:number)=>'pg.combo.'+step
 export function remember(step:number){
   try{localStorage.setItem(lessonKey(step),'1')}catch{/* Stockage facultatif */}
@@ -148,7 +156,7 @@ export class ComboPractice extends Practice {
   private queued=false
   private launched=false
   private armed=false
-  private reason=''
+  private reason?:()=>string
   private next:Stage='passive'
   constructor(step:number,difficulty:MatchOptions['difficulty'],device:Device='keyboard',clubs:[number,number]=[0,1]){
     const team=step>=firstKeeper?step-firstKeeper:step>=firstTeam?step-firstTeam:clubs[0]
@@ -163,9 +171,9 @@ export class ComboPractice extends Practice {
   private reset(){
     this.elapsed=this.settle=0
     this.started=this.queued=this.launched=this.armed=false
-    this.reason=''
+    this.reason=undefined
     this.charge.clear()
-    this.result=''
+    this.outcome=undefined
     const m=this.match,k=this.kind
     const keeper=k==='keeper',guard=keeper&&!!keepers[this.team].condition
     m.placeForTraining(keeper&&!guard?2:0,guard?-5:keeper?-18:k==='heel'?14:5,keeper?0:3,keeper&&!guard)
@@ -187,20 +195,37 @@ export class ComboPractice extends Practice {
     if(k==='team')m.meter[0]=30
   }
   override hint(){
-    const d=this.device,k=this.kind,i=this.team,key=comboKeys(d)
-    const aim=k==='meter'?bi('Passe à un partenaire pour atteindre 30 · ','Pass to a teammate to reach 30 · ')+key.pass:
-      k==='team'?bi('À 30 points, déclenche l’attaque dans le camp adverse','With 30 points, start the attack in the other half')+' · '+key.team:k==='keeper'?keepers[i].trigger+' · '+keeperKey(i,d):smallInstruction(k,d)
-    const detail=k==='meter'?bi('+1 passe · +2 interception · +3 combo · ×2 en fin de match','+1 pass · +2 interception · +3 combo · ×2 in the final quarter'):
-      k==='team'?plays[i].name+' · '+plays[i].steps:
-      k==='keeper'?bi('Contre · ','Counter · ')+keepers[i].counter:
-      k==='return'?bi('Cours sur la remise de ton partenaire','Run onto the return pass'):
-      k==='depth'?bi('Reprends en volée ou de la tête','Finish with a volley or header'):
-      k==='heel'?bi('Cherche le partenaire derrière toi','Find the teammate behind you'):bi('Frappe à la première touche','Shoot first time')
-    const label=this.stage==='explain'?detail:this.stage==='demo'?bi('Regarde la démonstration','Watch the demo'):
-      this.stage==='passive'?bi('À toi · défense passive','Your turn · passive defence'):this.stage==='done'?bi('Leçon validée','Lesson complete'):
-        bi('Défense active · '+this.hits+' réussites sur '+this.attempts+' · objectif 3 sur 5',
-           'Active defence · '+this.hits+' of '+this.attempts+' · aim for 3 out of 5')
-    return diagram(drawings[k])+'<span>'+aim+'</span><br>'+(this.result||label)
+    if(this.stage==='done')return this.result
+    const result=this.result,attempt=result?this.attempts:this.attempts+1
+    const phase=this.stage==='explain'?bi('Avant la démo','Before the demo'):
+      this.stage==='demo'?bi('Démo · regarde sans jouer','Demo · watch the moves'):
+      this.stage==='passive'?bi('À toi · défense immobile','Your turn · defenders stand still'):
+      !attempt?bi('Défense active','Active defence'):
+      bi(`Défense active · ${this.hits}/3 réussis · essai ${attempt}/5`,`Active defence · ${this.hits}/3 complete · try ${attempt}/5`)
+    return diagram(drawings[this.kind])+'<span class="comboPhase">'+phase+'</span><br>'+(result||this.action())
+  }
+  private action(){
+    const d=this.device,k=this.kind,i=this.team,m=this.match
+    if(k==='meter'){
+      if(m.link)return bi('Tu gagnes 1 point à la réception de la passe.','You earn 1 point when the pass reaches your teammate.')
+      const pass=comboKeys(d).pass
+      return bi(`Jauge à ${m.meter[0]}/30 · Appuie sur ${pass} pour passer.`,`Meter at ${m.meter[0]}/30 · Tap ${pass} to pass.`)+
+        '<br>'+bi('Gagne le dernier point pour débloquer l’attaque d’équipe.','Earn the last point to unlock your team attack.')
+    }
+    if(k==='team'){
+      if(m.rush)return plays[i].name+' · '+plays[i].steps+bi('. Laisse jouer ton équipe.','. Let your team finish.')
+      if(m.teamUsed[0])return bi('Attaque terminée. Une seule par match.','Attack over. You get one per match.')
+      if(!m.teamReady(0))return bi('Avance avec le ballon dans le camp adverse.','Take the ball into the opposition half.')
+      return bi('30 points · Tu es dans le camp adverse.','30 points · You’re in the opposition half.')+
+        '<br>'+teamInstruction(d)
+    }
+    if(k==='keeper'){
+      const s=keepers[i]
+      if(this.armed)return s.name+' · '+s.effect
+      return s.trigger+' · '+keeperKey(i,d)+'.<br>'+s.effect
+    }
+    if(m.link?.kind===k)return smallInstruction(k,d,m.link)
+    return this.reason?.()??smallInstruction(k,d)
   }
   private demo():Frame{
     const k=this.kind
@@ -230,12 +255,7 @@ export class ComboPractice extends Practice {
       power.clear()
       this.started=true
     }
-    if(this.kind!=='keeper'){
-      if(key.shoot&&!m.link&&!m.rush)this.reason=this.elapsed?bi('Trop tard','Too late'):bi('Trop tôt','Too early')
-      if(!this.elapsed&&this.kind==='heel'&&key.x>-.62)this.reason=bi('Mauvaise direction','Wrong direction')
-      if(this.kind==='depth'&&key.pass&&!key.through&&!key.lob)this.reason=bi('Vise dans la profondeur','Play a through ball')
-      if(this.kind==='return'&&!this.elapsed&&key.pass&&!key.callRun)this.reason=bi('Appel oublié','Start your run as you pass')
-    }
+    const k=this.kind,before=m.link,previousKind=before?.kind
     this.elapsed+=dt
     if(this.kind==='keeper'&&keepers[this.team].condition==='line'&&this.elapsed>.85&&!this.launched){
       m.trainingThreat(true)
@@ -243,6 +263,23 @@ export class ComboPractice extends Practice {
     }
     m.update(dt,power.apply(m,key,dt))
     this.armed ||= m.events.includes('boost')&&m.boostPlayer===2
+    if(k==='keeper'||k==='meter'||k==='team'||this.result||this.stage==='demo')return
+    // Un lien disparaît à la réception. Un tir à la place du second appui
+    // transforme en revanche le même lien d’une-deux en frappe directe.
+    if(previousKind===k&&before&&!before.queued&&!m.link&&m.owner===before.target){
+      this.reason=()=>bi('Trop tard. ','Too late. ')+this.secondAction(k)
+    }else if(k==='return'&&previousKind===k&&m.link?.kind==='direct'){
+      this.reason=()=>bi('Tu as demandé un tir. ','You asked for a shot. ')+this.secondAction(k)
+    }else if(m.events.includes('pass')&&m.link?.kind!==k){
+      this.reason=()=>bi('Mauvaise passe. ','Wrong pass. ')+firstAction(k,this.device)
+    }else if(!before&&key.shoot&&!this.reason){
+      this.reason=()=>bi('Passe d’abord. ','Pass first. ')+firstAction(k,this.device)
+    }
+  }
+  private secondAction(k:Small){
+    const key=comboKeys(this.device)
+    return k==='return'?bi(`Rappuie sur ${key.pass} pendant la passe.`,`Tap ${key.pass} again as the ball travels.`):
+      bi(`Appuie sur ${key.shot} pendant la passe.`,`Tap ${key.shot} as the ball travels.`)
   }
   override observe(dt:number):number|undefined{
     const m=this.match,k=this.kind
@@ -260,7 +297,7 @@ export class ComboPractice extends Practice {
           // Après un but, quitter le plan de célébration pour retrouver la
           // carte de validation et les commandes de la leçon suivante.
           this.reset()
-          this.result=bi('✓ Leçon validée · ','✓ Lesson complete · ')+this.hits+' / '+this.attempts
+          this.outcome=()=>bi('✓ Leçon validée · ','✓ Lesson complete · ')+this.hits+' / '+this.attempts
           this.won=true
           this.settle=1.35
           remember(this.step)
@@ -279,21 +316,24 @@ export class ComboPractice extends Practice {
     this.settle=this.stage==='demo'?1.4:1.12
     this.next=this.stage
     if(this.stage==='demo'){
-      this.result=bi('À toi dans un instant','Your turn next')
+      this.outcome=()=>bi('À toi dans un instant','Your turn next')
       this.next='passive'
       return
     }
-    this.result=solved?bi('Bien joué !','Well played!'):this.reason||(lost?bi('Ligne coupée · vise un autre angle','Lane blocked · try a different angle'):
-      m.comboResult?bi('Mauvaise direction','Wrong direction'):m.events.includes('kick')?bi('Trop tôt','Too early'):bi('Trop tard · recommence','Too late · try again'))
+    this.outcome=solved?()=>bi('Bien joué !','Well played!'):this.reason??(
+      lost?()=>bi('Ligne coupée · vise un autre angle','Lane blocked · try a different angle'):
+      m.comboResult?()=>bi('Mauvaise direction','Wrong direction'):
+      m.events.includes('kick')?()=>bi('Trop tôt','Too early'):()=>bi('Trop tard · recommence','Too late · try again'))
     if(this.stage==='passive'){
-      if(solved){this.result=bi('Bien joué ! · La défense va bouger','Well played! · Defenders will move now');this.next='active'}
+      if(solved){this.outcome=()=>bi('Bien joué ! · La défense va bouger','Well played! · Defenders will move now');this.next='active'}
       return
     }
     this.attempts++
     if(solved)this.hits++
     if(this.hits>=3)this.next='done'
     else if(this.attempts>=5){
-      this.result+=bi(' · Nouvelle série',' · New set')
+      const last=this.outcome
+      this.outcome=()=>last()+bi(' · Nouvelle série',' · New set')
       this.hits=this.attempts=0
     }
   }

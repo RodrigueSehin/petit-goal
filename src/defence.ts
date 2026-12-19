@@ -1,14 +1,16 @@
 import { Charge } from './charge.ts'
 import { glyph, touchLabels, type Device } from './glyphs.ts'
-import { bi } from './i18n.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 import type { Input, MatchOptions } from './match.ts'
 import { Practice, freePlay, lessons, remember } from './training.ts'
 
-export const defenceNames=[
+const names=()=>[
   bi('Presser le porteur','Press the ball carrier'),
   bi('Couper une passe','Intercept a pass'),
   bi('Tacler au bon moment','Time your tackle')
 ]
+export const defenceNames=names()
+onLanguageChange(()=>defenceNames.splice(0,defenceNames.length,...names()))
 const drills=['press','intercept','tackle'] as const
 type Frame=Input&{shootHeld:boolean}
 const rest:Frame={x:0,z:0,sprint:false,swap:false,pass:false,shoot:false,shootHeld:false}
@@ -92,14 +94,14 @@ export class DefencePractice extends Practice {
     if(won){
       this.won=true
       remember(this.step)
-      this.result=this.kind==='press'?bi('Ballon récupéré !','Ball won back!'):
+      this.outcome=()=>this.kind==='press'?bi('Ballon récupéré !','Ball won back!'):
         this.kind==='intercept'?bi('Passe interceptée !','Pass intercepted!'):bi('Tacle réussi !','Great tackle!')
     }else if(this.kind==='intercept'&&m.owner===4){
-      this.result=bi('Passe reçue · coupe la trajectoire','Pass completed · step into its path')
+      this.outcome=()=>bi('Passe reçue · coupe la trajectoire','Pass completed · step into its path')
     }else if(this.kind==='tackle'&&p.recovery>0){
-      this.result=bi('Trop tôt · approche encore','Too early · get closer')
+      this.outcome=()=>bi('Trop tôt · approche encore','Too early · get closer')
     }else if(contact||this.elapsed>=4||m.restartKind||m.phase!=='play'){
-      this.result=this.kind==='press'?bi('Recommence avec le pressing','Press the ball carrier this time'):
+      this.outcome=()=>this.kind==='press'?bi('Recommence avec le pressing','Press the ball carrier this time'):
         this.kind==='tackle'?bi('Tacle avant de toucher le ballon','Tackle before you reach the ball'):
         bi('Place-toi sur la trajectoire','Move into the passing lane')
     }else return

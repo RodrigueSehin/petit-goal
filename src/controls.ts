@@ -79,6 +79,8 @@ function sample(g: Gamepad) {
 /** Un seul lecteur d’entrées pour le match et les menus. Appeler read une fois par image. */
 export class Controls {
   pad: Pad | null = null
+  // La connexion est indépendante du dernier périphérique utilisé pour jouer.
+  keyboardActive = false
   private buttons = new Set<string>()
   private edges = emptyEdges()
   private pointers = new Map<number, Touch>()
@@ -115,6 +117,7 @@ export class Controls {
       if (!action && !motion.has(e.code)) return
       e.preventDefault()
       if (e.repeat || this.buttons.has(e.code)) return
+      if(this.pad&&e.code!=='Escape')this.keyboardActive=true
       this.buttons.add(e.code)
       if (action) this.edges[action] = true
       if(this.buttons.has(this.skillKey)){
@@ -253,6 +256,8 @@ export class Controls {
     if (!old) this.navX = this.navY = 0
     this.previous = pad
     const activePad=document.hasFocus?.()===false ? undefined : pad
+    if(!pad||activePad&&(!old||activePad.engaged||activePad.keeper||
+        Math.hypot(activePad.aimPad.rx,activePad.aimPad.rz)>.42))this.keyboardActive=false
     const stick = activePad?.stick ?? neutral
     let axis = strength(keys) > 0 ? keys : stick
     if (this.held('stick')) axis = this.touch
