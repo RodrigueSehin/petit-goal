@@ -53,15 +53,21 @@ export const lineaire=(couleur:string)=>channels(couleur).map(lin) as V3
 // moins fortement, sur les mèches : chaque personnage garde la tête foncée
 // qu'il avait avant, la teinture se lit dans les reflets et les mèches.
 const lum=(c:V3)=>.299*c[0]+.587*c[1]+.114*c[2]
+/** Pigment de la calotte du GLB (couleur linéaire). */
+export const PIGMENT:V3=[.035,.016,.043]
 /** Teinte des mèches : la teinture, assombrie si elle est claire. */
 export function teinteMeches(dye:string):V3{
   const t=lineaire(dye),l=lum(t),k=l>.028?Math.pow(.028/l,.8):1
-  return t.map(v=>Math.max(.004,v*k)) as V3
+  // Teinture claire : un tiers du violet du GLB, pour que la mèche ne vire pas à l'orange.
+  const f=l>.028?.35:0
+  return t.map((v,i)=>Math.max(.004,mix(v*k,PIGMENT[i]*1.3,f))) as V3
 }
 /** Teinte du crâne : la teinture ramenée au niveau du pigment de la calotte. */
 export function teinteCalotte(dye:string):V3{
   const t=lineaire(dye),l=lum(t),k=l>.0165?.0165/l:1
-  return t.map(v=>v*k) as V3
+  // Teinture claire : le crâne prend surtout le violet presque noir du modèle d'origine.
+  const f=l>.0165?.65:0
+  return t.map((v,i)=>mix(v*k,PIGMENT[i]*.8,f)) as V3
 }
 
 /** Fondu du taper : 0 à la lisière, 0,35 à 15 mm, 0,7 à 35 mm, 1 à 55 mm (d en mètres du repère tête). */

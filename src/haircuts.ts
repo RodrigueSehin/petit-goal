@@ -101,7 +101,8 @@ function pompon(c:Coiffe,centre:V3,r:number,nombre:number,chaine:number,base:V3)
     // Le dessous du pompon, serré par l'attache, reste plus sombre.
     const ton=(.82+.3*h())*(.72+.28*clamp01((p[1]-base[1])/(r*1.2)))
     c.touffe(p,n,taille,taille*(.5+.25*h()),{segments:taille>r*.42?7:6,ton,fonte:.62,centre,at:at(p)})
-    if(k%3===1&&n[1]>-.3)frisottis(c,add(p,n,taille*.4),n,.05+.018*h(),at(p))
+    // Frisottis enfoncés : aucune boucle ne flotte au-dessus du pompon.
+    if(k%3===1&&n[1]>-.3)frisottis(c,add(p,n,taille*.12),n,.044+.014*h(),at(p))
   }
 }
 
@@ -343,7 +344,7 @@ function crepus(c:Coiffe,ample:boolean){
     const gros=h()
     const taille=ample?.04+.034*gros:.036+.024*gros
     const axe=norme(add(norme([n[0]/r,n[1]/haut,n[2]/r]),[0,.15,0]))
-    c.touffe(p,axe,taille,taille*(ample?.62:.78),{segments:taille>.058?7:6,ton:.84+.34*h(),fonte:ample?.72:.56,centre,at:tenue(p)})
+    c.touffe(p,axe,taille,taille*(ample?.62:.78),{segments:taille>.058?8:ample?6:7,ton:.84+.34*h(),fonte:ample?.8:.66,centre,at:tenue(p)})
     // Bord vivant : une fibre sur carte s'échappe d'une touffe sur deux.
     if(k%2===(ample?0:1))frisottis(c,add(p,axe,taille*.4),axe,(ample?.055:.07)+.022*h(),c.attache(ch,[0,.5,-.2]))
   }

@@ -21,12 +21,46 @@ Les [44 profils](equipes.md) partagent huit emplacements du modèle Blender. Les
 2. Dix réglages locaux font varier le crâne, la mâchoire, les pommettes, le nez et son arête, les lèvres, la largeur de bouche, les oreilles, les paupières et la ligne des sourcils. Le diamètre de base des yeux reste commun. Le poids des os et les déformations des expressions sont conservés. Les quatre carrures modulent surtout les épaules et le haut du corps pour respecter la hauteur des appuis.
 3. Les huit tenues historiques en position initiale gardent leurs teintes de modèle. Les autres sont repeintes en distinguant les pigments du coton de ceux de la peau. Le relief des plis sert aussi aux motifs des équipes. La palette de peau des nouveaux effectifs part des teintes Monk indiquées dans le cahier des charges et les réchauffe dans la palette du jeu. Le matériau de `src/ink.ts` ajoute des ombres chaudes et un reflet sur le bord des boucles.
 4. Visage animé : yeux dans l’orbite (globe 11 mm derrière les paupières, paupière à tranche, ombre portée sur le blanc), six bouches sculptées par `scripts/bouche.mjs` et choisies selon l’action par `src/expression.ts` (repos fermé, souffle en course, lèvres pincées à la frappe, grimace au tacle et au plongeon, rire à la célébration, moue après un but encaissé) ; détail et mesures dans `docs/tenues.md`, section « Visage et cheveux ». Les dents des bouches ouvertes se lisent gris foncé sur les visages 3 et 6, aux peaux les plus foncées : leur couleur suit l’éclairage du visage.
-5. Les huit coiffures d’origine restent disponibles à leurs emplacements de départ. Ailleurs, `src/haircuts.ts` construit les volumes opaques dans le repère de la tête. Les nattes suivent des rangées, les tresses et locks des tubes effilés. Des boucles saillantes et des variations de rayon brisent la silhouette de l’afro. Les douze familles de coupes utilisent chacune le même emplacement de rendu. Une nouvelle coiffure remplace la précédente quand le club change. Les deux ressorts de la scène modulent le rebond selon la coupe.
+5. Les coiffures sont construites à l’exécution par `src/haircuts.ts` et `src/cheveux/`, dans le repère de la tête, puis posées sur chaque crâne avec la déformation du visage. Une nouvelle coiffure remplace la précédente quand le club change.
 
 La lecture du [guide Code My Crown, Dove et Open Source Afro Hair Library](https://hive-beta.unilever.com/files/code-my-crown-dove-unilever-guide.pdf) a guidé le dessin des mèches et de leurs silhouettes. Les maillages sont produits pour Petit Goal.
 
+## Cheveux
+
+### Familles
+
+| Famille | Construction | Mouvement |
+|---|---|---|
+| Afro, boucles | masse de 46 à 52 touffes inégales (35 à 74 mm) sur une coque, frisottis sur cartes au bord | un os, frémissement (butée 1,5° et 2,6°) |
+| Chignon, couettes | pompons de touffes sur une boule | un os par pompon (butées 10° et 16°) |
+| Tresses, queue | 13 tresses ou 12 mèches qui passent par l’attache puis pendent ; la queue se resserre à l’attache (6 cm), s’ouvre puis s’effile | 6 et 5 chaînes de 3 os |
+| Locks | 28 mèches de calibres inégaux, bouts ronds, en rangs décalés | 6 chaînes de 3 os |
+| Vanilles, crête | 22 torsades à deux brins qui rayonnent du sommet, sur le chemin des coiffures d’origine (21a26ac) : gerbe large qui retombe (vanilles), étroite d’avant en arrière (crête) | vanilles : 9 chaînes de 2 os, butée 10° ; crête immobile |
+| Court, taper | petites touffes couchées sur le dessus ; taper : 25 mèches hautes jetées vers l’avant | immobiles |
+| Nattes collées | 13 rangées en arcs du front à la nuque | immobiles |
+
+### Calotte et teintes
+
+La calotte du maillage de tête est repeinte par coupe (`cuirChevelu`, `src/cheveux/crane.ts`). Toutes les coupes la gardent pleine et sombre jusqu’à la lisière, comme le modèle d’origine, sauf le taper. La teinture d’un profil est ramenée sur le crâne au niveau du pigment du GLB (luminance 0,0165 avant éclaircissement) et, moins fortement, sur les mèches (0,028 au plus) : une teinture rousse ou magenta se lit dans les mèches et les reflets, la tête reste foncée.
+
+### Dégradé du taper
+
+La calotte du GLB n’a qu’un rang de sommets tous les 25 à 70 mm (150 mm sur les têtes de base féminines, emplacements 1, 4 et 7) et des rainures sculptées. Le fondu est donc porté par un voile : une grille de 23 colonnes et 12 rangs posée à 3 mm du crâne, des tempes à la nuque, de 15 mm sous la lisière à 95 mm au-dessus, rangs de 6 à 15 mm. Couleur : peau à la lisière, 35 % de cheveux à 15 mm, 70 % à 35 mm, plein à 55 mm, avec un grain de ±11 %. Le voile n’a pas de coque d’encre et ses sommets portent une fibre de −2 : le shader l’éclaire comme la peau. Ses bords plongent de 6 mm sous la surface.
+
+### Chaînes, collisions, cartes
+
+Les chaînes sont simulées à 120 Hz (`src/cheveux/chaines.ts`) : inertie, frottement de l’air, rappel vers la pose de repos, pesanteur stylisée, butée angulaire, collisions avec le crâne, le cou, les épaules et le haut du dos. Les nœuds sont créés sous le nœud Hair ; la coiffure est skinnée par le moteur. Au plus 18 nœuds par joueur. Les cartes de mèches (atlas 256 × 256 dessiné à l’exécution, 8 vignettes) sont découpées par alpha-à-couverture, deux faces, sans tri.
+
+### Niveau léger
+
+Au-delà de 26 m ou sur téléphone à quatre cœurs logiques ou moins, les cartes sont masquées. Les chaînes, la masse, le voile et la coque d’encre restent.
+
+### Mesures
+
+1 330 à 2 422 triangles hors coque (taper, voile compris), 0 à 18 nœuds, 0 à 31 cartes. Tests : `tests/cheveux.test.mjs`.
+
 ## Ce qui reste à contrôler
 
-La variation des profils se fait dans PlayCanvas pour éviter d’embarquer 44 corps supplémentaires. Une coupe sur une autre base peut garder des détails de la coiffure courte du modèle. Les cheveux actuels utilisent des volumes opaques et les deux ressorts communs. Le travail sur les cartes de fibres et leurs normales précalculées dans Cycles, les chaînes de ressorts par mèche et les collisions aux épaules reste à faire.
+La variation des profils se fait dans PlayCanvas pour éviter d’embarquer 44 corps supplémentaires. Une coupe sur une autre base peut garder des détails de la coiffure courte du modèle. La calotte reste celle du modèle (casque anguleux, rainures sculptées) sous toutes les coupes sauf dans la bande du taper. Les touffes crépues gardent des facettes de près. Les vanilles bougent peu (butée 10°) : au-delà, leurs mèches éloignées des guides s’étirent.
 
 Les tests de `tests/squads.test.mjs` contrôlent le nombre de profils, les teintes, les limites des maillages et le retour aux tampons initiaux sur le modèle compressé. Ils ne mesurent ni la durée GPU ni le scintillement. Vérifier de face et de dos les coupes longues à pleine course, les profils extrêmes des visages pendant la parole et les onze palettes en transition jour-nuit sur téléphone.
