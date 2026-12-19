@@ -21,6 +21,31 @@ function rotate(bone:GraphNode,from:Vec3,to:Vec3){
  align.mul2(twist,bone.getRotation())
  bone.setRotation(align)
 }
+/** Le genou reste de son côté du bassin : au moins `cote` (m) de son axe. Sinon la cuisse tourne autour de l'axe
+ * hanche-cheville, ce qui ne déplace pas la cheville, de `tour` (rad) au plus. */
+export const GENOU={cote:.075,tour:1.1}
+/** Rotation du pied dans le repère du tibia qui annule celle que stride.ts a donnée au tibia pour écarter le genou. */
+export const roulis=new WeakMap<GraphNode,Quat>()
+const gx=new Vec3(),gy=new Vec3(),gp=new Vec3()
+/** `genou` : vecteur hanche → genou ; `axe` : hanche → cheville ; `dehors` : axe latéral unitaire tourné vers
+ * l'extérieur de cette jambe ; `hanche` : distance de la hanche à l'axe du bassin. Tourne `genou` en place et rend
+ * l'angle (rad) de la rotation autour de `axe`, que le tibia doit suivre. */
+export function ecarterGenou(genou:Vec3,axe:Vec3,dehors:Vec3,hanche:number){
+ const ecart=(v:Vec3)=>hanche+v.dot(dehors)
+ if(ecart(genou)>=GENOU.cote)return 0
+ gx.copy(axe).normalize()
+ const d=genou.dot(gx)
+ gp.copy(genou).addScaled(gx,-d)
+ gy.cross(gx,gp)
+ const at=(t:number,out:Vec3)=>out.copy(gx).mulScalar(d).addScaled(gp,Math.cos(t)).addScaled(gy,Math.sin(t))
+ const v=new Vec3(),w=new Vec3()
+ const sens=ecart(at(.05,v))>=ecart(at(-.05,w))?1:-1
+ let lo=0,hi=GENOU.tour
+ if(ecart(at(sens*hi,v))>=GENOU.cote)for(let i=0;i<14;i++){const m=(lo+hi)/2;if(ecart(at(sens*m,v))<GENOU.cote)lo=m;else hi=m}
+ genou.copy(at(sens*hi,v))
+ return sens*hi
+}
+const cote=new Vec3(),centre=new Vec3()
 // Conserver la direction de flexion du genou et la longueur de la cuisse.
 // Le dernier millimètre se corrige dans le repère de la cheville après l’IK.
 function reach(shin:GraphNode,foot:GraphNode,ankle:Vec3){
@@ -34,6 +59,13 @@ function reach(shin:GraphNode,foot:GraphNode,ankle:Vec3){
  pole.addScaled(axis,-pole.dot(axis))
  if(pole.lengthSq()<1e-7)pole.copy(Vec3.BACK)
  target.copy(axis).mulScalar(t).addScaled(pole.normalize(),Math.sqrt(a*a-t*t))
+ const bassin=leg.parent
+ if(bassin){
+  cote.copy(bassin.right)
+  const h=centre.sub2(hip,bassin.getPosition()).dot(cote)
+  if(h<0)cote.mulScalar(-1)
+  ecarterGenou(target,axis,cote,Math.abs(h))
+ }
  rotate(leg,forward.sub2(pivot,hip),target)
  const knee=shin.getPosition()
  rotate(shin,forward.sub2(foot.getPosition(),knee),target.sub2(ankle,knee))
@@ -240,6 +272,8 @@ export class Contact extends FootLock {
     this.floor=floor
     const lift=free?clamp((shin.getPosition().y-.53)/.16,0,1)*clamp(pace/5.8,0,1):0
     foot.setLocalEulerAngles(lift*12,0,0)
+    const r=roulis.get(shin)
+    if(r)foot.setLocalRotation(align.mul2(r,foot.getLocalRotation()))
     toe.setLocalEulerAngles(-lift*5,0,0)
     foot.getRotation().transformVector(Vec3.BACK,forward)
     this.yaw=Math.atan2(forward.x,forward.z)

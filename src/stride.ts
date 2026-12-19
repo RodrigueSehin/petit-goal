@@ -1,5 +1,5 @@
 import { Quat, Vec3, type GraphNode } from 'playcanvas'
-import {planted} from './sole.ts'
+import {planted,ecarterGenou,roulis as roulisPied} from './sole.ts'
 import {corpsDe} from './corps/index.ts'
 import {lacetBassin} from './corps/tronc.ts'
 import type { Player } from './match'
@@ -212,8 +212,13 @@ export const GENOUX=.05
 export const ELAN={duree:.3,vitesse:5.5,bassin:.035,dos:6}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
-const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3()
-const bodyInv = new Quat(), swing = new Quat(), orient = new Quat(), local = new Quat()
+const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3(), dehors = new Vec3(), axe = new Vec3()
+const bodyInv = new Quat(), swing = new Quat(), orient = new Quat(), local = new Quat(), pitch = new Quat(), tour = new Quat()
+const pieds = new WeakMap<GraphNode, GraphNode|undefined>()
+const piedDe = (shin:GraphNode)=>{
+  if(!pieds.has(shin))pieds.set(shin,shin.children.find(c=>c.name.startsWith('Foot')))
+  return pieds.get(shin)
+}, tibia = new Quat()
 
 // Cible commune à la petite touche et au tir. La pointe remplace la
 // cheville absente du modèle. La loi des cosinus fournit les deux angles
@@ -480,14 +485,34 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     // Accroupi à l'arrêt ou au demi-tour : les genoux s'ouvrent dans l'axe des pieds au lieu de rentrer.
     const ouvre=Math.min(1,frein+(pieds?1:0))*GENOUX
     if(ouvre>0)knee.x+=side*ouvre
-    swing.setFromDirections(rest.normalize(),knee.normalize())
+    // Le genou reste de son côté (sole.ts), mesuré dans le repère de Body : la jambe tourne autour de l'axe
+    // hanche-cheville, tibia compris, et le pied garde son orientation (rotation rendue au pied par `roulis`).
     orient.setFromAxisAngle(Vec3.UP,wrap(foot.yaw-heading)*deg)
+    local.mul2(bodyInv,orient).invert().transformVector(Vec3.RIGHT,dehors).mulScalar(side)
+    knee.normalize().mulScalar(rest.length())
+    // Sans os de pied (ancien modèle, chaussure portée par le tibia), la jambe garde sa pose.
+    const pied=piedDe(shin)
+    pitch.setFromAxisAngle(Vec3.RIGHT,shinAngle)
+    const ecarte=pied?ecarterGenou(knee,pitch.transformVector(pied.getLocalPosition(),axe).add(knee),dehors,side*leg.getLocalPosition().x):0
+    swing.setFromDirections(rest.normalize(),knee.normalize())
     local.mul2(bodyInv,orient).mul(swing)
     leg.setLocalRotation(local)
     // La rotation globale du tibia vient du profil de la semelle.
-    orient.setFromAxisAngle(Vec3.RIGHT,shinAngle)
+    let compense=roulisPied.get(shin)
+    if(!compense)roulisPied.set(shin,compense=new Quat())
+    if(ecarte){
+      tour.setFromAxisAngle(axe.normalize(),ecarte*deg)
+      // Pied : orientation d'avant la rotation, exprimée dans le repère du tibia tourné.
+      compense.copy(pitch).invert().mul(tour.invert()).mul(pitch)
+      tour.invert()
+      orient.mul2(tour,pitch)
+    }else{
+      compense.set(0,0,0,1)
+      orient.copy(pitch)
+    }
     local.mul2(swing.invert(),orient)
     shin.setLocalRotation(local)
+    pied?.setLocalRotation(compense)
 
     // Le coude recule franchement en poussée. Sur le retour, l'avant-bras
     // se replie plus tard et la main remonte devant la poitrine, vers l'axe.
