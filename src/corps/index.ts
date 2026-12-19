@@ -48,6 +48,8 @@ export type Etat={
  ramassage:boolean
  /** Porteur du ballon au pied. */
  porteur:boolean
+ /** Centre du ballon tenu à deux mains pour une touche, repère monde, ou null : les paumes le prennent par les côtés. */
+ ballon?:{x:number,y:number,z:number}|null
 }
 export type Contexte={
  /** Durée de l'image en secondes. */
@@ -150,7 +152,7 @@ const registre=new WeakMap<GraphNode,Corps>()
 export const corpsDe=(racine:GraphNode)=>registre.get(racine)
 
 const repos:Etat={gardien:false,plongeon:0,tientBallon:false,touche:0,frappe:0,charge:0,tacle:0,duel:false,
- penalty:false,celebration:false,ramassage:false,porteur:false}
+ penalty:false,celebration:false,ramassage:false,porteur:false,ballon:null}
 const membre=():Bras=>({p:new Vec3(),q:new Quat(),s:new Vec3(1,1,1),avant:{q:new Quat(),s:new Vec3(1,1,1)},main:new Quat()})
 function copier(a:Bras,b:Bras){
  a.p.copy(b.p);a.q.copy(b.q);a.s.copy(b.s);a.avant.q.copy(b.avant.q);a.avant.s.copy(b.avant.s);a.main.copy(b.main)

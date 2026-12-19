@@ -4,7 +4,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Quat,Vec3} from 'playcanvas'
 import {Match} from '../src/match.ts'
-import {image} from './fixtures/parite.mjs'
+import {image,heldBall} from './fixtures/parite.mjs'
 import {joueur,courir,jouer} from './fixtures/vivant.mjs'
 import {stridePose} from '../src/stride.ts'
 import {ALLURES,AMPLITUDES,COU,REGARD} from '../src/corps/tronc.ts'
@@ -164,7 +164,7 @@ test('Match simulé • coude jamais en hyperextension, tête jamais retournée,
 })
 
 test('Mains tenues • en touche l\'épaule monte, le poignet reste sur le ballon, la torsion va aux os de torsion',()=>{
- let ecart=0,montee=0,parts=0,torsion=0,tourne=0,etire=[0,0]
+ let ecart=0,montee=0,parts=0,torsion=0,tourne=0,etire=[0,0],cote=1,dessous=-1,avantCote=1,avantDessous=1
  for(const id of [0,3,4,7])for(const edge of [-1,1]){
   const poser=etages=>{
    const m=new Match({seed:5,difficulty:1,control:'team',rule:'timed'})
@@ -175,7 +175,8 @@ test('Mains tenues • en touche l\'épaule monte, le poignet reste sur le ballo
     m.throwWindup=f/58
     r.contexte.coupure=f===0
     image(r,m,id,1/60,f/60,f===0)
-    out.push(['L','R'].map(s=>({main:r.get('Hand'+s).getWorldTransform().clone(),rot:r.get('Hand'+s).getRotation().clone(),epaule:r.get('Arm'+s).getPosition().clone(),
+    const centre=heldBall.clone(),yaw=r.entity.getRotation().clone().invert()
+    out.push(['L','R'].map((s,k)=>({paume:yaw.transformVector(r.get('Forearm'+s).getWorldTransform().transformPoint(new Vec3(k?-.045:.045,-.271,.097)).sub(centre)),main:r.get('Hand'+s).getWorldTransform().clone(),rot:r.get('Hand'+s).getRotation().clone(),epaule:r.get('Arm'+s).getPosition().clone(),
      etire:Math.max(r.get('Arm'+s).getLocalScale().y,r.get('Forearm'+s).getLocalScale().y),
      tiers:[1,2].map(i=>r.get('ForearmTwist'+i+s).getLocalRotation().clone()),avant:r.get('Forearm'+s).getLocalRotation().clone()})))
    }
@@ -183,9 +184,14 @@ test('Mains tenues • en touche l\'épaule monte, le poignet reste sur le ballo
   }
   const sans=poser(false),avec=poser(true)
   for(const [f,image] of avec.entries())for(const [k,b] of image.entries()){
-   const a=sans[f][k]
-   // Même main, au millimètre et à l'orientation près, que sans les étages.
-   ecart=Math.max(ecart,a.main.getTranslation().distance(b.main.getTranslation()))
+   const a=sans[f][k],side=k?-1:1
+   // Paumes sur les côtés du ballon : même distance au centre que la prise du jeu (qui les met dessous), à 2 cm près,
+   // nettement de côté et plus haut. Mesuré dans le repère du joueur.
+   if(f>2){
+    ecart=Math.max(ecart,Math.abs(b.paume.length()-a.paume.length()))
+    cote=Math.min(cote,side*b.paume.x/b.paume.length());dessous=Math.max(dessous,-b.paume.y/b.paume.length())
+    avantCote=Math.min(avantCote,side*a.paume.x/a.paume.length());avantDessous=Math.min(avantDessous,-a.paume.y/a.paume.length())
+   }
    tourne=Math.max(tourne,2*Math.acos(Math.min(1,Math.abs(a.rot.clone().invert().mul(b.rot).w)))*deg)
    montee=Math.max(montee,b.epaule.y-a.epaule.y)
    etire=[Math.max(etire[0],a.etire),Math.max(etire[1],b.etire)]
@@ -195,12 +201,13 @@ test('Mains tenues • en touche l\'épaule monte, le poignet reste sur le ballo
    if(t2>3)parts=Math.max(parts,Math.abs(t2-2*t1))
   }
  }
- console.log('Touche • écart du poignet',(ecart*1000).toFixed(2),'mm, main tournée de',tourne.toFixed(2),'° au plus, bras allongé de',((etire[0]-1)*100).toFixed(0),
+ console.log('Touche • paume à',(ecart*1000).toFixed(1),'mm de la distance de la prise du jeu, part latérale',cote.toFixed(2),'(avant',avantCote.toFixed(2),
+  '), part sous le centre',dessous.toFixed(2),'au plus (avant',avantDessous.toFixed(2),'au moins), main tournée de',tourne.toFixed(0),'° au plus, bras allongé de',((etire[0]-1)*100).toFixed(0),
   '% sans les étages et de',((etire[1]-1)*100).toFixed(0),'% avec, épaule montée de',(montee*100).toFixed(1),'cm au plus, torsion répartie jusqu\'à',torsion.toFixed(0),
   '° aux deux tiers, écart aux tiers',parts.toFixed(3),'°')
- assert.ok(ecart<.0015&&tourne<2.5,'poignet '+ecart+' '+tourne)
- // L'épaule montée rapproche le bras du ballon : il s'allonge moins.
- assert.ok(etire[1]<=etire[0]+.002)
+ assert.ok(ecart<.02&&cote>.8&&dessous<.45&&avantDessous>.6,'paumes '+ecart+' '+cote+' '+dessous)
+ // Prendre le ballon par les côtés demande un peu plus de bras que la prise du jeu (TOUCHE.etirement, 6 % au plus).
+ assert.ok(etire[1]<=etire[0]+.15,'allongement '+etire)
  assert.ok(montee>.008&&montee<.07,'montée '+montee)
  assert.ok(parts<.05)
 })

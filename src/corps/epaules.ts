@@ -1,4 +1,4 @@
-import {GraphNode,Quat,Vec3} from 'playcanvas'
+import {GraphNode,Mat4,Quat,Vec3} from 'playcanvas'
 import type {Corps,Contexte} from './index.ts'
 import {Spring,fraction,separer} from './rotations.ts'
 import {REPOS} from './tronc.ts'
@@ -45,11 +45,16 @@ export const TACLE={ecart:22}
  * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
  * virage tire en arrière et l'autre passe devant, en travers. */
 export const VOLTE_BRAS={frein:{bras:-22,ecart:30,coude:-52},dedans:{bras:30,ecart:12,coude:-84},dehors:{bras:-44,ecart:8,travers:20,coude:-86}}
-type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
+type Cote={monte:Spring,avance:Spring,prise:number,lateral:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
+/** Touche : les mains tournent autour du ballon, du dessous vers ses côtés et un peu vers l'arrière. `haut` : part de
+ * la composante verticale gardée, `large` : gain sur la composante latérale, `recul` (m, avant normalisation),
+ * `coudes` : écart des coudes vers l'extérieur et vers le haut (m), `fondu` : demi-vie en secondes. */
+export const TOUCHE={haut:.1,large:1.3,recul:.1,coudes:.22,leve:.08,fondu:.06,etirement:.06}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
 
 const qC=new Quat(),qK=new Quat(),qI=new Quat(),qH=new Quat(),qA=new Quat(),qB=new Quat()
+const mB=new Mat4(),qT=new Quat(),qU=new Quat(),centre=new Vec3(),de=new Vec3(),vers=new Vec3()
 const tC=new Vec3(),tK=new Vec3(),dir=new Vec3(),epaule=new Vec3(),coude=new Vec3(),poignet=new Vec3(),pole=new Vec3(),axe=new Vec3(),v=new Vec3()
 
 /** Avant l'écriture des os. */
@@ -63,7 +68,7 @@ export function poser(c:Corps,ctx:Contexte){
    const haut=new GraphNode('Arm'),bas=new GraphNode('Forearm')
    m.ancre!.addChild(haut);haut.addChild(bas)
    bas.setLocalPosition(c.repos.bras[k].coude)
-   return {monte:new Spring(.04),avance:new Spring(.04),prise:0,haut,bas,chaine:chaineBras(haut,bas,k?-1:1)}
+   return {monte:new Spring(.04),avance:new Spring(.04),prise:0,lateral:0,haut,bas,chaine:chaineBras(haut,bas,k?-1:1)}
   })
  }
  // Buste dans le repère de Body.
@@ -155,9 +160,24 @@ export function poser(c:Corps,ctx:Contexte){
   w.q.transformVector(poignet.mul(w.s),poignet).add(coude).add(w.p)
   pole.copy(coude)
   qH.mul2(w.q,w.avant.q).mul(w.main)
+  // Touche : la main tourne autour du centre du ballon, de dessous vers le côté, d'un bloc (poignet et orientation).
+  const tient=!!e.ballon&&!e.gardien&&!e.ramassage&&!e.penalty
+  s.lateral+=((tient?1:0)-s.lateral)*(neuf?(tient?1:0):fraction(dt,TOUCHE.fondu))
+  if(s.lateral>1e-3&&e.ballon){
+   mB.copy(c.os.Body.getWorldTransform()).invert().transformPoint(centre.set(e.ballon.x,e.ballon.y,e.ballon.z),centre)
+   const r0=v.sub2(poignet,centre),l=r0.length()
+   if(l>1e-4){
+    de.copy(r0).mulScalar(1/l)
+    vers.set(de.x*TOUCHE.large,de.y*TOUCHE.haut,de.z-TOUCHE.recul).normalize()
+    qU.setFromDirections(de,vers);qT.slerp(Quat.IDENTITY,qU,s.lateral)
+    qT.transformVector(r0,r0);poignet.add2(centre,r0)
+    qH.mul2(qT,qH)
+    pole.add(v.set(side*TOUCHE.coudes,TOUCHE.leve,0).mulScalar(s.lateral))
+   }
+  }
   s.haut.setLocalPosition(epaule);s.haut.setLocalRotation(b.q);s.haut.setLocalScale(w.s)
   s.bas.setLocalRotation(w.avant.q);s.bas.setLocalScale(w.avant.s)
-  atteindre(s.chaine,poignet,pole,{poids:s.prise,etirement:Math.max(1,w.s.y,w.avant.s.y)+.04})
+  atteindre(s.chaine,poignet,pole,{poids:s.prise,etirement:Math.max(1,w.s.y,w.avant.s.y)+.04+TOUCHE.etirement*s.lateral})
   b.q.copy(s.haut.getLocalRotation());b.s.copy(s.haut.getLocalScale())
   b.avant.q.copy(s.bas.getLocalRotation());b.avant.s.copy(s.bas.getLocalScale())
   // La main garde son orientation monde. Sa torsion autour de l'axe de l'avant-bras passe dans `avant.q`,

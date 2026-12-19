@@ -663,7 +663,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       }
       incarner(r,i,p,dt,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge,Math.atan2(Math.sin(turn),Math.cos(turn)),target,
         {gardien:keep||!!guarding,plongeon:dive,tientBallon:hold||!!caught,touche:toss,frappe:strike,charge:strain,
-          tacle:Math.max(bend,p.slide?1:0),duel:!!dueling,penalty:penalty&&(i===taker||i===guard),porteur:m.owner===i},first)
+          tacle:Math.max(bend,p.slide?1:0),duel:!!dueling,penalty:penalty&&(i===taker||i===guard),porteur:m.owner===i,ballon:hold?heldBall:null},first)
       const soles=r.cloth?.(p,first?.2:dt,r.stride,true,!dueling&&!keep&&!caught&&!hold&&!penalty&&!p.kick&&!p.lunge,hold||toss>0)
       if(metrics&&soles&&i===m.active)metrics.sample(soles)
       shadows[i].setPosition(r.entity.getLocalPosition().x,.012,r.entity.getLocalPosition().z)

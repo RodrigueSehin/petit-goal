@@ -124,7 +124,7 @@ function graphe(r){
  }
 }
 
-const heldBall=new Vec3()
+export const heldBall=new Vec3()
 /** Une image du joueur `i`, d'après la boucle de src/scene.ts (jeu courant). */
 export function image(r,m,i,dt,clock,first,strain=0){
  const p=m.players[i],b=m.ball,v=Math.hypot(p.vx,p.vz)
@@ -234,7 +234,7 @@ export function image(r,m,i,dt,clock,first,strain=0){
  // Contexte du jeu pour un personnage posé étages actifs (tests/fixtures/vivant.mjs) qui le demande.
  if(r.contexte?.auto){r.contexte.vitesse={x:p.vx,z:p.vz};r.contexte.horloge=clock;r.contexte.coupure=first;r.contexte.regard={x:b.x,y:b.y,z:b.z}}
  // La couche corps (ou son équivalent d'avant), puis la correction des appuis.
- r.finir(first?.2:dt,free,{gardien:keep||!!guarding,plongeon:dive,tientBallon:hold||!!caught,touche:toss,frappe:strike,charge:strain})
+ r.finir(first?.2:dt,free,{gardien:keep||!!guarding,plongeon:dive,tientBallon:hold||!!caught,touche:toss,frappe:strike,charge:strain,ballon:hold&&!keep?heldBall:null})
   if(!globalThis.SANS_APPUIS)for(const f of r.feet)f.lock.place(f.shin,f.foot,f.toe,p,first?.2:dt,free,hold||toss>0,()=>0)
  return etat
 }
