@@ -497,7 +497,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     upper.setLocalEulerAngles(-4+11*walk+beat*pump+16*Math.max(0,beat)*run+2*breath*(1-active),
       -side*(4+7*inward+6*run)-6*steering,side*flare-9*steering)
     // Le coude se ferme avec la vitesse et ne se rouvre que peu derrière : 64 à 96° en course.
-    lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+34*Math.max(0,beat)*run-4*breath*(1-active),
+    lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+48*Math.max(0,beat)*run-4*breath*(1-active),
       -side*(6+8*inward+5*delayed),-side*(1+4*run+4*shrug))
   }
   if(s.reprise&&(s.reprise.t+=h)>VOLTE.reprise)s.reprise=null

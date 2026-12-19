@@ -13,14 +13,14 @@ const trajectories=[
  [5,-52,-70,-56,-3,54,78,58,5]
 ]
 // Flexion du coude, 0 = bras tendu. Le coude se ferme avec la vitesse et s'ouvre franchement quand le bras passe
-// derrière le buste : 15 à 20° au repos, 12 à 34° en marche, 50 à 88° au trot, 42 à 97° en course, 38 à 100° au
+// derrière le buste : 15 à 20° au repos, 12 à 34° en marche, 50 à 88° au trot, 30 à 97° en course, 24 à 100° au
 // sprint. Au-delà de 100°, l'avant-bras entre dans le bord de la manche courte (scripts/fit-probe.mjs).
 const elbows=[
  [-18,-16,-15,-15,-18,-19,-20,-20,-18],
  [-20,-28,-34,-34,-26,-16,-12,-14,-20],
  [-68,-80,-88,-88,-76,-56,-50,-55,-68],
- [-76,-90,-96,-97,-84,-52,-42,-48,-76],
- [-78,-95,-100,-100,-86,-50,-38,-44,-78],
+ [-74,-90,-96,-97,-74,-40,-30,-36,-74],
+ [-76,-95,-100,-100,-72,-34,-24,-30,-76],
 ]
 export function authoredClip(level:number){
  const times=Array.from({length:61},(_,i)=>i/60)

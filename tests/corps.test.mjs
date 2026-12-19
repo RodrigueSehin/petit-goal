@@ -65,7 +65,7 @@ test('Contre-rotation • les épaules tournent à l\'opposé du bassin, amplitu
 test('Coudes • fermés avec la vitesse, un angle droit au sprint, jamais d\'hyperextension',()=>{
  // Angle entre les axes des deux os : au repos du modèle il vaut déjà 9°.
  // Le coude se ferme devant avec la vitesse et s'ouvre franchement quand le bras passe derrière (relecture du tour 1).
- const cibles=[[20,36],[12,48],[42,100],[48,112],[42,120]],lignes=[],mesures=[]
+ const cibles=[[20,36],[12,48],[42,100],[36,112],[34,120]],lignes=[],mesures=[]
  for(const [k,vitesse] of ALLURES.entries()){
   const plis=[]
   for(const id of [0,2,5])courir(id,vitesse,{mesure(r){plis.push(pli(r,0),pli(r,1))}})
