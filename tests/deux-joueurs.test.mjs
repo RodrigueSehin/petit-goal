@@ -8,6 +8,7 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright-core'
 import QR from 'qrcode'
 import {memoryStore} from '../server/local.mjs'
+import {quick,memoryQuickStore} from '../server/quick.mjs'
 import {invitations} from '../server/invitations.mjs'
 import {codeFormat} from '../src/invitation.ts'
 
@@ -49,6 +50,7 @@ test('Découverte limitée au réseau, réponse unique et confidentielle, annula
 
 test('Refus des requêtes tierces, des médias et des relais, limites et stockage requis',async()=>{
   const call=client(invitations(memoryStore(),'test'))
+  assert.equal((await call({...create,mode:'coop'})).status,400)
   assert.equal((await call(create,undefined,'https://elsewhere.invalid')).status,403)
   assert.equal((await call({...create,sdp:sdp+'m=audio 9 RTP\r\n'})).status,400)
   assert.equal((await call({...create,sdp:sdp+'a=candidate:1 1 udp 1 203.0.113.1 5000 typ relay\r\n'})).status,400)
@@ -101,7 +103,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     await page.click('#duo')
     assert.equal(await page.textContent('#duoTitle'),page===a?'Two players':'Deux joueurs')
     await inspect(page)
-    await page.click('#duoWifi')
+    assert.equal(await page.getAttribute('#duoWifi','aria-pressed'),'true')
     assert.equal(await page.textContent('#duoJoin'),page===a?'Join':'Rejoindre')
     await inspect(page)
   }
@@ -192,5 +194,160 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   await b.locator('#duoClubs button[value="4"]:disabled:not([aria-pressed])').waitFor()
   await b.click('#duoClubs button[value="8"]')
   await kickoff('Petit Goal')
+  assert.deepEqual(errors,[])
+})
+
+test('Face à face • terrain pendant la recherche, retour, IA et adversaire trouvé', {timeout:120000}, async t=>{
+  const cacheDir=await mkdtemp(join(tmpdir(),'pg-en-ligne-'))
+  t.after(()=>rm(cacheDir,{recursive:true,force:true}))
+  const server=await createServer({cacheDir,logLevel:'error',server:{host:'127.0.0.1',port:0,open:false}})
+  t.after(()=>server.close())
+  await server.listen()
+  const browser=await chromium.launch({executablePath:chrome,headless:true,args:[...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-unsafe-swiftshader']})
+  t.after(()=>browser.close())
+  const a=await browser.newPage({locale:'fr-CM',viewport:{width:1280,height:800}})
+  const b=await browser.newPage({locale:'en-GB',viewport:{width:844,height:390},hasTouch:true})
+  const capture=async(page,name)=>{
+    if(!process.env.PG_WARMUP_CAPTURE)return
+    await page.mouse.move(1,1)
+    await page.waitForTimeout(350)
+    await page.screenshot({path:join(process.env.PG_WARMUP_CAPTURE,name+'.png')})
+  }
+  const errors=[],peers=[]
+  const api=quick(memoryQuickStore(),'test',{url:'https://relay.invalid',secret:'test'})
+  let offline=false
+  for(const page of [a,b]){
+    page.setDefaultTimeout(25000)
+    page.on('pageerror',e=>errors.push(e.message))
+    await page.route('**/api/quick',async route=>{
+      const body=route.request().postDataJSON()
+      if(offline)return route.fulfill({status:503,json:{}})
+      const headers={origin:'https://play.invalid',host:'play.invalid','content-type':'application/json','x-vercel-forwarded-for':page===a?'203.0.113.1':'203.0.113.2'}
+      const res={setHeader(){},end(data){this.json=JSON.parse(data)}}
+      await api({method:'POST',headers,body},res)
+      await route.fulfill({status:res.statusCode,json:res.json})
+    })
+    // Le protocole et les trames sont ceux du jeu. Seul le transport reste local.
+    await page.routeWebSocket('wss://relay.invalid/**',ws=>{
+      peers.push(ws)
+      if(peers.length===2){
+        assert.equal(new URL(ws.url()).pathname,new URL(peers[0].url()).pathname)
+        for(const [i,p] of peers.entries()){
+          p.onMessage(packet=>peers[1-i].send(packet))
+          p.send(JSON.stringify({relay:'peer',here:true}))
+        }
+      }
+    })
+  }
+  const open=async page=>{
+    await page.goto(server.resolvedUrls.local[0])
+    await page.locator('#start:enabled').waitFor()
+    await page.locator('.launch #duo').waitFor()
+    await page.locator('#tools #train').waitFor()
+    await capture(page,page===a?'home':'home-phone')
+    await page.click('#duo')
+    assert.equal(await page.locator('#duoCoop, .duoModes').count(),0)
+    assert.deepEqual(await page.locator('#duoSelect .duoTabs button').evaluateAll(tabs=>tabs.map(t=>t.id)),['duoWifi','duoOnline','duoLocal'])
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'duoWifi')
+    assert.equal(await page.isVisible('#duoLan'),true)
+  }
+  const fits=async page=>{
+    const overflow=await page.locator('#duoDesk').evaluate(el=>[el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])
+    assert.deepEqual(overflow,[0,0])
+  }
+  const waiting=async page=>{
+    await page.click('#duoOnline')
+    await page.click('#duoFind')
+    await page.locator('#duoWarmup').waitFor()
+    for(const id of ['#duoDesk','#timer','.score','#overlay'])assert.equal(await page.isVisible(id),false)
+    assert.equal(await page.isVisible('#warmupCpu'),true)
+  }
+  const left=()=>a.waitForResponse(res=>res.url().endsWith('/api/quick')&&res.request().postDataJSON().action==='leave'&&res.status()===200)
+  await open(a)
+  await capture(a,'wifi')
+  await fits(a)
+  await a.keyboard.press('ArrowRight')
+  assert.equal(await a.evaluate(()=>document.activeElement.id),'duoOnline')
+  await a.keyboard.press('ArrowRight')
+  assert.equal(await a.evaluate(()=>document.activeElement.id),'duoLocal')
+  await a.keyboard.press('Enter')
+  await a.locator('#duoShared').waitFor()
+  await capture(a,'local')
+  await fits(a)
+  await a.setViewportSize({width:696,height:768})
+  await capture(a,'local-small')
+  await fits(a)
+  await a.setViewportSize({width:1280,height:800})
+  await a.click('#duoGo')
+  await a.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
+  await open(a)
+  await a.bringToFront()
+  await a.evaluate(()=>{
+    window.pad={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',
+      axes:[0,0,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0}))}
+    navigator.getGamepads=()=>[window.pad]
+  })
+  const press=async (index,until)=>{
+    await a.evaluate(i=>{window.pad.buttons[i].pressed=true},index)
+    await a.waitForSelector(until)
+    await a.evaluate(i=>{window.pad.buttons[i].pressed=false},index)
+  }
+  await press(15,'#duoOnline:focus')
+  await press(0,'#duoNet:visible')
+  await a.evaluate(()=>{navigator.getGamepads=()=>[]})
+  await waiting(a)
+  await capture(a,'warmup')
+  const name=await a.textContent('#activeName')
+  await a.keyboard.press('KeyJ')
+  await a.waitForFunction(n=>document.getElementById('activeName').textContent!==n,name)
+  await Promise.all([left(),a.keyboard.press('Escape')])
+  await a.locator('#duoDesk[open] #duoFind').waitFor()
+  offline=true
+  await a.click('#duoFind')
+  await a.locator('#warmupRetry').waitFor()
+  await capture(a,'failed')
+  offline=false
+  await a.evaluate(()=>{navigator.getGamepads=()=>[window.pad]})
+  await a.waitForSelector('#warmupRetry [data-keycap="L3"]')
+  await press(10,'#duoWarmup:not(.failed) #warmupCpu [data-keycap="L2"]')
+  await a.locator('#warmupRetry').waitFor({state:'hidden'})
+  await a.evaluate(()=>{navigator.getGamepads=()=>[]})
+  await a.waitForSelector('#warmupCpu [data-keycap="enter"]')
+  await Promise.all([left(),a.keyboard.press('Enter')])
+  assert.equal(await a.isVisible('#duoWarmup'),false)
+  assert.equal(await a.isVisible('#timer'),true)
+  assert.equal(await a.locator('body.duoPlay').count(),0)
+  await open(a)
+  await open(b)
+  await capture(b,'phone-wifi')
+  await fits(b)
+  await b.click('#duoLocal')
+  await capture(b,'phone-local')
+  await fits(b)
+  await b.click('#duoOnline')
+  await capture(b,'phone-online')
+  await fits(b)
+  await waiting(b)
+  await b.locator('#touch #stick').waitFor()
+  await capture(b,'phone-warmup')
+  await b.setViewportSize({width:390,height:844})
+  await capture(b,'portrait')
+  const card=await b.locator('#activeCard').boundingBox()
+  const cpu=await b.locator('#warmupCpu').boundingBox()
+  assert.ok(card.x+card.width<cpu.x||card.y>cpu.y+cpu.height)
+  await b.setViewportSize({width:844,height:390})
+  await a.click('#duoOnline')
+  await a.click('#duoFind')
+  for(const page of [a,b]){
+    await page.locator('#duoTeams').waitFor()
+    assert.equal(await page.isVisible('#duoWarmup'),false)
+    await page.click('#duoClubs button[value="'+(page===a?1:0)+'"]')
+  }
+  for(const page of [a,b]){
+    await page.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
+    assert.equal(await page.isVisible('#duoWarmup'),false)
+    assert.equal(await page.textContent('#us'),'0')
+    assert.equal(await page.textContent('#them'),'0')
+  }
   assert.deepEqual(errors,[])
 })

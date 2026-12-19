@@ -309,6 +309,22 @@ test('L3 reste libre, R3 garde sa fonction de gardien', () => {
   }
 })
 
+test('Échauffement · L3 ou LS relance une recherche sur le premier appui uniquement', () => {
+  for (const name of ['DualSense', 'Xbox']) {
+    const pad=gamepad(name)
+    pads=[pad]
+    const warmup={warmup:true,owner:-1,active:0}
+    controls.read(warmup)
+    pad.buttons[10].pressed=true
+    assert.equal(controls.read(warmup).retrySearch,true)
+    assert.equal(controls.read(warmup).retrySearch,false)
+    pad.buttons[10].pressed=false
+    controls.read(warmup)
+    pad.buttons[10].pressed=true
+    assert.equal(controls.read({ ...warmup, warmup:false }).retrySearch,false)
+  }
+})
+
 test('Éclairage · seul un clic du pavé tactile ou du bouton Affichage est reconnu', () => {
   for (const [name, count, light] of [
     ['Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',18,17],

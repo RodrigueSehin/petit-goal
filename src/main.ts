@@ -208,7 +208,7 @@ const parade=new Victory(backToCup)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function buttons(){
-  if(state==='home')return ['rules','levels','start','train','cup','clubs','roster','duo','guide','sound','dusk']
+  if(state==='home')return ['rules','levels','start','duo','cup','clubs','roster','train','guide','sound','dusk']
   if(state==='guide')return ['continue']
   if(state==='end')return ['continue','leave']
   return pauseActions(!!practice).filter(id=>!ticket||id!=='retry')
@@ -279,6 +279,7 @@ function nav(x:number,y:number,confirm:boolean){
   showFocus=true
   const opts=buttons()
   if(y)choice=(choice+y+opts.length)%opts.length
+  else if(state==='home'&&((opts[choice]==='start'&&x>0)||(opts[choice]==='duo'&&x<0)))choice+=x
   if(state==='home'&&choice<2&&(x||confirm))change(choice,x||1)
   else if(confirm)el(opts[choice]).click()
   highlight()
@@ -485,7 +486,7 @@ function panel(s:'guide'|'end'|'pause'){
     el('details').textContent=course(practiceClubs![0]).title(practice.step)
     picker=mountPicker(el('drillPicker'),practice.step,practiceClubs![0],training)
   }else{
-    const owner=duo.mode?(duo.mode==='versus'?bi('Or','Gold'):bi('Ensemble','Together')):undefined
+    const owner=duo.mode?bi('Or','Gold'):undefined
     const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):modes[index][1],levels()[game.options.difficulty],owner)
     const [a,b]=game.shootout?game.penaltyScore:game.score
     set('title',s==='end'&&duo.mode==='versus'&&a!==b?club(a>b?0:1).short+bi(' gagne !',' wins!'):board.title)
@@ -579,7 +580,7 @@ el('continue').onclick=resume
 el('retry').onclick=()=>{if(practice)training(practice.step);else if(!duo.restart(false))openMatch()}
 el('leave').onclick=home
 el('pause').onclick=()=>{reveal();panel('pause')}
-function pause(){if(!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
+function pause(){if(!game.warmup&&!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('resize',()=>{
@@ -656,7 +657,7 @@ function hud(target=-1){
   const offer=game.players[game.owner]?.team===mySide && !restart && !spot && !goalie
   document.body.classList.toggle('possession',offer)
   document.body.classList.toggle('defending',!offer&&!relaunch&&!restart&&!spot)
-  if(offer&&!practice&&!count&&game.phase==='play'&&!game.awaitingKickoff&&!pref('skillHint')){
+  if(offer&&!practice&&!game.warmup&&!count&&game.phase==='play'&&!game.awaitingKickoff&&!pref('skillHint')){
     save('skillHint',1)
     const hint=document.createElement('span')
     hint.className='skillHint'
@@ -682,7 +683,7 @@ function hud(target=-1){
       if(comboTip.caption!==caption)comboTip.node.innerHTML=comboTip.caption=caption
     }
   }
-  if(!practice&&!count&&!spot&&game.phase==='play'&&!game.awaitingKickoff){
+  if(!practice&&!game.warmup&&!count&&!spot&&game.phase==='play'&&!game.awaitingKickoff){
     const ready=game.teamReady(mySide),link=game.link
     const lesson=ready?'teamHint':link&&game.players[link.target].team===mySide?'comboHint':''
     if(lesson&&!pref(lesson)){
@@ -716,8 +717,23 @@ function device(){
 device()
 const duo=new Duo(controls,{
   choices:()=>({rule:index,level:difficulty,fixture:selectedFixture()}),
+  device:inputType,
+  warmup:settings=>{
+    endPractice()
+    audio.stop();audio.enable(enabled)
+    game=new Match({stadium:STADIUMS[settings.fixture.ground].id,
+      difficulty:difficulty as MatchOptions['difficulty'],rule:modes[settings.rule][0],control:'team'})
+    game.startWarmup()
+    count=0;previous='';mode('play');audio.start(game);hud()
+  },
+  endWarmup:cpu=>{
+    audio.stop()
+    if(cpu)openMatch()
+    else mode('home')
+  },
   start:settings=>{
     applyFixture(settings.fixture)
+    locationLabel()
     index=settings.rule;difficulty=settings.level
     change(0,0)
     openMatch()
@@ -942,7 +958,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
           seen=true;duo.seen()
           try{sessionStorage.setItem('pg.seen.tab','1')}catch{}
         }
-        if(!duo.secondSeat||duo.mode!=='coop')desk.prepare(game,side,inputType(),duo.shared&&duo.mode==='versus')
+        desk.prepare(game,side,inputType(),duo.shared&&duo.mode==='versus')
         if(practice instanceof ComboPractice||practice instanceof DefencePractice)practice.update(dt,input,power)
         else duo.update(game,input,dt,power,approach,desk)
         impact(game)

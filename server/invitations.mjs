@@ -48,11 +48,11 @@ export function invitations(store,secret) {
       if (!await store.limit('pg:rate:'+scope,240)) return reply(429)
       if (action==='list') {
         const rooms=await store.list(list)
-        return reply(200,{rooms:rooms.filter(room=>room.scope===scope).map(({code,club,mode})=>({code,club,mode}))})
+        return reply(200,{rooms:rooms.filter(room=>room.scope===scope&&room.mode==='versus').map(({code,club,mode})=>({code,club,mode}))})
       }
       if (action==='create') {
         if (!validDescription(sdp) || !Number.isInteger(club) || club<0 || club>10 ||
-            !['versus','coop'].includes(mode)) return reply(400)
+            mode!=='versus') return reply(400)
         if (!await store.limit('pg:create:'+scope,12)) return reply(429)
         const key=token()
         for (let attempt=0;attempt<5;attempt++) {
@@ -67,7 +67,7 @@ export function invitations(store,secret) {
       }
       if (typeof code!=='string'||!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return reply(400)
       const id='pg:room:'+code,room=await store.get(id)
-      if (!room) return reply(404)
+      if (!room || room.mode!=='versus') return reply(404)
       if (room.scope!==scope) return reply(403)
       const answer='pg:answer:'+room.owner
       if (action==='offer') {

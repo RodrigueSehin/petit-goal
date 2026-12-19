@@ -1,0 +1,48 @@
+/* Une enseigne à gauche, les actions à droite. Le terrain reste interactif. */
+body.warming #tools,body.warming #hud :is(.score,#timer,#meters,#cue,#teamAction,.skillHint),
+body.warming #touch button[data-action=team]{display:none!important}
+#duoWarmup{
+  --key:1.44em;position:absolute;inset:max(2.8dvh,env(safe-area-inset-top),9px) max(2vw,env(safe-area-inset-right),9px) auto max(2vw,env(safe-area-inset-left),9px);
+  display:flex;align-items:flex-start;gap:.6em;pointer-events:none;color:var(--paper);
+  font:700 clamp(14px,min(1.5vw,2.6dvh),21px)/1.12 var(--bold);text-align:left
+}
+#duoWarmup>div,#duoWarmup button{
+  background:linear-gradient(145deg,#0b514ef5,#032533f5);box-shadow:0 .18em #041c26,0 .35em 1em #001a2860;
+  border:1px solid #80ecd18a;border-radius:.65em
+}
+#duoWarmup>div{
+  position:relative;display:grid;gap:.2em;min-width:0;max-width:23em;margin-right:auto;
+  padding:.56em 1.1em .6em 3.2em;border-left:.26em solid #69ebc8
+}
+#duoWarmup>div:before{
+  content:"";position:absolute;inset:0 auto 0 .86em;margin:auto;width:1.25em;height:1.25em;
+  border:.18em solid #62efd458;border-top-color:#ffda45;border-right-color:#ffda45;border-radius:50%;
+  animation:duoSearch 1s linear infinite
+}
+#duoWarmup strong{font:400 .88em var(--display);text-transform:uppercase;letter-spacing:.065em;color:#7bf6d8}
+#duoWarmup.failed>div{border-left-color:var(--sun)}
+#duoWarmup.failed>div:before{content:"!";color:var(--sun);animation:none;text-align:center;border-color:currentColor}
+#duoWarmup button{pointer-events:auto;min-height:max(2.62em,41px);padding:.47em .86em;gap:.44em;white-space:nowrap}
+#duoWarmup button:is(:hover,:focus-visible){outline:2px solid #fffbe9;outline-offset:2px}
+#duoWarmup #warmupCpu{background:linear-gradient(155deg,#ffed88,#ffbf27);color:#052832;border-color:#fff0a0}
+#duoWarmup #warmupCpu .cap{fill:#083039}
+#duoWarmup #warmupCpu .mark{color:var(--paper)}
+@keyframes duoSearch{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#duoWarmup>div:before{animation:none}}
+@media(max-width:660px){
+  #duoWarmup{flex-wrap:wrap;gap:.42em;justify-content:flex-end}
+  #duoWarmup>div{padding-left:2.6em;padding-right:.7em;max-width:68%}
+  #duoWarmup>div:before{left:.52em}
+  #duoWarmup #warmupBack{order:1}
+  #duoWarmup #warmupRetry{order:2}
+  #duoWarmup #warmupCpu{order:3}
+}
+@media(max-width:490px){
+  #duoWarmup{display:grid;grid-template-columns:1fr auto}
+  #duoWarmup>div{width:100%;max-width:none}
+  #duoWarmup #warmupCpu{grid-column:1/-1;grid-row:2;justify-self:end}
+  #duoWarmup #warmupRetry{grid-column:1;grid-row:2;justify-self:start}
+}
+@media(max-width:850px), (orientation:portrait){
+  body.warming:has(#duoWarmup.failed) #activeCard{display:none}
+}

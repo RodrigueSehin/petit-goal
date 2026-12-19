@@ -9,7 +9,7 @@ type Pad = 'ps' | 'xbox'
 
 export type PadAim={x:number;z:number;rx:number;rz:number;down:boolean;power:boolean;chip:boolean;fake:boolean}
 export type ControlsState = Input & {
-  aimPad?:PadAim; chipKey?:boolean
+  aimPad?:PadAim; chipKey?:boolean; retrySearch:boolean
   camera: boolean; timeOfDay: boolean; watchDemo:boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
@@ -68,6 +68,7 @@ function sample(g: Gamepad) {
   const camera = button(5)
   const swap = button(4)
   const watchDemo = button(6, 0.65)
+  const leftStickClick = button(10)
   const sprint = button(7, 0.27)
   const keeper=button(11)
   const pad = nameOfPad(g.id)
@@ -78,6 +79,7 @@ function sample(g: Gamepad) {
   const pause = button(9)
   return {
     source:g, key: g.index + '/' + g.id, label, keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
+    leftStickClick,
     engaged: !!(pass || shoot || through || lob || camera || timeOfDay || swap || sprint || pause || strength(stick) > 0),
   }
 }
@@ -225,7 +227,7 @@ export class Controls {
     if (held.element.hasPointerCapture?.(id)) held.element.releasePointerCapture(id)
   }
 
-  private poll() {
+  private poll(warmup=false) {
     const list = pads().map(sample)
     // Une manette seule revient à J2. Deux manettes sont classées par numéro
     // de port. Un débranchement est détecté à la lecture suivante.
@@ -235,7 +237,7 @@ export class Controls {
       return chosen
     }
     const current = list.find(p => p.key === this.previous?.key)
-    const chosen = current?.engaged ? current : list.find(p => p.engaged) ?? current ?? list[0]
+    const chosen = current?.engaged ? current : list.find(p => p.engaged || warmup && (p.leftStickClick || p.watchDemo)) ?? current ?? list[0]
     this.pad = chosen?.label ?? null
     return chosen
   }
@@ -272,12 +274,12 @@ export class Controls {
       Number(down('ArrowRight') || down('KeyD')) - Number(down('ArrowLeft') || down('KeyA') || down('KeyQ')),
       Number(down('ArrowDown') || down('KeyS')) - Number(down('ArrowUp') || down('KeyW') || down('KeyZ')),
     )
-    const pad = this.poll()
+    const pad = this.poll(game?.warmup)
     const old = pad && this.previous?.key === pad.key ? this.previous : undefined
     if (!old) this.navX = this.navY = 0
     this.previous = pad
     const activePad=document.hasFocus?.()===false ? undefined : pad
-    if(!pad||activePad&&(!old||activePad.engaged||activePad.keeper||activePad.watchDemo||
+    if(!pad||activePad&&(!old||activePad.engaged||activePad.keeper||activePad.watchDemo||game?.warmup&&activePad.leftStickClick||
         Math.hypot(activePad.aimPad.rx,activePad.aimPad.rz)>.42))this.keyboardActive=false
     const stick = activePad?.stick ?? neutral
     if(this.heldStick!==pad?.key||strength(stick)<.2)this.heldStick=undefined
@@ -345,6 +347,7 @@ export class Controls {
       camera: edges.camera || (!chord&&!!activePad?.camera && !old?.camera),
       timeOfDay: edges.timeOfDay || (!!activePad?.timeOfDay && !old?.timeOfDay),
       watchDemo: !!activePad?.watchDemo&&!old?.watchDemo,
+      retrySearch: !!game?.warmup&&!!activePad?.leftStickClick&&!old?.leftStickClick,
       swap,
       sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,
       pause: edges.pause || (!!activePad?.pause && !old?.pause),

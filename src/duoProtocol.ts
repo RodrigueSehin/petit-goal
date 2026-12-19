@@ -7,7 +7,7 @@ import { STADIUMS } from './stadiums.ts'
 // Le terrain d’indice 10 est inconnu des clients du protocole 6.
 export const PROTOCOL = 7
 export const GAME_VERSION = '0.9.0'
-export type Duel = 'versus' | 'coop'
+export type Duel = 'versus'
 export type Setup = {
   mode: Duel, rule: number, level: number, flipped: boolean,
   fixture: { home: number, away: number, ground: number }
@@ -18,7 +18,7 @@ const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
 const uint=(n:unknown,max:number)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
 export function validSetup(v:unknown):v is Setup{
   const s=v as Partial<Setup> | null
-  return !!(s && (s.mode==='versus'||s.mode==='coop') && uint(s.rule,modes.length-1) && uint(s.level,2)
+  return !!(s && s.mode==='versus' && uint(s.rule,modes.length-1) && uint(s.level,2)
     && typeof s.flipped==='boolean' && s.fixture && uint(s.fixture.home,10)
     && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,STADIUMS.length-1))
 }

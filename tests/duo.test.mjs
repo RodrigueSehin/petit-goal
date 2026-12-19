@@ -160,9 +160,10 @@ test('paquets compacts, impulsions sans doublons et garde-fous',()=>{
 })
 
 test('les réglages du duo acceptent uniquement La Santé et Petit Goal avec deux clubs distincts',()=>{
-  const setup={mode:'coop',level:1,flipped:false,fixture:{home:0,away:4,ground:1}}
+  const setup={mode:'versus',level:1,flipped:false,fixture:{home:0,away:4,ground:1}}
   for(const rule of [0,1]){
     assert.equal(validSetup({...setup,rule}),true)
+    assert.equal(validSetup({...setup,rule,mode:'coop'}),false)
     assert.equal(validSetup({...setup,rule,fixture:{...setup.fixture,away:0}}),false)
   }
   for(const rule of [-1,0.5,2,3,'1',null])assert.equal(validSetup({...setup,rule}),false)

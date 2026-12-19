@@ -3,7 +3,7 @@ import QR from 'qrcode'
 import { Approach } from './approach'
 import { Charge } from './charge'
 import { Controls, pads, type ControlsState } from './controls'
-import { buttonIcon, touchLabels } from './glyphs.ts'
+import { buttonIcon, touchLabels, type Device } from './glyphs.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 import type {PenaltyDesk} from './shootout/desk'
 import {orderChange} from './shootout/link'
@@ -15,11 +15,16 @@ import { InvitationSession, InvitationError, blocked, codeFormat, failure, invit
 import { squads } from './squads'
 import { badge } from './badges'
 import { Room } from './duoRoom'
-import type { Setup, Duel } from './duoProtocol'
+import { mountDuoHome } from './ui/duoHome'
+import { WarmupBar } from './ui/warmupBar'
+import type { Setup } from './duoProtocol'
 
 type Hooks={
   choices:()=>Pick<Setup,'rule'|'level'|'fixture'>
   start:(settings:Setup)=>Match
+  warmup:(settings:Setup)=>void
+  endWarmup:(cpu:boolean)=>void
+  device:()=>Device
   pause:(stop:boolean)=>void
   finish:(message:string)=>void
 }
@@ -28,37 +33,33 @@ const el=(id:string)=>document.getElementById(id)!
 const permitted=()=>innerWidth>=900&&innerHeight>=520
 const twoPlayers=()=>bi('Deux joueurs','Two players')
 const versus=()=>bi('Face à face','Head-to-head')
-const together=()=>bi('Ensemble','Together')
 const createGame=()=>bi('Créer une partie','Create game')
 const joinGame=()=>bi('Rejoindre','Join')
 const wifiHint=()=>bi('Ouvrez le jeu sur les deux appareils, sur le même Wi-Fi.','Open the game on both devices using the same Wi-Fi network.')
 const searching=()=>bi('Recherche sur ton Wi-Fi…','Searching your Wi-Fi network…')
-const playOnline=()=>bi('Jouer en ligne','Play online')
-const onlineHint=()=>bi('Affronte quelqu’un d’autre sur Internet, où qu’il soit.','Play against someone else on the Internet, wherever they are.')
+const onlineHint=()=>bi('Échauffe-toi avec ton équipe pendant la recherche.','Warm up with your team while we find an opponent.')
 const gameOf=(name:string)=>bi('Partie de '+name,name+'’s game')
 const keys=(...ids:string[])=>ids.map(code=>buttonIcon('keyboard',code)).join(' ')
 type Caption=()=>string
 type Way='local'|'wifi'|'online'
 const actions=['through','lob','swap','sprint','pass','shoot','gesture','team'] as const
 const menu=`
-<div class="duoTop"><span></span><button id="duoCancel">×</button></div>
+<div class="duoTop"><span></span><button id="duoCancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 <h2 id="duoTitle"></h2>
 <div id="duoSelect">
-  <section class="duoModes">
-    <button id="duoVersus" aria-pressed="true"><b></b><small></small></button>
-    <button id="duoCoop" aria-pressed="false"><b></b><small></small></button>
-  </section>
   <div class="duoTabs">
-    <button id="duoLocal" aria-pressed="true"></button>
-    <button id="duoWifi" aria-pressed="false"></button>
-    <button id="duoOnline" aria-pressed="false"></button>
+    <button id="duoWifi" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-3 8 0"/><circle cx="12" cy="20" r="1"/></svg><span></span></button>
+    <button id="duoOnline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c-5 4-5 16 0 20 5-4 5-16 0-20Z"/></svg><span></span></button>
+    <button id="duoLocal" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg><span></span></button>
   </div>
-  <section id="duoShared">
+  <section id="duoShared" hidden>
     <div class="duoTable"></div>
-    <p id="duoPads"></p><p id="duoScreen"></p>
+    <p id="duoPads"></p>
+    <svg class="duoPadHint" aria-hidden="true"><use href="#pad"/></svg>
+    <p id="duoScreen"></p>
     <button class="duoLaunch" id="duoGo"></button>
   </section>
-  <section id="duoLan" hidden>
+  <section id="duoLan">
     <p id="duoHint"></p>
     <button id="duoOffer" class="duoLaunch"></button>
     <button id="duoJoin"></button>
@@ -104,8 +105,8 @@ export class Duo {
   private room?:Room
   private session?:InvitationSession
   private stream?:MediaStream
-  private selected:Duel='versus'
-  private way:Way='local'
+  private warmup:WarmupBar
+  private way:Way='wifi'
   private active?:Setup
   private local=false
   private timer=0
@@ -123,8 +124,8 @@ export class Duo {
     this.main=main;this.hooks=hooks
     const button=document.createElement('button')
     button.id='duo'
-    button.innerHTML='<b></b><span></span>'
-    el('guide').before(button);button.onclick=()=>this.open()
+    mountDuoHome(button);button.onclick=()=>this.open()
+    this.warmup=new WarmupBar(hooks.device,()=>this.exitSearch(false),()=>this.exitSearch(true),()=>this.online())
     this.dialog.id='duoDesk';this.dialog.setAttribute('aria-labelledby','duoTitle')
     this.dialog.innerHTML=menu
     this.badge.id='duoBadge';this.badge.hidden=true
@@ -148,8 +149,6 @@ export class Duo {
     })
     this.dialog.oncancel=e=>{e.preventDefault();this.cancel()}
     el('duoCancel').onclick=()=>this.cancel()
-    el('duoVersus').onclick=()=>this.select('versus')
-    el('duoCoop').onclick=()=>this.select('coop')
     el('duoLocal').onclick=()=>this.tabs('local')
     el('duoWifi').onclick=()=>this.tabs('wifi')
     el('duoOnline').onclick=()=>this.tabs('online')
@@ -188,17 +187,12 @@ export class Duo {
     const button=el('duo')
     button.title=twoPlayers()
     button.setAttribute('aria-label',button.title)
-    button.querySelector('b')!.textContent=bi('2J','2P')
     button.querySelector('span')!.textContent=button.title
-    this.dialog.querySelector('.duoTop span')!.textContent='Petit Goal \u00a0 ★ \u00a0 '+bi('Partie à deux','Two-player game')
+    this.dialog.querySelector('.duoTop span')!.textContent='Petit Goal \u00a0 ★ \u00a0 '+versus()
     el('duoCancel').setAttribute('aria-label',bi('Fermer','Close'))
-    el('duoVersus').querySelector('b')!.textContent=versus()
-    el('duoVersus').querySelector('small')!.textContent=bi('Une équipe chacun','One team each')
-    el('duoCoop').querySelector('b')!.textContent=together()
-    el('duoCoop').querySelector('small')!.textContent=bi('Deux contre l’IA','Both of you vs AI')
-    el('duoLocal').textContent=bi('Sur cet appareil','On this device')
-    el('duoWifi').textContent=bi('Sur le même Wi-Fi','On the same Wi-Fi')
-    el('duoOnline').textContent=bi('En ligne','Online')
+    el('duoLocal').querySelector('span')!.textContent=bi('Sur cet appareil','On this device')
+    el('duoWifi').querySelector('span')!.textContent=bi('Même Wi-Fi','Same Wi-Fi')
+    el('duoOnline').querySelector('span')!.textContent=bi('En ligne','Online')
     el('duoFind').textContent=bi('Trouver un adversaire','Find an opponent')
     this.dialog.querySelector('.duoTable')!.innerHTML=`
       <span></span><b class="one">${bi('J1 · Or','P1 · Gold')}</b><b class="two">${bi('J2 · Cyan','P2 · Cyan')}</b>
@@ -226,7 +220,7 @@ export class Duo {
     if(this.playing)this.hud(this.playing.game,this.playing.names)
   }
   private scoreLabel(){
-    document.querySelector('.score sup')!.textContent=this.mode==='versus'?bi('OR','GOLD'):this.mode==='coop'?bi('VOUS','YOU'):bi('TOI','YOU')
+    document.querySelector('.score sup')!.textContent=this.mode?bi('OR','GOLD'):bi('TOI','YOU')
   }
   get openDialog(){return this.dialog.open}
   get mode(){return this.active?.mode}
@@ -239,20 +233,19 @@ export class Duo {
   get stepIn(){return this.guest?this.room!.stepIn:undefined}
   get suppressPause(){return this.guard}
   private settings():Setup{
-    return {...this.hooks.choices(),mode:this.selected,flipped:false}
+    return {...this.hooks.choices(),mode:'versus',flipped:false}
   }
   afterLoad(){
     const code=readInvite(location.href)
     if(!code)return
     history.replaceState(null,'',location.pathname)
     this.open()
-    this.tabs('wifi')
     this.connect('guest',code)
   }
   private open(){
     this.dialog.showModal()
-    this.resetPanel('local')
-    el('duoVersus').focus()
+    this.resetPanel('wifi')
+    this.dialog.querySelector<HTMLButtonElement>('.duoTabs [aria-pressed=true]')?.focus()
   }
   private resetPanel(way:Way){
     this.stopPairing()
@@ -261,15 +254,9 @@ export class Duo {
     this.caption(el('duoTitle'),twoPlayers)
     el('duoSelect').hidden=false
     el('duoTeams').hidden=el('duoCodes').hidden=true
-    this.select(this.selected)
     this.tabs(way)
     this.message()
     this.touchPads()
-  }
-  private select(mode:Duel){
-    this.selected=mode
-    el('duoCoop').setAttribute('aria-pressed',String(mode==='coop'))
-    el('duoVersus').setAttribute('aria-pressed',String(mode==='versus'))
   }
   private tabs(way:Way){
     this.way=way
@@ -345,13 +332,13 @@ export class Duo {
         const stamp=rooms.map(r=>r.code).join()
         if(stamp!==previous){
           previous=stamp
-          el('duoRooms').replaceChildren(...rooms.map(({club,code,mode})=>{
+          el('duoRooms').replaceChildren(...rooms.map(({club,code})=>{
             const button=document.createElement('button')
             button.type='button'
             const team=squads[club]
             button.innerHTML=badge(team)+'<span></span><b></b>'
             this.caption(button.querySelector('b')!,joinGame)
-            this.caption(button.querySelector('span')!,()=>gameOf(team.players[0].name)+' · '+code+' · '+(mode==='coop'?together():versus()))
+            this.caption(button.querySelector('span')!,()=>gameOf(team.players[0].name)+' · '+code+' · '+versus())
             button.onclick=()=>this.connect('guest',code)
             return button
           }))
@@ -364,13 +351,16 @@ export class Duo {
     }
     void search()
   }
-  private teams(setup:Setup,taken?:number){
+  private teams(taken?:number){
     this.stopPairing()
-    el('duoCodes').hidden=true
+    if(this.warmup.active){
+      this.endSearch(false)
+      this.dialog.showModal()
+    }
+    el('duoSelect').hidden=el('duoCodes').hidden=true
     el('duoTeams').hidden=false
-    const coop=setup.mode==='coop'
-    this.caption(el('duoTitle'),()=>coop&&this.guest?bi('Choisis l’adversaire','Pick your opponent'):bi(coop?'Votre équipe':'Ton équipe','Your team'))
-    this.caption(el('duoSide'),()=>coop?bi('Ensemble contre l’IA','Together vs AI'):versus()+(this.guest?bi(' · Joueur 2 · Cyan',' · Player 2 · Cyan'):bi(' · Joueur 1 · Or',' · Player 1 · Gold')))
+    this.caption(el('duoTitle'),()=>bi('Ton équipe','Your team'))
+    this.caption(el('duoSide'),()=>versus()+(this.guest?bi(' · Joueur 2 · Cyan',' · Player 2 · Cyan'):bi(' · Joueur 1 · Or',' · Player 1 · Gold')))
     const list=el('duoClubs')
     const selected=list.querySelector<HTMLButtonElement>('[aria-pressed=true]')
     if(taken!==undefined&&selected&&Number(selected.value)!==taken)return
@@ -444,7 +434,7 @@ export class Duo {
   }
   private newRoom(role:Route,setup:Setup|undefined,way:Way){
     return new Room(role,{
-      choose:(setup,taken)=>this.teams(setup,taken),
+      choose:(_,taken)=>this.teams(taken),
       status:(_,read)=>this.message(read),
       start:setup=>this.play(setup),
       pause:stop=>{
@@ -452,6 +442,7 @@ export class Duo {
         try{this.hooks.pause(stop)}finally{this.guard=false}
       },
       end:(msg,read)=>{
+        if(this.warmup.active){this.searchFailed(read);return}
         if(!this.active)this.resetPanel(way)
         else {this.disconnected=true;this.hooks.finish(msg)}
         this.message(read)
@@ -461,29 +452,57 @@ export class Duo {
   // En ligne : la file /api/quick trouve un inconnu, puis le match passe par
   // le relais en direct. Le premier arrivé devient l'hôte et garde ses réglages.
   private async online(){
-    const session=this.panel(playOnline)
+    const setup=this.settings()
+    this.stopPairing()
+    const session=this.session=new InvitationSession()
     const failed=(msg:Caption)=>{
-      if(this.session!==session)return
-      this.resetPanel('online')
-      this.message(msg)
+      if(this.session===session)this.searchFailed(msg)
     }
+    if(!this.warmup.active){
+      this.dialog.close()
+      this.warmup.show(setup.rule)
+      this.hooks.warmup(setup)
+    }
+    this.warmup.searching()
     if(!navigator.onLine){failed(()=>needInternet);return}
     if(!window.WebSocket){
       failed(()=>bi('Ouvre le site du jeu dans un navigateur à jour.','Open the game website in an up-to-date browser.'));return
     }
-    const setup=this.settings()
-    this.message(()=>bi('Recherche d’un adversaire…','Looking for an opponent…'))
     try{
       const found=await findOpponent(setup.mode,setup.rule,session.signal,()=>{
-        if(!session.closed)this.message(()=>bi('En attente d’un adversaire… Garde cette page ouverte.','Waiting for an opponent… Keep this page open.'))
+        if(!session.closed)this.warmup.searching()
       })
       if(session.closed)return
-      this.message(()=>bi('Adversaire trouvé. Connexion…','Opponent found. Connecting…'))
+      this.warmup.connecting()
       const room=this.room=this.newRoom(found.role,found.role==='host'?setup:undefined,'online')
       room.attach(new RelayLink(found.relay,room.receive))
-      this.timer=window.setTimeout(()=>failed(()=>bi('Ton adversaire ne répond pas. Relance la recherche.','Your opponent isn’t responding. Search again.')),15000)
+      this.timer=window.setTimeout(()=>failed(()=>bi('Ton adversaire ne répond pas.','Your opponent isn’t responding.')),15000)
     }catch(e){
       if(!session.closed)failed(()=>failure(e))
+    }
+  }
+  private searchFailed(read:Caption){
+    this.stopPairing()
+    this.room?.close()
+    this.room=undefined
+    this.message()
+    this.warmup.failed(read)
+  }
+  private endSearch(cpu:boolean){
+    this.warmup.hide()
+    this.message()
+    this.hooks.endWarmup(cpu)
+  }
+  private exitSearch(cpu:boolean){
+    if(!this.warmup.active)return
+    this.stopPairing()
+    this.room?.close()
+    this.room=undefined
+    this.endSearch(cpu)
+    if(!cpu){
+      this.dialog.showModal()
+      this.resetPanel('online')
+      el('duoOnline').focus()
     }
   }
   private async scan(){
@@ -516,6 +535,7 @@ export class Duo {
     }
   }
   private play(setup:Setup){
+    if(this.warmup.active)this.endSearch(false)
     this.stopPairing()
     this.dialog.close()
     this.disconnected=false
@@ -530,6 +550,7 @@ export class Duo {
   }
   private cancel(){this.dialog.close();this.leave()}
   leave(){
+    if(this.warmup.active)this.endSearch(false)
     if(!this.active&&!this.room&&!this.session&&!this.dialog.open&&!this.local)return
     this.stopPairing()
     this.room?.close()
@@ -571,6 +592,7 @@ export class Duo {
       }else if(input.confirm && document.activeElement instanceof HTMLButtonElement)document.activeElement.click()
       return true
     }
+    if(this.warmup.active)return this.warmup.read(input)
     if(this.second){
       this.keys=this.second.read(match)
       const tooFew=this.lastPad&&!this.second.pad||this.screenPads>pads().length
@@ -598,7 +620,7 @@ export class Duo {
         this.room.show(dt,{...input,...cmd},this.secondSeat?2:1,now)
         return
       }
-      const primary=desk.read(game,this.mode==='coop'?0:side,input,dt)
+      const primary=desk.read(game,side,input,dt)
       const remote=this.room?.input(now)??(this.keys&&this.mode==='versus'?desk.read(game,side?0:1,this.keys,dt):undefined)
       if(side)game.update(dt,remote,primary)
       else game.update(dt,primary,remote)
@@ -631,7 +653,7 @@ export class Duo {
     if(this.playing?.game!==game||this.playing.names!==names)this.playing={game,names}
     const second=game.secondActive, defending=game.players[game.owner]?.team!==game.players[second]?.team
     const text=(this.local?bi('J2','P2'):this.secondSeat?bi('Toi · Cyan','You · Cyan'):'Cyan')+'  '+(names[second]??bi('En attente','Waiting'))+
-      (this.mode==='coop'?' · '+together():this.local&&this.active.flipped?bi(' · Commandes inversées',' · Controls swapped'):'')
+      (this.local&&this.active.flipped?bi(' · Commandes inversées',' · Controls swapped'):'')
     if(this.badge.textContent!==text)this.badge.textContent=text
     this.badge.hidden=game.phase!=='play'||second<0
     if(second>=0&&document.body.classList.contains('twoSticks')){

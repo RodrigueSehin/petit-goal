@@ -29,7 +29,7 @@ export function readInvite(value:string) {
 }
 
 type Invitation={code:string,key:string}
-type Listing={code:string,club:number,mode:'versus'|'coop'}
+type Listing={code:string,club:number,mode:'versus'}
 type Reply={sdp?:string,rooms?:Listing[],code?:string,key?:string}
 export async function signal(action:string,fields:object={},abort?:AbortSignal):Promise<Reply>{
   const cancel=new AbortController()
