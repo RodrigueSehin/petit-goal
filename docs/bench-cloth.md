@@ -133,3 +133,61 @@ Répartition dans le tissu, profil à 50 µs :
 - ombres de contact : 21 %. Presque tout ce temps vient de la synchronisation des matrices monde qu'elles déclenchent, qui serait faite de toute façon avant le dessin.
 
 L'objectif de 0,45 ms au 95ᵉ centile pour « solverAndMatrices » n'est pas atteint : le tissu n'en représente qu'environ 0,19 ms, le reste vient de la couche corps et des matrices.
+
+## Passe d'optimisation du budget (19 décembre 2026)
+
+Poste du prompt 6 (Linux x86_64, Xeon 2,1 GHz, 2 cœurs, Node 22.23), **pas le Mac**. Un rendu de films tournait pendant toute la passe (charge moyenne 2,4 à 3,5) : les chiffres ci-dessous sont des mesures alternées dans la même fenêtre, code de départ de la passe (`a4d68a0`) puis code optimisé, six paires de lancements complets de `npm run bench-cloth`. Le banc donne maintenant aussi la médiane (`median`).
+
+### Où part le temps
+
+Profil du banc réel (`node --cpu-prof`, échantillons de 25 µs). La déformation CPU de contrôle prend 63 % du lancement ; elle vide les caches entre deux images, si bien que le solveur et les matrices partent chaque image de données froides. Dans « solverAndMatrices » :
+
+| Bloc | Part |
+|---|---:|
+| Tissu (`tailoring`) | 47 % |
+| dont particules de l'ourlet et pilotes (`drape.ts`) | 18 % |
+| dont ombres de contact (presque tout : synchronisation des matrices monde qu'elles déclenchent) | 12 % |
+| Couche corps (`appliquer`) | 25 % |
+| Matrices (synchronisation des 36 os restants, 66 produits par la matrice inverse, `reprendre`) | 28 % |
+
+Les fonctions de la hiérarchie PlayCanvas (`getWorldTransform`, `setLocal*` et marquage des sous-arbres, `mul2`) font environ 40 % du total. Elles ne sont pas répétées : un compteur posé sur `_sync` relève 67 synchronisations par joueur et par image dans le banc pour 77 nœuds, une seule par nœud ; `findByName` n'est appelé que 0,07 fois par joueur et par image (redistribution des paramètres d'ombre, toutes les 90 images). Le reste est du calcul réparti sans point chaud : aucune ligne de notre code ne dépasse 2 % du temps du solveur et des matrices.
+
+### Changements, tous sans effet sur les poses
+
+- Tissu : contraintes de l'ourlet dans des tableaux typés, pseudo-forces des particules calculées une fois par image, test de la sphère englobante avant l'appel de la capsule, bornes précalculées, parts de retard des pilotes calculées une fois sans fermeture créée à chaque image, une seule écriture de rotation pour manches et poignets, drapeau des clés de frappe calculé à la construction (un `startsWith` par clé et par image avant).
+- Niveau léger : butées des charnières d'ourlet calculées une fois par image au lieu d'une fois par sous-pas, amortissement des côtés précalculé (une puissance par charnière et par image avant).
+- Couche corps : état du geste remis à zéro champ par champ au lieu de deux `Object.assign`, nuque et buste d'avant la 0.10 non recalculés quand les étages les réécrivent (la mémoire de la nuque avance toujours), ressort `Spring` qui garde sa pulsation et ne recalcule l'exponentielle que si `dt` change.
+- Hors banc : clés des visages (`expression.ts`) et nœuds des maillots (ombres de contact au `prerender`) cherchés une fois au lieu de par nom à chaque image.
+- Lecteur `skin-sample.mjs` : os dans un tableau comme `SkinInstance`, au lieu d'une recherche dans une `Map` par os et par image, et pas de recopie du contexte quand la couche est déjà appliquée. Ce gain est du banc, pas du jeu : environ 0,01 ms sur « matrices ».
+
+Parité : un banc hors dépôt joue le scénario de `bench-cloth` (niveaux proche et léger, 900 images, une sur cinq relevée) et deux matchs simulés de 12 s avec `tests/fixtures/vivant.mjs` (étage du gardien actif, tissu compris), avec l'ancien et le nouveau code. Il compare les 66 matrices de peau, un sommet déformé sur onze des maillots, shorts et chaussettes affichés, les poids correctifs, les bords d'ombre et les plis, puis les matrices monde de tous les nœuds du match : 7 856 641 valeurs, **écart maximal 0** (résultats identiques au bit). Même chose pour le regard et les expressions (1 404 000 valeurs). La sonde `scripts/traversees-match.mjs` rend la même sortie, et les sommes de contrôle du banc ne changent pas (109 148 420 et 50 283 603).
+
+### Résultats sur ce poste
+
+Millisecondes par image pour huit joueurs, temps écoulé, « solverAndMatrices », six lancements de chaque code alternés.
+
+| Détail | Mesure | Départ (`a4d68a0`) | Après | Écart |
+|---|---|---:|---:|---:|
+| Proche | Médiane des six médianes | 0,377 | 0,360 | −4 % |
+| Proche | Moyenne des six médianes | 0,376 | 0,387 | bruit (un lancement à 0,51) |
+| Proche | Moyenne des six moyennes | 0,407 | 0,430 | bruit (un lancement à 0,55) |
+| Proche | 95ᵉ centile, extrêmes | 0,445 à 0,528 | 0,475 à 0,759 | bruit |
+| Léger | Moyenne des six moyennes | 0,380 | 0,336 | −12 % |
+| Léger | Moyenne des six médianes | 0,329 | 0,305 | −7 % |
+
+Au niveau proche, le gain se perd dans le bruit de la machine chargée : seules les matrices baissent nettement (0,113 à 0,135 ms de moyenne au départ, 0,105 à 0,118 après, surtout le lecteur). Le budget de 0,45 ms au 95ᵉ centile sur ce poste n'est **pas atteint** : le 95ᵉ centile reste entre 0,47 et 0,57 ms hors lancement perturbé.
+
+### Ce que le banc ne compte pas
+
+Mesurés à part sur ce poste avec le même scénario, après le tissu, machine chargée, millisecondes par image pour huit joueurs :
+
+| Calcul | Moyenne | Médiane | 95ᵉ centile |
+|---|---:|---:|---:|
+| Regard et expressions (`gaze`, clignements, bouches, sourcils) | 0,046 à 0,060 | 0,038 à 0,041 | 0,070 à 0,082 |
+| Cheveux simulés, huit coiffures à chaînes (tresses, locks, queue, vanilles) | 0,068 à 0,082 | 0,056 à 0,069 | 0,086 à 0,122 |
+
+Une partie de ces temps est la synchronisation des matrices de la tête et du buste qu'ils lisent, qui serait faite de toute façon avant le dessin. Le banc ne compte pas non plus les appuis (`sole.ts`) : dans un match simulé (pose, couche corps, appuis, tissu), le compteur relève 98 synchronisations par joueur et par image au lieu de 67 à 77, parce que les appuis lisent des positions monde puis réécrivent les jambes. C'est la piste suivante pour le jeu ; le banc ne la voit pas.
+
+### Le Mac
+
+Non mesuré. Sur le code d'avant le prompt 6 (`2075ba7`), le rapport entre ce poste et le Mac est de 1,6 à 2,35 sur les moyennes (0,137 à 0,181 ms ici, 0,077 à 0,085 ms sur le Mac) mais seulement de 1,0 à 1,2 sur le 95ᵉ centile (0,193 à 0,225 ms ici, 0,187 ms sur le Mac, dont le 95ᵉ centile vient surtout de pauses). Appliqués au 95ᵉ centile relevé ici après la passe (0,47 à 0,57 ms), ces rapports donnent **0,20 à 0,36 ms** par les moyennes et **0,39 à 0,57 ms** par les 95ᵉ centiles. Le budget de 0,5 ms au 95ᵉ centile sur le Mac est donc probable mais pas démontré ; la mesure reste à faire sur le Mac avec `npm run bench-cloth`.
