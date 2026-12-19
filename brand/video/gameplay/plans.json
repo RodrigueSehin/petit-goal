@@ -5,7 +5,7 @@
   "width": 3840,
   "height": 2160,
   "black": [
-    236,
+    234,
     240
   ],
   "flash": [
@@ -1195,7 +1195,7 @@
       "section": "specials",
       "frames": 120,
       "special": "Rabona",
-      "reason": "Le profil bas dégage la jambe croisée de Tano et le chapelet de croix bleu ciel.",
+      "reason": "Le trois quarts dégage la jambe croisée de Tano et suit les croix bleu ciel au-dessus du plongeon.",
       "seed": 20738861,
       "teams": [
         7,
@@ -1203,11 +1203,11 @@
       ],
       "stadium": "buenos",
       "light": "afternoon",
-      "view": "low",
+      "view": "side",
       "camera": {
         "distance": 5.7,
-        "height": 0.95,
-        "dx": -4.35,
+        "height": 3.25,
+        "dx": -5.4,
         "fov": 43,
         "aimY": 0.87
       },
@@ -1278,7 +1278,7 @@
       "away": [],
       "from": 1560,
       "to": 1680,
-      "take": "B",
+      "take": "A",
       "clubs": [
         "Pillos",
         "Lisos"
@@ -1289,8 +1289,8 @@
       "section": "specials",
       "frames": 120,
       "special": "Bico",
-      "reason": "La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le poteau.",
-      "seed": 9528398,
+      "reason": "La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le premier poteau.",
+      "seed": 13411761,
       "teams": [
         6,
         8
@@ -1359,14 +1359,14 @@
           112,
           {
             "x": 1,
-            "z": 0.8
+            "z": 1
           }
         ]
       ],
       "away": [],
       "from": 1680,
       "to": 1800,
-      "take": "A",
+      "take": "B",
       "clubs": [
         "Lisos",
         "Lampi"
@@ -1482,7 +1482,7 @@
       "view": "game",
       "camera": {},
       "offset": 0,
-      "rate": 2,
+      "rate": 1.8,
       "actor": 0,
       "start": [
         3,
@@ -1576,7 +1576,7 @@
         "aimY": 1.32
       },
       "offset": 0,
-      "rate": 2,
+      "rate": 1.8,
       "actor": 0,
       "start": [
         2.5,
@@ -1747,7 +1747,7 @@
       "section": "combos",
       "frames": 120,
       "reason": "Sur le bitume de Dupleix, Cléo reprend la passe d’Issa en première intention. Le dessus révèle le lien.",
-      "seed": 10,
+      "seed": 12,
       "teams": [
         5,
         6
@@ -1796,22 +1796,22 @@
       "keys": [
         [
           0,
-          58,
+          96,
           {
             "x": 0.78,
             "z": -0.28
           }
         ],
         [
-          58,
-          59,
+          96,
+          97,
           {
             "pass": true
           }
         ],
         [
-          76,
-          77,
+          114,
+          115,
           {
             "shoot": true
           }
@@ -1830,8 +1830,8 @@
       "id": "c02",
       "section": "combos",
       "frames": 180,
-      "reason": "Le Triangle du Bloc se lit en entier. La diagonale de Nono trouve Aïcha pour une frappe enroulée.",
-      "seed": 5,
+      "reason": "Le Triangle du Bloc se lit en entier. Aïcha remet dans la course de Nono qui finit en première intention.",
+      "seed": 12,
       "teams": [
         0,
         1
@@ -1862,8 +1862,8 @@
           "z": 10
         },
         "6": {
-          "x": 9,
-          "z": 4.65
+          "x": 10,
+          "z": -3
         },
         "7": {
           "x": 6,
@@ -1879,8 +1879,15 @@
       },
       "keys": [
         [
-          12,
-          13,
+          0,
+          56,
+          {
+            "x": 0.79
+          }
+        ],
+        [
+          56,
+          57,
           {
             "team": true
           }
@@ -1909,9 +1916,9 @@
       "light": "dusk",
       "view": "wide",
       "camera": {
-        "distance": 9.6,
+        "distance": 6.2,
         "height": 5.9,
-        "dx": -3.8,
+        "dx": -8.2,
         "fov": 43,
         "aimY": 0.77
       },

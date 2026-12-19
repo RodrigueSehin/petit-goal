@@ -6,7 +6,7 @@ import {shots as d} from './finale8.mjs'
 import {squads} from '../../src/squads.ts'
 
 const output='brand/video/gameplay/'
-const alt=new Set('a07 a09 b03 b05 c03 c07 d09 d11'.split(' '))
+const alt=new Set('a07 a09 b04 b05 c03 c07 d09 d11'.split(' '))
 const titles=[
   [240,330,'Street football.','right'],[780,870,'Skills.','right'],
   [1320,1410,'44 specials.','left'],[2280,2370,'Team plays.','right'],
@@ -25,9 +25,9 @@ for(const s of shots){
 }
 if(frames!==4080||shots.filter(s=>s.view==='game').length<shots.length/5)throw Error('Invalid cut')
 table.push('','## Incrustations','',...titles.map(t=>'- '+t.from+'–'+t.to+' · '+t.text),
-  '- 236–240 · noir sur le premier but','- 3538–3540 · éclair avant la finale',
+  '- 234–240 · noir sur le premier but','- 3538–3540 · éclair avant la finale',
   '- 3960–4080 · logo du jeu','- 3972–4080 · Play in your browser · petitgoal.lndev.me','')
-const plan={fps:60,physics:120,frames,width:3840,height:2160,black:[236,240],flash:[3538,3540],titles,shots}
+const plan={fps:60,physics:120,frames,width:3840,height:2160,black:[234,240],flash:[3538,3540],titles,shots}
 writeFileSync(output+'plans.json',JSON.stringify(plan,null,2)+'\n')
 writeFileSync(output+'decoupage.md',table.join('\n'))
 console.log(shots.length,frames,new Set(shots.map(s=>s.stadium).filter(Boolean)).size,'grounds',shots.filter(s=>s.take==='B').map(s=>s.id))

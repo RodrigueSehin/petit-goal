@@ -5,10 +5,10 @@ const takes=[
     'LN ouvre sur sa foudre jaune. Le tir monte sous la transversale au second poteau.'],
   ['Feuille morte',1,2,'biyem','day',1,6,2.5,4252886,-.8,'wide',[5.9,3.8,-1.5,44,.92],
     'Les pétales roses de Mélissa redescendent derrière le gardien.'],
-  ['Rabona',7,6,'buenos','afternoon',0,7,3.7,20738861,-1,'low',[5.7,.95,-4.35,43,.87],
-    'Le profil bas dégage la jambe croisée de Tano et le chapelet de croix bleu ciel.'],
-  ['Bico',6,8,'rio','afternoon',0,0,-1.2,9528398,.8,'game',null,
-    'La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le poteau.'],
+  ['Rabona',7,6,'buenos','afternoon',0,7,3.7,20738861,-1,'side',[5.7,3.25,-5.4,43,.87],
+    'Le trois quarts dégage la jambe croisée de Tano et suit les croix bleu ciel au-dessus du plongeon.'],
+  ['Bico',6,8,'rio','afternoon',0,0,-1.2,13411761,1,'game',null,
+    'La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le premier poteau.'],
   ['Boulè',2,5,'douala','afternoon',1,4,2.2,5571764,-1,'low',[5.4,1.35,-2.4,42,.84],
     'La gerbe turquoise de Naomi marque un rebond avant la parade au ras du sol.'],
   ['Tiraggiro',8,9,'naples','afternoon',0,3,-4,1468588,1,'game',null,
@@ -23,8 +23,10 @@ export const shots=takes.map(([special,home,guest,stadium,light,actor,x,z,seed,a
   const release=home===6?111:117
   const press=release-(home===6?29:69)
   const [distance,height,dx,fov,aimY]=lens??[]
+  // À Naples et Kribi, finir sur le contact du filet avant que l’étoile ne passe devant le ballon.
+  const rate=stadium==='naples'||stadium==='kribi'?1.8:2
   return {id:'b0'+(i+1),section:'specials',frames:120,special,reason,seed,teams:[home,guest],stadium,light,
-    view,camera:lens?{distance,height,dx,fov,aimY}:{},offset:0,rate:2,actor,start:[x,z],dual:false,
+    view,camera:lens?{distance,height,dx,fov,aimY}:{},offset:0,rate,actor,start:[x,z],dual:false,
     // Laisser libre le couloir entre la caméra latérale et le ballon.
     put:{3:{x:4,z:-7},4:view==='game'?{x:13,z:9}:z>0&&!actor?{x:-4,z:12}:{x:1,z:11},
       7:home===2?{x:5,z:-12}:{x:12,z:-10},6:{x:-1,z:6},[actor?0:1]:{x:-1,z:-6}},

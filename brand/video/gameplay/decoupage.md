@@ -17,14 +17,14 @@ Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images 
 | a11 | 1230–1320 | 20.50–22.00 | biyem | Mboms / Têtus | side A | Le duel se termine par un saut. Le travelling garde la glissade et le ballon soulevé dans le même cadre. |
 | b01 | 1320–1440 | 22.00–24.00 | chezln | Mboms / Brume | side A | LN ouvre sur sa foudre jaune. Le tir monte sous la transversale au second poteau. |
 | b02 | 1440–1560 | 24.00–26.00 | biyem | Têtus / N. Bell | wide A | Les pétales roses de Mélissa redescendent derrière le gardien. |
-| b03 | 1560–1680 | 26.00–28.00 | buenos | Pillos / Lisos | low B | Le profil bas dégage la jambe croisée de Tano et le chapelet de croix bleu ciel. |
-| b04 | 1680–1800 | 28.00–30.00 | rio | Lisos / Lampi | game A | La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le poteau. |
+| b03 | 1560–1680 | 26.00–28.00 | buenos | Pillos / Lisos | side A | Le trois quarts dégage la jambe croisée de Tano et suit les croix bleu ciel au-dessus du plongeon. |
+| b04 | 1680–1800 | 28.00–30.00 | rio | Lisos / Lampi | game B | La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le premier poteau. |
 | b05 | 1800–1920 | 30.00–32.00 | douala | N. Bell / Filous | low B | La gerbe turquoise de Naomi marque un rebond avant la parade au ras du sol. |
 | b06 | 1920–2040 | 32.00–34.00 | naples | Lampi / Foxes | game A | La vue du dessus révèle toute la courbure de la torsade de Ciro au second poteau. |
 | b07 | 2040–2160 | 34.00–36.00 | kribi | Sel / Mboms | wide A | Le cadre laisse monter le trait de pluie de Manou au-dessus du but avant la chute. |
 | b08 | 2160–2280 | 36.00–38.00 | tokyo | Neko / Têtus | side A | Le S violet de Sōta répond aux néons d’Ikebukuro et termine dans les filets. |
 | c01 | 2280–2400 | 38.00–40.00 | paris | Filous / Lisos | game A | Sur le bitume de Dupleix, Cléo reprend la passe d’Issa en première intention. Le dessus révèle le lien. |
-| c02 | 2400–2580 | 40.00–43.00 | biyem | Mboms / Têtus | game A | Le Triangle du Bloc se lit en entier. La diagonale de Nono trouve Aïcha pour une frappe enroulée. |
+| c02 | 2400–2580 | 40.00–43.00 | biyem | Mboms / Têtus | game A | Le Triangle du Bloc se lit en entier. Aïcha remet dans la course de Nono qui finit en première intention. |
 | c03 | 2580–2760 | 43.00–46.00 | tokyo | Neko / Têtus | wide B | Les deux remises inversées de Néon dessinent le zigzag de Tokyo avant l’extérieur du pied. |
 | c04 | 2760–2880 | 46.00–48.00 | kribi | Sel / Têtus | side A | Le Filet de pêcheur de Cédric se tend derrière ses épaules. La frappe croisée reste dans ses mains. |
 | c05 | 2880–3000 | 48.00–50.00 | rio | Lisos / Têtus | side A | Une vue plus haute découvre les aimants au sol d’Ímã et le retour du ballon vers Cauê. |
@@ -51,7 +51,7 @@ Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images 
 - 2280–2370 · Team plays.
 - 2760–2880 · Keepers have powers too.
 - 3240–3330 · 10 stadiums.
-- 236–240 · noir sur le premier but
+- 234–240 · noir sur le premier but
 - 3538–3540 · éclair avant la finale
 - 3960–4080 · logo du jeu
 - 3972–4080 · Play in your browser · petitgoal.lndev.me

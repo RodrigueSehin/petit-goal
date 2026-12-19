@@ -2,9 +2,9 @@
 function combination(id,club,seed,stadium,light,x,z,keys,reason){
   const direct=club===5
   return {id,section:'combos',frames:direct?120:180,reason,seed,teams:[club,direct?6:1],stadium,light,
-    view:club===10?'wide':'game',camera:club===10?{distance:9.6,height:5.9,dx:-3.8,fov:43,aimY:.77}:{},
+    view:club===10?'wide':'game',camera:club===10?{distance:6.2,height:5.9,dx:-8.2,fov:43,aimY:.77}:{},
     offset:0,rate:direct?2:1,actor:0,start:[x-5,z+3],dual:false,
-    put:{1:{x,z},6:{x:direct?-2:x-1,z:direct?8:z+6},3:{x:12,z:-7},4:{x:11,z:10},7:{x:6,z:-7}},
+    put:{1:{x,z},6:direct?{x:-2,z:8}:club===0?{x:10,z:-3}:{x:x-1,z:z+6},3:{x:12,z:-7},4:{x:11,z:10},7:{x:6,z:-7}},
     state:{age:1,meter:[direct?0:30,0]},keys,away:[]}
 }
 
@@ -20,12 +20,12 @@ function save(id,club,seed,stadium,light,x,z,aim,camera,reason){
 }
 
 export const shots=[
-  combination('c01',5,10,'paris','afternoon',8.5,1.85,
-    [[0,58,{x:.78,z:-.28}],[58,59,{pass:true}],[76,77,{shoot:true}]],
+  combination('c01',5,12,'paris','afternoon',8.5,1.85,
+    [[0,96,{x:.78,z:-.28}],[96,97,{pass:true}],[114,115,{shoot:true}]],
     'Sur le bitume de Dupleix, Cléo reprend la passe d’Issa en première intention. Le dessus révèle le lien.'),
-  combination('c02',0,5,'biyem','afternoon',10,-1.35,
-    [[12,13,{team:true}]],
-    'Le Triangle du Bloc se lit en entier. La diagonale de Nono trouve Aïcha pour une frappe enroulée.'),
+  combination('c02',0,12,'biyem','afternoon',10,-1.35,
+    [[0,56,{x:.79}],[56,57,{team:true}]],
+    'Le Triangle du Bloc se lit en entier. Aïcha remet dans la course de Nono qui finit en première intention.'),
   combination('c03',10,3,'tokyo','dusk',8,-1.35,
     [[0,35,{x:.79}],[35,36,{team:true}]],
     'Les deux remises inversées de Néon dessinent le zigzag de Tokyo avant l’extérieur du pied.'),
