@@ -112,7 +112,12 @@ def distribute(v):
         # Sleeve (le repère du bras sans sa torsion) et sa tête à l'empiècement.
         w=v['w']
         arm=w.pop('Arm'+s,0);chest=w.pop('Chest',0)
-        head=max(chest,[.5,.2][j]*(arm+chest)) if j<2 else chest
+        # Tête de manche : la peau qu'elle couvre tient à 40 % à la clavicule
+        # et au thorax jusqu'à 3 cm sous l'épaule. Avec 20 % seulement, bras
+        # levé devant, le devant de la manche entrait dans le haut du torse
+        # (touche : 230 croisements en match simulé).
+        shares=[.5,.2,0] if zone.startswith('long') else [.6,.42,.18]
+        head=max(chest,shares[j]*(arm+chest)) if j<3 else chest
         w['Yoke'+s]=head;w['Sleeve'+s]=arm+chest-head
         if zone.startswith('long'):
             # Du coude au poignet, la manche longue plie exactement comme la

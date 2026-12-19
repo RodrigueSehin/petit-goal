@@ -76,6 +76,10 @@ export function testFit(){
 const rythme=angle=>Math.min(18,Math.max(0,.15*(angle-30)))
 const gestes={
  touche:{vitesse:0,jeu:(r,u)=>{for(const l of r.limbs){l.upper.setLocalEulerAngles(-165*u,0,0);l.lower.setLocalEulerAngles(-35*u,0,0)}}},
+ // Touche du jeu : ballon tenu derrière la tête, bras levés devant à 140°,
+ // coudes pliés. La manche frôlait la tempe et le haut du torse. Joueurs de
+ // champ seulement : le gardien ne fait pas de touche.
+ ballon:{vitesse:0,champ:true,jeu:(r,u)=>{for(const [k,l] of r.limbs.entries()){l.upper.setLocalEulerAngles(-140*u,0,(k?-1:1)*16*u);l.lower.setLocalEulerAngles(-115*u,0,0)}}},
  // Rythme scapulo-huméral de patron.py : la clavicule prend 0,15° par degré
  // au-delà de 30°, 18° au plus. Au-delà de 135° sur le côté, la cloche de la
  // manche touche l'oreille : le geste s'arrête là.
@@ -170,6 +174,7 @@ export function testGestes(){
   const bras=part==='Keeper'?brasCouverts(r,id,m,count(part),b):null
   const peau=bras?bras.reste:b
   for(const [nom,g] of Object.entries(gestes)){
+   if(g.champ&&part==='Keeper')continue
    const p={x:0,z:0,vx:0,vz:g.vitesse,id}
    motion(p,.2,0,false)
    for(let i=0;i<60;i++){

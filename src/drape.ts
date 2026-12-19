@@ -93,7 +93,7 @@ export function drape(root:GraphNode){
  const spine=node('Spine')!,chest=node('Chest')!,pelvis=node('Pelvis')!
  const collar=node('Collar')!,bib=node('Bib')!
  const cotes=['L','R'].map((s,i)=>({signe:i?-1:1,yoke:node('Yoke'+s)!,back:node('Back'+s)!,clav:node('Clavicle'+s)!,
-  arm:node('Arm'+s)!,fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,devant:0,
+  arm:node('Arm'+s)!,thigh:node('Thigh'+s)!,shin:node('Shin'+s)!,cuisse:{a:new Vec3(),b:new Vec3(),r:.13} as Capsule,fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,devant:0,
   epaule:new Vec3((i?-1:1)*EPAULE[0],EPAULE[1],EPAULE[2]),
   coude:new Vec3(),d0:new Vec3((i?-1:1)*(EPAULE[0]-EMPIECEMENT[0]),EPAULE[1]-EMPIECEMENT[1],0),
   pivot:new Vec3((i?-1:1)*EMPIECEMENT[0],EMPIECEMENT[1],0),capsule:{a:new Vec3(),b:new Vec3(),r:.045} as Capsule}))
@@ -208,6 +208,9 @@ export function drape(root:GraphNode){
   for(const c of cotes){
    inverse.transformPoint(c.fore.getPosition(),c.capsule.a)
    inverse.transformPoint(c.hand.getPosition(),c.capsule.b)
+   // Cuisse, du haut de la jambe du short au genou : rayon du short + 25 mm.
+   inverse.transformPoint(c.thigh.getPosition(),c.cuisse.a)
+   inverse.transformPoint(c.shin.getPosition(),c.cuisse.b)
   }
  }
  /** Sort la particule i de la capsule, avec frottement. */
@@ -321,6 +324,8 @@ export function drape(root:GraphNode){
    for(let i=0;i<2*N;i++){
     if(i<N){repousser(i,cotesCage);repousser(i,ventre)}
     else repousser(i,bassin)
+    // Cuisse levée (tacle glissé, frappe en course) : l'ourlet passe devant.
+    repousser(i,cotes[0].cuisse);repousser(i,cotes[1].cuisse)
     const k=i%N
     if(k>=1&&k<=3)repousser(i,cotes[0].capsule)
     else if(k>=5)repousser(i,cotes[1].capsule)

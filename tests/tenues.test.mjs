@@ -221,10 +221,10 @@ test('Niveau léger • pas de particules, charnières et pilotes sans retard',(
  for(let k=0;k<90;k++){frame(1,null,null,k/60*13.5);const z=hem(12).z-rest[1].z;low=Math.min(low,z);high=Math.max(high,z)}
  assert.ok(high-low>=.03&&high-low<=.15,String(high-low))
 })
-test('Traversées sur les gestes élargis • bras levés, buste tourné, clavicules, bassin, frappe, garde ; maillot de gardien compris',()=>{
+test('Traversées sur les gestes élargis • touche ballon derrière la tête, bras levés, buste tourné, clavicules, bassin, frappe, garde ; maillot de gardien compris',()=>{
  const fit=testGestes()
  console.log('Gestes élargis',fit)
- assert.ok(fit.poses>=240)
+ assert.ok(fit.poses>=260)
  assert.equal(fit.contacts,0)
 })
 test('Plis de tension • nuls au repos, pilotés par le bras en avant, le buste tourné et le buste penché',()=>{

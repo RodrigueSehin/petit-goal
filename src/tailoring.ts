@@ -239,6 +239,12 @@ export function tailoring(root:GraphNode,targets:MorphInstance[]=[],options:{leg
     const up=clamp((tissu.elevation(i)*deg-75)/55)
     if(up>0)arm.sleeve.setLocalPosition(slide.copy(arm.axis).mulScalar(-.06*up).add(arm.sleeve.getLocalPosition()))
     else if(!pose)arm.sleeve.setLocalPosition(arm.home)
+    // Bras levé devant (touche, ballon derrière la tête) : la manche
+    // s'aplatit contre le bras côté tempe au lieu d'y entrer (axe X du
+    // repère sans torsion, qui regarde la tête dans ce geste) : moitié de
+    // son ampleur à 130°. L'ouverture garde 28 mm sous le bras.
+    const serre=1-.5*up*clamp(tissu.devant(i)/.5)
+    arm.sleeve.setLocalScale(serre,1,1)
    }
    arm.cuff.setLocalEulerAngles(clamp(arm.a.angle,-7,7),0,0)
    // Le poignet de la manche longue suit la pronation de l'avant-bras (src/corps/index.ts), puis bat.
