@@ -1,5 +1,5 @@
 import { Twilight, type lightAt } from './twilight'
-import { HOME_STADIUM, type Stadium } from './stadiums'
+import type { Stadium } from './stadiums'
 import { makeLanterns } from './lanterns'
 import * as pc from 'playcanvas'
 
@@ -154,7 +154,7 @@ function skyMaps(device:pc.GraphicsDevice) {
     return tex
   })
 }
-export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.Entity){
+export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.Entity,stadium:Stadium){
   const maps=skyMaps(app.graphicsDevice)
   const mat=new pc.StandardMaterial()
   mat.useLighting=false;mat.useFog=false;mat.diffuse.set(0,0,0)
@@ -210,7 +210,7 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   const edge=tones('#deeaff','#ffd7ab','#c2deff')
   const shade=app.graphicsDevice.scope.resolve('pgNight')
   const motion=matchMedia('(prefers-reduced-motion:reduce)')
-  let stadium:Stadium=HOME_STADIUM,last:ReturnType<typeof lightAt>|undefined
+  let last:ReturnType<typeof lightAt>|undefined
   let localLight=color(stadium.light)
   const apply=(state:ReturnType<typeof lightAt>)=>{
     last=state

@@ -2,7 +2,7 @@ import * as pc from 'playcanvas'
 import {footprint} from './sole'
 import type {Shadow} from './fabric'
 import { paintCourt } from './stadiumFloor'
-import { HOME_STADIUM,stadiumById,type StadiumId } from './stadiums'
+import { stadiumById,type HomeBackdrop,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
 import { PITCH, SMALL_PITCH, type Pitch } from './match'
@@ -33,7 +33,7 @@ function ballPaint(){
   c.putImageData(im,0,0)
   return c
 }
-export function makePitch(app:pc.Application,capacity:number) {
+export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) {
   const mat=(hex:string,map?:CanvasRenderingContext2D,flat=false)=>{
     const m=new pc.StandardMaterial()
     m.diffuse.fromString(hex)
@@ -63,7 +63,7 @@ export function makePitch(app:pc.Application,capacity:number) {
   const coating=mat('#ffffff')
   const court=obj('plane',coating,0,0,0,2560/PX,1,1536/PX)
   let key=''
-  function updateGrass(clock:number,small=false,id:StadiumId=HOME_STADIUM.id){
+  function updateGrass(clock:number,small=false,id:StadiumId=home.id){
     const next=id+Number(small)
     if(next!==key){
       const style=stadiumById(id)

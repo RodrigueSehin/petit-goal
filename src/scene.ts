@@ -46,6 +46,7 @@ import { winnerCeremony } from './cup/ceremony.ts'
 import { resultPose } from './resultPose.ts'
 import { result } from './ui/report.ts'
 import { makePitch } from './pitch'
+import { HOME_STADIUM, type HomeBackdrop } from './stadiums'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
 import { names } from './roster'
@@ -96,7 +97,7 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
   return {corps,gaze:gaze(entity,get('_Head'),id),down:0,lod,mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export type PlayerRig=ReturnType<typeof rig>
-export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void) {
+export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void,home:HomeBackdrop=HOME_STADIUM) {
   stage(0,bi('On trace les lignes…','Marking out the pitch…'))
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -120,7 +121,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rim=new pc.Entity('Ciel')
   rim.addComponent('light',{type:'directional',color:new pc.Color(.87,.93,1),intensity:.41})
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
-  const pitch=makePitch(app,names.length)
+  const pitch=makePitch(app,names.length,home)
   const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=pitch
   const lostBall=ball.clone()
   ball.parent!.addChild(lostBall)
@@ -130,13 +131,13 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   secondMat.emissive.set(0,.87,1);secondMat.diffuse.set(.1,.73,1);secondMat.update()
   partnerRing.render!.material=secondMat
   ring.parent!.addChild(partnerRing);partnerRing.enabled=false
-  const timeOfDay=makeSky(app,sun,rim,cam)
+  const timeOfDay=makeSky(app,sun,rim,cam,home)
   const kit=legacy?'players.glb':'motion.glb'
   const read=modelStreams([kit,'town.glb','anims.glb'],localAsset,stage)
   const [players,neighborhood]=await Promise.all([
     glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips)
   ])
-  const animate=animateNeighborhood(neighborhood,app)
+  const animate=animateNeighborhood(neighborhood,app,home)
   // Inscrit avant l'encre et les rigs : le filet de la couche corps et le regard passent ainsi avant les
   // ombres de contact du tissu et la simulation des cheveux, inscrites à la création des rigs.
   let avantRendu=()=>{}
@@ -162,7 +163,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const staging:Stage={view:TOP,hero:-1,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
   const vfxOptions={goal:0,quiet:false,top:true,charge:0}
   const protect=protectPlay(cam.camera!)
-  const playRally=courtyard(rigs,shadows,ball,cam,ballShadow)
+  const playRally=courtyard(rigs,shadows,ball,cam,ballShadow,home)
   let courtTime=0
   const full=new pc.Vec4(0,0,1,1),right=new pc.Vec4(.35,0,.65,1),top=new pc.Vec4(0,.45,1,.55)
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -726,7 +727,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const overlay=flare
       if(overlay){
         overlay.save()
-        overlay.fillStyle='#08252cea';overlay.fillRect(8,83,314,106)
+        overlay.fillStyle='#08252cea';overlay.fillRect(8,83,314,30+19*routes[m.stadium.id].length)
         overlay.font='bold 12px system-ui';overlay.fillStyle='#ffdd45'
         overlay.fillText('F8   •   −160 m                  0                  +160 m',17,100)
         for(const [index,r] of routes[m.stadium.id].entries()){

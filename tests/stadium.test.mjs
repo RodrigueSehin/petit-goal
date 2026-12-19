@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
 import {Match} from '../src/match.ts'
-import {STADIUMS,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
+import {STADIUMS,HOME_STADIUM,chooseHomeBackdrop,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
 import {buildTown} from '../src/stadiumTown.ts'
 import {animateNeighborhood} from '../src/neighborhood.ts'
 import {paintCourt} from '../src/stadiumFloor.ts'
@@ -124,18 +124,28 @@ test('Stades • géométries, formats de but, foule, rendu allégé et libérat
   }
 }))
 
-test('Stades • la terrasse de LN revient au menu, Chez Mado garde sa boutique',()=>nullScene(app=>{
+test('Accueil • les deux décors ont la même probabilité et le match reste chez LN par défaut',()=>{
+  assert.equal(chooseHomeBackdrop(0).id,'chezln')
+  assert.equal(chooseHomeBackdrop(.499999).id,'chezln')
+  assert.equal(chooseHomeBackdrop(.5).id,'biyem')
+  assert.equal(chooseHomeBackdrop(.999999).id,'biyem')
+  assert.equal(HOME_STADIUM.id,'chezln')
+})
+
+for(const home of [chooseHomeBackdrop(.25),chooseHomeBackdrop(.75)])
+test('Accueil • retour au décor initial après un match, '+home.name,()=>nullScene(app=>{
   const root=new pc.Entity('centre'),store=new pc.Entity('02 • Chez Mado'),fan=new pc.Entity('Fan0')
   app.root.addChild(root);root.addChild(store);root.addChild(fan)
-  const draw=animateNeighborhood(root,app),changes=[]
+  const draw=animateNeighborhood(root,app,home),changes=[]
   app.on('stadium:changed',v=>changes.push(v.id))
-  for(const [i,id] of [undefined,'chezln','biyem','tokyo','tokyo','kribi',undefined].entries()){
+  const other=home.id==='biyem'?'chezln':'biyem'
+  for(const [i,id] of [undefined,home.id,other,'tokyo','tokyo','kribi',undefined,undefined].entries()){
     draw(i,false,id?game(id):undefined)
     assert.equal(app.root.children.length,2)
-    assert.equal(store.enabled,id==='biyem')
+    assert.equal(store.enabled,(id??home.id)==='biyem')
     assert.ok(fan.enabled)
   }
-  assert.deepEqual(changes,['chezln','biyem','tokyo','kribi','chezln'])
+  assert.deepEqual(changes,[home.id,other,'tokyo','kribi',home.id])
 }))
 
 test('Stades • le marquage suit la surface et les dimensions des deux terrains',()=>{

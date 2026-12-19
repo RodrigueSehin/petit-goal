@@ -4,6 +4,7 @@ import {GraphNode,Vec3} from 'playcanvas'
 import {joueur} from './fixtures/vivant.mjs'
 import {courtyard} from '../src/courtyard.ts'
 import {rally} from '../src/rally.ts'
+import {HOME_STADIUM,stadiumById} from '../src/stadiums.ts'
 import {planted,roulis} from '../src/sole.ts'
 
 const ids=[0,1,3]
@@ -31,13 +32,13 @@ test('Cour • les échanges varient avec le tirage, jamais avec la fréquence d
 })
 
 // motion.glb, couche corps et correction de semelle identiques au jeu.
-function court(){
+function court(home=HOME_STADIUM){
   const rigs=Array.from({length:8},(_,i)=>joueur(i))
   const root=new class extends GraphNode{get enabled(){return true}}()
   const shadows=rigs.map(()=>new GraphNode()),ball=new GraphNode(),shade=new GraphNode(),camera=new GraphNode()
   camera.camera={}
   for(const node of [...rigs.map(r=>r.entity),...shadows,shade])root.addChild(node)
-  const pose=courtyard(rigs,shadows,ball,camera,shade,seeded(33))
+  const pose=courtyard(rigs,shadows,ball,camera,shade,home,seeded(33))
   const frame=(t,dt,aspect=16/9)=>{
     for(const r of rigs)r.debut()
     return pose(t,aspect,id=>{
@@ -49,6 +50,21 @@ function court(){
   }
   return {frame,rigs,ball,shade,shadows,camera}
 }
+
+test('Accueil • la caméra, le trio et le ballon se décalent ensemble devant chaque enseigne',()=>{
+  const ln=court(),mado=court(stadiumById('biyem'))
+  for(const aspect of [16/9,390/844]){
+    for(const [view,x] of [[ln,.65],[mado,9.9]]){
+      view.frame(0,0,aspect)
+      assert.ok(Math.abs(view.camera.getPosition().x-x)<.001)
+    }
+    assert.equal(ln.camera.camera.fov,mado.camera.camera.fov)
+    for(const node of [view=>view.ball,...ids.map(i=>view=>view.rigs[i].entity)]){
+      const dx=node(mado).getPosition().x-node(ln).getPosition().x
+      assert.ok(Math.abs(dx-(9.9-.65))<.001)
+    }
+  }
+})
 
 test('Cour • le pied retrouve son appui sans décalage ni inversion du genou',()=>{
   for(const hz of [24,30,60]){

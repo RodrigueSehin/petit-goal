@@ -45,8 +45,12 @@ export const STADIUMS = [
 ] as const satisfies readonly Profile[]
 export type StadiumId=typeof STADIUMS[number]['id']
 export type Stadium=typeof STADIUMS[number]
-// L’ordre de STADIUMS sert au réseau. L’accueil et l’affiche initiale ont leur propre choix.
+// L’ordre de STADIUMS sert au réseau. L’affiche initiale reste chez LN.
 export const HOME_STADIUM=STADIUMS.find(s=>s.id==='chezln')!
+export function chooseHomeBackdrop(draw:number){
+  return draw<.5?HOME_STADIUM:STADIUMS.find(s=>s.id==='biyem')!
+}
+export type HomeBackdrop=ReturnType<typeof chooseHomeBackdrop>
 // Les tirs au but reconnaissent encore la terre et le sable par leur nom d’origine.
 const surfaces:Record<Stadium['surface'],string>={
   'Latérite et herbe':'Red earth and grass','Terre humide':'Wet dirt','Herbe rase':'Short grass',

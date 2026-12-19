@@ -16,7 +16,7 @@ import './squadPicker.css'
 import {squadPicker,selectedStadium} from './squadPicker'
 import {club,getSquads,setSquads} from './squads'
 import {teamInstruction,smallInstruction,plays} from './combos'
-import {chooseStadium,HOME_STADIUM,STADIUMS} from './stadiums'
+import {chooseHomeBackdrop,chooseStadium,STADIUMS} from './stadiums'
 import './arcade.css'
 import './street.css'
 import './matchday.css'
@@ -55,6 +55,9 @@ import { Victory } from './cup/victory'
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
 const el=(id:string)=>document.getElementById(id)!
 const set=(id:string,s:string)=>{if(el(id).textContent!==s)el(id).textContent=s}
+// Un seul tirage par chargement, indépendant du terrain choisi pour le match.
+const homeBackdrop=chooseHomeBackdrop(Math.random())
+set('loaderCity',homeBackdrop.city+'  ★  '+homeBackdrop.name)
 // Ces fragments ne proviennent que des libellés du jeu et des pictogrammes locaux.
 const fragments=new Map<string,string>()
 function promptHtml(id:string,html:string){
@@ -164,12 +167,16 @@ function changePeriod(value:Period){
 }
 const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod)
 function locationLabel(){
+ set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de LN','LN’s terrace'):yard())
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
- if(label)label.innerHTML='<svg><use href="#pin"/></svg>'+(venue?(venue.name+' <em>·</em> '+venue.city).toUpperCase():bi('TERRAIN SURPRISE','RANDOM PITCH'))
+ if(label){
+   label.setAttribute('title',bi('Terrain du prochain match','Next match pitch'))
+   label.innerHTML='<svg><use href="#pin"/></svg>'+(venue?(venue.name+' <em>·</em> '+venue.city).toUpperCase():bi('TERRAIN SURPRISE','RANDOM PITCH'))
+ }
 }
 function pitchLabel(){
- const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?HOME_STADIUM:game.stadium
+ const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?homeBackdrop:game.stadium
  el('pitch').setAttribute('aria-label','Petit Goal, '+venue.name+bi(' à ',' in ')+venue.city)
 }
 locationLabel()
@@ -459,7 +466,7 @@ setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'
   if(s==='pause'&&state!=='guide'){freeze();audio.pause(true);duo.paused(true)}
-  set('where',s==='guide'&&guideFrom==='home'?HOME_STADIUM.name:game.stadium.name)
+  set('where',s==='guide'&&guideFrom==='home'?homeBackdrop.name:game.stadium.name)
   modal.classList.toggle('manual',s==='guide')
   el('gameSettings').hidden=el('guideTabs').hidden=el('guideCombo').hidden=s!=='guide'
   modal.classList.remove('settingsOpen')
@@ -740,7 +747,7 @@ const ends=endScreens({
   change:()=>{home();clubs.open()},skip:advanceShow,
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
 })
-createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
+createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scene=>{
   freeze=()=>freezeFrame(scene.app,el('pitch') as HTMLCanvasElement,el('frozenMatch') as HTMLCanvasElement)
   let touched:number|undefined
   window.addEventListener('pointerdown',e=>{

@@ -3,11 +3,11 @@ import { atteindre, jambe } from './corps/ik.ts'
 import { planted, roulis } from './sole.ts'
 import { rally, type Touch, type Flight } from './rally.ts'
 import type { PlayerRig } from './scene.ts'
+import type { HomeBackdrop } from './stadiums.ts'
 
 const {sin,cos,PI}=Math
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t)
-// Garder l’enseigne de la terrasse dans l’axe du trio, même en portrait.
-const baseX=.65,baseZ=-8.45,rad=PI/180
+const baseZ=-8.45,rad=PI/180
 const trio=[
   {id:0,x:-1.14,z:0,yaw:35},
   {id:1,x:1.14,z:-.11,yaw:-34},
@@ -20,7 +20,9 @@ const pitch=-8
 const shoe=new Quat().setFromEulerAngles(pitch,0,0).transformVector(new Vec3(0,.194,.25))
 const local=new Vec3(),pole=new Vec3(),target=new Vec3(),tilt=new Quat()
 
-export function courtyard(rigs:PlayerRig[],shadows:Entity[],ball:Entity,cam:Entity,ballShadow:Entity,random=Math.random){
+export function courtyard(rigs:PlayerRig[],shadows:Entity[],ball:Entity,cam:Entity,ballShadow:Entity,home:HomeBackdrop,random=Math.random){
+  // Cadrer le trio devant la terrasse ou la boutique, même en portrait.
+  const baseX=home.id==='chezln'?.65:9.9
   const play=rally(random)
   const actors=trio.map(({id,x,z,yaw})=>{
     const r=rigs[id],rotation=new Quat().setFromEulerAngles(0,yaw,0)

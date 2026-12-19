@@ -3,7 +3,6 @@ import {bi,english,onLanguageChange} from './i18n.ts'
 // Libellés fixes d'index.html, avant l'initialisation des écrans interactifs.
 // On conserve les icônes SVG et les espaces autour des balises imbriquées.
 const labels:Record<string,string>={
-  'La terrasse de LN':'LN’s terrace',
   'Tourne ton téléphone pour mieux voir le terrain':'Turn your phone sideways for a better view',
   'Cameroun':'Cameroon','3 CONTRE 3':'3 VS 3','FACE À L’IA':'AGAINST AI',
   'Choisir les équipes et le terrain':'Choose teams and pitch','Équipes et terrain':'Teams and pitch',
