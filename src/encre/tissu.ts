@@ -71,6 +71,10 @@ float tissuPlisOmbre(){
     o=max(o,tissuOnde((p.y-1.17)/.05,poids*aisselle*devant));
     float omoplate=smoothstep(.0,.05,x)*(1.-smoothstep(.15,.2,x))*smoothstep(1.16,1.22,p.y)*(1.-smoothstep(1.3,1.34,p.y));
     o=max(o,tissuOnde((p.y-1.2+.35*x)/.06,.8*poids*omoplate*dos));
+    // Bras levé : le flanc se tend de l'aisselle à la taille, plis obliques
+    // qui descendent vers le milieu, devant et dos (touche, sprint).
+    float flanc=smoothstep(.09,.15,x)*smoothstep(.99,1.04,p.y)*(1.-smoothstep(1.2,1.25,p.y));
+    o=max(o,tissuOnde((p.y-1.+.6*(x-.12))/.055,poids*flanc*tronc));
   }
   // Buste penché : deux plis de compression en travers du ventre.
   float ventre=smoothstep(1.03,1.07,p.y)*(1.-smoothstep(1.15,1.19,p.y))*(1.-smoothstep(.1,.17,abs(p.x)));
@@ -88,9 +92,9 @@ const lumiere=`
 // le dessin garde clair : elle multiplie la couleur finale, avec un bord net.
 // Le fond d'une ouverture est encore plus sombre que l'ombre portée.
 const couleur=`
-  color*=mix(vec3(1.),vec3(.54,.48,.63),smoothstep(.5,.62,tissuOmbre));
-  color*=1.-.2*smoothstep(.93,1.,tissuOmbre);
-  color*=mix(vec3(1.),vec3(.74,.7,.8),tissuPlisOmbre());`
+  color*=mix(vec3(1.),vec3(.44,.39,.55),smoothstep(.5,.62,tissuOmbre));
+  color*=1.-.35*smoothstep(.93,1.,tissuOmbre);
+  color*=mix(vec3(1.),vec3(.6,.56,.7),tissuPlisOmbre());`
 
 export const tissu={
  /** Uniformes, varyings et fonctions GLSL, avant combineColor. */

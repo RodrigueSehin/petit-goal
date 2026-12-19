@@ -26,14 +26,16 @@ const HAUT=[.016,-.128,.014],BAS=[.016,-.153,.013]
 // ——— Réglages ———
 /** Rappel vers la forme de repos, par sous-pas : 3 % ≈ 3,3 Hz. */
 const RAPPEL=.03
-/** Vitesse conservée par sous-pas : 0,87 ≈ amortissement 0,40. */
-const INERTIE=.87
-/** Part de l'accélération du joueur transmise au tissu, et saut de vitesse maximal par image (m/s). */
-const ENTRAINEMENT=1.2,SAUT=1.6
+/** Vitesse conservée par sous-pas : 0,9 ≈ amortissement 0,33 (0,87 avant : le tissu ne rebondissait pas assez pour se voir). */
+const INERTIE=.9
+/** Part de l'accélération du joueur transmise au tissu (au freinage : FREIN), et saut de vitesse maximal par image (m/s). */
+const ENTRAINEMENT=1.2,FREIN=3,SAUT=1.6
 /** Le tissu pend : part de l'inclinaison du buste convertie en déport. */
 const PENTE=[26,52]
 /** Bornes autour de la position de repos : mi-hauteur, ourlet. */
-const BORNE=[.04,.09]
+const BORNE=[.04,.13]
+/** L'ourlet de devant a la place de partir loin : rien devant lui. */
+const DEVANT=.03
 /** Frottement : part du glissement retirée au contact. */
 const FROTTEMENT=.4
 /** Débattement maximal d'un os d'ourlet. */
@@ -125,8 +127,8 @@ export function drape(root:GraphNode){
  }
  const long=[Math.hypot(...HAUT),Math.hypot(...HAUT)+Math.hypot(...BAS)]
  // Capsules du corps, dans le repère de leur os puis dans celui de Body.
- const bassin={a:new Vec3(),b:new Vec3(),r:.14},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
- const yaw=new Spring(.09),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
+ const bassin={a:new Vec3(),b:new Vec3(),r:.15},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
+ const yaw=new Spring(.09),retard=new Spring(.12),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
  const penche=new Quat(),qDrape=new Quat(),pDrape=new Vec3(),qBuste=new Quat(),pBuste=new Vec3()
  let pret=false,avance=0
  const versBody=(local:Vec3,out:Vec3)=>qDrape.transformVector(local,out).add(pDrape)
@@ -140,8 +142,13 @@ export function drape(root:GraphNode){
   const tour=lacet(qBuste,qA)
   if(leger||coupure){yaw.x=.85*tour;yaw.v=0;dx.x=.8*clamp(pBuste.x,-.04,.04);dx.v=0;dz.x=.8*clamp(pBuste.z,-.04,.04);dz.v=0}
   else{yaw.follow(.85*tour,dt);dx.follow(.8*clamp(pBuste.x,-.04,.04),dt);dz.follow(.8*clamp(pBuste.z,-.04,.04),dt)}
+  // Le joueur tourne : le bas du maillot garde un temps son orientation
+  // dans le monde, puis rattrape le buste (demi-tour, crochet). Lacet total
+  // de Drape borné à 14° : au-delà, le bas du maillot entre dans le short.
+  if(leger||coupure){retard.x=retard.v=0}
+  else{retard.x=clamp(retard.x-e.virage,-.28,.28);retard.follow(0,dt)}
   penche.slerp(penche,qB.slerp(Quat.IDENTITY,qA,.3),k(.09))
-  qDrape.copy(penche).mul(qB.setFromAxisAngle(Vec3.UP,yaw.x/deg))
+  qDrape.copy(penche).mul(qB.setFromAxisAngle(Vec3.UP,clamp(yaw.x+retard.x,-.25,.25)/deg))
   pDrape.set(drape0.x+dx.x,drape0.y,drape0.z+dz.x)
   os.setLocalRotation(qDrape);os.setLocalPosition(pDrape)
   // Empiècements : l'épaule du maillot suit la clavicule comme la peau qu'elle
@@ -267,7 +274,7 @@ export function drape(root:GraphNode){
   avant.set(ancres)
   poserAncres()
   // Le joueur tourne : dans son repère, le tissu libre reste en arrière.
-  const tour=-.35*clamp(e.virage,-.2,.2),co=Math.cos(tour),si=Math.sin(tour)
+  const tour=-.7*clamp(e.virage,-.2,.2),co=Math.cos(tour),si=Math.sin(tour)
   for(let i=0;i<2*N;i++){
    const o=3*i,rx=x[o],rz=x[o+2],qx=p[o],qz=p[o+2]
    x[o]=rx*co+rz*si;x[o+2]=rz*co-rx*si;p[o]=qx*co+qz*si;p[o+2]=qz*co-qx*si
@@ -276,7 +283,10 @@ export function drape(root:GraphNode){
   qA.copy(body.getLocalRotation()).conjugate().transformVector(Vec3.DOWN,vA)
   const gx=vA.x,gz=vA.z
   const limite=SAUT/Math.max(dt,PAS)
-  const fx=-ENTRAINEMENT*clamp(e.ax,-limite,limite),fz=-ENTRAINEMENT*clamp(e.az,-limite,limite)-10*e.vent
+  // Au freinage l'ourlet part devant, dans le vide : entraînement fort. À
+  // l'accélération il recule contre le short : entraînement d'origine.
+  const az=clamp(e.az,-limite,limite)
+  const fx=-ENTRAINEMENT*clamp(e.ax,-limite,limite),fz=-(az<0?FREIN:ENTRAINEMENT)*az-10*e.vent
   avance+=dt
   let pas=0
   const total=Math.min(3,Math.floor(avance/PAS+1e-9))
@@ -329,7 +339,7 @@ export function drape(root:GraphNode){
     const k=i%N
     if(k>=1&&k<=3)repousser(i,cotes[0].capsule)
     else if(k>=5)repousser(i,cotes[1].capsule)
-    const o=3*i,ux=x[o]-cible[o],uy=x[o+1]-cible[o+1],uz=x[o+2]-cible[o+2],d=Math.sqrt(ux*ux+uy*uy+uz*uz),max=BORNE[i<N?0:1]
+    const o=3*i,ux=x[o]-cible[o],uy=x[o+1]-cible[o+1],uz=x[o+2]-cible[o+2],d=Math.sqrt(ux*ux+uy*uy+uz*uz),max=BORNE[i<N?0:1]+(i<N?0:DEVANT*Math.max(0,hems[k].cos))
     if(d>max){
      const s=max/d
      x[o]=cible[o]+ux*s;x[o+1]=cible[o+1]+uy*s;x[o+2]=cible[o+2]+uz*s
