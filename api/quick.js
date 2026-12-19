@@ -6,4 +6,4 @@ import {upstash} from '../server/upstash.mjs'
 const url=process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
 const token=process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
 export default quick(url&&token?redisQuickStore(upstash(url,token)):null,token,
-  {url:process.env.RELAY_URL?.replace(/\/+$/,''),secret:process.env.RELAY_SECRET})
+  {url:process.env.RELAY_URL?.replace(/\/+$/,''),secret:process.env.RELAY_SECRET?.trim()})

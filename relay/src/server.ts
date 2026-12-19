@@ -54,12 +54,22 @@ export class Duo extends Server<Env>{
 export default {
   async fetch(request:Request,env:Env):Promise<Response>{
     const allowed=(env.ALLOWED_ORIGINS??'').split(',').map(s=>s.trim()).filter(Boolean)
+    const secret=(env.RELAY_SECRET??'').trim()
+    const url=new URL(request.url)
+    // Diagnostic : dit si le secret est présent, si l'origine est admise et si
+    // un laissez-passer est valide, sans rien révéler du secret.
+    if(url.pathname==='/check'){
+      const origin=request.headers.get('Origin')??''
+      const pass=readPass(url,url.searchParams.get('room')??'')
+      return Response.json({secret:secret.length>0,origin:allowed.includes(origin),pass:!!pass&&await validPass(pass,secret)},
+        {headers:allowed.includes(origin)?{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}:{'Cache-Control':'no-store'}})
+    }
     return (await routePartykitRequest(request,env,{
       async onBeforeConnect(req,{party,name}){
         if(party!=='duo')return new Response('salle inconnue',{status:404})
         if(!allowed.includes(req.headers.get('Origin')??''))return new Response('origine refusée',{status:403})
         const pass=readPass(new URL(req.url),name)
-        if(!pass||!await validPass(pass,env.RELAY_SECRET))return new Response('laissez-passer refusé',{status:403})
+        if(!pass||!await validPass(pass,secret))return new Response('laissez-passer refusé',{status:403})
       },
       onBeforeRequest:()=>new Response('WebSocket seulement',{status:405})
     }))??new Response('introuvable',{status:404})
