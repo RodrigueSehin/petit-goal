@@ -195,7 +195,7 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
  assert.ok(bilan.arrets>=10)
  assert.ok(bilan.duree[0]>=.6,'plongeon le plus court '+bilan.duree[0])
  assert.equal(bilan.caches,0,'gant devant le visage')
- assert.ok(bilan.debout>=.15,'relevé d\'un genou à debout en '+bilan.debout+' s')
+ assert.ok(bilan.debout>=.2,'relevé d\'un genou à debout en '+bilan.debout+' s')
 })
 
 test('Plongeon repris par le jeu • ballon au pied ou sortie pendant que le corps est à terre : relevé sans saut de pose',()=>{

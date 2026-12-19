@@ -249,7 +249,7 @@ function engager(c:Corps,mem:Memoire,n:Extract<Note,{genre:'jeu'}>){
  const dir=new Vec3(0,0,-s*sens),avant=new Vec3(sens,0,0)
  const ampleur=clamp((ecart-.5)/.4,.5,1)
  const y0=f.pelvis,tv=clamp(.29+.36*(y0-.4),.25,.48)
- mem.vol={s,kb:s>0?0:1,kt:s>0?1:0,t:0,tv,ts:.2,tg:.1,tr:.7,
+ mem.vol={s,kb:s>0?0:1,kt:s>0?1:0,t:0,tv,ts:.2,tg:.1,tr:.95,
   depart:o.entite.getPosition().clone(),dir,avant,carre:eul(0,90*sens,0),vitesse:clamp(Math.abs(p.vz),2.3,3.5)*(.72+.28*ampleur),
   y0,vy:(FLANC+POSE-y0+4.905*tv*tv)/tv,roulis0:Math.abs(f.roll),tangage0:f.tilt,hauteur:clamp((f.y-.3)/1.3),
   tenu:false,agePrise:0,prise:new Vec3(),sol:null,piedHaut:null,piedBas:null,mainHaut:null,mainBas:null,
@@ -266,7 +266,7 @@ function avancer(mem:Memoire,dt:number,n:Extract<Note,{genre:'jeu'}>){
  const v=mem.vol!,{f,p,m}=n
  const o=mem.outils!
  if(mem.orphelin){
-  v.t+=dt*3
+  v.t+=dt*3.6
   if(v.t>=duree(v))mem.vol=null
   return
  }
@@ -442,7 +442,7 @@ function evaluer(v:Vol,bassin:number,tangage:number){
   v.tangage=5
  }else{
   v.phase='relevé';v.u=clamp((t-c)/v.tr)
-  v.y=cle(v.u,[[0,FLANC],[.26,.37],[.48,.68],[.8,Math.min(.77,bassin)],[1,bassin]])
+  v.y=cle(v.u,[[0,FLANC],[.3,.37],[.56,.62],[.8,Math.min(.77,bassin)],[1,bassin]])
   v.roulis=cle(v.u,[[0,COUCHE.roulis],[.26,50],[.55,12],[.8,0]])
   v.contre=cle(v.u,[[0,COUCHE.pente],[.26,0]])
   v.tangage=cle(v.u,[[0,5],[.4,17],[.8,14],[1,tangage]])
