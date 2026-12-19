@@ -36,6 +36,7 @@ import { shoulderNumbers } from './shirtPrint'
 import { makeInk } from './ink'
 import { guardLens, penaltyEntry, penaltyLens, penaltyRun } from './penalty'
 import { makeSky } from './sky'
+import { createRain } from './rain'
 import { movementGraph,readClips } from './locomotion'
 import { creerCorps, type Etat } from './corps/index.ts'
 import { fabric } from './fabric'
@@ -156,6 +157,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const labels=shoulderNumbers(cam.camera!,rigs)
   const effects=createEffects(cam.camera!,rigs)
   const vfx=createVfx(app,cam)
+  const rain=createRain(app,cam)
   const staging:Stage={view:TOP,hero:-1,variant:0,bx:0,by:0,bz:0,slide:false,slideX:0,slideZ:0,penalty:false,demo:-1,lesson:-1,partner:-1,trauma:0,takeAge:0}
   const vfxOptions={goal:0,quiet:false,top:true,charge:0}
   const protect=protectPlay(cam.camera!)
@@ -212,6 +214,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // même si le dernier tir a basculé sur la caméra des penalties.
   const podium=winnerCeremony(app,cam,sun,rigs,shadows,incarner)
   function ceremony(m:Match,elapsed:number,quiet=false){
+    rain.hide()
     const still=quiet||reduced.matches
     const dt=podium.advance(elapsed,still)
     clock+=dt
@@ -252,6 +255,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     // Le squelette se présente au code de jeu comme avant la 0.10.
     for(const r of rigs)r.corps.reprendre()
     if(menu){
+      rain.hide()
       metrics?.hide()
       dress()
       players.enabled=ball.enabled=true
@@ -748,6 +752,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     staging.lesson=options.lesson??-1;staging.partner=partner;staging.trauma=take?.trauma??0;staging.takeAge=take?.age??0
     // `quiet` vaut ici « Réduire les effets » : le système lit lui-même l'option et garde particules et sons.
     vfxOptions.goal=lensTime;vfxOptions.top=view===TOP&&!goal&&!penalty;vfxOptions.charge=charge
+    if(demo>=0||preview!==undefined||take?.replay||penalty||intro)rain.hide()
+    else rain.update(m,m.weatherSeed,quiet||reduced.matches,mobile||vfx.quality.tier==='low',dt)
     // Arrêt sur image : rien n'est redessiné, ni la scène, ni le calque 2D, ni les repères.
     if(vfx.frame(m,dt,vfxOptions,staging)){app.autoRender=false;return}
     effects(m,dt,goal&&lensTime<1.1?null:speech,charge,clock,lensTime,first,slide,reduced.matches?undefined:[bx,by,bz],options.lesson,partner)
@@ -777,6 +783,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   // La galerie utilise les vrais maillages du match, à un mètre du centre.
   function showcase(id:number,dt:number,match?:Match){
+    rain.hide()
     podium.hide()
     lostBall.enabled=false
     cam.camera!.rect=full
@@ -822,6 +829,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // Un seul rendu de la vraie scène. La copie est faite avant effacement de la
   // surface WebGL, sans deuxième contexte ni simulation supplémentaire.
   function scout(match:Match,destination:HTMLCanvasElement){
+    rain.hide()
     podium.hide()
     const small=!match.hasKeepers
     updateGrass(clock,small,match.stadium.id)
@@ -915,6 +923,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   let group:number[]=[],won=false,elapsed=0,pending=0
   window.addEventListener('resize',()=>{pending=1})
   function fullTime(m:Match,face:{canvas:HTMLCanvasElement,id:number},delta:number,quiet:boolean){
+    rain.hide()
     const first=face.canvas!==lastFace
     const still=quiet||reduced.matches
     if(first){

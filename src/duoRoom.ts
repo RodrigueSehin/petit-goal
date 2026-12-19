@@ -271,6 +271,11 @@ export class Room {
     this.waiting.length=0
     this.running=true
     this.game=this.hooks.start(this.setup!)
+    // Session et manche sont déjà communes aux deux appareils, y compris
+    // après reconnexion. Une revanche tire une nouvelle fenêtre de pluie.
+    let weather=this.round
+    for(let i=0;i<this.id.length;i++)weather=Math.imul(weather^this.id.charCodeAt(i),16777619)
+    this.game.weatherSeed=weather>>>0
     if(this.guest)this.viewer=new Playback(this.game,this.round)
     this.status()
   }

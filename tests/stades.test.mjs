@@ -72,6 +72,7 @@ test('Décors 0.8 • deux formats par stade, objets par implantation, mouvement
     const actors=localPeople(town.root)
     assert.ok(actors.length>0,id)
     const children=town.root.children
+    assert.ok(!children.some(n=>n.name==='Averse'),id+' • pluie permanente dans le décor')
     assert.ok(!children.some(n=>/^Public [01]$/.test(n.name)))
     town.update(.12,.12,.1)
     const initial=children.map(n=>n.getLocalTransform().clone())

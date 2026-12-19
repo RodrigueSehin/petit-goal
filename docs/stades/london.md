@@ -1,6 +1,6 @@
 # Peckham · Londres · Rye Lane
 
-À 16 h 25, jour frais et lumière diffuse sous l’averse. Les scènes et horaires sont des choix de mise en scène.
+À 16 h 25, jour frais et lumière diffuse sur le béton humide. Les scènes et horaires sont des choix de mise en scène.
 
 **Palette** `#566469` · `#995239` · `#d13c43` · `#346171`
 
@@ -14,7 +14,7 @@
 ## Cinq animations
 - bus
 - renard
-- pluie
+- pluie fine selon le tirage commun aux onze stades
 - parapluies
 - éclaboussures
 

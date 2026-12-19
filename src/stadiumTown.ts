@@ -564,12 +564,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         }
         sign(x,2.67,-21.52,5.73,['PECKHAM','AFRO  CUTS','LITTLE  LAGOS','PLANTAIN'][i],['#1d384e','#a1392d','#086b55','#bf6f32'][i])
       }
-      const rain=new Scenery()
-      for(let i=0;i<245;i++){
-        const x=random()*53-26,y=random()*13,z=-15+random()*5
-        rain.rod([x,y,z],[x-.043,y-.21,z],.007,0xadd1d7,.001,3)
-      }
-      motion(rain,'Averse',(e,t)=>e.setLocalPosition(-.9*cycle(2.43*t),-4*cycle(2.43*t),0),true)
+      // L'averse suit désormais le même horaire de match qu'ailleurs.
       portals(4.15,-16.07,14,true)
     }else{
       for(const x of [-24,-18,-9.41,-2.12,6.7,15.26,22.79]){

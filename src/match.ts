@@ -188,6 +188,8 @@ export class Match {
   private lockedThrow: { receiver: number; fast: boolean } | null = null
   private curve = 0
   private seed: number
+  // Tirage du décor, indépendant des décisions de l’IA et des frappes.
+  weatherSeed: number
   // Temps en pas entiers pour que le coup de sifflet tombe exactement à 180 s.
   private elapsed = 0
   // Secondes écoulées depuis le dernier changement de possession ou la frappe.
@@ -307,6 +309,7 @@ export class Match {
   constructor(options: MatchOptions = { difficulty: 1, control: 'team', rule: 'timed' }) {
     this.options = { ...options }
     this.seed = options.seed ?? (Math.random() * 4294967296) >>> 0
+    this.weatherSeed = this.seed >>> 0
     this.hasKeepers = options.rule === 'timed'
     const count = this.hasKeepers ? 8 : 6
     this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
