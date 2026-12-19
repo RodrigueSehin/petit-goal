@@ -146,7 +146,7 @@ test('paquets compacts, impulsions sans doublons et garde-fous',()=>{
   m.players[6].dodge=.23;m.players[6].jump=true;m.players[4].slide=.3;m.throwAim=1
   const bytes=framePacket(m,13,2)
   assert.ok(bytes.byteLength<=160)
-  assert.deepEqual(decodePacket(n,bytes),{seq:13,ack:2,approach:0,round:0})
+  assert.deepEqual(decodePacket(n,bytes),{seq:13,ack:2,approach:0,round:0,slow:false})
   assert.equal(n.players[6].dodge,.23);assert.equal(n.players[6].jump,true)
   assert.ok(Math.abs(n.players[4].slide-.3)<.01)
   assert.equal(n.throwAim,1)

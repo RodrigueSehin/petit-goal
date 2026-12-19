@@ -62,7 +62,23 @@ En développement et en prévisualisation Vite, [l’adaptateur de test](../serv
 
 ## Synchronisation et essais
 
-L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané courant selon l’effectif. En version 4 du protocole, la remise avec ramasseurs peut atteindre 231 octets. L’invité interpole les poses avec 100 ms de recul et rejoue jusqu’à 150 ms de commandes non acquittées pour sa correction visuelle. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
+L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz de temps de jeu, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané courant selon l’effectif. Une remise avec ramasseurs peut atteindre 231 octets. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
+
+L’invité espace les poses selon l’horloge du match. Les arrivées groupées gardent ainsi le rythme de la course. Le huitième bit du champ d’état signale le ralenti d’équipe, à 60 % de la vitesse normale. Les trames gardent leur taille et les lecteurs précédents ignorent ce bit. À l’arrêt du chrono, le lecteur se cale sur l’arrivée des paquets. Un trou de plus de 350 ms ou un retour du chrono en arrière réinitialise le suivi.
+
+Le recul de lecture démarre à 100 ms. Sa cible varie progressivement entre 72 et 140 ms selon la régularité des arrivées, avec un minimum de 105 ms pendant un ralenti. La correction visuelle de la course rejoue au plus 150 ms de commandes en attente, avec la même limitation de vitesse en diagonale que sur l’axe. Après 450 ms sans commande, les anciennes impulsions expirent, y compris si un nouveau paquet arrive avant la lecture.
+
+### Mesurer les à-coups
+
+Le [test de lecture](../tests/mobile-network.test.mjs) fait rouler le ballon à 2 m/s et échantillonne sa position à 60 Hz. Après 90 images de stabilisation, la distance parcourue entre deux images est convertie en millisecondes de déplacement. Le tableau indique la moyenne des écarts absolus à 16,67 ms sur 500 images, puis le retard moyen sur l’hôte, transport compris. Les deux lecteurs reçoivent les mêmes paquets. La référence est le commit `0aab369`.
+
+| Simulation | Écart avant → après | Retard avant → après | Images sans avance avant → après |
+| --- | ---: | ---: | ---: |
+| 30 ms constants | 0 → 0 ms | 130 → 102 ms | 0 → 0 |
+| 44 à 97 ms, une perte sur 13 | 8,70 → 0,67 ms | 170,29 → 171,73 ms | 0 → 0 |
+| 32 à 150 ms, désordre et une perte sur 10 | 5,46 → 1,33 ms | 168,15 → 179,62 ms | 14 → 6 |
+
+Le dernier profil gagne en régularité au prix d’environ 11 ms de retard supplémentaire. Ces mesures synthétiques portent sur la trajectoire affichée. Un essai en 4G sur deux téléphones reste nécessaire pour évaluer la sensation de jeu et le délai réel entre un appui et sa réponse.
 
 Le [test de l’interface](../tests/deux-joueurs.test.mjs) fait jouer deux contextes Chrome sur un seul ordinateur avec un écran de bureau et une fenêtre tactile de 850 × 390. Il contrôle les trois accès à une invitation et les textes affichés. Le test compare les modules du QR au lien attendu. La lecture par une vraie caméra reste à vérifier. La suite utilise Chrome installé ou le chemin indiqué par `CHROME_PATH`. Avec `PG_DUO_CAPTURE=1`, elle actualise les quatre captures ci-dessus.
 

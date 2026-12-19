@@ -1,4 +1,4 @@
-import { Match, type MatchEvent, type Input, type RestartKind } from './match.ts'
+import { Match, RUSH_RATE, type MatchEvent, type Input, type RestartKind } from './match.ts'
 import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 import { modes } from './shootout/modes.ts'
@@ -36,25 +36,39 @@ export function inputPacket(input:PeerInput,seq:number){
 export class PeerKeys {
   seq=0
   private current=idle()
+  private aim?:{x:number,z:number}
   private last=0
+  private expire(now:number){
+    if(now-this.last>450){
+      this.current=idle()
+      this.aim=undefined
+    }
+  }
   accept(bytes:ArrayBuffer,now:number){
     if(bytes.byteLength!==8)return false
     const view=new DataView(bytes),seq=view.getUint32(1)
     if(view.getUint8(0)!==PROTOCOL||seq<=this.seq)return false
+    this.expire(now)
     this.seq=seq
     this.last=now
     const b=view.getUint8(7),k=this.current
     k.x=clamp(view.getInt8(5)/127,-1,1)
     k.z=clamp(view.getInt8(6)/127,-1,1)
+    // Une salve du relais peut contenir la passe puis le retour du stick
+    // au neutre. Garder la visée pour le seul pas qui joue l'impulsion.
     for(const [i,key] of flags.entries()){
       const on=!!(b & (1<<i))
+      if(on&&(key==='pass'||key==='shoot'||key==='through'||key==='lob'))this.aim={x:k.x,z:k.z}
       k[key]=key==='sprint'||key==='shootHeld'?on:k[key]||on
     }
+    // Un tir peut être réorienté jusqu'au relâchement.
+    if(k.shoot&&(k.x||k.z))this.aim={x:k.x,z:k.z}
     return true
   }
   read(now:number){
-    if(now-this.last>450)this.current=idle()
-    const value={...this.current}
+    this.expire(now)
+    const value={...this.current,...this.aim}
+    this.aim=undefined
     this.current.shoot=this.current.pass=this.current.swap=this.current.through=this.current.lob=false
     return value
   }
@@ -80,7 +94,7 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
   const d=m.duoPose
   byte(PROTOCOL);wide(seq);wide(ack)
   byte(phases.indexOf(m.phase));byte(restarts.indexOf(m.restartKind))
-  byte(+m.shootout|(+m.boosted<<1)|(+d.flight<<2)|(+d.caught<<3)|(+d.running<<4)|(+d.returning<<5)|(+d.pending<<6))
+  byte(+m.shootout|(+m.boosted<<1)|(+d.flight<<2)|(+d.caught<<3)|(+d.running<<4)|(+d.returning<<5)|(+d.pending<<6)|(m.rush?128:0))
   view.setUint16(i,Math.round(m.time*120));i+=2
   for(const k of pairs){byte(m[k][0]);byte(m[k][1])}
   for(const k of roles)axis(m[k])
@@ -196,11 +210,14 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
     c.fx=Math.cos(yaw);c.fz=Math.sin(yaw)
     c.speed=byte()/20;c.bend=byte()/255;c.raise=byte()/255;c.stride=byte()/40
   }
-  return {seq,ack,approach,round}
+  return {seq,ack,approach,round,slow:!!(bits&128)}
 }
 
 export class Playback {
-  private queue:{arrived:number,bytes:ArrayBuffer}[]=[]
+  private queue:{arrived:number,stamp:number,clock:number,live:boolean,slow:boolean,bytes:ArrayBuffer}[]=[]
+  private jitter=0
+  private delay=100
+  private targetDelay=100
   private latest=0
   private round:number
   private pending:{seq:number,x:number,z:number}[]=[]
@@ -216,13 +233,42 @@ export class Playback {
     const packet=decodePacket(this.preview,bytes)
     if(!packet||packet.seq<=this.latest||packet.round!==this.round%256)return false
     this.latest=packet.seq
-    this.queue.push({arrived:now,bytes})
+    // L'horloge du match reste régulière même si plusieurs paquets arrivent
+    // ensemble. Elle s'arrête pendant les remises et les célébrations.
+    const clock=this.preview.time*1000,prev=this.queue.at(-1),slow=packet.slow
+    const live=this.preview.phase==='play'&&!this.preview.restartKind&&!this.preview.penaltyActive
+    let stamp=now
+    if(prev){
+      // Le temps de jeu s'écoule à 60 % pendant une attaque d'équipe.
+      const elapsed=(clock-prev.clock)/(prev.slow?RUSH_RATE:1),interval=now-prev.arrived
+      if(interval>350||elapsed>350||elapsed<0){
+        this.queue.length=0
+        this.correction.id=-1
+        this.pending.length=0
+        this.jitter=0
+        this.delay=this.targetDelay=100
+      }else if(live&&prev.live&&elapsed>0){
+        const expected=prev.stamp+elapsed
+        // Corriger la dérive au plus de deux millisecondes par paquet.
+        // Borner aussi le décalage cumulé si l'hôte lui-même perd des images.
+        stamp=Math.max(prev.stamp,clamp(expected+clamp((now-expected)*.08,-2,2),now-60,now+60))
+        const error=Math.min(120,Math.max(Math.abs(interval-elapsed),elapsed-(prev.slow?50/RUSH_RATE:50)))
+        this.jitter+=(error-this.jitter)*(error>this.jitter ? .22 : .06)
+        this.targetDelay=Math.min(140,(slow?105:72)+this.jitter*.72)
+      }else{
+        this.targetDelay=100
+        stamp=Math.max(stamp,prev.stamp)
+      }
+    }
+    this.queue.push({arrived:now,stamp,clock,live,slow,bytes})
     if(this.queue.length>12)this.queue.shift()
     return true
   }
   draw(game:Match,now:number,dt:number,keys:PeerInput,who:1|2){
-    const q=this.queue,at=now-100
-    while(q.length>1&&q[1].arrived<=at)q.shift()
+    // Limiter la variation du délai pour ne jamais rejouer une image en arrière.
+    this.delay+=clamp(this.targetDelay-this.delay,-dt*40,dt*80)
+    const q=this.queue,at=now-this.delay
+    while(q.length>1&&q[1].stamp<=at)q.shift()
     if(!q.length)return
     const packet=decodePacket(game,q[0].bytes)!
     this.approach=packet.approach
@@ -230,7 +276,7 @@ export class Playback {
     const next=this.preview
     if(q.length>1&&decodePacket(next,q[1].bytes)&&game.phase===next.phase&&game.restartKind===next.restartKind&&
        game.penaltyActive===next.penaltyActive){
-      const mix=clamp((at-q[0].arrived)/Math.max(1,q[1].arrived-q[0].arrived),0,1)
+      const mix=clamp((at-q[0].stamp)/Math.max(1,q[1].stamp-q[0].stamp),0,1)
       for(const p of game.players){
         const t=next.players[p.id]
         p.x+=(t.x-p.x)*mix;p.z+=(t.z-p.z)*mix
@@ -261,12 +307,14 @@ export class Playback {
       c.id=p.id;c.x=dx;c.z=dz
     }
     const follow=1-Math.exp(-dt*14)
-    c.x+=keys.x*speed*dt;c.z+=keys.z*speed*dt
+    const step=speed*dt/Math.max(1,Math.hypot(keys.x,keys.z))
+    c.x+=keys.x*step;c.z+=keys.z*step
     // Après acquittement, rejouer au plus 150 ms des déplacements encore
     // en transit pour éviter d’extrapoler à travers une collision.
     let targetX=dx,targetZ=dz
     for(let i=Math.max(this.pending.length-18,0);i<this.pending.length;i++){
-      targetX+=this.pending[i].x*speed/120;targetZ+=this.pending[i].z*speed/120
+      const {x,z}=this.pending[i],stride=speed/(120*Math.max(1,Math.hypot(x,z)))
+      targetX+=x*stride;targetZ+=z*stride
     }
     c.x+=(targetX-c.x)*follow;c.z+=(targetZ-c.z)*follow
     p.x=clamp(c.x,-game.pitch.halfLength,game.pitch.halfLength)
