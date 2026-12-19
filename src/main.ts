@@ -34,7 +34,7 @@ import { enableAnalytics } from './analytics'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
 import { stage, reveal, spin } from './loading'
-import { Match, type MatchOptions } from './match'
+import { Match, RUSH_RATE, type MatchOptions } from './match'
 import { Showcase } from './showcase'
 import { workshop } from './workshop'
 import { Approach } from './approach'
@@ -886,7 +886,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     }
     mobileTime=0
     benchmark(game,state==='play'&&count<=0)
-    const dt=Math.min(.08,delta)*(game.rush&&state==='play'?.6:1)
+    const dt=Math.min(.08,delta)*(game.rush&&state==='play'?RUSH_RATE:1)
     const input=controls.read(game,performance.now(),duo.secondSeat)
     input.pick=touched;touched=undefined
     if(cup.active){cup.read(input);return}

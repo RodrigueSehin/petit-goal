@@ -58,6 +58,7 @@ export const SMALL_PITCH = {
 } as const
 export type Pitch = { readonly [K in keyof typeof PITCH]: number }
 export const DURATION = 180
+export const RUSH_RATE = .6
 export const BOOST_COOLDOWN = 12
 export const CELEBRATION = 3.55
 const CONTACT = 0.83
@@ -152,6 +153,8 @@ export class Match {
   private awayRoaming = false
   private secondBuffer = 0
   private secondAction = { ...defaultInput }
+  private secondPassAim: XZ = { x: 0, z: 0 }
+  private secondShotAim: XZ = { x: 0, z: 0 }
   private awayBackPass = false
   scorer = -1
   goalPlayer = -1
@@ -201,7 +204,8 @@ export class Match {
   private age = 0
   private celebration = 0
   private switchLock = 0
-  private switches=[0,1].map(()=>({manual:-500,auto:-500,index:0,order:[] as number[],carry:-500,dx:0,dz:0}))
+  private switches=[0,1].map(()=>({manual:-500,auto:-500,index:0,order:[] as number[],carry:-500,dx:0,dz:0,
+    presser:-1,pressX:0,pressZ:0}))
   playTick=0
   meter:[number,number]=[0,0]
   teamUsed:[boolean,boolean]=[false,false]
@@ -470,6 +474,15 @@ export class Match {
       peer.sprint = second.sprint
       peer.x = Number.isFinite(second.x) ? clamp(second.x, -1, 1) : 0
       peer.z = Number.isFinite(second.z) ? clamp(second.z, -1, 1) : 0
+      // Le stick continue à piloter la course. Seule l’impulsion valide la visée.
+      if (second.pass || second.through || second.lob) {
+        this.secondPassAim.x = peer.x
+        this.secondPassAim.z = peer.z
+      }
+      if (second.shoot) {
+        this.secondShotAim.x = peer.x
+        this.secondShotAim.z = peer.z
+      }
       if (peer.x < .2 || (this.owner !== 5 && this.receiver !== 5)) this.awayBackPass = false
     }
     const keys = this.pending
@@ -776,7 +789,7 @@ export class Match {
     this.secondBuffer = this.secondLock = 0
     this.trick=this.rush=this.link=null
     this.contactMove=undefined
-    for(const state of this.switches){state.manual=state.auto=state.carry=-500;state.order=[]}
+    for(const state of this.switches){state.manual=state.auto=state.carry=-500;state.order=[];state.presser=-1}
     this.owner = team * 3
     this.receiver = this.lastKick = -1
     this.thrower = -1
@@ -962,7 +975,7 @@ export class Match {
       return
     }
     if (this.restartTime > 1e-8 && !manual) return
-    const aim = p.id === this.secondActive ? keys : keys.shoot ? this.shotAim : keys.pass ? this.passAim : keys
+    const aim = p.id === this.secondActive ? this.secondAim() : keys.shoot ? this.shotAim : keys.pass ? this.passAim : keys
     if (this.restartKind === 'throw') {
       const id=this.throwTarget(p,aim.x,aim.z,keys.shoot,human && (manual || norm(aim.x,aim.z)>.2))
       if(human)this.throwAim=id
@@ -1104,8 +1117,9 @@ export class Match {
         const immediate=manual&&attack.shoot&&!attack.shot&&!attack.sight
         if(manual){
           const aim=attack.sight
+          const x=team===1&&immediate?this.secondShotAim.x:attack.x
           s.shot=cleanShot(s.ready??attack.shot??{
-            u:aim?.u??.80*attack.x,v:aim?.v??.5,power:aim?.power??.65,
+            u:aim?.u??.80*x,v:aim?.v??.5,power:aim?.power??.65,
             type:aim?.type??'placed',delayAfterWhistle:s.tick*STEP
           })
           this.penaltyAim=s.shot.u*dir*this.goalHalfWidth
@@ -1227,7 +1241,10 @@ export class Match {
     }
     if (!this.penaltyFlight) {
       this.restartTime = Math.max(0, this.restartTime - STEP)
-      if (manual) this.penaltyAim = (keys.shoot && team === 0 ? this.shotAim.x : keys.x) * dir * (this.goalHalfWidth - R) * 0.85
+      if (manual) {
+        const aim = keys.shoot ? (team === 0 ? this.shotAim : this.secondShotAim) : keys
+        this.penaltyAim = aim.x * dir * (this.goalHalfWidth - R) * 0.85
+      }
       const kicker = this.players[this.restartPlayer]
       const angle = Math.atan2(this.penaltyAim - kicker.z, this.X - dir * kicker.x)
       kicker.fx = dir * Math.cos(angle)
@@ -1655,11 +1672,16 @@ export class Match {
     p.dx = this.backPassHeld && p.id === 2 ? 0 : keys.x * speed
     p.dz = keys.z * speed
     if (p.press > 0 && !ally && !this.caught) {
-      this.runTo(p, b.x + b.vx * 0.08, b.z + b.vz * 0.08, 5.9)
+      this.assistPress(p, keys, strength)
     } else if (incoming && this.receiver === p.id) {
       // L’axe servant à choisir le partenaire ne doit pas le faire fuir sa passe.
       this.followPass(p, 5.7)
     }
+  }
+
+  private secondAim(): XZ {
+    const keys = this.secondKeys
+    return keys.shoot ? this.secondShotAim : keys.pass ? this.secondPassAim : keys
   }
 
   // Le second humain pilote un équipier distinct ou le camp qui attaque à gauche.
@@ -1686,7 +1708,7 @@ export class Match {
     if (keys.pass || keys.shoot) {
       if (hasBall || incoming) {
         this.secondBuffer = .25
-        Object.assign(this.secondAction,keys)
+        Object.assign(this.secondAction, keys, this.secondAim())
       } else if (!ally && !this.caught) {
         if (keys.shoot) this.tackle(p)
         else p.press = .65
@@ -1711,8 +1733,31 @@ export class Match {
     const speed = (keys.sprint ? 5.8 : 4.35) / Math.max(1, strength)
     p.dx = this.awayBackPass && p.id === 5 ? 0 : keys.x * speed
     p.dz = keys.z * speed
-    if (p.press > 0 && !ally && !this.caught) this.runTo(p, b.x + b.vx * .08, b.z + b.vz * .08, 5.9)
+    if (p.press > 0 && !ally && !this.caught) this.assistPress(p, keys, strength)
     else if (incoming && this.receiver === p.id) this.followPass(p, 5.7)
+  }
+
+  private assistPress(p: Player, keys: Input, strength: number) {
+    const b = this.ball
+    const st = this.switches[p.id === this.active ? 0 : 1]
+    // Le bouton de pressing prime sur une direction déjà maintenue.
+    // Le retour au neutre permet de redemander cette même direction.
+    if (keys.pass) {
+      st.presser = p.id
+      st.pressX = keys.x
+      st.pressZ = keys.z
+    }
+    if (strength < .35 || st.presser !== p.id) st.pressX = st.pressZ = 0
+    const changed = norm(keys.x - st.pressX, keys.z - st.pressZ) > .45
+    // Recul volontaire à plus de 120° de la balle. Un tacle reste engagé.
+    const toward = keys.x * (b.x - p.x) + keys.z * (b.z - p.z)
+    if (changed && p.lunge <= 0 && strength >= .65 && toward < -.5 * strength * distance(p, b)) {
+      p.press = 0
+      st.carry = 0
+      st.presser = -1
+      return
+    }
+    this.runTo(p, b.x + b.vx * .08, b.z + b.vz * .08, 5.9)
   }
 
   private selectSecond(id: number, delay = 0) {
@@ -2542,7 +2587,7 @@ export class Match {
     const p=this.players[id],s=this.techniques[id]
     if(s.condition==='air'||s.condition==='bounce'){
       this.reprise=id
-      this.repriseAim=keys.z
+      this.repriseAim=second?this.secondShotAim.z:keys.z
     }else if(s.kind==='defence'||s.kind==='keeper')this.startMove(p)
     keys.shoot=keys.boost=false
   }
