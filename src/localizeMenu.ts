@@ -14,7 +14,7 @@ const labels:Record<string,string>={
   'Chargement…':'Loading…','Entraînement':'Training','Développé par':'Developed by',
   'Petit Goal sur GitHub, nouvel onglet':'Petit Goal on GitHub, opens in a new tab',
   'Galerie':'Gallery','Commandes':'Controls','Couper le son':'Mute sound','Plein écran':'Full screen',
-  'Jouer le soir':'Play at night','Jour ou soir · N':'Day or night · N','Changer de caméra':'Switch camera',
+  'Moment de la journée':'Time of day','Jour · Après-midi · Nuit · N':'Day · Afternoon · Night · N','Changer de caméra':'Switch camera',
   'Commandes tactiles':'Touch controls','Spéciale':'Special','Maintiens Tir':'Hold Shoot','Voir le geste':'Watch move',
   'Choisir un personnage':'Choose a player','Personnage précédent':'Previous player','Personnage suivant':'Next player',
   'TOI':'YOU','Geste':'Skill','Passe en profondeur':'Through ball','Percée':'Through','Passe lobée':'Lob pass',

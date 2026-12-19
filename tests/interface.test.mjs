@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import {enableAnalytics} from '../src/analytics.ts'
 import {buttonIcon,glyph,hints,commands,touchLabels} from '../src/glyphs.ts'
 import {setLanguage} from '../src/i18n.ts'
+import {lightLevel,nextPeriod,periods,readPeriod,periodLabels} from '../src/ui/daylight.ts'
 import {guidePage,devices} from '../src/guide.ts'
 import {setupFullscreen} from '../src/fullscreen.ts'
 import {Match} from '../src/match.ts'
@@ -10,6 +11,17 @@ import {names,squadOrder,roster} from '../src/roster.ts'
 import {SIGNATURES} from '../src/signatures.ts'
 import {portraits} from '../src/portraits.ts'
 import {Practice} from '../src/training.ts'
+
+test('Heure • préférences existantes, cycle des trois lumières et raccourcis',()=>{
+  assert.equal(readPeriod(null),'day')
+  assert.equal(readPeriod('inconnue'),'day')
+  assert.deepEqual(periods.map(readPeriod),['day','afternoon','dusk'])
+  assert.deepEqual(periods.map(nextPeriod),['afternoon','dusk','day'])
+  assert.deepEqual(periods.map(id=>lightLevel[id]),[0,.5,1])
+  assert.deepEqual(Object.values(periodLabels()),['Jour','Après-midi','Nuit'])
+  for(const [device,key] of [['keyboard','N'],['ps','L3'],['xbox','LS']])
+    assert.equal(glyph(device,'light'),buttonIcon(device,key))
+})
 
 test('Touches • un gabarit commun dans les commandes et les indications de match',()=>{
   for(const [page,device] of devices.entries()){

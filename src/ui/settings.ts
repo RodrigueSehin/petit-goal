@@ -5,6 +5,7 @@ import {preferences,setPreference} from '../shootout/desk.ts'
 import {effectsLevel,setEffectsLevel} from '../vfx/reglages.ts'
 import {LABELS,LEVELS} from '../vfx/quality.ts'
 import {buttonIcon,type Device} from '../glyphs.ts'
+import {periods,periodLabels,periodIcons,type Period} from './daylight.ts'
 import './settings.css'
 
 const paths={
@@ -41,10 +42,10 @@ function options<T extends string>(row:HTMLElement,values:readonly T[],labels:Re
   }
 }
 
-type DisplaySettings={camera:number;changeCamera:(view:number)=>void;dusk:boolean;toggleDusk:()=>boolean}
+type DisplaySettings={camera:number;changeCamera:(view:number)=>void;period:Period;changePeriod:(value:Period)=>void}
 export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggleSound:()=>boolean,display:DisplaySettings){
   const lang=bi('Langue','Language'),quality=bi('Qualité des effets','Effects quality')
-  const camera=bi('Caméra','Camera')
+  const camera=bi('Caméra','Camera'),light=bi('Moment de la journée','Time of day')
   host.innerHTML=`
     <h2 id="settingsHeading">${icon('sliders')}${bi('Réglages','Settings')}</h2>
     <div class="pgSettingsBody">
@@ -67,9 +68,12 @@ export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggl
         ${toggle('reduceMotion',bi('Réduire les effets','Reduce effects'))}
       </section>
       <section>
-        <div class="pgSoundRow">${heading('camera',camera)}
-          ${toggle('nightMode',bi('Soir','Dusk'))}</div>
+        ${heading('camera',camera)}
         <div class="pgSegments" role="group" aria-label="${camera}" id="viewChoice"></div>
+      </section>
+      <section>
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true">${periodIcons.afternoon}</svg>${light}</h3>
+        <div class="pgSegments" role="group" aria-label="${light}" id="lightChoice"></div>
       </section>
       <section id="touchSettings" hidden>
         ${heading('touch',bi('Commandes tactiles','Touch controls'))}
@@ -87,9 +91,9 @@ export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggl
   options(get('viewChoice'),angles,{
     angle:bi('Trois quarts','Angled'),top:bi('Dessus','Overhead'),side:bi('Côté','Side')
   },angles[display.camera],value=>display.changeCamera(angles.indexOf(value)))
-  const dusk=get('nightMode')
-  dusk.setAttribute('aria-pressed',String(display.dusk))
-  dusk.onclick=()=>dusk.setAttribute('aria-pressed',String(display.toggleDusk()))
+  options(get('lightChoice'),periods,periodLabels(),display.period,display.changePeriod)
+  for(const period of periods)get('lightChoice-'+period).insertAdjacentHTML('afterbegin',
+    '<svg viewBox="0 0 24 24" aria-hidden="true">'+periodIcons[period]+'</svg>')
   mountMixer(host.querySelector('.fieldMixer')!,audio)
   const sound=get('masterSound')
   sound.setAttribute('aria-pressed',String(enabled))

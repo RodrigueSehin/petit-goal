@@ -70,10 +70,11 @@ function sample(g: Gamepad) {
   const watchDemo = button(6, 0.65)
   const sprint = button(7, 0.27)
   const keeper=button(11)
+  const timeOfDay=button(10)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
-    engaged: !!(pass || shoot || through || lob || camera || swap || sprint || pause || strength(stick) > 0),
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
+    engaged: !!(pass || shoot || through || lob || camera || timeOfDay || swap || sprint || pause || strength(stick) > 0),
   }
 }
 
@@ -324,7 +325,7 @@ export class Controls {
       keeper:edges.keeper||!!activePad?.keeper&&!old?.keeper,
       pass:pass&&!fake,shoot,through,lob,callRun,team,heel,
       camera: edges.camera || (!chord&&!!activePad?.camera && !old?.camera),
-      timeOfDay: edges.timeOfDay,
+      timeOfDay: edges.timeOfDay || (!!activePad?.timeOfDay && !old?.timeOfDay),
       watchDemo: !!activePad?.watchDemo&&!old?.watchDemo,
       swap,
       sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,

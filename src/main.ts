@@ -39,6 +39,7 @@ import { Showcase } from './showcase'
 import { workshop } from './workshop'
 import { Approach } from './approach'
 import { mountSettings,settingsDevice,settingsNav } from './ui/settings'
+import {lightLevel,nextPeriod,periods,readPeriod,showPeriod,type Period} from './ui/daylight'
 import { annonceEquipe, jauge } from './vfx/ecran.ts'
 import { Charge } from './charge'
 import { Controls } from './controls'
@@ -153,7 +154,15 @@ function change(row:number,delta:number){
   save('level',difficulty)
 }
 change(0,0)
-const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()})
+let preferredPeriod=readPeriod(pref('light')),cupLight:Period|undefined
+const currentPeriod=()=>cupLight??preferredPeriod
+let updateLight=()=>{}
+function changePeriod(value:Period){
+  if(cupLight!==undefined)cupLight=value
+  else {preferredPeriod=value;save('light',value)}
+  updateLight()
+}
+const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod)
 function locationLabel(){
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
@@ -163,15 +172,13 @@ locationLabel()
 el('clubs').onclick=()=>clubs.open()
 type CupTicket={squads:[number,number],stadium:Match['stadium']['id'],level:MatchOptions['difficulty'],round:number,recorded:boolean}
 let ticket:CupTicket|undefined
-let updateLight=()=>{}
-let cupLight:number|undefined
 const cup=new CupDesk({
   reset(){controls.clear();menuDirty=true},
   reduced:()=>preferences.motion,
   play(run,away){
     ticket={squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:run.round,recorded:false}
     setSquads(run.team,away)
-    cupLight=run.round/2
+    cupLight=periods[run.round]
     updateLight()
     openMatch()
   }
@@ -519,10 +526,8 @@ function renderGuide(page:number){
   set('showSettings',bi('Réglages','Settings'))
   set('closeGuide',bi('Retour','Back'))
   el('guideTabs').setAttribute('aria-label',bi('Commandes et réglages','Controls and settings'))
-  const night=el('dusk')
-  const isDusk=()=>night.getAttribute('aria-pressed')==='true'
   mountSettings(el('gameSettings'),audio,enabled,toggleSound,{
-    camera:view,changeCamera,dusk:isDusk(),toggleDusk:()=>{night.click();return isDusk()}
+    camera:view,changeCamera,period:currentPeriod(),changePeriod
   })
   showGuide(page)
   guideSide(modal.classList.contains('settingsOpen'))
@@ -737,22 +742,14 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     if(e.pointerType!=='touch'||state!=='play'||(e.target as Element)?.closest('button,#stick,#duoStick'))return
     touched=scene.playerAt(game,e.clientX,e.clientY,duo.secondSeat?1:0)
   })
-  let dusk=pref('light')==='dusk'
-  let previousView:HTMLCanvasElement|null=null,previewTime=0
+  let previousView:HTMLCanvasElement|null=null,previewTime=0,settling=false
   function light(){
-    const dark=cupLight!==undefined?cupLight>=.5:dusk
-    el('dusk').setAttribute('aria-pressed',String(dark))
-    el('dusk').setAttribute('aria-label',dark?bi('Jouer de jour','Play in daylight'):bi('Jouer le soir','Play at dusk'))
-    el('dusk').querySelector('svg')!.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 1 1 11 3a7.7 7.7 0 0 0 10 10Z"/>'
-    scene.timeOfDay(cupLight??dusk)
-
+    const period=currentPeriod()
+    showPeriod(el('dusk'),period)
+    scene.timeOfDay(lightLevel[period])
   }
   updateLight=light
-  el('dusk').onclick=()=>{
-    if(cupLight!==undefined)cupLight=cupLight>=.5?0:1
-    else {dusk=!dusk;save('light',dusk?'dusk':'day')}
-    light()
-  }
+  el('dusk').onclick=()=>changePeriod(nextPeriod(currentPeriod()))
   light()
   onLanguageChange(()=>{
     fragments.clear();previous=''
@@ -868,10 +865,15 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     if(clubs.active){
       clubs.input(input)
       const destination=clubs.preview,stadium=clubs.ground
-      if(destination!==previousView){previousView=destination;previewTime=.065}
-      if(clubs.active&&destination&&stadium!=='random'&&previewTime>0&&(previewTime-=dt)<=0){
-        scene.scout(new Match({stadium,rule:modes[index][0],difficulty:1,control:'team'}),destination)
-        menuDirty=true
+      if(destination!==previousView){previousView=destination;previewTime=.065;settling=false}
+      if(clubs.active&&destination&&stadium!=='random'&&(settling||previewTime>0&&(previewTime-=dt)<=0)){
+        // Si le sélecteur s'ouvre pendant un fondu, reprendre la photo à la fin.
+        const ready=Number(document.body.style.getPropertyValue('--twilight'))===lightLevel[currentPeriod()]
+        if(!settling||ready){
+          scene.scout(new Match({stadium,rule:modes[index][0],difficulty:1,control:'team'}),destination)
+          menuDirty=true
+        }else showKits(clubs.sides)
+        settling=!ready
       }else if(clubs.active)showKits(clubs.sides)
       return
     }

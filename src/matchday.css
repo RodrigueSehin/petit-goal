@@ -204,7 +204,9 @@ body[data-view=play] #tools button svg {
   stroke-width: 2.45;
 }
 body[data-view=play] #tools #pause svg { width: 24px; height: 24px }
-body[data-view=play] #tools #dusk svg { fill: var(--md-mango); color: var(--md-mango) }
+#tools #dusk svg { color: #ffdd60 }
+#tools #dusk[data-period=afternoon] svg { color: #ffad61 }
+#tools #dusk[data-period=dusk] svg { color: #d5d5ff }
 body[data-view=play] #tools #sound:has(use[href="#silent"]) { color: #ff9a7c }
 body[data-view=play] #tools :is(#tactile,#camera)[aria-pressed=true],
 body[data-view=play] #tools #pause { color: var(--md-edge) }

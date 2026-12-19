@@ -1,6 +1,6 @@
 # Les onze terrains de Petit Goal
 
-[Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé.
+[Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
 
 ## Version 0.9
 

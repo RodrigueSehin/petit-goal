@@ -36,14 +36,15 @@ test('Affiche • onze clubs mixtes, 44 silhouettes et neuf clubs visiteurs orig
   assert.deepEqual(names,['LN','Aïcha','Yvan','Loïc','Mélissa','Brice','Nono','Grâce'])
 })
 
-test('Affiche • chaque terrain a sa vignette, Chez LN se reconnaît de jour et de nuit',()=>{
-  for(const dusk of [false,true]){
-    const cards=STADIUMS.map(g=>postcard(g.id,dusk))
+test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nuit',()=>{
+  const times=['day','afternoon','dusk']
+  for(const period of times){
+    const cards=STADIUMS.map(g=>postcard(g.id,period))
     assert.equal(new Set(cards).size,STADIUMS.length)
     for(const card of cards)assert.doesNotMatch(card,/undefined|NaN/)
-    assert.match(postcard('chezln',dusk),/CHEZ LN/)
+    assert.match(postcard('chezln',period),/CHEZ LN/)
   }
-  assert.notEqual(postcard('chezln'),postcard('chezln',true))
+  for(const g of STADIUMS)assert.equal(new Set(times.map(period=>postcard(g.id,period))).size,3)
 })
 
 test('Affiche • brouillon, permutation, validation et changement de terrain sur les 110 paires',()=>{

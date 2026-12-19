@@ -57,7 +57,7 @@ export function createVfx(app:pc.Application,cam:pc.Entity){
       if(before&&dt>0)quality.sample(now-before)
       before=now
       o.goal=options.goal;o.quiet=options.quiet;o.top=options.top;o.charge=options.charge;o.scene=stage
-      o.night=(dusk.value as number)>.5;o.portrait=innerWidth<innerHeight;o.reduced=preferences.motion||media.matches
+      o.night=(dusk.value as number)>.64;o.portrait=innerWidth<innerHeight;o.reduced=preferences.motion||media.matches
       engine.step(m,dt,o)
       // Caméra : secousse et resserrement, après le cadrage de la scène.
       const camera=cam.camera!

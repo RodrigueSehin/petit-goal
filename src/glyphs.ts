@@ -20,7 +20,7 @@ const bindings=()=>({
   sprint:['shift','R2','RT',touchLabels.sprint],
   camera:['V','R1','RB',bi('Caméra','Camera')],
   pause:['esc','options','menu','Pause'],
-  light:['N','moon','moon',bi('Lune','Moon')],
+  light:['N','L3','LS',bi('Heure','Time')],
   restart:['T','options','menu',bi('Refaire','Retry')],
   skip:['R','options','menu',bi('Suivant','Next')]
 } as const)
@@ -43,8 +43,7 @@ const drawing:Record<string,string>={
   shift:'<path d="M18 8 8 19h6v8h8v-8h6z"/>',
   space:'<path d="M8 16v6h20v-6"/>',
   options:'<path d="M18 8v5M10 10l3.5 4M26 10l-3.5 4"/><rect x="14" y="17" width="8" height="12" rx="4"/>',
-  menu:'<path d="M10 12h16m0 6H10m0 6h16"/>',
-  moon:'<path d="M26.5 21A9.5 9.5 0 0 1 15 9.5 9.5 9.5 0 1 0 26.5 21Z"/>'
+  menu:'<path d="M10 12h16m0 6H10m0 6h16"/>'
 }
 const iconLabels=():Record<string,string>=>({
   cross:bi('Croix','Cross'),circle:bi('Cercle','Circle'),square:bi('Carré','Square'),triangle:'Triangle',stick:bi('Stick gauche','Left stick'),
@@ -53,7 +52,7 @@ const iconLabels=():Record<string,string>=>({
   ArrowLeft:bi('Flèche gauche','Left arrow'),ArrowRight:bi('Flèche droite','Right arrow'),
   ArrowUp:bi('Flèche haut','Up arrow'),ArrowDown:bi('Flèche bas','Down arrow'),
   arrows:bi('Flèches','Arrow keys'),shift:bi('Maj','Shift'),space:bi('Espace','Space'),esc:bi('Échap','Escape'),
-  options:'Options',menu:'Menu',moon:bi('Bouton jour ou nuit','Day or night button')
+  options:'Options',menu:'Menu',L3:bi('L3, appui sur le stick gauche','L3, press left stick'),LS:bi('LS, appui sur le stick gauche','LS, press left stick')
 })
 const aliases:Record<string,string>={
   Maj:'shift',Shift:'shift',
@@ -110,7 +109,7 @@ export function guideGlyph(device:Device,action:Action){
 const commandNames=():readonly [Action,string][]=>[
   ['move',bi('Se déplacer','Move')],['pass',bi('Passe / pressing','Pass / press')],['shoot',bi('Tir / tacle','Shoot / tackle')],['sprint',bi('Accélérer','Sprint')],
   ['through',bi('Profondeur','Through ball')],['lob',bi('Passe lobée','Lob pass')],['swap',bi('Changer / esquiver / poser','Switch / dodge / drop')],['camera',bi('Changer de vue','Change view')],
-  ['pause','Pause'],['light',bi('Jour / nuit','Day / night')]
+  ['pause','Pause'],['light',bi('Moment de la journée','Time of day')]
 ]
 export let commands=commandNames()
 onLanguageChange(()=>{

@@ -194,7 +194,18 @@ export function makePitch(app:pc.Application,capacity:number) {
   function netMotion(w:number,h:number,t:number,side:number,y:number,z:number,dt=1/60,post=0){
     return left(w,h,t,side,y,z,dt,post)+right(w,h,t,side,y,z,dt,post)
   }
-  const ball=obj('sphere',mat('#ffffff',ballPaint()),0,.2,0,.423,.423,.423,true)
+  const panels=mat('#ffffff',ballPaint())
+  // Le même motif sert de réflecteur sous les projecteurs. Les pentagones
+  // restent noirs même si la balle passe dans l'ombre du porteur.
+  panels.emissiveMap=panels.diffuseMap
+  panels.emissive.set(.95,.98,1)
+  panels.emissiveIntensity=0
+  panels.update()
+  const ball=obj('sphere',panels,0,.2,0,.423,.423,.423,true)
+  app.on('stadium:lighting',(night:number)=>{
+    panels.emissiveIntensity=.42*night*night
+    panels.update()
+  })
   const disk=painter(128)
   const g=disk.createRadialGradient(64,64,5,64,64,64)
   g.addColorStop(0,'#311736ae');g.addColorStop(1,'#31173600')

@@ -158,7 +158,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         house(side*(12.2+6.45*j),0,-22-j*.65,6.12,1+(j+(side>0?1:0))%2,3+j,-side*.13)
         house(side*(X+12),0,8-j*8,7.4,1+j%2,j,-side*PI/2)
       }
-      for(const x of [2.4,4.5])localPerson(root,{role:'wall',x:x*side,y:5.56,z:-18.89,yaw:0})
+      for(const x of [2.4,4.5])localPerson(root,{role:'wall',x:x*side,y:5.56,z:-18.75,yaw:0})
     }
     for(let n=-3;n<=3;n++)house(n*7.7,0,34+cos(n),7.3,1+(n+3)%3,n+3,PI)
     for(const x of [-16,-4,11,23])palm(x,31,6.4+.9*cos(x))

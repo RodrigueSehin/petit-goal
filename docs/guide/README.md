@@ -39,7 +39,7 @@ Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la rac
 
 En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
 
-Appuie sur **N** ou touche la lune ou le soleil pour [changer la lumière](../eclairage.md). Le passage par le crépuscule dure 3,2 secondes. Tu peux inverser le mouvement à tout instant, sans interrompre le jeu.
+Choisis **Jour**, **Après-midi** ou **Nuit** dans les réglages. Pour [changer la lumière](../eclairage.md) en jouant, appuie sur **N**, clique sur le stick gauche ou touche l’icône de lumière. Une fine averse peut traverser le terrain pendant 15 à 29 secondes.
 
 Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
 

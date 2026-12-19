@@ -8,8 +8,8 @@ Le tirage retient sept autres clubs distincts parmi les dix restants et place to
 
 | Tour | Matchs du tableau | Lumière au départ | Supporters |
 | --- | ---: | --- | ---: |
-| Quarts de finale | 4 | Après-midi | 18 |
-| Demi-finales | 2 | Crépuscule | 27 |
+| Quarts de finale | 4 | Jour | 18 |
+| Demi-finales | 2 | Après-midi | 27 |
 | Finale | 1 | Nuit | 36 |
 
 **Les sept matchs ont sept terrains différents.** Le jeu tire sans remise dans la liste des [onze stades](stades.md), y compris pour les rencontres simulées. Chaque terrain reste attaché à son affiche jusqu’à la fin. La sélection du match rapide reste indépendante. Chaque lieu garde sa lumière et son sol propres. Même en coupe, tu peux changer la lumière du match en cours.

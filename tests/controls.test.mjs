@@ -242,10 +242,11 @@ test('profondeur, lob, vue et heure répondent une seule fois par appui', () => 
     const pad=gamepad(name)
     pads=[pad]
     controls.read()
-    for (const [index,action] of [[2,'lob'],[3,'through'],[5,'camera']]) {
+    for (const [index,action] of [[2,'lob'],[3,'through'],[5,'camera'],[10,'timeOfDay']]) {
       pad.buttons[index].pressed=true
       const state=controls.read()
       assert.ok(state[action] && !state.pass && !state.confirm && !state.shoot)
+      if(action==='timeOfDay')assert.ok(!state.keeper&&!state.camera&&!state.pause)
       assert.equal(controls.read()[action],false)
       pad.buttons[index].pressed=false
       controls.read()

@@ -173,10 +173,11 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
       vec3 day=texture2D({STD_EMISSIVE_TEXTURE_NAME},uvSky).rgb;
       vec3 night=texture2D(pgEvening,uvSky).rgb;
       float dusk=4.0*pgNight*(1.0-pgNight);
-      vec3 sky=mix(day,night,pgNight);
+      // Les étoiles de la carte de nuit n'apparaissent qu'au crépuscule.
+      vec3 sky=mix(day,night,smoothstep(.60,1.,pgNight));
       float cloud=smoothstep(.05,.75,day.r);
-      sky*=mix(vec3(1.),vec3(1.27,.75,.79),dusk);
-      sky+=vec3(.41,.092,.025)*dusk*cloud;
+      sky*=mix(vec3(1.),vec3(.98,.63,.63),dusk);
+      sky+=vec3(.31,.07,.018)*dusk*cloud;
       dEmission=sky;
     }
   `)
@@ -203,10 +204,10 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   }
   const haze=tones('#ffe4c2','#ffa477','#273460')
   const overcast=tones('#a1b6bb','#b49492','#253452')
-  const ambient=tones('#a8b1c7','#a58394','#364c78')
+  const ambient=tones('#a8b1c7','#ad9296','#475e8c')
   const backdrop=tones('#115da5','#835982','#030824')
-  const key=tones('#ffe2b6','#ffa267','#74bdff')
-  const edge=tones('#deeaff','#ffd0a4','#a3cdff')
+  const key=tones('#ffe2b6','#ffb372','#85c6ff')
+  const edge=tones('#deeaff','#ffd7ab','#c2deff')
   const shade=app.graphicsDevice.scope.resolve('pgNight')
   const motion=matchMedia('(prefers-reduced-motion:reduce)')
   let stadium:Stadium=STADIUMS[0],last:ReturnType<typeof lightAt>|undefined
@@ -215,7 +216,10 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     last=state
     const {night,lamps,insects}=state
     const isHome=stadium.id==='biyem'
-    const t=lerp(stadium.dusk,1,night),amber=isHome?state.amber:4*t*(1-t)
+    // La couleur locale domine au lever du jour. En fin d’après-midi,
+    // même sur le toit de Tokyo, le soleil reste visible avant la nuit.
+    const t=night+Math.min(.36,stadium.dusk)*(1-night)**2
+    const amber=4*t*(1-t)
     const cool=stadium.id==='london'||stadium.id==='dschang'
     shade.setValue(t)
     bulbs(isHome?lamps:0,isHome?insects:0)
@@ -231,10 +235,14 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     const keyColor=key(t)
     if(!isHome)keyColor.lerp(keyColor,localLight,1-night)
     sun.light!.color=keyColor
-    sun.light!.intensity=lerp(1.67,.63,t)+.18*amber
-    sun.light!.shadowIntensity=lerp(.78,.81,t)
+    // Conserver le bleu du ciel et relever la lumière sur les appuis.
+    // L'éclairage de retour atténue les ombres sur les visages côté caméra.
+    const lampsOn=night*night
+    sun.light!.intensity=lerp(1.67,.63,t)+.18*amber+.20*lampsOn
+    sun.light!.shadowIntensity=lerp(.78,.62,lampsOn)
     rim.light!.color=edge(t)
-    rim.light!.intensity=lerp(.41,.26,t)+.15*amber
+    rim.light!.intensity=lerp(.41,.26,t)+.15*amber+.14*lampsOn
+    app.fire('stadium:lighting',night)
     document.body.style.setProperty('--twilight',String(night))
     app.renderNextFrame=true
   }

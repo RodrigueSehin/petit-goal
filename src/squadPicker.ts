@@ -3,6 +3,7 @@ import { getSquads, setSquads, squads, shirts, roleLabel, type Club } from './sq
 import { STADIUMS, surfaceLabel, type StadiumId } from './stadiums.ts'
 import { badge, postcard } from './badges.ts'
 import { bi, onLanguageChange } from './i18n.ts'
+import type { Period } from './ui/daylight.ts'
 
 const grounds=[...STADIUMS,{id:'random',name:'Surprise',color:'#7442a7',
   get city(){return bi('Au hasard','Random')},get country(){return STADIUMS.length+bi(' terrains',' pitches')},
@@ -49,7 +50,7 @@ function clubPanel(team:Club,idx:number,shirt:string){
   </article>`
 }
 
-export function squadPicker(onDone:()=>void){
+export function squadPicker(onDone:()=>void,period:()=>Period){
   const panel=document.createElement('dialog')
   panel.id='pgFixture'
   panel.setAttribute('aria-labelledby','pgFixtureTitle')
@@ -86,7 +87,6 @@ export function squadPicker(onDone:()=>void){
     const [a,b]=draft.sides.map(i=>squads[i])
     const [home,away]=shirts(a,b)
     const g=draft.ground
-    const dusk=document.getElementById('dusk')?.getAttribute('aria-pressed')==='true'
     const swap=bi('Échanger les équipes','Swap teams'),pitch=bi('Terrain','Pitch')
     panel.innerHTML=`<div class="pgBanner"><h2 id="pgFixtureTitle">${bi('À l’affiche','Match setup')}</h2>
       <button aria-label="${bi('Annuler','Cancel')}" data-close><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
@@ -96,7 +96,7 @@ export function squadPicker(onDone:()=>void){
         </button>
       </section>
       <section class="pgGround" style="--venue:${g.color}" aria-live="polite">${arrow(2,-1,pitch)}
-        <figure class="lookIn">${postcard(g.id,dusk)}${g.id==='random'?'':'<canvas width="612" height="306" aria-label="'+bi('Aperçu 3D de ','3D preview of ')+g.name+'"></canvas>'}</figure><div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
+        <figure class="lookIn">${postcard(g.id,period())}${g.id==='random'?'':'<canvas width="612" height="306" aria-label="'+bi('Aperçu 3D de ','3D preview of ')+g.name+'"></canvas>'}</figure><div><em>${g.city} · ${g.country}</em><strong>${g.name}</strong>
         <p>${g.id==='random'?g.surface:surfaceLabel(g.surface)} · ${g.description}</p></div>${arrow(2,1,pitch)}</section>
       <div class="pgBottom">
         <button data-reset>${bi('Par défaut','Reset')}</button>

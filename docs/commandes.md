@@ -20,7 +20,7 @@ Au clavier, utilise Tab pour parcourir les réglages. Avec la manette, va à dro
 | Combo d’équipe | O | L1 + R1 / LB + RB | Combo à 30 points |
 | Caméra | V | R1 / RB | Caméra |
 | Pause | Échap | Options / Menu | Pause |
-| Jour ou nuit | N | Bouton Lune | Bouton Lune |
+| Jour, après-midi ou nuit | N | Clic sur le stick gauche (L3 / LS) | Bouton de lumière |
 
 Maintiens Tir pour la spéciale, habituellement 0,58 s. La recharge dure 12 s. En touche, oriente puis choisis Passe pour jouer court ou Tir pour jouer long. Après une capture, passe, dégage ou pose le ballon. Le gardien pose la balle après 3 s.
 
