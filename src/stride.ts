@@ -489,7 +489,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     const beat=side*(rhythm-.064*Math.sin(3*r.stride))*active
     const delayed=side*Math.cos(r.stride+.99-lag)*active
     const inward=Math.max(0,-beat)
-    const pump=(17+37*run+7*Math.abs(drive)-4*control)*power
+    const pump=(17+45*run+7*Math.abs(drive)-4*control)*power
     const flare=2+width+1.5*active+6*control+13*Math.abs(s.chest)+5*inward
     const shrug=side*Math.sin(r.stride+.77)*active
     upper.setLocalPosition(side*.205,.404+.004*breath+.012*shrug+.006*drive,

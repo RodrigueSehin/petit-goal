@@ -9,8 +9,8 @@ const trajectories=[
  [-4,-3,-2,-3,-4,-5,-6,-5,-4],
  [8,-14,-24,-16,6,26,33,24,8],
  [4,-22,-34,-23,-2,28,42,31,4],
- [4,-34,-48,-36,-4,39,58,46,4],
- [5,-43,-57,-46,-3,48,71,52,5]
+ [4,-40,-57,-43,-4,44,66,52,4],
+ [5,-52,-70,-56,-3,54,78,58,5]
 ]
 // Flexion du coude, 0 = bras tendu. Le coude se ferme avec la vitesse et s'ouvre franchement quand le bras passe
 // derrière le buste : 15 à 20° au repos, 12 à 34° en marche, 50 à 88° au trot, 42 à 97° en course, 38 à 100° au
