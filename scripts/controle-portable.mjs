@@ -14,6 +14,8 @@ try {
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('HTTP '+r.url().slice(0,60))})
     await page.addInitScript(()=>{
+      // Ces scénarios pilotent le clavier et le tactile, même avec une manette connectée.
+      navigator.getGamepads=()=>[]
       // Observer le contexte du jeu sans le démarrer à sa place.
       window.AudioContext=class extends AudioContext {
         constructor(...args){super(...args);window.pgAudio=this}
@@ -34,6 +36,7 @@ try {
       await page.screenshot({path:resolve(target,'Accueil.png')})
     }
     const files=await page.evaluate(()=>Object.keys(window.__pg))
+    assert.ok(files.includes('chez-ln.webp'))
     assert.equal(files.filter(name=>name.startsWith('tribunes/')).length,150)
     assert.deepEqual(files.filter(name=>name.startsWith('models/')).sort(),['models/anims.glb','models/motion.glb','models/town.glb'])
     assert.deepEqual(files.filter(name=>name.startsWith('cup/')).sort(),['cup/spin.webp','cup/trophy.glb','cup/trophy.webp'])

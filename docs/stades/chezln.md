@@ -26,7 +26,7 @@ La lumière de référence évoque 16 h 45 dans ce quartier fictif. Les deux for
 
 Travora et Travora Books encadrent la terrasse. Tchope marque le kiosque à boissons. La plus petite pancarte, Shadcn Pages, se trouve à l’extrémité gauche, près des arbres.
 
-Les quatre logos viennent du [portfolio de LN](https://lndev.me/en/projects). Le [script de fabrication](../../scripts/terrace-signs.mjs) lit les fichiers de [brand/chez-ln](../../brand/chez-ln/) et réunit les quatre pancartes dans une [texture locale](../../public/chez-ln.webp) de 512 × 512 pixels. La version autonome embarque aussi cette texture.
+Les quatre logos viennent du [portfolio de LN](https://lndev.me/en/projects). Le [script de fabrication](../../scripts/terrace-signs.mjs) lit les fichiers de [art/chez-ln](../../art/chez-ln/) et réunit les quatre pancartes dans une [texture locale](../../public/chez-ln.webp) de 512 × 512 pixels. La version autonome embarque aussi cette texture.
 
 Pour régénérer les pancartes, installe les dépendances avec `npm ci`. Installe ensuite Chromium avec `npx playwright-core install chromium` ou indique le chemin du navigateur dans `CHROME_PATH`. Lance `node scripts/terrace-signs.mjs` à la racine du projet.
 

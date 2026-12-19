@@ -12,7 +12,7 @@ const signs=[
   ['tchope.webp','Tchope','#fef8f1','#c04913','#ed781d',27,108,140,312,81,0],
   ['shadcn-pages.svg','Shadcn Pages','#172630','#e6e7de','#758888',24,76,115,354,66,2]
 ]
-const marks=await Promise.all(signs.map(([name])=>data('brand/chez-ln/'+name,name.endsWith('svg')?'image/svg+xml':'image/webp')))
+const marks=await Promise.all(signs.map(([name])=>data('art/chez-ln/'+name,name.endsWith('svg')?'image/svg+xml':'image/webp')))
 const fonts=await Promise.all(['barlow-latin-900-italic','barlow-condensed-latin-800-normal','barlow-condensed-latin-600-normal'].map(name=>
   data('node_modules/@fontsource/'+name.split('-latin')[0]+'/files/'+name+'.woff2','font/woff2')))
 
