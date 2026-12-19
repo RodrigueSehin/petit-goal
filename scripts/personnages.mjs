@@ -37,6 +37,8 @@ if(flag('aide')||flag('help')){
   --debit <n>           plafond de débit des films (défaut 950k)
   --qualite <n>         qualité WebP des planches côte à côte (défaut 82)
   --leger               force le niveau de détail léger (tenues basses) ; fichiers suffixés « -leger »
+  --effets              garde les effets du jeu (src/vfx : poussière, impacts, éclats) ; masqués par défaut,
+                        ils couvrent les appuis et le gardien dans les gros plans
   --images              garde les images des films dans apercus/<tag>/<film>-images/
   --journal             écrit l'état de Match image par image dans apercus/<tag>/<film>.json
   --sans-police         étiquettes dessinées sans police système`)
@@ -74,13 +76,16 @@ const plugin={name:'banc-personnages',enforce:'pre',transform(src,id){
   }
   if(file.endsWith(entry.replace(/^\.?\//,'/'))){
     hooked.entry=true
-    return `import {createScene} from '/src/scene.ts'
+    // Système d'effets, s'il existe dans la copie filmée (absent avant la fusion avec main). Import statique :
+    // un import dynamique chargerait une seconde copie du module, sans l'instance de la scène.
+    const vfx=existsSync(join(root,'src/vfx/index.ts'))
+    return (vfx?"import * as vfx from '/src/vfx/index.ts'\n":'const vfx=null\n')+`import {createScene} from '/src/scene.ts'
 import {Match} from '/src/match.ts'
 import * as squads from '/src/squads.ts'
 const style=document.createElement('style')
 style.textContent='html,body{margin:0;overflow:hidden;background:#000}body>*:not(canvas){visibility:hidden}'
 document.head.append(style)
-window.banc={Match,squads}
+window.banc={Match,squads,vfx}
 try{
   const scene=await createScene(document.getElementById('pitch')??document.querySelector('canvas'),()=>{})
   if(scene?.app)scene.app.autoRender=false
@@ -127,7 +132,7 @@ async function fresh(width,height){
   const missing=[!state.cam&&'cam (la caméra de la scène)',state.rigs<6&&'rigs[i].entity (les personnages)',state.frame!=='function'&&'frame',!state.app&&'app',state.match!=='function'&&'Match (src/match.ts)'].filter(Boolean)
   if(missing.length)throw Error('Greffon : introuvable dans src/scene.ts → '+missing.join(', ')+'. Vérifie les noms locaux de createScene.')
   const [az,d,h,y]=arg('cam','').split(',').map(Number)
-  await page.evaluate(kit,{decor:flag('decor'),leger,cam:Number.isFinite(y)?{az,d,h,y}:null})
+  await page.evaluate(kit,{decor:flag('decor'),leger,effets:flag('effets'),cam:Number.isFinite(y)?{az,d,h,y}:null})
   return page
 }
 const bytes=data=>Buffer.from(data.slice(data.indexOf(',')+1),'base64')
@@ -138,6 +143,8 @@ const bytes=data=>Buffer.from(data.slice(data.indexOf(',')+1),'base64')
 function kit(options){
   const B=window.banc,S=B.scene,app=S.app,H=S.__banc
   const {cam,rigs}=H,shadows=H.shadows??[]
+  // Les effets du jeu sont masqués : le banc filme les personnages, et de près la poussière couvre les appuis.
+  if(!options.effets)B.vfx?.instance?.visible(false)
   // --leger : chaque appel du jeu ou du banc au niveau de détail demande le niveau léger.
   if(options.leger)for(const r of rigs)if(r?.lod){const lod=r.lod;r.lod=()=>lod(true)}
   const rad=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -472,7 +479,54 @@ function kit(options){
     cam:{az:-125,d:1.55,h:1.72,y:h.hair==='chignon'?1.58:1.5,on:'head',rate:60},
     setup(m,c){place(c.p,-12,1);freeze(m,[h.id]);if(m.isKeeper?.(h.id))m.roaming=true},
     input:c=>c.t<.5?N():c.t<1.2?N({x:1}):c.t<2.5?N({x:1,sprint:true}):c.t<3.3?N():N({x:-1,sprint:true})}
-  B.films=()=>Object.keys(films)
+  // ── remise de la coupe (src/cup/ceremony.ts) : posée par scene.ceremony, hors Match. Capitaine (joueur 0),
+  // deux partenaires (1 et 6) et le gardien (2). Sans `cam`, la caméra est celle de la cérémonie. `from` : instant
+  // de la première image ; `fixe` : pose de la photo en mouvement réduit (durée nulle à chaque image), caméra tournante.
+  const ceremonies=S.ceremony?{
+    'trophee':{from:.6},
+    'trophee-mobile':{from:.6},
+    'trophee-capitaine':{from:1.4,cam:{x:0,z:.12,az:24,d:2.5,h:1.75,y:1.55}},
+    'trophee-capitaine-dos':{from:1.4,cam:{x:0,z:.12,az:156,d:2.7,h:1.75,y:1.5}},
+    'celebration-equipe':{from:.9,cam:{x:.42,z:-.3,az:12,d:5.4,h:1.5,y:1.12}},
+    'celebration-equipe-dos':{from:.9,cam:{x:.42,z:-.3,az:168,d:5.6,h:1.6,y:1.12}},
+    'trophee-photo':{fixe:true,cam:{x:.3,z:-.2,az:0,d:4.4,h:1.55,y:1.2}},
+  }:{}
+  let gala
+  // Le modèle de la coupe se charge à part : la prise attend qu'il soit là.
+  B.ready=async name=>{
+    if(!ceremonies[name])return true
+    B.squads.setSquads(0,1)
+    S.timeOfDay?.(false)
+    gala={m:match('team')}
+    for(let k=0;k<400;k++){
+      if(S.ceremony(gala.m,6,true))return true
+      await new Promise(r=>setTimeout(r,50))
+    }
+    throw Error('La coupe (public/cup/trophy.glb) ne s’est pas chargée')
+  }
+  function ceremony(name,i,rate){
+    const def=ceremonies[name],m=gala.m
+    if(def.fixe)S.ceremony(m,6,true)
+    else{
+      if(i===0){
+        // frame() range la cérémonie : elle repart de zéro, puis rejoint `from` à 60 Hz sans rendu.
+        S.frame(m,1/60,{view:0,quiet:true})
+        for(let k=0;k<Math.round(def.from*60);k++)S.ceremony(m,k/60)
+      }
+      const t=def.from+i/rate
+      S.ceremony(m,t-1/60);S.ceremony(m,t)
+    }
+    show(null,false,true)
+    const v=def.cam
+    if(v){
+      const az=(v.az+(def.fixe?360*i/(rate*5):0))*rad,wide=innerWidth<innerHeight?1.5:1
+      cam.camera.fov=37
+      cam.setPosition(v.x+v.d*wide*Math.sin(az),v.h,v.z+v.d*wide*Math.cos(az))
+      cam.lookAt(v.x,v.y,v.z)
+    }
+    return render('image/jpeg',.93)
+  }
+  B.films=()=>[...Object.keys(films),...Object.keys(ceremonies)]
   let take
   function advance(c,dt,steps){
     const {m,def}=c
@@ -494,6 +548,7 @@ function kit(options){
   }
   // i = numéro d'image du film. Deux poses à 60 Hz par image à 30 images/s.
   B.film=(name,i,rate=30)=>{
+    if(ceremonies[name])return ceremony(name,i,rate)
     if(i===0){
       const def=films[name]
       if(!def)throw Error('Film inconnu '+name)
@@ -591,7 +646,7 @@ async function planches(){
 
 // ───────────────────────────── films ─────────────────────────────
 // Qualité constante plafonnée : le sol texturé qui défile coûterait sinon 3 Mo par film.
-const RATE=30,LENGTH=5,BITRATE=arg('debit','950k')
+const RATE=30,LENGTH=5,BITRATE=arg('debit','950k'),CEREMONIE=/^(trophee|celebration-equipe)/
 function encode(frames,dest){
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-framerate',String(RATE),'-i',join(frames,'%d.jpg'),'-an',
     '-c:v','libvpx-vp9','-crf','32','-b:v',BITRATE,'-deadline','good','-cpu-used','1','-row-mt','1','-g','150','-pix_fmt','yuv420p','-fflags','+bitexact','-flags:v','+bitexact',dest])
@@ -622,9 +677,10 @@ async function films(kind){
     const size=name.endsWith('-mobile')?phone:filmSize
     await fresh(size.width,size.height)
     const journal=[]
+    await page.evaluate(n=>window.banc.ready?.(n),name)
     for(let i=0;i<RATE*LENGTH;i++){
       writeFileSync(join(frames,i+'.jpg'),bytes(await page.evaluate(([n,i,r])=>window.banc.film(n,i,r),[name,i,RATE])))
-      if(flag('journal'))journal.push(await page.evaluate(()=>window.banc.log()))
+      if(flag('journal')&&!CEREMONIE.test(name))journal.push(await page.evaluate(()=>window.banc.log()))
     }
     if(flag('journal'))writeFileSync(join(dir('apercus',tag),name+suffixe+'.json'),JSON.stringify(journal).replace(/\},/g,'},\n'))
     encode(frames,join(folder,name+suffixe+'.webm'))
