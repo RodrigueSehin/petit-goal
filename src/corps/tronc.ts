@@ -44,7 +44,7 @@ export function lacetBassin(v:number,phase:number){
 export const lacetThorax=(v:number,phase:number)=>parAllure(AMPLITUDES.thorax,v)*Math.cos(phase-2*Math.PI*INSTANT_THORAX)
 
 /** Gestes : part de l'inclinaison de Body que le dos ajoute en touche, part du lacet de Body que les épaules retiennent pendant la frappe. */
-export const GESTES={touche:.55,frappe:.5,tacle:14,fete:9,balance:5}
+export const GESTES={touche:.55,frappe:.5,tacle:16,fete:14,balance:9}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
