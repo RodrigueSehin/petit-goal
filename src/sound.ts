@@ -1,3 +1,4 @@
+import {openingCall} from './cup/atmosphere.ts'
 import {streetClock,streetNoise,routes,locateTraffic} from './traffic.ts'
 import { steps } from './sole.ts'
 import { recordings } from './recordings.ts'
@@ -158,10 +159,23 @@ export class Sound {
     this.clock = this.nextHit = this.nextStep = this.nextEffort = 0
     this.nextChirp = rand(3, 7)
     this.called=false
+    const text=openingCall(m)
+    if(text)this.caption={text,actor:-1,team:0,index:0,cue:'chance',x:-7,from:.65,until:3}
     if(this.enabled && this.context){
       this.unlock()
       this.ambience()
       if(!m.series.intro){this.whistle(false);this.jingle()}
+    }
+  }
+
+  liftCup(m:Match){
+    if(!this.enabled||!this.context||this.context.state!=='running')return
+    this.reaction(m,{cue:'score',team:0})
+    this.jingle()
+    // Éclats au lever de la coupe, sur le canal des effets.
+    for(const [i,pan] of [-.46,.55,-.18].entries()){
+      this.tone(pan,i*.48,142,42,.082,.32)
+      this.hiss(pan,i*.48+.06,3200,.068,.51)
     }
   }
 

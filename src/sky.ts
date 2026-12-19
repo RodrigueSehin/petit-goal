@@ -245,5 +245,5 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     if(last)apply(last)
   })
   app.on('update',(dt:number)=>clock.update(dt,motion.matches))
-  return (dusk:boolean)=>clock.select(dusk)
+  return (dusk:boolean|number)=>clock.select(dusk)
 }

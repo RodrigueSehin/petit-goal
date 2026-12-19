@@ -1,3 +1,4 @@
+import {audienceSize} from '../../cup/atmosphere.ts'
 import {bi,english} from '../../i18n.ts'
 // Famille « interface » sur le calque 2D : bulles du public. Seul reste
 // du calque qui appartient vraiment à l'écran. La bulle s'accroche à un
@@ -65,7 +66,7 @@ export function createInterface(){
   // Spectateur du bon camp, à l'image, le plus proche du groupe qui crie.
   function pick(l:Layer,x:number){
     let best=-1,near=1e9
-    for(let i=0;i<crowd.length;i++){
+    for(let i=0,n=audienceSize(l.m);i<n;i++){
       const c=crowd[i]
       if(c[0]*x<=0)continue
       project(l,c[0],c[1],c[2])

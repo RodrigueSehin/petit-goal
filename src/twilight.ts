@@ -17,8 +17,8 @@ export class Twilight {
   private started=false
   private readonly apply:(light:ReturnType<typeof lightAt>)=>void
   constructor(apply:(light:ReturnType<typeof lightAt>)=>void){this.apply=apply}
-  select(dusk:boolean){
-    this.target=dusk?1:0
+  select(dusk:boolean|number){
+    this.target=unit(Number(dusk))
     if(!this.started){
       this.started=true
       this.time=this.target
@@ -29,7 +29,7 @@ export class Twilight {
     if(this.time===this.target||dt<=0)return
     const step=Math.min(.1,dt)/(reduced?.5:SKY_SECONDS)
     const t=this.time+Math.sign(this.target-this.time)*step
-    this.time=Math.abs(this.target-t)<1e-9?this.target:unit(t)
+    this.time=Math.abs(this.target-this.time)<=step+1e-9?this.target:unit(t)
     this.apply(lightAt(this.time))
   }
 }

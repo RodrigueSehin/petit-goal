@@ -1,3 +1,4 @@
+import {audienceSize} from './cup/atmosphere.ts'
 import * as pc from 'playcanvas'
 import { localPeople } from './extras.ts'
 import type { StadiumId } from './stadiums.ts'
@@ -187,9 +188,9 @@ export function buildStands(app:pc.Application,parent:pc.Entity,venue:StadiumId,
     range[0]=fog.start;range[1]=fog.end
     haze[0]=fog.color.r;haze[1]=fog.color.g;haze[2]=fog.color.b
     for(const b of batches)if(b)b.count=0
-    const filter=portraitFilter()
+    const filter=portraitFilter(),limit=audienceSize(last)
     for(const p of seats){
-      if(filter>=0&&filter!==p.id)continue
+      if(filter>=0?filter!==p.id:p.id<36&&p.id>=limit)continue
       if(p.child&&(!showChildren||last?.phase==='play'&&!last.retrieval&&blocksAction(p,eye,last)))continue
       const dx=p.x-eye.x,dy=p.y+.92*p.tall-eye.y,dz=p.z-eye.z
       const z=forward.x*dx+forward.y*dy+forward.z*dz
