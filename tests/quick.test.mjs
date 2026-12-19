@@ -33,10 +33,10 @@ test('en ligne : le premier attend, le second le rejoint dans la même salle du 
 test('en ligne : un ticket abandonné expire et n’est plus proposé',async()=>{
   let now=0
   const route=quick(memoryQuickStore(()=>now),'secret',relay)
-  const a=await call(route,{action:'join',mode:'coop',rule:0})
+  const a=await call(route,{action:'join',mode:'versus',rule:0})
   now+=31000
   assert.equal((await call(route,{action:'poll',ticket:a.body.ticket,key:a.body.key})).status,404)
-  assert.equal((await call(route,{action:'join',mode:'coop',rule:0})).body.role,'host')
+  assert.equal((await call(route,{action:'join',mode:'versus',rule:0})).body.role,'host')
 })
 
 test('en ligne : quitter la file',async()=>{
@@ -51,4 +51,5 @@ test('en ligne : refusé sans relais configuré ou depuis un autre site',async()
   const route=quick(memoryQuickStore(),'secret',relay)
   assert.equal((await call(route,{action:'join',mode:'versus',rule:0},{origin:'https://ailleurs.example'})).status,403)
   assert.equal((await call(route,{action:'join',mode:'solo',rule:0})).status,400)
+  assert.equal((await call(route,{action:'join',mode:'coop',rule:0})).status,400)
 })

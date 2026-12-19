@@ -79,8 +79,12 @@ export class RelayLink{
     for(const frame of pack(items))ws.send(frame)
   }
   close(){
+    if(this.stopped)return
     this.stopped=true
     clearTimeout(this.timer)
-    this.socket?.close(1000)
+    // Room vient de mettre « left » dans la file. Le transmettre avant de
+    // fermer la connexion, sans lui ajouter un dernier instantané du terrain.
+    this.latest=undefined
+    try{this.flush()}finally{this.socket?.close(1000)}
   }
 }

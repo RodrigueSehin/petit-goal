@@ -2,7 +2,7 @@ import {createHmac, randomBytes} from 'node:crypto'
 import {network} from './invitations.mjs'
 
 // « Jouer en ligne » : met en relation deux inconnus, où qu'ils soient.
-// Le premier qui cherche attend dans une file (par mode et par règle). Le
+// Le premier qui cherche attend dans une file de face-à-face par règle. Le
 // suivant le prend et reçoit tout de suite sa place dans une salle du relais
 // en direct (dossier relay/, sur Cloudflare). L'hôte qui attend relance toutes
 // les 1,5 s : sans relance, son ticket disparaît après 30 s.
@@ -36,11 +36,12 @@ export function quick(store,secret,relay) {
     try {body=req.body} catch {return reply(400)}
     if (!body || typeof body!=='object' || JSON.stringify(body).length>2000) return reply(400)
     const {action,mode,rule,ticket,key}=body
+    if ((action==='join'||action==='leave') &&
+        (mode!=='versus'||!Number.isInteger(rule)||rule<0||rule>9)) return reply(400)
     const scope=digest(headers.host+'|'+address)
     try {
       if (!await store.limit('pg:qrate:'+scope,120)) return reply(429)
       if (action==='join') {
-        if (!['versus','coop'].includes(mode) || !Number.isInteger(rule) || rule<0 || rule>9) return reply(400)
         if (!await store.limit('pg:qjoin:'+scope,20)) return reply(429)
         const id=token().slice(0,16),key=token(),room='q-'+token().slice(0,22)
         const host=await store.enqueue('pg:queue:'+mode+':'+rule,id,digest(key),room,WAIT)
@@ -57,7 +58,6 @@ export function quick(store,secret,relay) {
         return reply(200,{status:'matched',relay:relayPass(relay,found.room,'host')})
       }
       if (action==='leave') {
-        if (!['versus','coop'].includes(mode) || !Number.isInteger(rule) || rule<0 || rule>9) return reply(400)
         await store.drop('pg:queue:'+mode+':'+rule,ticket)
         return reply(200)
       }

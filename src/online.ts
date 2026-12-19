@@ -9,10 +9,10 @@ export type Opponent={role:'host'|'guest',relay:RelayPass}
 type Reply={status:number,body:{role?:string,ticket?:string,key?:string,status?:string,relay?:RelayPass}}
 
 async function ask(action:string,fields:object,abort?:AbortSignal):Promise<Reply>{
+  abort?.throwIfAborted()
   const cancel=new AbortController()
   const timeout=setTimeout(()=>cancel.abort(),6000)
   const close=()=>cancel.abort()
-  abort?.throwIfAborted()
   abort?.addEventListener('abort',close,{once:true})
   try{
     const reply=await fetch('/api/quick',{
@@ -35,29 +35,48 @@ function checked(pass:RelayPass|undefined,role:'host'|'guest'):Opponent{
   return {role,relay:pass}
 }
 const sleep=(ms:number,abort:AbortSignal)=>new Promise<void>((resolve,reject)=>{
-  const t=setTimeout(resolve,ms)
-  abort.addEventListener('abort',()=>{clearTimeout(t);reject(abort.reason)},{once:true})
+  abort.throwIfAborted()
+  const cancel=()=>{clearTimeout(t);reject(abort.reason)}
+  const t=setTimeout(()=>{abort.removeEventListener('abort',cancel);resolve()},ms)
+  abort.addEventListener('abort',cancel,{once:true})
 })
 
-// waiting() est appelé quand on attend que quelqu'un arrive.
+// Une inscription peut déjà avoir créé un ticket côté serveur. Laisser finir
+// cette seule requête permet de le libérer même après un départ contre l'IA.
 export async function findOpponent(mode:Duel,rule:number,abort:AbortSignal,waiting:()=>void):Promise<Opponent>{
-  for(;;){
-    const join=await ask('join',{mode,rule},abort)
-    if(join.status===200)return checked(join.body.relay,'guest')
-    const {ticket,key}=join.body
-    if(join.status!==201||!ticket||!key)throw new InvitationError(()=>unavailable)
-    waiting()
-    try{
+  abort.throwIfAborted()
+  if(mode!=='versus')throw new InvitationError(()=>unavailable)
+  let current:{ticket:string,key:string}|undefined
+  const leave=()=>{
+    if(!current)return
+    void ask('leave',{...current,mode,rule}).catch(()=>{})
+    current=undefined
+  }
+  async function search():Promise<Opponent>{
+    for(;;){
+      abort.throwIfAborted()
+      const join=await ask('join',{mode,rule})
+      const {ticket,key}=join.body
+      if(join.status===201&&ticket&&key)current={ticket,key}
+      abort.throwIfAborted()
+      if(join.status===200)return checked(join.body.relay,'guest')
+      if(!current)throw new InvitationError(()=>unavailable)
+      waiting()
       for(;;){
         await sleep(1500,abort)
-        const poll=await ask('poll',{ticket,key},abort)
-        if(poll.status===404)break           // ticket perdu : on se remet dans la file
+        const poll=await ask('poll',current,abort)
+        abort.throwIfAborted()
+        if(poll.status===404){current=undefined;break} // ticket expiré
         if(poll.status!==200)throw new InvitationError(()=>unavailable)
         if(poll.body.status==='matched')return checked(poll.body.relay,'host')
+        if(poll.body.status!=='waiting')throw new InvitationError(()=>unavailable)
       }
-    }catch(e){
-      void ask('leave',{ticket,key,mode,rule}).catch(()=>{})
-      throw e
     }
   }
+  return new Promise((resolve,reject)=>{
+    const cancel=()=>{leave();reject(abort.reason)}
+    abort.addEventListener('abort',cancel,{once:true})
+    search().then(resolve,error=>{leave();reject(error)})
+      .finally(()=>abort.removeEventListener('abort',cancel))
+  })
 }
