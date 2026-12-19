@@ -7,7 +7,7 @@
 .shade:before{filter:hue-rotate(calc(60deg * var(--twilight,0)));z-index:1}
 .shade:after{z-index:2}
 .launch{display:grid;grid-template-columns:1.12fr 1fr;gap:.72em}
-:is(#start,#otherMode){padding-inline:.5em 1em}
+#start{padding-inline:.5em 1em}
 #train{color:#fffae5;border:.15em solid var(--edge);border-radius:.5em;font:700 1.17em/1 var(--bold);letter-spacing:.015em;text-transform:uppercase;gap:.28em;transform:skew(-6deg);box-shadow:0 .24em #006056,0 .4em var(--edge),inset 0 .11em #69fbcb66;background:linear-gradient(173deg,#038774 46%,#007364 47%)}
 #train svg{color:var(--sun);width:1.22em}
 #train:is(:hover,.focused){background:#029884;transform:skew(-6deg) translateY(-3px)}

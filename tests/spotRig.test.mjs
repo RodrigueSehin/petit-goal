@@ -43,7 +43,7 @@ test('P13 — 500 arrêts, paume du squelette distribué à moins de 5 cm de la 
   const rig=[model(5),model(2)],gaps=[],byPart={}
   for(let i=0;i<12000&&gaps.length<500;i++){
     const side=i%2
-    const m=new Match({difficulty:1,control:'team',rule:i%3?'timed':'sunday',seed:Math.floor(rng()*2**32),duo:'versus'})
+    const m=new Match({difficulty:1,control:'team',rule:'timed',seed:Math.floor(rng()*2**32),duo:'versus'})
     const shot=autoShot(1,.6+.4*rng(),rng)
     const dive={u:Math.abs(shot.u)<.33?0:Math.sign(shot.u),v:Math.round(shot.v*2-1)}
     m.penalty(side)

@@ -59,7 +59,7 @@ const server=await createServer({cacheDir,plugins:[greffon],server:{host:'127.0.
 let browser,url
 async function open(shot,portrait=tall){
  const dpr=proof?1:portrait?4:2
- const page=await browser.newPage({viewport:portrait?{width:360,height:640}:{width:1280,height:720},deviceScaleFactor:dpr,isMobile:portrait,hasTouch:portrait,serviceWorkers:'block'})
+ const page=await browser.newPage({locale:'fr-CM',viewport:portrait?{width:360,height:640}:{width:1280,height:720},deviceScaleFactor:dpr,isMobile:portrait,hasTouch:portrait,serviceWorkers:'block'})
  page.on('pageerror',e=>console.log('Page',String(e).slice(0,220)))
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,210))})
  await page.addInitScript(seed=>{
@@ -106,7 +106,8 @@ async function wifi(shot){
  const {copyFileSync}=await import('node:fs')
  for(let n=1;n<limit;n++)if(!proof||n%12===0||n===limit-1)copyFileSync(dest(0),dest(n))
 }
-const menu={0:['ArrowUp','ArrowUp'],22:['ArrowLeft','ArrowLeft'],43:['ArrowRight','ArrowRight','ArrowRight'],65:Array(4).fill('ArrowUp'),70:['Enter','ArrowRight','ArrowRight','ArrowRight','Enter'],96:['Escape'],98:['ArrowUp','ArrowUp','ArrowUp']}
+// La Santé → Petit Goal → La Santé, puis le dialogue à deux et l’entraînement.
+const menu={0:['ArrowUp','ArrowUp'],22:['ArrowRight'],43:['ArrowLeft'],65:Array(4).fill('ArrowUp'),70:['Enter','ArrowRight','ArrowRight','ArrowRight','Enter'],96:['Escape'],98:['ArrowUp','ArrowUp','ArrowUp']}
 async function film(shot){
  const page=await open(shot)
  try{

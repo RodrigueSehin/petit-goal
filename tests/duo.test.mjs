@@ -9,7 +9,7 @@ const game=(duo='versus',rule='timed')=>new Match({duo,rule,control:'team',diffi
 const step=1/120
 
 test('or et cyan engagent à tour de rôle, l’autre joueur attend',()=>{
-  for(const rule of ['mini','three','sunday','timed']){
+  for(const rule of ['mini','timed']){
     const m=game('versus',rule)
     for(const team of [0,1]){
       m.restart(team)
@@ -73,7 +73,7 @@ test('remises de J2, sortie et relance manuelle du gardien adverse',()=>{
 })
 
 test('ensemble, les deux humains restent distincts en passe et en défense',()=>{
-  for(const rule of ['three','timed']){
+  for(const rule of ['mini','timed']){
     const m=game('coop',rule)
     assert.equal(m.secondActive,1)
     m.update(.04,keys({x:1}),keys({z:-1}))
@@ -157,8 +157,13 @@ test('paquets compacts, impulsions sans doublons et garde-fous',()=>{
   assert.equal(view.push(bytes,100),true)
   assert.equal(view.push(bytes,120),false)
   assert.equal(view.push(framePacket(m,14,2,0,1),130),false)
-  const invalid={mode:'coop',level:1,rule:3,flipped:false,fixture:{home:0,away:0,ground:1}}
-  assert.equal(validSetup(invalid),false)
-  invalid.fixture.away=4
-  assert.equal(validSetup(invalid),true)
+})
+
+test('les réglages du duo acceptent uniquement La Santé et Petit Goal avec deux clubs distincts',()=>{
+  const setup={mode:'coop',level:1,flipped:false,fixture:{home:0,away:4,ground:1}}
+  for(const rule of [0,1]){
+    assert.equal(validSetup({...setup,rule}),true)
+    assert.equal(validSetup({...setup,rule,fixture:{...setup.fixture,away:0}}),false)
+  }
+  for(const rule of [-1,0.5,2,3,'1',null])assert.equal(validSetup({...setup,rule}),false)
 })

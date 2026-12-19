@@ -9,7 +9,7 @@ const target=process.argv[2]
 if(target)mkdirSync(target,{recursive:true})
 try {
   for(const [width,height,hasTouch] of [[1280,800,false],[844,390,true],[390,844,true]]){
-    const page=await browser.newPage({viewport:{width,height},hasTouch,isMobile:hasTouch,offline:true})
+    const page=await browser.newPage({locale:'fr-CM',viewport:{width,height},hasTouch,isMobile:hasTouch,offline:true})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('HTTP '+r.url().slice(0,60))})
@@ -18,6 +18,13 @@ try {
     await start.waitFor({timeout:20000})
     assert.equal(await page.locator('#sound').getAttribute('aria-label'),'Activer le son')
     assert.equal(await page.evaluate(()=>Object.keys(window.__pg).length),153)
+    const rule=page.locator('#rule'),next=page.locator('#rules [data-step="1"]')
+    assert.equal(await rule.textContent(),'La Santé')
+    for(const title of ['Petit Goal','La Santé']){
+      if(hasTouch)await next.tap()
+      else await next.click()
+      assert.equal(await rule.textContent(),title)
+    }
     if(hasTouch)await start.tap()
     else await start.click()
     await page.waitForTimeout(4300)

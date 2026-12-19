@@ -9,10 +9,10 @@ const tick = (m, k = {}, dt = 1 / 120) => m.update(dt, {
   x: 0, z: 0, sprint: false, pass: false, shoot: false, swap: false, ...k,
 })
 
-test('trois joueurs de champ dans les quatre règles, les gardiens viennent en plus', () => {
-  for (const rule of ['timed', 'sunday', 'mini', 'three']) {
+test('trois joueurs de champ dans les deux modes, un gardien en plus dans La Santé', () => {
+  for (const rule of ['timed', 'mini']) {
     const m = game(rule)
-    const big = rule === 'timed' || rule === 'sunday'
+    const big = rule === 'timed'
     assert.equal(m.players.length, big ? 8 : 6)
     assert.equal(m.trainingSpeed.length, m.players.length)
     for (const team of [0, 1]) {
@@ -52,7 +52,7 @@ test('LN peut orienter sa première passe vers chacun des trois coéquipiers', (
 test('après la passe en retrait, les huit directions répondent sans sprint ni relance imposée', () => {
   for (const fps of [30, 60, 144]) for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
     if (!x && !z) continue
-    const m = game('sunday', 2)
+    const m = game('timed', 2)
     tick(m, { x: -1, pass: true }, 1 / fps)
     for (let i = 0; i < fps * 2 && m.owner !== 2; i++) tick(m, { x: -1 }, 1 / fps)
     assert.ok(m.keeperRoaming(2) && m.owner === 2 && m.keeperRelease === 0)

@@ -60,7 +60,7 @@ test('Tonnerre et Banane se distinguent par la vitesse et la courbure réelles',
 })
 
 test('Flèche lance le coéquipier choisi, au but comme sur le terrain', () => {
-  for (const rule of ['timed', 'sunday', 'three', 'mini']) {
+  for (const rule of ['timed', 'mini']) {
     const m = create(0, rule)
     kick(m, 2)
     assert.deepEqual(m.events, ['pass', 'boost'])

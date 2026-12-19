@@ -23,7 +23,7 @@ function model(id){
 }
 const tick={x:0,z:0,shoot:false,pass:false,swap:false,sprint:false}
 function fire(i){
-  const m=new Match({rule:i%3?'timed':'sunday',difficulty:i%3,control:'team',seed:10+i})
+  const m=new Match({rule:'timed',difficulty:i%3,control:'team',seed:10+i})
   for(const p of m.players)if(!m.isKeeper(p.id))Object.assign(p,{x:p.id-2,z:p.id%2?6:-6,think:4})
   const dir=i%2===0?1:-1
   const d=4.5+(i*1.3180339887)%6,z=(i*2.17)%4-2,speed=12+i*2.581%12
@@ -131,7 +131,7 @@ function sole(l){
 test('100 départs de tir en jeu et sur pénalty, les deux chaussures quittent le sol',()=>{
   let jumps=0
   for(let i=0;i<100;i++){
-    const m=new Match({rule:i%2?'timed':'sunday',difficulty:i%3,control:'team',classicPenalties:true,seed:10+i})
+    const m=new Match({rule:'timed',difficulty:i%3,control:'team',classicPenalties:true,seed:10+i})
     const p=m.players[5],r=model(5)
     if(i%4===0)assert.ok(m.startShootoutForTesting())
     else assert.ok(m.placeForTraining(0,8+i%7,Math.sin(i)*2))

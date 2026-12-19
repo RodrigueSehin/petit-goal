@@ -40,7 +40,7 @@ test('appuis des deux chaussures et hauteur de lâcher des deux mains sur les de
 test('180 touches, bon camp, position, double appel, visée synchronisée et réception à 1,5 m',()=>{
   let accurate=0,peak=0
   for(let i=0;i<180;i++){
-    const opts={rule:i%3?'timed':'three',difficulty:i%3,control:'team',duo:'versus',seed:i}
+    const opts={rule:i%3?'timed':'mini',difficulty:i%3,control:'team',duo:'versus',seed:i}
     const m=new Match(opts),guest=new Match(opts)
     const edge=i%2?1:-1,team=(i>>1)%2
     const x=(i*11%37-18)*m.pitch.halfLength/18

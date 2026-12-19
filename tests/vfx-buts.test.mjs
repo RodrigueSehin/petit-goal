@@ -193,10 +193,10 @@ test('la séquence entière monte avec le palier, et un but ordinaire dépasse u
 test('rien de l’éclatement ne naît ni ne passe entre le ballon et la caméra de filet',()=>{
   seule(()=>{
     let seen=0
-    for(const rule of ['timed','three','mini'])for(const team of [0,1])for(const [y,z] of [[.3,.3],[2.2,-2.4],[1.2,2.5]])
+    for(const rule of ['timed','mini'])for(const team of [0,1])for(const [y,z] of [[.3,.3],[2.2,-2.4],[1.2,2.5],[.2,-1.5],[.45,0]])
     for(const tier of [ORDINAIRE,SPECIALE,EQUIPE,DECISIF]){
       // Mêmes tirs ramenés à la taille de chaque cage.
-      const engine=moteur(),m=avantBut({rule,team,tier,y:Math.min(y,rule==='timed'?9:rule==='three'?.7:.45),z:z*(rule==='timed'?1:rule==='three'?.25:.18)})
+      const engine=moteur(),m=avantBut({rule,team,tier,y:rule==='timed'?y:Math.min(y,.45),z:rule==='timed'?z:z*.18})
       let burst=false
       joue(engine,m,{tier,frames:44},({g,goal,sign,cam,scene})=>{
         if(!goal)return
@@ -233,8 +233,9 @@ test('rien de l’éclatement ne naît ni ne passe entre le ballon et la caméra
   })
 })
 
-test('but décisif : séance gagnée, trente dernières secondes, 2-0 du dimanche, format au score',()=>{
+test('but décisif • séance gagnée, trente dernières secondes ou troisième but de Petit Goal',()=>{
   assert.equal(DUREE,DURATION)
+  assert.equal(FINALE,30)
   const make=(rule,o={})=>{
     const m=new Match({difficulty:1,control:'team',rule,seed:3})
     m.scorer=o.scorer??0;m.time=o.time??60
@@ -243,22 +244,22 @@ test('but décisif : séance gagnée, trente dernières secondes, 2-0 du dimanch
     if(o.training)m.training=true
     return m
   }
-  // Match chronométré : seulement dans les trente dernières secondes, pour égaliser ou passer devant.
-  assert.equal(decisif(make('timed',{time:100,score:[1,0]})),false,'but d’avance en milieu de match')
-  assert.equal(decisif(make('timed',{time:DUREE-FINALE-.01,score:[2,2]})),false)
-  assert.equal(decisif(make('timed',{time:DUREE-FINALE,score:[2,2]})),true,'égalisation à 2 min 30')
-  assert.equal(decisif(make('timed',{time:171,score:[2,1]})),true,'but qui donne l’avantage')
-  assert.equal(decisif(make('timed',{time:171,score:[1,2],scorer:1})),true,'aussi pour l’adversaire')
+  for(const rule of ['timed','mini']){
+    assert.equal(decisif(make(rule,{time:40,score:[2,0]})),false)
+    assert.equal(decisif(make(rule,{time:100,score:[1,0]})),false,'but d’avance en milieu de match')
+    assert.equal(decisif(make(rule,{time:DUREE-FINALE-1/120,score:[2,2]})),false)
+    assert.equal(decisif(make(rule,{time:DUREE-FINALE,score:[2,2]})),true,'égalisation à 2 min 30')
+    assert.equal(decisif(make(rule,{time:171,score:[2,1]})),true,'but qui donne l’avantage')
+    assert.equal(decisif(make(rule,{time:171,score:[1,2],scorer:1})),true,'aussi pour l’adversaire')
+    assert.equal(decisif(make(rule,{time:DUREE,score:[2,2],scorer:1})),true,'égalisation au dernier instant')
+    assert.equal(decisif(make(rule,{time:171,score:[2,0]})),false,'deux buts d’avance')
+    assert.equal(decisif(make(rule,{time:171,score:[1,2]})),false,'réduire l’écart ne suffit pas')
+    assert.equal(decisif(make(rule,{time:171,score:[2,1],training:true})),false,'jamais à l’entraînement')
+  }
   assert.equal(decisif(make('timed',{time:171,score:[3,1]})),false,'le troisième but d’un match plié')
-  assert.equal(decisif(make('timed',{time:171,score:[1,2]})),false,'réduire l’écart ne suffit pas')
-  assert.equal(decisif(make('timed',{time:171,score:[2,1],training:true})),false,'jamais à l’entraînement')
-  // 2-0 du dimanche : le 2-0 arrête le match.
-  assert.equal(decisif(make('sunday',{time:40,score:[2,0]})),true)
-  assert.equal(decisif(make('sunday',{time:40,score:[2,1]})),false)
-  assert.equal(decisif(make('sunday',{time:170,score:[2,1]})),true)
-  // Formats au score : le but qui termine la partie.
-  assert.equal(decisif(make('three',{score:[3,1]})),true)
-  assert.equal(decisif(make('three',{score:[2,2]})),false)
+  assert.equal(decisif(make('mini',{score:[3,1]})),true)
+  assert.equal(decisif(make('mini',{score:[3,0],training:true})),false)
+  assert.equal(decisif(make('mini',{score:[2,2]})),false)
   assert.equal(decisif(make('mini',{score:[1,3],scorer:1})),true)
   // Séance : le tir marqué qui la clôt.
   assert.equal(decisif(make('timed',{time:180,score:[1,1],pens:[1,0],shots:[1,0]})),false)
@@ -271,9 +272,11 @@ test('but décisif : séance gagnée, trente dernières secondes, 2-0 du dimanch
   assert.deepEqual([0,SPECIAL,TEAM].map(f=>palier(late,f)),[DECISIF,DECISIF,DECISIF])
   // Un vrai match : le but marqué à 2 min 52 pour passer devant est vu décisif par les effets.
   seule(()=>{
-    const m=avantBut({tier:DECISIF})
-    joue(moteur(),m,{tier:DECISIF,frames:3})
-    assert.equal(m.phase,'goal');assert.ok(decisif(m))
+    for(const rule of ['timed','mini']){
+      const m=avantBut({rule,tier:DECISIF})
+      joue(moteur(),m,{tier:DECISIF,frames:3})
+      assert.equal(m.phase,'goal');assert.ok(decisif(m))
+    }
   })
 })
 

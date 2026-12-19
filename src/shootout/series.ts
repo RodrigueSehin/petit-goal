@@ -1,7 +1,6 @@
-import type {Side,MatchOptions} from '../match.ts'
+import type {Side} from '../match.ts'
 import {member} from '../squads.ts'
 
-export const timedModes:ReadonlyArray<MatchOptions['rule']>=['timed','sunday']
 export const SETUP_TICKS=504
 export const SIDE_CHANGE=2.7
 export type Attempt={team:Side;player:number;keeper:number;result:'goal'|'save'|'miss'}

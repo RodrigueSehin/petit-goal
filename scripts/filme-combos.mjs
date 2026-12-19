@@ -104,7 +104,7 @@ function encode(file,job){
   rmSync(dir,{recursive:true})
 }
 async function record(browser,queue){
-  const page=await browser.newPage({viewport:{width:896,height:504},deviceScaleFactor:1})
+  const page=await browser.newPage({locale:'fr-CM',viewport:{width:896,height:504},deviceScaleFactor:1})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e);console.error(e.message.slice(0,200))})
   await page.goto(server.resolvedUrls.local[0]+'?filmeCombos',{waitUntil:'domcontentloaded'})

@@ -102,7 +102,7 @@ try{
   const url=server.resolvedUrls.local[0]
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--enable-unsafe-swiftshader','--enable-webgl','--no-first-run']})
   const open=async viewport=>{
-    const page=await browser.newPage({viewport,hasTouch:viewport.width===390})
+    const page=await browser.newPage({locale:'fr-CM',viewport,hasTouch:viewport.width===390})
     page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,250))})
     page.on('pageerror',e=>console.error(e.message.slice(0,180)))
     return page

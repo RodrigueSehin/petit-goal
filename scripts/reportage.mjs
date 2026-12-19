@@ -130,7 +130,7 @@ async function film(city,kind,episodes,duration,rate,folder=kind,opts={}){
 try{
  await server.listen()
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--use-angle=metal','--enable-unsafe-swiftshader','--enable-webgl','--no-first-run']})
- page=await browser.newPage({viewport:{width:1280,height:720}})
+ page=await browser.newPage({locale:'fr-CM',viewport:{width:1280,height:720}})
  page.on('pageerror',e=>console.error(e.message.slice(0,160)))
  await page.goto(server.resolvedUrls.local[0]+'?plateau9',{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.pg?.scene?.cam,null,{timeout:90000})

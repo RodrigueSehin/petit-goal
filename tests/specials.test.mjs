@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Charge } from '../src/charge.ts'
 import { axes } from '../src/specials/catalog.ts'
-import { Match } from '../src/match.ts'
+import { CELEBRATION,Match } from '../src/match.ts'
 import { setSquads,squads } from '../src/squads.ts'
 import { catalog } from '../src/specials/catalog.ts'
 const shots=catalog.filter(s=>s.kind==='shot')
@@ -230,7 +230,7 @@ test('22 • aucune spéciale au tirage ou pendant une tentative, même avec la 
   for(const s of catalog){
     index(s)
     const m=new Match({rule:'timed',control:'team',difficulty:1,seed:93,duo:'versus'})
-    m.startShootoutForTesting()
+    assert.ok(m.startShootoutForTesting())
     for(let j=0;j<7*120&&m.shootout;j++){
       assert.equal(m.canBoost||m.secondBoost,false)
       assert.equal(m.chargeTarget(),-1)
@@ -239,6 +239,29 @@ test('22 • aucune spéciale au tirage ou pendant une tentative, même avec la 
       m.update(1/120,attempt,attempt)
       assert.ok(!m.events.includes('boost'))
     }
+  }
+}))
+
+test('Tonnerre au troisième but • le sillage s’arrête, seul Petit Goal se termine',()=>campaign(()=>{
+  setSquads(0,1)
+  for(const rule of ['timed','mini']){
+    const m=new Match({rule,control:'team',difficulty:1,seed:7})
+    m.score[0]=2
+    const x=m.pitch.halfLength-8
+    Object.assign(m.players[0],{x,z:0})
+    Object.assign(m.ball,{x:x+.6,z:0})
+    for(const p of m.players)if(p.team===1)Object.assign(p,{x:p.id,z:p.id%2?-6:6,think:4})
+    m.update(1/120,{...keys,shoot:true,boost:true})
+    assert.deepEqual(m.events,['kick','boost'])
+    assert.ok(rays(m,false))
+    for(let i=0;i<120&&m.phase==='play';i++)m.update(1/120)
+    assert.equal(m.phase,'goal')
+    assert.deepEqual(m.score,[3,0])
+    assert.equal(m.report.data.moments[0].special,true)
+    assert.equal(rays(m,false),false)
+    for(let i=0;i<CELEBRATION*120;i++)m.update(1/120)
+    assert.equal(m.phase,rule==='mini'?'end':'play')
+    assert.equal(m.shootout,false)
   }
 }))
 

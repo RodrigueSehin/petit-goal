@@ -283,7 +283,6 @@ body[data-view=play] #tools button:active { transform: translateY(2px) }
 #meters[hidden],#teamAction[hidden],[data-action=team][hidden],[data-second=team][hidden]{display:none!important}
 .actions [data-action=team],#duoTouch [data-second=team]{right:5.15em;bottom:13.94em;width:4.6em;height:4.6em;min-width:44px;min-height:44px;background:#ffdf38;color:#042930;border:2px solid #fff8be}
 #matchPlayers footer{color:#ffd556;border-top:1px solid #86deb647;padding:.5em .3em}
-.station h3{grid-column:1/-1;color:#ffdc67;font:400 1.36em var(--display);margin:.2em 0;text-align:left;text-transform:uppercase}
 .inCombos #task svg{display:inline-block;vertical-align:middle;margin-right:.32em;max-width:18%}
 .inCombos #task{line-height:1.28}
 .inCombos .lesson{padding-inline:.7em}

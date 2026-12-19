@@ -109,7 +109,7 @@ test('Galerie • cartes du menu et effectifs restent synchronisés à chaque ch
     const gallery=roster(id=>{selected=id})
     assert.equal(new Set(portraits).size,8)
     assert.equal(new Set(SIGNATURES.map(v=>v.name)).size,8)
-    for(const rule of ['timed','three','sunday','mini','timed']){
+    for(const rule of ['timed','mini','timed']){
       const m=new Match({difficulty:1,control:'team',rule})
       const order=squadOrder(m.hasKeepers)
       gallery.arrange(m.hasKeepers)

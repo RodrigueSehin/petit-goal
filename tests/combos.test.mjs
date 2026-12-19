@@ -109,6 +109,8 @@ for(const platform of ['keyboard','xbox','touch']){
         p.observe(1/60)
       }
       assert.ok(p.won&&p.hits===3&&p.attempts===3&&completed(i),lessons[i]+' · '+p.stage+' · '+p.hits+' · '+p.result)
+      assert.equal(p.observe(.5),undefined)
+      assert.equal(p.observe(.9),p.kind==='keeper'?6:p.kind==='team'?lessons.length:i+1)
       assert.equal(m.phase,'play','la célébration doit libérer la carte de validation')
       assert.deepEqual([...visited],['explain','demo','passive','active'])
       if(p.kind==='keeper')assert.ok(boost)
@@ -236,8 +238,8 @@ test('60, 120 et 144 Hz · même contact et même trajectoire',()=>{
 test('200 buts · les trois joueurs sont cadrés et le gardien reste dans la surface',()=>{
   const {camera,shadows,rigs}=studio()
   for(let i=0;i<200;i++){
-    const rule=i%2?'timed':'sunday',team=i%4<2?0:1
-    const m=new Match({rule,control:'team',difficulty:1,seed:i})
+    const team=i%4<2?0:1
+    const m=new Match({rule:'timed',control:'team',difficulty:1,seed:i})
     const id=[0,1,2,6][i%4],hero=team?(id===6?7:id+3):id
     const keeper=m.players[team?5:2]
     m.owner=hero

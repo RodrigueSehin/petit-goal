@@ -301,10 +301,10 @@ test('célébrations • buts des deux côtés, cadrage et sol sur les six joueu
 
 test('changement de format • chaque partenaire a son couloir et son ombre, aucun joueur fantôme',()=>{
   const {camera,shadows,rigs}=studio()
-  for(const rule of ['timed','mini','sunday','three']){
+  for(const rule of ['timed','mini','timed']){
     const m=new Match({rule,difficulty:1,control:'team',seed:91})
     m.phase='goal'
-    const large=rule==='timed'||rule==='sunday'
+    const large=rule==='timed'
     for(const scorer of [0,1]){
       m.scorer=scorer
       const hero=large?6+scorer:scorer===0?2:5

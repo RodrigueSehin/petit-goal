@@ -11,7 +11,7 @@ import { MatchReport } from './ui/report.ts'
 import { BALL_RADIUS, ENTRY, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fly, keeperAt, newSpot, trajectory,
   type Dive, type PenaltyShot, type Spot } from './shootout/physics.ts'
 import { composure } from './shootout/series.ts'
-import { Series, timedModes, verdict } from './shootout/series.ts'
+import { Series, verdict } from './shootout/series.ts'
 
 import { bounce, stadiumById, wet, type StadiumId } from './stadiums.ts'
 
@@ -19,7 +19,7 @@ export type Side = 0 | 1
 export type MatchOptions = {
   difficulty: 0 | 1 | 2
   control: 'team' | 'solo'
-  rule: 'three' | 'timed' | 'sunday' | 'mini'
+  rule: 'timed' | 'mini'
   seed?: number
   stadium?: StadiumId
   duo?: 'versus' | 'coop'
@@ -53,9 +53,8 @@ export const PITCH = {
   spot: 14, boxDepth: 5, boxHalfWidth: 4.5,
 } as const
 export const SMALL_PITCH = {
-  ...PITCH, halfLength: 18, halfWidth: 10, goalHalfWidth: 1.25, crossbar: 1.1, spot: 11,
+  ...PITCH, halfLength: 18, halfWidth: 10, goalHalfWidth: 0.825, crossbar: 0.85, spot: 11,
 } as const
-const MINI_PITCH = { ...SMALL_PITCH, goalHalfWidth: 0.825, crossbar: 0.85 } as const
 export type Pitch = { readonly [K in keyof typeof PITCH]: number }
 export const DURATION = 180
 export const BOOST_COOLDOWN = 12
@@ -307,11 +306,11 @@ export class Match {
   constructor(options: MatchOptions = { difficulty: 1, control: 'team', rule: 'timed' }) {
     this.options = { ...options }
     this.seed = options.seed ?? (Math.random() * 4294967296) >>> 0
-    this.hasKeepers = this.timed
+    this.hasKeepers = options.rule === 'timed'
     const count = this.hasKeepers ? 8 : 6
     this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
     this.trainingSpeed = Array<number>(count).fill(1)
-    this.pitch = this.hasKeepers ? PITCH : options.rule === 'mini' ? MINI_PITCH : SMALL_PITCH
+    this.pitch = this.hasKeepers ? PITCH : SMALL_PITCH
     this.attendants = attendants(this.pitch)
     this.goalHalfWidth = this.pitch.goalHalfWidth
     this.crossbar = this.pitch.crossbar
@@ -622,14 +621,10 @@ export class Match {
     if (this.phase === 'play') this.settleMatch()
   }
 
-  private get timed() {
-    return timedModes.includes(this.options.rule)
-  }
-
   // Entrée directe de la séance depuis ?penos=1 ou le banc de test.
   // Il emprunte le même contrôle de score qu’une fin de match normale.
   startShootoutForTesting() {
-    if (this.training || !this.timed || this.phase !== 'play' || this.shootout || this.penaltyActive || this.lockedThrow || this.score[0] !== this.score[1]) return false
+    if (this.training || !this.hasKeepers || this.phase !== 'play' || this.shootout || this.penaltyActive || this.lockedThrow || this.score[0] !== this.score[1]) return false
     this.events.length = 0
     this.elapsed = Math.round(DURATION / STEP)
     this.time = DURATION
@@ -639,7 +634,7 @@ export class Match {
   // Démonstration locale. Provoquer une sortie adverse à mi-terrain pour
   // emprunter le même placement et le même geste que dans une vraie partie.
   startThrowForTesting(edge: 1 | -1 = 1) {
-    if (this.options.rule !== 'three' || this.phase !== 'play' || this.restartKind ||
+    if (this.options.rule !== 'mini' || this.phase !== 'play' || this.restartKind ||
       this.penaltyActive || this.throwTime > 0 || Math.abs(edge) !== 1) return false
     this.events.length = 0
     this.ball.x = 0
@@ -664,10 +659,10 @@ export class Match {
   private settleMatch() {
     if (this.training) return false
     const [a, b] = this.score
-    if (this.timed && this.time >= DURATION) {
+    if (this.time >= DURATION) {
       // Une sortie au dernier instant ne doit pas relancer le jeu.
       if (this.restartKind) this.resumePlay()
-      if (a === b) {
+      if (this.hasKeepers && a === b) {
         this.shootout = true
         if(this.options.classicPenalties)this.penalty(0)
         else {
@@ -680,8 +675,7 @@ export class Match {
       } else this.finish()
       return true
     }
-    const twoZero = this.options.rule === 'sunday' && ((a === 2 && b === 0) || (b === 2 && a === 0))
-    if (!twoZero && (this.timed || Math.max(a, b) < 3)) return false
+    if (this.options.rule !== 'mini' || Math.max(a, b) < 3) return false
     this.finish()
     return true
   }
@@ -1205,7 +1199,7 @@ export class Match {
       if (this.shootout) this.penaltyShots[team]++
       this.penaltyFlight = true
       this.resumePlay()
-      this.launch(kicker, dir * (this.X + 0.2), target, 16.6, this.options.rule === 'mini' ? 2.8 : this.hasKeepers ? 4.25 : 3.6, -1)
+      this.launch(kicker, dir * (this.X + 0.2), target, 16.6, this.hasKeepers ? 4.25 : 2.8, -1)
       return
     }
 
@@ -2634,7 +2628,7 @@ export class Match {
       ((s.condition==='air'||s.condition==='bounce')&&!this.aerial(p))))boost=false
     const mini = this.options.rule === 'mini'
     const spread = (error * clamp(d / 7.5, 0.4, 1.4) + Math.max(0, d - 8.5) * 0.39)
-      * (mini ? 0.56 : this.hasKeepers ? 1 : 0.74) * (boost ? 0.54*s.spread : 1)
+      * (mini ? 0.56 : 1) * (boost ? 0.54*s.spread : 1)
     const z = aim + (2 * this.rand() - 1) * spread
     if (boost) {
       const legacy=s.legacy
@@ -2650,7 +2644,7 @@ export class Match {
       const tx = (this.X + 0.24) * dir
       const length = norm(tx - this.ball.x, z - this.ball.z)
       const flight = clamp(-Math.log(1 - 0.11 * length / speed) / 0.11, 0.08, 1.7)
-      let lift = mini ? 2.83 : this.hasKeepers ? clamp(0.54 * d, 4.95, 6.55) : 3.6
+      let lift = mini ? 2.83 : clamp(0.54 * d, 4.95, 6.55)
       if (legacy === 3) lift *= 0.51
       if (legacy === 6) lift = 1.05
       if (legacy === 4) {
@@ -2674,7 +2668,7 @@ export class Match {
       }
     } else {
       const lift = mini ? clamp(0.21 * d, 1, 2.15) :
-        this.hasKeepers ? clamp(0.46 * d, 1.85, 6.35) : clamp(0.28 * d, 1.4, 3.55)
+        clamp(0.46 * d, 1.85, 6.35)
       this.launch(p, (this.X + 0.24) * dir, z, 15.6 + this.rand() * 2, lift, -1)
     }
   }

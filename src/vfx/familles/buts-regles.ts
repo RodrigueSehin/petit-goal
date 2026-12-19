@@ -3,7 +3,7 @@
 // identique chez l'invité du Wi-Fi (score, temps, séance, buteur).
 import type { Match } from '../../match.ts'
 import { squads } from '../../squads.ts'
-import { verdict,timedModes } from '../../shootout/series.ts'
+import { verdict } from '../../shootout/series.ts'
 import { tint } from '../pool.ts'
 import { SPECIAL,TEAM } from '../moments.ts'
 
@@ -19,17 +19,15 @@ export const FIN=3.45
  * Un but est décisif quand il pèse sur l'issue :
  * - séance de tirs au but : le tir marqué qui clôt la séance ;
  * - match chronométré, 30 dernières secondes : le but qui égalise ou donne un but d'avance ;
- * - « 2-0 du dimanche » : le but du 2-0, qui arrête le match ;
- * - formats au score (trois buts) : le but qui termine la partie.
+ * - Petit Goal : le but qui termine la partie.
  * Jamais à l'entraînement. À lire après le but : le score est déjà compté.
  */
 export function decisif(m:Match){
   if(m.training||m.scorer<0)return false
   if(m.shootout)return verdict(m.penaltyScore,m.penaltyShots).over
   const mine=m.score[m.scorer],other=m.score[1-m.scorer],lead=mine-other
-  if(m.options.rule==='sunday'&&mine===2&&other===0)return true
-  if(timedModes.includes(m.options.rule))return m.time>=DUREE-FINALE&&m.time<DUREE+1&&(lead===0||lead===1)
-  return mine>=3
+  if(m.options.rule==='mini'&&mine>=3)return true
+  return m.time>=DUREE-FINALE&&m.time<DUREE+1&&(lead===0||lead===1)
 }
 /** Palier d'un but d'après les drapeaux de son moment et l'état du match. */
 export function palier(m:Match,flags:number){

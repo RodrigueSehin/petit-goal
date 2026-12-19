@@ -1,0 +1,145 @@
+/* En pause, les deux équipes partagent les mêmes lignes et une seule fiche. */
+#overlay:not(.lessons) #matchPlayers{
+  container:roster / inline-size;
+  width:min(47vw,42em);
+  font-size:clamp(14px,min(1.18vw,1.94dvh),21px);
+  background:linear-gradient(140deg,#093d40f7,#042430f7 72%);
+  border-color:#76ccb388;
+  scroll-padding-block:.6em 2.7em;
+}
+#matchPlayers .pauseTeams{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto repeat(var(--rows),auto) auto;
+}
+#matchPlayers .pauseTeams section{
+  grid-row:1 / -1;
+  display:grid;
+  grid-template-rows:subgrid;
+  min-width:0;
+  padding:0 .56em;
+  border:0;
+  box-shadow:inset 0 .26em var(--team);
+}
+#matchPlayers .pauseTeams section+section{border-left:1px solid #89dabe47}
+#matchPlayers .pauseTeams h3{
+  display:flex;
+  align-items:center;
+  gap:.42em;
+  padding:.8em .22em .6em;
+  font-size:1.24em;
+  line-height:1.18;
+  color:var(--ivory);
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+#matchPlayers .pgBadge{flex:none;width:1.62em;height:1.62em;stroke:none}
+#matchPlayers .clubShort{display:none}
+#matchPlayers .pauseTeams article{
+  cursor:pointer;
+  padding:.38em .58em;
+  gap:.67em;
+  border:0;
+  border-radius:.55em;
+  box-shadow:none;
+  background:none;
+}
+#matchPlayers .pauseTeams article:hover{background:#86ffe712}
+#matchPlayers .pauseTeams .face{
+  width:2.66em;
+  height:2.66em;
+  background:var(--team);
+}
+#matchPlayers .piloted .face{outline:.13em solid var(--gold);outline-offset:.07em}
+#matchPlayers .pauseTeams .bio{line-height:1.07}
+#matchPlayers .pauseTeams b{display:block;font-size:1.2em;font-weight:700}
+#matchPlayers .pauseTeams strong{
+  display:block;
+  margin:.12em 0 0;
+  color:#a4dace;
+  font-size:.97em;
+  font-weight:700;
+}
+#matchPlayers .pauseTeams article[aria-pressed=true]{
+  background:linear-gradient(108deg,#ffe68c,#ffce42);
+  box-shadow:inset 0 -.15em #efa727;
+}
+#matchPlayers article[aria-pressed=true] b{color:#092b32}
+#matchPlayers article[aria-pressed=true] strong{color:#31443e}
+#matchPlayers article[aria-pressed=true] .face{outline-color:#0e4949}
+#matchPlayers .pauseTeams article:focus-visible{outline:2px solid white;outline-offset:1px}
+#matchPlayers .pauseTeams footer{
+  position:static;
+  display:flex;
+  justify-content:flex-start;
+  gap:.45em;
+  padding:.65em .32em;
+  margin-top:.35em;
+  color:#ffdf84;
+  font:700 .98em/1.18 var(--bold);
+  letter-spacing:normal;
+  text-shadow:none;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+#matchPlayers .pauseTeams footer::before{content:'★';color:var(--gold)}
+
+/* Les fiches occupent la même case pour que le panneau reste immobile en changeant de joueur. */
+#matchPlayers .pauseCards{
+  display:grid;
+  padding:.85em 1.16em 1em;
+  border-top:1px solid #9ce3c94a;
+  background:#021b24a8;
+}
+#matchPlayers .pauseCards>div{grid-area:1/1;min-width:0;overflow-wrap:anywhere;align-self:center}
+#matchPlayers .pauseCards>div[aria-hidden=true]{visibility:hidden}
+#matchPlayers .pauseIdentity{display:flex;align-items:center;gap:.64em}
+#matchPlayers .pauseIdentity b{font:400 1.34em/1.18 var(--display);letter-spacing:.03em}
+#matchPlayers .pauseIdentity small{font-size:1em;color:#b6e6da}
+#matchPlayers .pauseIdentity .ready{display:flex;align-items:center;gap:.4em;margin-left:auto;color:#8ef3be}
+#matchPlayers .pauseIdentity .ready:not(:has(progress))::before{
+  content:'';
+  width:.52em;height:.52em;
+  border-radius:50%;
+  background:currentColor;
+}
+#matchPlayers .pauseCards p{margin:.38em 0;line-height:1.32;color:#edf7ed}
+#matchPlayers .pauseCards strong{display:inline;margin:0;color:#ffdb68}
+#matchPlayers .pauseCards em{color:#87f5d7}
+
+@media (orientation:portrait){
+  #overlay:not(.lessons) #matchPlayers{width:min(100%,34em);font-size:clamp(14px,2.8vw,17px)}
+}
+@container roster (min-width:34em){
+  #matchPlayers .pauseTeams .bio{display:flex;align-items:center;justify-content:space-between;gap:.6em}
+  #matchPlayers .pauseTeams strong{margin:0;font-size:1.03em;text-align:right}
+}
+@container roster (max-width:480px){
+  #matchPlayers .pauseTeams section{padding-inline:.3em}
+  #matchPlayers .pauseTeams h3{font-size:1.03em;gap:.32em}
+  #matchPlayers .pauseTeams article{padding:.37em;gap:.54em}
+  #matchPlayers .pauseTeams .face{width:2.38em;height:2.38em}
+  #matchPlayers .pauseTeams footer{gap:.3em;padding-inline:.15em}
+  #matchPlayers .pauseCards{padding:.72em .88em}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #overlay:not(.lessons) #matchPlayers{width:50vw;font-size:13px;max-height:94dvh}
+  #matchPlayers .pauseTeams h3{font-size:1em;padding-block:.58em .32em}
+  #matchPlayers .pauseTeams article{min-height:39px;padding-block:.24em}
+  #matchPlayers .pauseTeams .face{width:2.28em;height:2.28em}
+  #matchPlayers .pauseTeams footer{margin-top:.15em;padding-block:.42em}
+  #matchPlayers .pauseCards{padding-block:.45em}
+  #matchPlayers .pauseCards p{margin:.22em 0}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #overlay:not(.lessons) #matchPlayers{font-size:12px}
+  #matchPlayers .pauseTeams h3{padding-block:.42em .2em}
+  #matchPlayers .pauseTeams h3 span:first-of-type{display:none}
+  #matchPlayers .clubShort{display:block}
+  #matchPlayers .pauseTeams article{min-height:34px}
+  #matchPlayers .pauseTeams .face{width:2em;height:2em}
+  #matchPlayers .pauseTeams footer{padding-block:.25em}
+  #matchPlayers .pauseTeams footer::before{display:none}
+  #matchPlayers .pauseCards{padding:.3em .6em}
+  #matchPlayers .pauseCards p{line-height:1.16}
+}

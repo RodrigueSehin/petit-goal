@@ -1,30 +1,31 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/match.ts'
+import { DEFAULT, PETIT_GOAL, modes } from '../src/shootout/modes.ts'
 import { Room, incompatible } from '../src/duoRoom.ts'
 import { idle, Events, GAME_VERSION, PROTOCOL } from '../src/duoProtocol.ts'
 
 globalThis.window=globalThis
 const fixture={home:1,away:6,ground:3}
-const options=()=>({mode:'versus',level:1,flipped:false,rule:2,fixture})
+const options=(rule=DEFAULT)=>({mode:'versus',level:1,flipped:false,rule,fixture})
 const linked='{"kind":"linked"}',lost='{"kind":"lost"}'
 const noop=()=>{}
-function actor(role){
+function actor(role,rule){
   const state={events:[],status:'',paused:false,starts:0}
   state.pipe=new Room(role,{
     status:text=>state.status=text,
     start:setup=>{
       state.starts++
       state.setup=setup
-      return state.game=new Match({rule:'timed',control:'team',difficulty:setup.level,duo:setup.mode,seed:7})
+      return state.game=new Match({rule:modes[setup.rule][0],control:'team',difficulty:setup.level,duo:setup.mode,seed:7})
     },
     pause:stop=>state.paused=stop,
     end:message=>state.end=message,
-  },role==='host'?options():undefined)
+  },role==='host'?options(rule):undefined)
   return state
 }
-function duo(t){
-  const a=actor('host'),b=actor('guest')
+function duo(t,rule){
+  const a=actor('host',rule),b=actor('guest')
   t.after(()=>{a.pipe.close(false);b.pipe.close(false)})
   return [a,b]
 }
@@ -60,11 +61,52 @@ test('mêmes réglages chez les deux joueurs, pause et revanche à côtés inver
   assert.match(b.end,/quitté/)
 })
 
-test('les deux appareils interrompent la poignée de main en cas de version différente',t=>{
+for(const [rule,code,keepers] of [[DEFAULT,'timed',true],[PETIT_GOAL,'mini',false]]){
+  test(modes[rule][1]+' • les deux appareils appliquent la même règle en cas de nul à 3 min',t=>{
+    const [host,guest]=duo(t,rule)
+    join(host,guest)
+    host.game.elapsed=180*120-1
+    host.game.score=[2,2]
+    host.game.update(1/120,{...idle(),x:1})
+    host.pipe.publish(.05,0)
+    guest.pipe.show(1/120,idle(),2,performance.now())
+    for(const {game} of [host,guest]){
+      assert.equal(game.options.rule,code)
+      assert.equal(game.hasKeepers,keepers)
+      assert.equal(game.time,180)
+      assert.deepEqual(game.score,[2,2])
+      assert.equal(game.phase,keepers?'play':'end')
+      assert.equal(game.shootout,keepers)
+      assert.equal(game.series.intro,keepers)
+    }
+  })
+}
+
+test('Petit Goal • le troisième but termine la rencontre sur les deux appareils avant 3 min',t=>{
+  const [host,guest]=duo(t,PETIT_GOAL)
+  join(host,guest)
+  const m=host.game
+  Object.assign(m,{score:[2,2],owner:-1,lastKick:3,kickoffPending:false,age:.36})
+  Object.assign(m.ball,{x:-(m.pitch.halfLength+.15),z:0,y:.35,vx:-20,vz:0,vy:0})
+  m.update(1/120)
+  assert.equal(m.phase,'goal')
+  m.celebration=0
+  m.update(1/120)
+  host.pipe.publish(.05,0)
+  guest.pipe.show(1/120,idle(),2,performance.now())
+  for(const {game} of [host,guest]){
+    assert.deepEqual(game.score,[2,3])
+    assert.ok(game.time<180)
+    assert.equal(game.phase,'end')
+    assert.equal(game.shootout,false)
+  }
+})
+
+for(const protocol of [5,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
   const [a,b]=duo(t)
   a.pipe.attach({send:b.pipe.receive,close:noop})
   b.pipe.attach({send:a.pipe.receive,close:noop})
-  a.pipe.receive(JSON.stringify({kind:'hello',version:GAME_VERSION,protocol:PROTOCOL+1}))
+  a.pipe.receive(JSON.stringify({kind:'hello',version:GAME_VERSION,protocol}))
   assert.equal(a.end,incompatible)
   assert.equal(b.end,incompatible)
   assert.equal(a.starts,0)

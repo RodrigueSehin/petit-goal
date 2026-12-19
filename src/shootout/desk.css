@@ -30,8 +30,6 @@ body.spotInput #hud :is(#restart,#activeCard,#touch,#duoTouch,#duoBadge),body.pe
 @media(prefers-reduced-motion:reduce){.spotTarget{transition:none}}
 
 #pgFilm{position:fixed;z-index:6;right:max(3%,env(safe-area-inset-right));bottom:max(7%,env(safe-area-inset-bottom));background:#002831f2;color:#fff9d9;border:1px solid #6ce8bd;border-radius:8px;min-height:48px;padding:0 1.2em;font:700 clamp(15px,2.6vh,23px) var(--bold);text-transform:uppercase}
-.launch #otherMode{font-size:1.4em;padding-block:.5em;line-height:1.14;min-height:2.72em}
-.launch #otherMode span{max-width:84%}
 #rules{position:relative}
 #rules:after{content:"AUTRES MODES";pointer-events:none;position:absolute;top:3%;right:.5em;font:700 .65em var(--bold);letter-spacing:.06em;color:#07544f}
 @media(max-height:550px){#rules:after{font-size:.55em}}
@@ -40,3 +38,7 @@ body.spotInput #hud :is(#restart,#activeCard,#touch,#duoTouch,#duoBadge),body.pe
 .spotTarget{outline:2px solid #04282b;box-shadow:0 0 0 4px #ffdd5240,inset 0 0 0 1px #06252d}
 .spotTarget i{width:6px;height:6px}
 @media(max-height:500px){.spotHelp{max-width:46%;white-space:normal;bottom:3%}.spotPad{bottom:4%}}
+
+html:lang(en) .pgSpotSettings button:after{content:"No"}
+html:lang(en) .pgSpotSettings button[aria-pressed=true]:after{content:"Yes"}
+html:lang(en) #rules:after{content:"MATCH MODES"}

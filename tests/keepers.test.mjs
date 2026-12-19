@@ -54,8 +54,8 @@ test('La Santé par défaut, trois joueurs de champ par camp et un gardien en gr
   assert.equal(standard.goalHalfWidth, PITCH.goalHalfWidth)
   assert.equal(standard.crossbar, PITCH.crossbar)
   for (const [rule, width, height, keepers] of [
-    ['three', 2.5, 1.1, []], ['mini', 1.65, 0.85, []],
-    ['timed', 5.8, 2.6, [2, 5]], ['sunday', 5.8, 2.6, [2, 5]],
+    ['mini', 1.65, 0.85, []],
+    ['timed', 5.8, 2.6, [2, 5]],
   ]) {
     const m = create(1, { rule })
     assert.deepEqual(m.players.map(p => p.team), keepers.length ? [0, 0, 0, 1, 1, 1, 0, 1] : [0, 0, 0, 1, 1, 1])
@@ -71,7 +71,7 @@ test('La Santé par défaut, trois joueurs de champ par camp et un gardien en gr
 })
 
 test('poteaux et barre arrêtent les frappes à la limite de chaque cage', () => {
-  for (const rule of ['three', 'mini', 'timed', 'sunday']) {
+  for (const rule of ['mini', 'timed']) {
     for (const edge of [-1, 0, 1]) {
       const m = create(1, { rule })
       m.owner = -1
@@ -86,8 +86,8 @@ test('poteaux et barre arrêtent les frappes à la limite de chaque cage', () =>
 })
 
 test('le pressing et le changement de défenseur laissent les deux gardiens dans leur surface', () => {
-  for (const rule of ['timed', 'sunday']) {
-    const m = create(1, { rule })
+  for (const difficulty of [0, 1, 2]) {
+    const m = create(difficulty)
     m.owner = 3
     Object.assign(m.players[3], { x: -5, z: 2, think: 4 })
     Object.assign(m.ball, { x: -5.61, z: 2 })
@@ -308,7 +308,7 @@ test('les sorties de but reviennent aux gardiens, y compris en individuel', () =
 test('touches et corners mobilisent les joueurs de champ et gardent chaque cage occupée', () => {
   for (const edge of [-1, 1]) {
     for (const lateral of [false, true]) {
-      const m = create(1, { rule: 'sunday' })
+      const m = create()
       sendOut(m, edge > 0 ? 1 : 0, edge, lateral)
       assert.equal(m.restartKind, lateral ? 'throw' : 'corner')
       assert.ok(!m.isKeeper(m.restartPlayer))
@@ -408,8 +408,8 @@ test('la prise humaine reste visible avant la pose, la prise autonome conserve s
 
 // Partir du vrai coup d’envoi. Les trois attaquants rouges restent à distance
 // pour pouvoir distinguer la fin de la relance d’une récupération adverse.
-function backPass(rule = 'timed', control = 'team') {
-  const m = create(1, { rule, control })
+function backPass(difficulty = 1, control = 'team') {
+  const m = create(difficulty, { control })
   m.players[3].think = m.players[4].think = m.players[7].think = 12
   tick(m, { x: -1, pass: true })
   assert.deepEqual(m.events, ['pass'])
@@ -429,8 +429,8 @@ function backPass(rule = 'timed', control = 'team') {
 }
 
 test('à la réception d’une passe au pied, Yvan peut conduire immédiatement avec la direction seule', () => {
-  for (const rule of ['timed', 'sunday']) {
-    const m = backPass(rule)
+  for (const difficulty of [0, 1, 2]) {
+    const m = backPass(difficulty)
     const p = m.players[2]
     const x = p.x
     tick(m, { x: 1 })
@@ -511,7 +511,7 @@ test('une passe en retrait au gardien humain reste disputable dans sa surface', 
 })
 
 test('en individuel, la passe en retrait laisse Yvan autonome et il relance au pied après 850 ms', () => {
-  const m = backPass('timed', 'solo')
+  const m = backPass(1, 'solo')
   assert.deepEqual(advance(m, 101), [])
   tick(m)
   assert.deepEqual(m.events, ['pass'])
@@ -604,8 +604,8 @@ test('la prise à la main autorise la visée et le dégagement orienté entre de
 })
 
 test('à la prise, viser ou garder le sprint du défenseur ne fait pas partir le gardien', () => {
-  for (const rule of ['timed', 'sunday']) {
-    const m = create(1, { rule })
+  for (const difficulty of [0, 1, 2]) {
+    const m = create(difficulty)
     launch(m, 5, 0, 15, -1)
     for (let i = 0; i < 75 && m.owner < 0; i++) tick(m, { sprint: true, x: 1 })
     assert.equal(m.owner, 2)
@@ -651,9 +651,9 @@ test('sur six mètres, le gardien peut aussi prendre la balle au pied puis avanc
 })
 
 test('Changer seul pose la balle après une prise ou sur six mètres, même entre deux pas à 144 Hz', () => {
-  for (const rule of ['timed', 'sunday']) {
+  for (const difficulty of [0, 1, 2]) {
     for (const sixMetres of [false, true]) {
-      const m = create(1, { rule })
+      const m = create(difficulty)
       if (sixMetres) {
         sendOut(m, 1, -1)
         assert.equal(m.restartKind, 'goalKick')

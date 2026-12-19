@@ -1,6 +1,7 @@
 import type {ControlsState} from '../controls.ts'
+import {bi,english} from '../i18n.ts'
 import type {Match, Side} from '../match.ts'
-import type {Device} from '../glyphs.ts'
+import {touchLabels,type Device} from '../glyphs.ts'
 import {dispersion} from './physics.ts'
 import type {Dive,PenaltyShot} from './physics.ts'
 import {arrows,projection,powerAt,stickAim,sector,swipePower,type Sight} from './aim.ts'
@@ -17,10 +18,13 @@ export const preferences={aim:read(keys.aim),motion:read(keys.motion,matchMedia(
 export function settings(){
   const section=document.createElement('section')
   section.className='pgSpotSettings'
-  section.innerHTML='<b>Tirs au but</b><p>Vise tout le cadre et relâche entre 55 et 75 %. Maj ou R1 / RB pour la puissance, Ctrl ou L1 / LB pour piquer. Au but, choisis une direction et déclenche le plongeon. Sur mobile, double tape le ballon pour piquer.</p>'
+  section.innerHTML='<b>'+bi('Tirs au but','Penalty shootout')+'</b><p>'+bi(
+    'Vise tout le cadre et relâche entre 55 et 75 %. Maj ou R1 / RB pour la puissance, Ctrl ou L1 / LB pour piquer. Au but, choisis une direction et déclenche le plongeon. Sur mobile, double tape le ballon pour piquer.',
+    'Aim anywhere in the goal and release at 55–75% power. Use Shift or R1 / RB for a power shot, Ctrl or L1 / LB for a chip. In goal, pick a direction and dive. On mobile, double-tap the ball to chip it.'
+  )+'</p>'
   for(const k of ['aim','motion'] as const){
     const line=document.createElement('button')
-    line.textContent=k==='aim'?'Toucher la cible puis maintenir Tir':'Effets réduits'
+    line.textContent=k==='aim'?bi('Toucher la cible puis maintenir Tir','Tap to aim, then hold Shoot'):bi('Réduire les effets','Reduce effects')
     line.setAttribute('aria-pressed',String(preferences[k]))
     line.onclick=()=>{
       preferences[k]=!preferences[k];line.setAttribute('aria-pressed',String(preferences[k]))
@@ -31,14 +35,21 @@ export function settings(){
   document.getElementById('details')!.append(section)
 }
 function help(attack:boolean,d:Device,share:boolean){
-  if(share)return 'J1   Flèches + K     •     J2   ZQSD + G     •     Vise ou plonge'
-  if(d==='touch')return attack?(preferences.aim?'Touche la cible puis maintiens Tir':'Glisse le ballon vers le but · Double tap pour piquer'):'Déplace-toi à gauche · Glisse à droite pour plonger'
-  const btn=d==='ps'?'Croix':'A'
-  if(d!=='keyboard')return attack?'Stick gauche · Maintiens '+btn+' puis relâche':'Stick gauche pour plonger · RT / R2 pour te décaler'
-  return attack?'Flèches pour viser · Maintiens Espace puis relâche':'Flèches ou ZQSD · Maj pour te décaler · L pour feinter'
+  if(share)return bi('J1   Flèches + K     •     J2   ZQSD + G     •     Vise ou plonge','P1   Arrows + K     •     P2   WASD + G     •     Aim or dive')
+  if(d==='touch'){
+    if(!attack)return bi('Déplace-toi à gauche · Glisse à droite pour plonger','Move on the left · Swipe on the right to dive')
+    return preferences.aim?bi('Touche la cible puis maintiens Tir','Tap to aim, then hold Shoot'):
+      bi('Glisse le ballon vers le but · Double tap pour piquer','Swipe the ball at goal · Double-tap to chip')
+  }
+  const btn=d==='ps'?bi('Croix','Cross'):'A'
+  if(d!=='keyboard')return attack?bi('Stick gauche · Maintiens '+btn+' puis relâche','Left stick · Hold '+btn+', then release'):
+    bi('Stick gauche pour plonger · RT / R2 pour te décaler','Left stick to dive · RT / R2 to move')
+  return attack?bi('Flèches pour viser · Maintiens Espace puis relâche','Arrows to aim · Hold Space, then release'):
+    bi('Flèches ou ZQSD · Maj pour te décaler · L pour feinter','Arrows or WASD · Shift to move · L to feint')
 }
 const cap=(n:number)=>Math.min(1,Math.max(-1,n))
-const label={placed:'Placé',power:'Puissant',chip:'Piqué'}
+const label={placed:bi('Placé','Placed'),power:bi('Puissant','Power'),chip:bi('Piqué','Chip')}
+const directions=english?['Left','Centre','Right']:['Gauche','Centre','Droite']
 export class PenaltyDesk {
   root=document.createElement('section')
   private pending?:PenaltyShot
@@ -76,7 +87,9 @@ export class PenaltyDesk {
   constructor(){
     const root=this.root
     root.id='spotDesk';root.hidden=true
-    root.innerHTML='<div class="spotTarget" aria-hidden="true"><i></i></div><div class="spotPad"><b></b><em></em><strong></strong><div class="spotMeter"><i></i></div></div><div class="spotHelp"></div><button class="spotFire">Tir</button><button class="spotAlt">Feinte</button><button class="spotSkip">Passer l’entrée ›</button>'
+    root.innerHTML='<div class="spotTarget" aria-hidden="true"><i></i></div><div class="spotPad"><b></b><em></em><strong></strong><div class="spotMeter"><i></i></div></div><div class="spotHelp"></div>'+
+      '<button class="spotFire">'+touchLabels.shoot+'</button><button class="spotAlt">'+bi('Feinte','Feint')+'</button>'+
+      '<button class="spotSkip">'+bi('Passer l’entrée','Skip intro')+' ›</button>'
     this.target=root.querySelector('.spotTarget')!
     this.control=root.querySelector('.spotPad')!
     this.badge=this.control.querySelector('b')!
@@ -244,10 +257,11 @@ export class PenaltyDesk {
     this.target.style.width=Math.max(23,2*scale*dispersion({...aim,power:p,type,delayAfterWhistle:s.tick/120},composure(s.player)))+'px'
     this.target.classList.toggle('out',Math.abs(aim.u)>1||aim.v>1||p>.85)
     this.badge.textContent=names[this.attack?s.player:s.keeper]
-    this.timer.textContent=s.entry?s.entry>210?'Pose':s.entry>70?'Recul':'Regard':locked?(s.tick<s.strike?'Élan':''):(Math.max(0,m.restartTime).toFixed(1)+' s')
+    this.timer.textContent=s.entry?s.entry>210?bi('Pose','Set ball'):s.entry>70?bi('Recul','Step back'):bi('Regard','Look up'):
+      locked?(s.tick<s.strike?bi('Élan','Run-up'):''):(Math.max(0,m.restartTime).toFixed(1)+' s')
     const chosen=this.selected
-    const hint=chosen?['Gauche','Centre','Droite'][chosen.u+1]+(chosen.v>0?' ↑ Haut':' ↓ Bas'):'Gardien'
-    this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+' %':hint
+    const hint=chosen?directions[chosen.u+1]+(chosen.v>0?bi(' ↑ Haut',' ↑ High'):bi(' ↓ Bas',' ↓ Low')):bi('Gardien','Keeper')
+    this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+bi(' %','%'):hint
     this.meter.hidden=!this.attack
     this.meter.style.setProperty('--p',p*100+'%')
     this.control.classList.toggle('armed',p>=.55&&p<=.75)

@@ -101,6 +101,18 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <p id="hint">Joue en une touche pour surprendre la défense.</p>
   </div>
 </section>
+<script>
+  // Le premier écran doit déjà parler la langue du navigateur, avant le chargement de la 3D.
+  document.documentElement.lang = /^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en'
+  if (document.documentElement.lang === 'en') {
+    document.title = 'Petit Goal · Street football'
+    document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Goal')
+    document.querySelector('.pgRail').setAttribute('aria-label', 'Loading pitch')
+    document.getElementById('stage').textContent = 'Marking out the pitch…'
+    document.getElementById('percent').textContent = '0%'
+    document.getElementById('hint').textContent = 'Play a first-time pass to surprise the defence.'
+  }
+</script>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="squad" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3Q22 15 22 20"/></symbol>
 <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 5l1 6c.5 4-3 5-5 2l-2-2H9l-2 2c-2 3-5.5 2-5-2l1-6q1-5 5-5zM6 10h4M8 8v4m8 0h.1m2-3h.1"/></symbol>
@@ -213,6 +225,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
   <canvas id="frozenMatch" aria-hidden="true"></canvas>
   <nav class="pauseTabs" aria-label="Pause"><button id="tabMenu">Menu</button><button id="tabPlayers">Joueurs</button></nav>
+  <aside id="drillPicker" hidden></aside>
   <aside id="matchPlayers" aria-label="Joueurs sur le terrain"></aside>
   <div class="signboard">
     <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
