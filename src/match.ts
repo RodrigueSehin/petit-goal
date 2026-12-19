@@ -23,6 +23,7 @@ export type MatchOptions = {
   seed?: number
   stadium?: StadiumId
   duo?: 'versus' | 'coop'
+  cupRound?: number
   classicPenalties?: boolean // relecture des entrées 0.6.0
 }
 export type Input = {
@@ -1231,7 +1232,7 @@ export class Match {
   private nextPenalty() {
     const [left, right] = this.penaltyShots
     if(!this.options.classicPenalties){
-      const {over,early}=verdict(this.penaltyScore,this.penaltyShots)
+      const {over,early}=verdict(this.penaltyScore,this.penaltyShots,this.options.cupRound!==undefined)
       if(over){this.series.early=early; this.keeper=-1; this.finish()}
       else this.penalty(this.series.next(this.penaltyShots))
       return
