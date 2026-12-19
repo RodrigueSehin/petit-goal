@@ -1,0 +1,114 @@
+// Remise de la coupe (src/cup/ceremony.ts) posée sur le squelette 0.10 : elle passe par la couche corps comme
+// frame(), les mains du capitaine restent sur le socle, le buste ne saute pas, la pose de la photo est stable.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {GraphNode,Mat4,Vec3} from 'playcanvas'
+import {joueur} from './fixtures/vivant.mjs'
+import {winnerCeremony} from '../src/cup/ceremony.ts'
+import {handOffset} from '../src/throw.ts'
+import {CLAVICULE} from '../src/corps/epaules.ts'
+import {PLI_MIN} from '../src/corps/secondaire.ts'
+
+// La cérémonie lit la taille de la fenêtre pour sa caméra et l'adresse du modèle de la coupe.
+globalThis.innerWidth??=1280;globalThis.innerHeight??=720;globalThis.window??={}
+const deg=180/Math.PI,v=new Vec3(),w=new Vec3(),inverse=new Mat4()
+// Scène minimale : pas de moteur de rendu, la coupe est un nœud vide que la cérémonie place elle-même.
+function plateau(){
+ const horloge={t:0},appels=Array(8).fill(0)
+ const rigs=Array.from({length:8},(_,i)=>Object.assign(joueur(i),{lod(){},wrists:[],mood(){},grip(){},cloth:null,hair:null,locks(){},gaze(){}}))
+ // Hors navigateur, une racine active remplace celle de l'application (comme tests/fixtures/rigs.mjs).
+ const scene=new class extends GraphNode{get enabled(){return true}}()
+ for(const r of rigs)scene.addChild(r.entity)
+ const ombres=rigs.map(()=>new GraphNode())
+ for(const o of ombres)scene.addChild(o)
+ const app={root:scene,graphicsDevice:{scope:{resolve:()=>({setValue(){}})}},assets:{loadFromUrlAndFilename(){}}}
+ const cam=new GraphNode();cam.camera={fov:0}
+ // Paume du capitaine dans le repère de sa main, relevée en phase de jeu : la couche répartit ensuite la torsion
+ // de l'avant-bras, la paume suit l'os de la main.
+ const paumes=[new Vec3(),new Vec3()]
+ const incarner=(r,id,p,dt,libre=false,virage=0,regard=null,etat={},coupure=false)=>{
+  appels[id]++
+  if(id===0)for(let k=0;k<2;k++){
+   r.limbs[k].lower.getWorldTransform().transformPoint(handOffset(k?-1:1),v)
+   inverse.copy(r.get('Hand'+'LR'[k]).getWorldTransform()).invert().transformPoint(v,paumes[k])
+  }
+  r.corps.appliquer(dt,{id,horloge:horloge.t,vitesse:{x:p.vx,z:p.vz},allure:r.run,phase:r.stride,virage,cap:r.angle,regard,libre,coupure,etat})
+ }
+ const podium=winnerCeremony(app,cam,new GraphNode(),rigs,ombres,incarner)
+ const coupe=podium.prepare().root
+ // Comme scene.ts : l'horloge avance de la durée de l'image, donc pas du tout en mouvement réduit.
+ const jouer=(t,fixe=false)=>{const dt=podium.advance(t,fixe);horloge.t+=dt;podium.pose(t,dt,fixe)}
+ // Écart entre la paume du capitaine et l'angle du socle que la cérémonie vise.
+ const prise=k=>{
+  rigs[0].get('Hand'+'LR'[k]).getWorldTransform().transformPoint(paumes[k],v)
+  coupe.getWorldTransform().transformPoint(w.set(.786*(k?-1:1),.014,.024),w)
+  return v.distance(w)
+ }
+ return {rigs,coupe,jouer,appels,prise}
+}
+const tangage=n=>{n.getWorldTransform().transformVector(v.set(0,0,1),v);return -Math.asin(Math.max(-1,Math.min(1,v.y)))*deg}
+function pli(r,k){
+ const s='LR'[k]
+ r.get('Arm'+s).getWorldTransform().transformVector(v.copy(r.get('Forearm'+s).getLocalPosition()).normalize(),v)
+ r.get('Forearm'+s).getWorldTransform().transformVector(w.copy(r.get('Hand'+s).getLocalPosition()).normalize(),w)
+ return Math.acos(Math.max(-1,Math.min(1,v.normalize().dot(w.normalize()))))*deg
+}
+
+test('Remise de la coupe • chaque personnage posé passe par la couche corps, une fois par image',()=>{
+ const {rigs,jouer,appels}=plateau()
+ for(let f=0;f<=360;f++){
+  jouer(f/60)
+  for(const i of [0,1,2,6])assert.equal(rigs[i].corps.jeu,false,'joueur '+i+' resté en phase de jeu à '+(f/60).toFixed(2)+' s')
+ }
+ assert.deepEqual(appels,[361,361,361,0,0,0,361,0])
+ // Le fichier ne garde aucun appel direct à l'ancienne nuque ni à la couche : tout passe par `incarner`.
+ const source=readFileSync(new URL('../src/cup/ceremony.ts',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/\.neck\(|\.appliquer\(/)
+ assert.equal(source.match(/incarner\(r,/g).length,2)
+})
+
+test('Remise de la coupe • mains du capitaine sur le socle, coudes et clavicules dans leurs bornes, buste sans saut',()=>{
+ const {rigs,coupe,jouer,prise}=plateau(),r=rigs[0]
+ let ecart=0,pliMin=180,monte=0,leve=0
+ const sauts=[0,0,0,0]
+ const precedents=[null,null,null,null]
+ for(let f=0;f<=390;f++){
+  const t=f/60
+  jouer(t)
+  for(let k=0;k<2;k++){
+   ecart=Math.max(ecart,prise(k))
+   pliMin=Math.min(pliMin,pli(r,k))
+   r.get('Clavicle'+'LR'[k]).getLocalRotation().getEulerAngles(v)
+   monte=Math.max(monte,Math.abs(v.z))
+  }
+  // Tangage du buste de chaque personnage : aucune marche d'une image à l'autre quand la célébration entre.
+  for(const [n,i] of [0,1,2,6].entries()){
+   const a=tangage(rigs[i].get('Chest'))
+   if(precedents[n]!==null)sauts[n]=Math.max(sauts[n],Math.abs(a-precedents[n]))
+   precedents[n]=a
+  }
+  leve=Math.max(leve,coupe.getPosition().y)
+ }
+ const saut=Math.max(...sauts)
+ console.log('Coupe • paume à',(ecart*1000).toFixed(1),'mm du socle au plus, pli du coude minimal',pliMin.toFixed(1),'°, clavicule',monte.toFixed(1),
+  '°, socle levé à',leve.toFixed(2),'m, tangage du buste',sauts.map(x=>x.toFixed(1)).join(' / '),'° par image au plus')
+ assert.ok(ecart<.005,'paume à '+ecart+' m du socle')
+ assert.ok(pliMin>=PLI_MIN-.5,'coude tendu à '+pliMin)
+ assert.ok(monte<=CLAVICULE.fete+3,'clavicule '+monte)
+ assert.ok(leve>1.8,'coupe levée à '+leve)
+ assert.ok(saut<5,'le buste saute de '+saut+'° en une image')
+})
+
+test('Remise de la coupe • en mouvement réduit, la pose de la photo est la même à chaque image',()=>{
+ const {rigs,jouer,prise}=plateau()
+ const releve=()=>[0,1,2,6].flatMap(i=>['Chest','Head','ForearmL','ForearmR','HandL','HandR'].flatMap(n=>Array.from(rigs[i].get(n).getWorldTransform().data)))
+ jouer(0,true)
+ const a=releve()
+ for(let f=1;f<30;f++)jouer(f/60,true)
+ const b=releve()
+ let d=0
+ for(let i=0;i<a.length;i++)d=Math.max(d,Math.abs(a[i]-b[i]))
+ assert.ok(d<1e-5,'la pose dérive de '+d)
+ for(let k=0;k<2;k++)assert.ok(prise(k)<.005)
+})

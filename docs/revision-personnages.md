@@ -142,7 +142,7 @@ Défauts relevés pendant le travail :
 
 ### Ce que la fusion avec `main` laisse de côté
 
-- **Remise de la coupe.** Vérifiée sur films et sur la photo souvenir du vrai jeu, pas par un relecteur séparé, et sans test automatique des mains sur le socle. Pendant le saut, la main d'un partenaire passe contre son bandeau, comme sur `main`. La main basse du gardien et celle de son voisin se superposent sur la photo, comme sur `main`.
+- **Remise de la coupe.** Vérifiée sur films, sur la photo souvenir du vrai jeu et par `tests/ceremonie.test.mjs` (paume à 1,7 mm du socle au plus), pas par un relecteur séparé. Le test ne couvre ni le tissu ni les pieds de la cérémonie : ils ne sont vus que sur les films. Pendant le saut, la main d'un partenaire passe contre son bandeau, comme sur `main`. La main basse du gardien et celle de son voisin se superposent sur la photo, comme sur `main`.
 - **Effets de `main` et gros plans.** De près, la poussière et les marques de sol couvrent le pied d'appui, et l'éclat de l'arrêt couvre le buste du gardien. À la distance de jeu ce sont de petites marques. Le banc des personnages les masque ; dans le jeu, rien n'est changé.
 - **Série « après ».** Elle n'est pas refaite : effets masqués, sept prises refaites après la fusion sont identiques à l'octet près à la série commitée. Elle montre donc les personnages sans les effets de `main`.
 - **Studio des bandes-annonces.** Son greffon de caméra vise une ligne de `scene.ts` que `main` a supprimée avec l'arrivée de `src/vfx` ; seules `trio`, `filet` et le but de `tonnerre` gardent leur cadrage. Antérieur à la fusion, non corrigé (hors périmètre). Les deux bandes-annonces livrées montrent les personnages d'avant.
