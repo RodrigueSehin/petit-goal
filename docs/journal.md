@@ -1,5 +1,15 @@
 # Journal du projet
 
+## 19 décembre 2026 · Coupe des Quartiers
+
+- Départ sur `46465db` avec les préparatifs Neon et relay conservés. [La coupe](coupe.md) est un parcours solo distinct des deux règles de match. Première édition à huit clubs. Le joueur choisit son équipe parmi onze, puis sept autres sont tirées au sort. Pas de barrages.
+- [Le tournoi](../src/cup/competition.ts) associe sept stades tirés sans remise aux sept rencontres. Chaque stade peut accueillir n’importe quel tour. Les résultats des autres matchs sont simulés avec des occasions qui varient selon le sol et les spéciales. En cas d’élimination, le jeu termine la compétition et affiche le vainqueur. La sauvegarde locale conserve le tirage, les scores et le palmarès entre les matchs.
+- La Santé fournit les matchs de trois minutes avec gardiens. La mort subite de la coupe continue au-delà de dix paires si nécessaire. Le match rapide conserve sa limite. La lumière passe par le crépuscule en demie, avec un public de plus en plus nombreux. Le changement de lumière pendant un match de coupe reste temporaire.
+- [Écran bilingue](../src/cup/desk.ts), navigation au clavier, au doigt et à la manette. La coupe dispose de sa difficulté et laisse intact le choix des équipes, du terrain et de la règle de match rapide.
+- [Modélisation Blender](../art/cup/trophy.py) d’un ballon doré, de poignées en forme de cages, de rubans vert, rouge et jaune, d’une étoile et d’un socle gravé. [La remise en 3D](../src/cup/ceremony.ts) réunit les quatre personnages, cale les mains du capitaine sur la coupe et anime les rubans. La photo se télécharge en PNG. Utilisation des sons du jeu et de nouvelles bulles, sans crédits de synthèse vocale.
+- Tests du moteur et du stockage, parcours jusqu’au titre dans Chromium avec scores accélérés, contrôle d’une élimination, d’un abandon, d’une reprise et de la sélection des terrains dans la version autonome. Manettes et écrans mobiles simulés.
+- Compilation et version autonome via `npm run portable`. Les 564 tests de `npm test` ont réussi avec Chromium, ainsi que `node scripts/controle-portable.mjs` en 1280 × 800, 844 × 390 et 390 × 844.
+
 ## 19 décembre 2026 · Le joueur donne le départ
 
 - L’ancienne démo des [combos](../src/training.ts) lançait une passe après trois secondes. Une simple direction pouvait aussi démarrer un essai et entraîner « Trop tard ». Désormais, on peut lire et viser aussi longtemps que nécessaire. Le premier geste sur le ballon lance l’essai. Le délai de la remise commence avec la passe.
