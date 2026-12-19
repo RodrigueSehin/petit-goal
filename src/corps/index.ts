@@ -204,7 +204,7 @@ export function creerCorps(racine:GraphNode):Corps{
  pose.ecrit.tete.q.copy(os.Head.getLocalRotation())
  pose.ecrit.tete.p.add2(neckBody,tHead)
  const cou=nuque()
- const vitesse={x:0,z:0,connue:false}
+ const vitesse={x:0,z:0,connue:false},acceleration={x:0,z:0},etat:Etat={...repos}
 
  c.reprendre=()=>{
   if(c.jeu)return
@@ -216,7 +216,7 @@ export function creerCorps(racine:GraphNode):Corps{
   os.Spine.setLocalRotation(Quat.IDENTITY);os.Chest.setLocalRotation(Quat.IDENTITY)
   os.Neck.setLocalPosition(tNeck);os.Neck.setLocalRotation(Quat.IDENTITY)
   os.Head.setLocalPosition(tHead);os.Head.setLocalRotation(pose.ecrit.tete.q)
-  for(const [k,b] of bras.entries()){
+  for(let k=0;k<2;k++){const b=bras[k]
    const e=pose.ecrit.bras[k]
    b.clavicule.setLocalPosition(rabat);b.clavicule.setLocalRotation(Quat.IDENTITY)
    b.haut.setLocalPosition(e.p);b.haut.setLocalRotation(e.q);b.haut.setLocalScale(e.s)
@@ -230,13 +230,15 @@ export function creerCorps(racine:GraphNode):Corps{
   c.image++
   const ctx=entree as unknown as Contexte
   ctx.dt=dt
-  ctx.etat={...repos,...entree.etat}
+  // Sans allocation : l'état et l'accélération sont des objets du personnage, remplis à chaque image.
+  ctx.etat=Object.assign(Object.assign(etat,repos),entree.etat)
   ctx.coupure=!!entree.coupure
   const stable=dt>0&&dt<=.12&&vitesse.connue&&!ctx.coupure
-  ctx.acceleration={x:stable?(ctx.vitesse.x-vitesse.x)/dt:0,z:stable?(ctx.vitesse.z-vitesse.z)/dt:0}
+  acceleration.x=stable?(ctx.vitesse.x-vitesse.x)/dt:0;acceleration.z=stable?(ctx.vitesse.z-vitesse.z)/dt:0
+  ctx.acceleration=acceleration
   vitesse.x=ctx.vitesse.x;vitesse.z=ctx.vitesse.z;vitesse.connue=true
   // 1. Lire la pose écrite par le jeu, dans le repère de Body.
-  for(const [k,b] of bras.entries()){
+  for(let k=0;k<2;k++){const b=bras[k]
    const e=pose.ecrit.bras[k]
    e.p.copy(b.haut.getLocalPosition());e.q.copy(b.haut.getLocalRotation());e.s.copy(b.haut.getLocalScale())
    e.avant.q.copy(b.bas.getLocalRotation());e.avant.s.copy(b.bas.getLocalScale());e.main.copy(b.main.getLocalRotation())
@@ -276,7 +278,7 @@ export function creerCorps(racine:GraphNode):Corps{
   if(pose.attache.tete>0)tL.lerp(tL,vA.sub2(pose.tete.p,neckBody),pose.attache.tete)
   os.Head.setLocalRotation(qL);os.Head.setLocalPosition(tL)
   const g=Math.max(0,Math.min(1,pose.torsion))
-  for(const [k,b] of bras.entries()){
+  for(let k=0;k<2;k++){const b=bras[k]
    const m=pose.bras[k]
    b.clavicule.setLocalPosition(b.tClav);b.clavicule.setLocalRotation(pose.clavicules[k])
    composer(qC,tC,pose.clavicules[k],b.tClav,qK,tK)
@@ -298,7 +300,7 @@ export function creerCorps(racine:GraphNode):Corps{
     const pronation=separer(m.avant.q,axe,qA,qB)*g
     b.bas.setLocalRotation(qA.mul(autour(axe,pronation/g-pronation,qB)))
     b.main.setLocalRotation(autour(axe,pronation,qB).mul(m.main))
-    for(const [i,f] of TORSION.avantBras.entries())b.tiers[i].setLocalRotation(autour(axe,f*pronation,qB))
+    for(let i=0;i<2;i++)b.tiers[i].setLocalRotation(autour(axe,TORSION.avantBras[i]*pronation,qB))
    }else{
     b.bas.setLocalRotation(m.avant.q);b.main.setLocalRotation(m.main)
     for(const t of b.tiers)t.setLocalRotation(Quat.IDENTITY)
@@ -310,7 +312,7 @@ export function creerCorps(racine:GraphNode):Corps{
   // Le poignet de la manche longue suit le dernier os de torsion, quel que soit l'étage qui l'a écrit (les
   // mains posées du gardien le réécrivent) : l'avant-bras n'est pas sur l'axe de son os (5 cm devant au
   // poignet), et sans la pronation la peau et le gant sortaient de la manche.
-  for(const [k,b] of bras.entries()){
+  for(let k=0;k<2;k++){const b=bras[k]
    pose.poignet[k].copy(b.tiers[1].getLocalRotation())
    b.revers?.setLocalRotation(pose.poignet[k])
   }
