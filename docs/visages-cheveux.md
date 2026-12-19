@@ -34,7 +34,7 @@ La lecture du [guide Code My Crown, Dove et Open Source Afro Hair Library](https
 | Afro, boucles | masse de 46 à 52 touffes inégales (35 à 74 mm) sur une coque, frisottis sur cartes au bord | un os, frémissement (butée 1,5° et 2,6°) |
 | Chignon, couettes | pompons de touffes sur une boule | un os par pompon (butées 10° et 24°) |
 | Tresses, queue | 13 tresses ou 12 mèches qui passent par l’attache puis pendent ; la queue se resserre à l’attache (6 cm), s’ouvre puis s’effile | 6 et 5 chaînes de 3 os (butées 58° et 55°) |
-| Locks | 28 mèches de calibres inégaux, bouts ronds, en rangs décalés | 6 chaînes de 3 os (butée 46°) |
+| Locks | 28 mèches de calibres inégaux, bouts ronds, en rangs décalés, une perle dorée sur une lock sur sept | 6 chaînes de 3 os (butée 46°) |
 | Vanilles, crête | 22 torsades à deux brins qui rayonnent du sommet, sur le chemin des coiffures d’origine (21a26ac) : gerbe large qui retombe (vanilles), étroite d’avant en arrière (crête) | vanilles : 9 chaînes de 2 os, butée 18° ; crête immobile |
 | Court, taper | petites touffes couchées sur le dessus ; taper : 25 mèches hautes jetées vers l’avant | immobiles |
 | Nattes collées | 13 rangées en arcs du front à la nuque | immobiles |
@@ -45,7 +45,7 @@ La calotte du maillage de tête est repeinte par coupe (`cuirChevelu`, `src/chev
 
 ### Dégradé du taper
 
-La calotte du GLB n’a qu’un rang de sommets tous les 25 à 70 mm (150 mm sur les têtes de base féminines, emplacements 1, 4 et 7) et des rainures sculptées. Le fondu est donc porté par un voile : une grille de 23 colonnes et 12 rangs posée à 3 mm du crâne, des tempes à la nuque, de 12 mm sous la lisière à 62 mm au-dessus, rangs de 4 à 16 mm, collée de plus près au-dessus des oreilles. Couverture de cheveux ras (`fonduTaper`, `src/cheveux/crane.ts`) : la peau à 9 mm sous la lisière, 30 % à 3 mm sous elle, 55 % à 4 mm au-dessus, 75 % à 15 mm, 92 % à 30 mm, pleine à 40 mm, avec un grain de ±13 %. Il n’y a donc plus de bande couleur peau : le fondu se joue sur les derniers millimètres de la nuque et des tempes. Le voile n’a pas de coque d’encre et ses sommets portent une fibre de −2 : le shader l’éclaire comme la peau. Ses bords plongent de 8 mm sous la surface.
+Le fondu est peint sur la calotte du maillage de tête (`cuirChevelu`, `src/cheveux/crane.ts`). Couverture de cheveux ras (`fonduTaper`) : la peau à 9 mm sous la lisière, 30 % à 3 mm sous elle, 55 % à 4 mm au-dessus, 75 % à 15 mm, 92 % à 30 mm, pleine à 40 mm. Les rangs de la calotte sont espacés de 25 à 70 mm (150 mm sur les têtes de base féminines, emplacements 1, 4 et 7) : l’interpolation entre eux étale le fondu, qui reste foncé. Le bas de la calotte porte, sur les huit têtes de base, un rebord qui sort de 7 à 18 mm du crâne derrière les oreilles (deux pointes au-dessus des oreilles) avec sa coque d’encre. Pour le taper, `src/appearance.ts` applique `rentrer` : de 100° d’azimut à la nuque, de 30 mm sous la lisière à 75 mm au-dessus, tout sommet hors du crâne y est ramené à 1 mm. Le rebord et la coque d’encre sous la lisière prennent la couleur du fondu : plus de marche, plus de trait sous la ligne des cheveux. Un premier essai portait le fondu sur un voile posé sur le crâne ; il flottait de 1 à 2 cm hors de la tête derrière les oreilles et formait lui-même un bord : retiré.
 
 ### Chaînes, collisions, cartes
 
@@ -53,11 +53,11 @@ Les chaînes sont simulées à 120 Hz (`src/cheveux/chaines.ts`) : inertie, frot
 
 ### Niveau léger
 
-Au-delà de 26 m ou sur téléphone à quatre cœurs logiques ou moins, les cartes sont masquées. Les chaînes, la masse, le voile et la coque d’encre restent.
+Au-delà de 26 m ou sur téléphone à quatre cœurs logiques ou moins, les cartes sont masquées. Les chaînes, la masse et la coque d’encre restent.
 
 ### Mesures
 
-1 330 à 2 422 triangles hors coque (taper, voile compris), 0 à 18 nœuds, 0 à 31 cartes. Pointe d’une tresse : 0,215 m de retard au départ, 0,049 m de traîne en course, 0,303 m de dépassement au freinage, revenue au repos 6 s après l’arrêt. Sur 15 840 poses de gestes et les 44 implantations, les cheveux restent à 53,6 mm au moins du maillot des épaules. Simulation des huit coiffures à chaînes les plus chargées : 0,041 ms par image sur le poste de travail (rendu logiciel, deux cœurs). Tests : `tests/cheveux.test.mjs`, relevé du 19 décembre 2026.
+1 330 à 2 368 triangles hors coque (taper 1 938), 0 à 18 nœuds, 0 à 31 cartes. Pointe d’une tresse : 0,215 m de retard au départ, 0,049 m de traîne en course, 0,303 m de dépassement au freinage, revenue au repos 6 s après l’arrêt. Sur 15 840 poses de gestes et les 44 implantations, les cheveux restent à 53,6 mm au moins du maillot des épaules. Simulation des huit coiffures à chaînes les plus chargées : 0,041 ms par image sur le poste de travail (rendu logiciel, deux cœurs). Tests : `tests/cheveux.test.mjs`, relevé du 19 décembre 2026.
 
 ## Ce qui reste à contrôler
 

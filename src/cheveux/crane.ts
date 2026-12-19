@@ -137,8 +137,14 @@ export function cuirChevelu(noeud:any,id:number){
     const v=vers(x,y,z),{hx,hy,hz,az}=v
     // Taper : le rebord rentré (dessus, dessous et coque d'encre) et le trait
     // brun de la nuque prennent la couleur du fondu, sans trait ni liseré clair.
-    if(bande(v)&&v.d<-.015&&r<.04&&g<.02&&b<.04)return peindre(hx,hy,hz,1)
-    if(bande(v)&&v.d>-.015&&v.d<.02&&!(az<116&&v.l>rayon(v.dx,v.dy,v.dz)+.022))return peindre(hx,hy,hz,1)
+    const sombre=r<.06&&g<.04&&b<.13
+    if(bande(v)&&(v.d<.02||!sombre)&&!(az<116&&v.l>rayon(v.dx,v.dy,v.dz)+.022)){
+      // Toute la bande prend la teinte du fondu, peau sous la calotte comprise
+      // (elle affleurerait en losanges clairs). Sommet du rebord rentré sous la
+      // lisière : il se range au niveau de la lisière et en prend la teinte.
+      const rentre=v.l>rayon(v.dx,v.dy,v.dz)+.001
+      return peindre(hx,rentre?Math.max(hy,hy-v.d-.002):hy,hz,1)
+    }
     if(!(r<.06&&g<.04&&b<.13))return
     if(hy<.1||auDessus(hx,hy,hz)<-.03)return
     // Les traits des oreilles dépassent du crâne : ils gardent leur encre.

@@ -440,7 +440,8 @@ test('Taper • le rebord de la calotte rentre sur le crâne, la nuque reste pei
   // Devant et sur le dessus, rien ne bouge ; les autres coupes gardent leur calotte.
   assert.equal(t.rentrer(0,.45*s[1],.1*s[2]),undefined)
   assert.equal(cuirChevelu(null,1).rentrer(.182*s[0],.146*s[1],-.165*s[2]),undefined)
-  // La coque d'encre sous la lisière prend la couleur de la peau : plus de trait noir à la nuque.
-  const c=t(0,.12*s[1],-.24*s[2],.031,.012,.031),peau=lineaire(premier('taper').skin)
-  assert.ok(c&&Math.abs(c[0]-peau[0])<.05*peau[0])
+  // La coque d'encre de la nuque prend la teinte du fondu : plus de trait noir.
+  const lum=c=>.299*c[0]+.587*c[1]+.114*c[2]
+  const c=t(0,.12*s[1],-.24*s[2],.031,.012,.031)
+  assert.ok(c&&lum(c)>3*lum([.031,.012,.031]))
 })
