@@ -209,10 +209,12 @@ function keyframe(values:number[],t:number){
 export const FREIN={duree:.8,vitesse:5.5,bassin:.12,dos:16}
 /** Écart des genoux vers l'extérieur (m) quand le joueur est accroupi après un arrêt ou pendant un demi-tour. */
 export const GENOUX=.05
+/** Rotation de la cuisse autour de son axe que suit le genou au plus, vers l'intérieur et vers l'extérieur (rad). */
+export const HANCHE={dedans:35/deg,dehors:45/deg}
 export const ELAN={duree:.3,vitesse:5.5,bassin:.035,dos:6}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
-const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3(), dehors = new Vec3(), axe = new Vec3()
+const hip = new Vec3(), forward = new Vec3(), rest = new Vec3(), knee = new Vec3(), dehors = new Vec3(), axe = new Vec3(), vA = new Vec3()
 const bodyInv = new Quat(), swing = new Quat(), orient = new Quat(), local = new Quat(), pitch = new Quat(), tour = new Quat()
 const pieds = new WeakMap<GraphNode, GraphNode|undefined>()
 const piedDe = (shin:GraphNode)=>{
@@ -493,7 +495,19 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     // Sans os de pied (ancien modèle, chaussure portée par le tibia), la jambe garde sa pose.
     const pied=piedDe(shin)
     pitch.setFromAxisAngle(Vec3.RIGHT,shinAngle)
-    const ecarte=pied?ecarterGenou(knee,pitch.transformVector(pied.getLocalPosition(),axe).add(knee),dehors,side*leg.getLocalPosition().x):0
+    let ecarte=0
+    if(pied){
+      pitch.transformVector(pied.getLocalPosition(),axe).add(knee)
+      // Torsion de la hanche bornée : un pied tourné au-delà (pivot du demi-tour) ne fait plus tourner la cuisse ni
+      // le short avec lui ; la jambe revient autour de l'axe hanche-cheville, le pied garde son cap.
+      const vers=side*wrap(foot.yaw-heading),exces=side*(vers-clamp(vers,-HANCHE.dedans,HANCHE.dehors))
+      if(exces){
+        // L'axe descend : tourner de +exces autour de lui ramène le genou de −exces autour de la verticale.
+        tour.setFromAxisAngle(vA.copy(axe).normalize(),exces*deg).transformVector(knee,knee)
+        ecarte=exces
+      }
+      ecarte+=ecarterGenou(knee,axe,dehors,side*leg.getLocalPosition().x)
+    }
     swing.setFromDirections(rest.normalize(),knee.normalize())
     local.mul2(bodyInv,orient).mul(swing)
     leg.setLocalRotation(local)
