@@ -35,9 +35,9 @@ function vector(x: number, z: number, dead = 0): Vector {
   return { x: (x / length) * gain, z: (z / length) * gain }
 }
 
-function nameOfPad(id: string): Pad {
+function nameOfPad(id: string): Pad | undefined {
   if (/xbox|xinput|045e/i.test(id)) return 'xbox'
-  return /dualsense|dualshock|playstation|sony|054c|^wireless controller/i.test(id) ? 'ps' : 'xbox'
+  if (/dualsense|dualshock|playstation|sony|054c/i.test(id)) return 'ps'
 }
 
 export function pads() {
@@ -70,10 +70,14 @@ function sample(g: Gamepad) {
   const watchDemo = button(6, 0.65)
   const sprint = button(7, 0.27)
   const keeper=button(11)
-  const timeOfDay=button(10)
+  const pad = nameOfPad(g.id)
+  // Une icône de secours ne garantit pas la fonction des boutons supplémentaires.
+  const label: Pad = pad ?? (/^wireless controller/i.test(g.id) ? 'ps' : 'xbox')
+  // Sur DualSense, 8 est Créer. Certains navigateurs omettent le clic tactile (17).
+  const timeOfDay = pad === 'ps' ? button(17) : pad === 'xbox' && button(8)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
+    key: g.index + '/' + g.id, label, keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
     engaged: !!(pass || shoot || through || lob || camera || timeOfDay || swap || sprint || pause || strength(stick) > 0),
   }
 }

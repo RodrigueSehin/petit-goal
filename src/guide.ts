@@ -41,7 +41,8 @@ function drawing(mode:Device){
     body='<path d="M63 27Q76 9 113 20L134 28H186L207 20Q244 9 257 27C277 64 291 146 252 132L207 101H113L68 132C29 146 43 64 63 27Z"/>'+
       '<path d="M-12 0h24M0-12v24" transform="translate('+(ps?'78 54':'115 87')+')"/>'
     buttons=button(87,18,ps?'L1':'LB',26)+button(218,18,ps?'R1':'RB',26)+button(249,18,ps?'R2':'RT',26)+
-      button(160,52,ps?'options':'menu')+button(ps?115:78,ps?87:54,'stickL',32)+button(204,87,'stickR',32)+
+      (ps?button(160,52,'touchpad',42)+button(195,52,'options'):button(137,52,'view')+button(183,52,'menu'))+
+      button(ps?115:78,ps?87:54,'stickL',32)+button(204,87,'stickR',32)+
       button(240,40,ps?'triangle':'Y',20)+button(222,57,ps?'square':'X',20)+
       button(258,57,ps?'circle':'B',20)+button(240,74,ps?'cross':'A',20)
   }

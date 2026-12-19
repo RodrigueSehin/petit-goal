@@ -26,10 +26,10 @@ const up = code => emit(window, 'keyup', { code })
 const pointer = (element, pointerId, clientX = 0, clientY = 0) =>
   emit(element, 'pointerdown', { button: 0, pointerId, clientX, clientY })
 
-function gamepad(id, index = 0) {
+function gamepad(id, index = 0, buttonCount = 17) {
   return {
     id, index, connected: true, mapping: 'standard', axes: [0, 0],
-    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    buttons: Array.from({ length: buttonCount }, () => ({ pressed: false, value: 0 })),
   }
 }
 
@@ -238,11 +238,11 @@ test('profondeur, lob, vue et heure répondent une seule fois par appui', () => 
     assert.equal(controls.read()[action], false)
     up(code)
   }
-  for (const name of ['DualSense', 'Xbox']) {
-    const pad=gamepad(name)
+  for (const [name, light] of [['DualSense', 17], ['Xbox', 8]]) {
+    const pad=gamepad(name, 0, 18)
     pads=[pad]
     controls.read()
-    for (const [index,action] of [[2,'lob'],[3,'through'],[5,'camera'],[10,'timeOfDay']]) {
+    for (const [index,action] of [[2,'lob'],[3,'through'],[5,'camera'],[light,'timeOfDay']]) {
       pad.buttons[index].pressed=true
       const state=controls.read()
       assert.ok(state[action] && !state.pass && !state.confirm && !state.shoot)
@@ -259,6 +259,47 @@ test('profondeur, lob, vue et heure répondent une seule fois par appui', () => 
     assert.ok(state[action] && !state.pass && state.x > 0.94)
     emit(window,'pointerup',{pointerId:11})
     assert.equal(controls.read()[action],false)
+  }
+})
+
+test('L3 reste libre, R3 garde sa fonction de gardien', () => {
+  for (const name of ['DualSense', 'Xbox', 'Generic Gamepad']) {
+    const pad=gamepad(name)
+    pads=[pad]
+    const idle=controls.read()
+    pad.buttons[10].pressed=true
+    assert.deepEqual(controls.read(),idle)
+    pad.buttons[10].pressed=false
+    pad.buttons[11].pressed=true
+    assert.deepEqual(controls.read(),{...idle,keeper:true})
+    assert.deepEqual(controls.read(),idle)
+  }
+})
+
+test('Éclairage · seul un clic du pavé tactile ou du bouton Affichage est reconnu', () => {
+  for (const [name, count, light] of [
+    ['Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',18,17],
+    ['DualSense Wireless Controller',17,null],
+    ['Xbox Wireless Controller',17,8],
+    ['XInput STANDARD GAMEPAD',18,8],
+    ['Generic Gamepad',18,null],
+    ['Wireless Controller',18,null],
+  ]) {
+    const pad=gamepad(name,0,count)
+    pads=[pad]
+    const idle=controls.read()
+    for (const index of [8,17]) {
+      const button=pad.buttons[index]
+      if (!button) continue
+      button.touched=true
+      assert.deepEqual(controls.read(),idle)
+      button.pressed=true
+      assert.deepEqual(controls.read(),{...idle,timeOfDay:index===light},name)
+      controls.clear()
+      assert.deepEqual(controls.read(),idle)
+      button.pressed=false
+      assert.deepEqual(controls.read(),idle)
+    }
   }
 })
 

@@ -12,15 +12,20 @@ import {SIGNATURES} from '../src/signatures.ts'
 import {portraits} from '../src/portraits.ts'
 import {Practice} from '../src/training.ts'
 
-test('Heure • préférences existantes, cycle des trois lumières et raccourcis',()=>{
+test('Heure • préférences existantes et cycle des trois lumières',()=>{
   assert.equal(readPeriod(null),'day')
   assert.equal(readPeriod('inconnue'),'day')
   assert.deepEqual(periods.map(readPeriod),['day','afternoon','dusk'])
   assert.deepEqual(periods.map(nextPeriod),['afternoon','dusk','day'])
   assert.deepEqual(periods.map(id=>lightLevel[id]),[0,.5,1])
   assert.deepEqual(Object.values(periodLabels()),['Jour','Après-midi','Nuit'])
-  for(const [device,key] of [['keyboard','N'],['ps','L3'],['xbox','LS']])
+})
+
+test('Heure • touche N, clic du pavé tactile et bouton Affichage',()=>{
+  for(const [device,key] of [['keyboard','N'],['ps','touchpad'],['xbox','view']])
     assert.equal(glyph(device,'light'),buttonIcon(device,key))
+  assert.equal(glyph('touch','light'),'Heure')
+  for(const device of ['ps','xbox'])assert.doesNotMatch(glyph(device,'light'),/<text\b/)
 })
 
 test('Touches • un gabarit commun dans les commandes et les indications de match',()=>{
@@ -47,8 +52,8 @@ test('Touches • un gabarit commun dans les commandes et les indications de mat
 
 test('Combos • les raccourcis et les commandes partagent les mêmes icônes de boutons',()=>{
   for(const [device,keys] of Object.entries({
-    ps:['cross','square','triangle','circle','L1','R1','L2','R2','L3','R3','stickL','stickR'],
-    xbox:['A','B','X','Y','LB','RB','LT','RT','stickL','stickR'],
+    ps:['cross','square','triangle','circle','L1','R1','L2','R2','touchpad','R3','stickL','stickR'],
+    xbox:['A','B','X','Y','LB','RB','LT','RT','view','stickL','stickR'],
     keyboard:['J','K','L','Ctrl','Shift','Space','Escape','ArrowLeft','ArrowUp','ArrowRight','ArrowDown','WASD','ZQSD']
   })){
     const icons=keys.map(key=>buttonIcon(device,key))
@@ -71,6 +76,10 @@ test('Guide • les schémas et les gestes utilisent les touches propres à chaq
     const map=guide.slice(guide.indexOf('<svg class="controlsMap"'),guide.indexOf('<ul>'))
     const skills=guide.slice(guide.indexOf('<section class="coach">'),guide.indexOf('</section>'))
     assert.doesNotMatch(map,/×|○|△|□|undefined|NaN/)
+    if(device==='ps'||device==='xbox'){
+      assert.match(map,device==='ps'?/data-keycap="touchpad"/:/data-keycap="view"/)
+      assert.doesNotMatch(guide,/data-keycap="(L3|LS)"/)
+    }
     assert.equal(skills.match(/class="skillLine"/g)?.length,5)
     if(device==='touch'){
       assert.match(skills,/class="finger">Geste</)
@@ -90,11 +99,15 @@ test('Guide • les schémas et les gestes utilisent les touches propres à chaq
 test('Langue • les libellés et les icônes déjà en cache suivent la langue active',()=>{
   const french=buttonIcon('ps','cross')
   assert.match(french,/aria-label="Croix"/)
+  assert.match(glyph('ps','light'),/aria-label="Clic sur le pavé tactile"/)
+  assert.match(glyph('xbox','light'),/aria-label="Bouton Affichage \(View\)"/)
   try{
     setLanguage('en')
     assert.match(glyph('ps','pass'),/aria-label="Cross".*<title>Cross<\/title>/)
     assert.match(buttonIcon('keyboard','ShiftRight'),/aria-label="Right Shift"/)
     assert.match(buttonIcon('xbox','stickR'),/aria-label="Right stick"/)
+    assert.match(glyph('ps','light'),/aria-label="Touchpad click".*<title>Touchpad click<\/title>/)
+    assert.match(glyph('xbox','light'),/aria-label="View button".*<title>View button<\/title>/)
     assert.equal(touchLabels.shoot,'Shoot')
     assert.equal(glyph('touch','pass'),'Pass')
     assert.equal(commands[0][1],'Move')

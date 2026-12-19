@@ -20,7 +20,7 @@ const bindings=()=>({
   sprint:['shift','R2','RT',touchLabels.sprint],
   camera:['V','R1','RB',bi('Caméra','Camera')],
   pause:['esc','options','menu','Pause'],
-  light:['N','L3','LS',bi('Heure','Time')],
+  light:['N','touchpad','view',bi('Heure','Time')],
   restart:['T','options','menu',bi('Refaire','Retry')],
   skip:['R','options','menu',bi('Suivant','Next')]
 } as const)
@@ -43,6 +43,8 @@ const drawing:Record<string,string>={
   shift:'<path d="M18 8 8 19h6v8h8v-8h6z"/>',
   space:'<path d="M8 16v6h20v-6"/>',
   options:'<path d="M18 8v5M10 10l3.5 4M26 10l-3.5 4"/><rect x="14" y="17" width="8" height="12" rx="4"/>',
+  touchpad:'<path stroke-dasharray=".15 5.85" d="M9 15h18.2M9 21h18.2"/>',
+  view:'<path d="M10 21H8V10h14v2"/><rect x="14" y="16" width="14" height="10"/>',
   menu:'<path d="M10 12h16m0 6H10m0 6h16"/>'
 }
 const iconLabels=():Record<string,string>=>({
@@ -52,7 +54,8 @@ const iconLabels=():Record<string,string>=>({
   ArrowLeft:bi('Flèche gauche','Left arrow'),ArrowRight:bi('Flèche droite','Right arrow'),
   ArrowUp:bi('Flèche haut','Up arrow'),ArrowDown:bi('Flèche bas','Down arrow'),
   arrows:bi('Flèches','Arrow keys'),shift:bi('Maj','Shift'),space:bi('Espace','Space'),esc:bi('Échap','Escape'),
-  options:'Options',menu:'Menu',L3:bi('L3, appui sur le stick gauche','L3, press left stick'),LS:bi('LS, appui sur le stick gauche','LS, press left stick')
+  options:'Options',menu:'Menu',
+  touchpad:bi('Clic sur le pavé tactile','Touchpad click'),view:bi('Bouton Affichage (View)','View button')
 })
 const aliases:Record<string,string>={
   Maj:'shift',Shift:'shift',
@@ -81,6 +84,7 @@ export function buttonIcon(device:Device,code:string):string{
   }
   const key=device==='keyboard',label=labels[id]??id
   const cap=key?'<rect x="1.5" y="1.5" width="33" height="33" rx="6"/>':
+    id==='touchpad'?'<path d="M4 7h28q3 0 2.5 3L31 25q-.5 3-4 3H9q-3.5 0-4-3L1.5 10Q1 7 4 7Z"/>':
     /^[LR][12TB]$/.test(id)?'<path d="M2 13q0-8 8-8h16q8 0 8 8v13q0 5-5 5H7q-5 0-5-5Z"/>':
       '<circle cx="18" cy="18" r="16.5"/>'
   const text=id==='esc'?'ESC':id
