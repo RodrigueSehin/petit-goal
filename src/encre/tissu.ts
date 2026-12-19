@@ -48,9 +48,9 @@ const plis=`
 uniform vec4 tissuPlis;
 #ifdef TISSU_PATRON
 float tissuOnde(float s,float poids){
-  // Un pli : bord net du côté de la crête, ombre qui s'éteint sur 40 % du pas.
+  // Un pli : bord net du côté de la crête, ombre qui s'éteint sur la moitié du pas.
   float w=fract(s),aa=clamp(fwidth(s),.005,.25);
-  return poids*smoothstep(0.,aa+.04,w)*(1.-smoothstep(.14,.45,w));
+  return poids*smoothstep(0.,aa+.04,w)*(1.-smoothstep(.2,.55,w));
 }
 float tissuPlisOmbre(){
   vec2 p=vUv0;
@@ -94,7 +94,7 @@ const lumiere=`
 const couleur=`
   color*=mix(vec3(1.),vec3(.44,.39,.55),smoothstep(.5,.62,tissuOmbre));
   color*=1.-.35*smoothstep(.93,1.,tissuOmbre);
-  color*=mix(vec3(1.),vec3(.6,.56,.7),tissuPlisOmbre());`
+  color*=mix(vec3(1.),vec3(.5,.46,.62),tissuPlisOmbre());`
 
 export const tissu={
  /** Uniformes, varyings et fonctions GLSL, avant combineColor. */
