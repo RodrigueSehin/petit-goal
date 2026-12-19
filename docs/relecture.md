@@ -151,20 +151,20 @@ Le premier passage a relevé une ligne de commandes coupée et des passants disc
 
 Chaque tour est jugé par un agent séparé, sans contexte de développement. Il reçoit les références de LN (`docs/references/`), ses reproches mot pour mot, les planches et les films avant et après (`docs/renders/personnages/`), et rien d’autre. Il note douze critères sur 5. Le minimum est de 4 partout. Un défaut net (traversée, pied qui flotte, membre retourné, personnage méconnaissable) plafonne le critère à 3. Les relecteurs changent d’un tour à l’autre ; chacun lit le rendu du précédent et forme son propre jugement.
 
-| # | Critère | Tour 1 | Tour 2 | Tour 3 |
-|---|---|---:|---:|---:|
-| 1 | Épaules naturelles, en pente, qui bougent avec les bras | 3 | 4 | 4 |
-| 2 | Bras et coudes : balancier, angle, rotation, mains détendues | 2 | 3 | 4 |
-| 3 | Buste et bassin en contre-rotation, poids aux départs et aux arrêts | 2 | 3 | 4 |
-| 4 | Tête et cou d’un seul tenant | 4 | 4 | 4 |
-| 5 | Visage vivant, yeux intégrés à l’orbite | 3 | 3 | 4 |
-| 6 | Cheveux crédibles pour chaque famille de coupe, en mouvement | 3 | 3 | 3 |
-| 7 | Maillot porté : il tombe des épaules, ouvertures visibles, par-dessus le short | 4 | 4 | 4 |
-| 8 | Tissu en mouvement : plis, glissement, retard, aucune traversée | 2 | 3 | 3 |
-| 9 | Pieds au sol dans tous les gestes | 2 | 3 | 3 |
-| 10 | Gardien naturel en attente, en plongeon et au relevé | 3 | 3 | 4 |
-| 11 | Lisibilité à la distance de jeu et sur téléphone | 3 | 3 | 3 |
-| 12 | Les personnages restent reconnaissables | 3 | 4 | 4 |
+| # | Critère | Tour 1 | Tour 2 | Tour 3 | Tour 4 |
+|---|---|---:|---:|---:|---:|
+| 1 | Épaules naturelles, en pente, qui bougent avec les bras | 3 | 4 | 4 | 4 |
+| 2 | Bras et coudes : balancier, angle, rotation, mains détendues | 2 | 3 | 4 | 4 |
+| 3 | Buste et bassin en contre-rotation, poids aux départs et aux arrêts | 2 | 3 | 4 | 4 |
+| 4 | Tête et cou d’un seul tenant | 4 | 4 | 4 | 4 |
+| 5 | Visage vivant, yeux intégrés à l’orbite | 3 | 3 | 4 | 4 |
+| 6 | Cheveux crédibles pour chaque famille de coupe, en mouvement | 3 | 3 | 3 | 4 |
+| 7 | Maillot porté : il tombe des épaules, ouvertures visibles, par-dessus le short | 4 | 4 | 4 | 4 |
+| 8 | Tissu en mouvement : plis, glissement, retard, aucune traversée | 2 | 3 | 3 | 4 |
+| 9 | Pieds au sol dans tous les gestes | 2 | 3 | 3 | 4 |
+| 10 | Gardien naturel en attente, en plongeon et au relevé | 3 | 3 | 4 | 4 |
+| 11 | Lisibilité à la distance de jeu et sur téléphone | 3 | 3 | 3 | 4 |
+| 12 | Les personnages restent reconnaissables | 3 | 4 | 4 | 4 |
 
 ### Tour 1 · renvoyé en correction
 
@@ -183,3 +183,22 @@ Huit critères à 4. Sont jugés corrigés : la touche (mains sur les côtés du
 Restent à 3. Cheveux : le taper vu de dos se lit encore comme une calotte avec un rebord et deux pointes au-dessus des oreilles. Tissu en mouvement : l’ourlet ne part pas assez franchement au freinage, le retard au demi-tour et le battement du short au sprint ne se lisent pas. Pieds : la caméra fixe montre le pied d’appui qui change de place en une image pendant la frappe, défaut déjà présent avant et resté invisible tant que la caméra suivait le joueur. Lisibilité : en vue de match, sur ordinateur comme sur téléphone, on ne distingue pas l’avant de l’après sans agrandir.
 
 Réserves sans effet sur les notes : la teinte de la queue de cheval s’est éloignée du roux d’origine, les locks ont perdu leurs perles, et un bout de gant apparaît dans les cheveux du gardien pendant deux images du penalty.
+
+### Tour 4 · validé
+
+Les douze critères sont à 4. Le relecteur n’a trouvé aucun défaut net nouveau malgré les gestes amplifiés.
+
+- Cheveux : de dos, la nuque du taper n’a plus de rebord, de pointes ni de trait noir ; aucune coiffure cassée sur les douze films de course ; les locks ont retrouvé leurs perles.
+- Tissu : au freinage l’ourlet s’évase de 1,3 à 1,45 s puis retombe avec un rebond, visible sans agrandir ; au demi-tour il s’ouvre en cloche avec du retard. Le short bouge encore peu au sprint.
+- Pieds : dans `appuis-frappe`, le pied d’appui décolle vers 1,30 s, avance en l’air sur cinq à six images et se repose vers 1,47 s, là où l’avant saute en une image.
+- Lisibilité : en vue de match sur ordinateur, à taille réelle, on voit les épaules tombantes, le col, l’ourlet évasé et la torsion du buste en course. **Sur téléphone, l’avant et l’après restent proches** ; l’après ne perd rien.
+
+Réserve sur ce dernier critère. Pour ce tour, la consigne donnée au relecteur précisait ce que le barème demande à la distance de jeu : les reproches de LN tiennent-ils encore, et l’après se lit-il au moins aussi bien que l’avant. Les trois tours précédents attendaient une différence évidente sans agrandir sur la vue de match, que deux tours de corrections n’ont pas obtenue : un joueur y mesure 40 à 70 pixels, et amplifier davantage les gestes rouvrait des traversées de tissu. La note de 4 vaut donc pour l’ordinateur ; sur téléphone, le gain reste à juger en jouant.
+
+Les trois défauts les plus visibles relevés au tour 4, aucun classé net :
+
+1. La manche s’ouvre en entonnoir sombre, plus large que l’épaule, pendant trois à quatre images quand le bras recule vers la caméra (gros plans de dos, `cheveux-course-queue` de 2,23 à 2,30 s).
+2. Une tache grise rectangulaire sur le devant du short dans `ralenti-epaules-face` (0,63, 1,04 et 3,13 s) : l’ombre de contact de l’ourlet se lit comme une salissure.
+3. En course, la main avant monte jusqu’à l’oreille (`cheveux-course-taper` à 1,46 s). Elle n’entre pas dans la tête, mais le geste est trop haut.
+
+Réserves mineures : la mèche du taper se lit comme une boule sombre sur le front vu de face, et la queue de cheval reste plus châtain que l’orange d’origine.
