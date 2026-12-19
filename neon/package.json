@@ -1,0 +1,16 @@
+{
+  "name": "petit-goal-neon",
+  "private": true,
+  "type": "module",
+  "description": "Chantier Neon de Petit Goal, non branché au jeu. Voir README.md.",
+  "scripts": {
+    "migrate": "node scripts/migrate.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.15"
+  }
+}
