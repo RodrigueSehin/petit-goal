@@ -2,7 +2,7 @@
 
 Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.lndev.me/) · [Déploiement et statistiques](../publication.md).
 
-**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Football de quartier inspiré de Biyem-Assi, à Yaoundé. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
+**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Goal s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. À toi de choisir entre le solo contre l’IA, le face-à-face et la coopération.
 
 **[Licence de consultation et d’usage personnel](LICENSE.fr.txt)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 

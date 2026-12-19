@@ -6,7 +6,7 @@
   <strong><a href="https://petitgoal.lndev.me/">Play now</a></strong> · <a href="docs/guide/README.md">Guide en français</a> · <a href="LICENSE">License</a>
 </p>
 
-**Petit Goal** brings street football from Biyem-Assi in Yaoundé, Cameroon 🇨🇲 to your browser.
+**Petit Goal** is a browser game inspired by street football across Cameroon. 🇨🇲
 
 Play 3v3 against the AI or with a friend. Pick your team and win three matches to lift the **Coupe des Quartiers**.
 
