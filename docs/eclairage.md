@@ -4,7 +4,9 @@ Le réglage **Moment de la journée** propose **Jour**, **Après-midi** et **Nui
 
 ## Passer du jour à la nuit
 
-Depuis l’accueil ou en match, appuie sur **N**, clique sur le stick gauche (**L3** ou **LS**) ou touche le bouton de lumière. Chaque pression passe au moment suivant. Tu peux aussi choisir directement l’une des trois lumières dans **Commandes → Réglages**. Les transitions reprennent depuis la couleur affichée, même si tu changes d’avis en cours de route. La coupe fixe son éclairage au début de chaque tour. Un changement en coupe vaut pour ce match et conserve ton réglage habituel à l’accueil.
+Depuis l’accueil ou en match, appuie sur **N** ou touche l’icône de lumière pour passer au moment suivant. Sur manette, clique sur le pavé tactile de la DualSense ou appuie sur **Affichage** (View) sur Xbox. Ce raccourci dépend de la détection de la manette et du bouton par le navigateur. Le clic du stick gauche reste libre pour éviter un changement d’heure involontaire en pleine course. Le clic du stick droit sert à prendre le gardien en défense.
+
+Tu peux aussi choisir directement l’une des trois lumières dans **Commandes → Réglages**. Les transitions reprennent depuis la couleur affichée, même si tu changes d’avis en cours de route. La coupe fixe son éclairage au début de chaque tour. Un changement en coupe vaut pour ce match et conserve ton réglage habituel à l’accueil.
 
 [twilight.ts](../src/twilight.ts) fait évoluer le temps de 0 à 1 en 3,2 s, ou 0,5 s avec la préférence système de réduction des animations. La progression ralentit aux deux extrémités. Le poids de la lumière ambrée, `4 × nuit × (1 − nuit)`, atteint son maximum à mi-chemin. Les ombres s’allongent, le ciel et la brume prennent des tons de pêche. Le bouton et le voile du menu utilisent la même commande de changement d’heure. Les lampes et les fenêtres commencent à s’éclairer à 35 % du mélange nocturne. Les lucioles suivent à 64 %. À l’aube, elles s’éteignent en premier.
 

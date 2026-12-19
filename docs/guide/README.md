@@ -14,7 +14,9 @@ Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../pub
 
 **Commandes → Réglages → Langue** permet de choisir **Auto**, **Français** ou **English** depuis l’accueil ou une pause. Le navigateur mémorise le choix. En mode Auto, l’interface s’affiche en français si la langue principale du navigateur est le français (`fr`, `fr-CM`, `fr-FR`…), en anglais dans les autres cas. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
 
-Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. Le terrain [Chez LN](../stades/chezln.md) se trouve après Tokyo dans le sélecteur. **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
+Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Par défaut, les Mboms du Bloc affrontent les Têtus du Carrefour sur le terrain [Chez LN](../stades/chezln.md), en tête de la liste. Si tu as déjà enregistré tes choix, le jeu les conserve. À chaque chargement du jeu, l’accueil a autant de chances de montrer la terrasse de LN que la cour de Mado. Ce tirage ne change pas le terrain du prochain match.
+
+**Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
 **[Coupe des Quartiers](../coupe.md)** lance un tournoi solo à huit équipes. Choisis ton club, le jeu tire sept adversaires et sept stades différents. Trois victoires te mènent au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
 
@@ -41,7 +43,7 @@ Si le terminal renvoie une erreur de version de Node, lancer `nvm use` à la rac
 
 En portrait, l’accueil conseille de tourner le téléphone pour mieux voir le terrain. En paysage, le libellé **Plein écran** apparaît près de l’icône si le navigateur prend en charge le plein écran de la page. L’icône permet aussi d’en sortir. La rotation et le plein écran restent facultatifs.
 
-Choisis **Jour**, **Après-midi** ou **Nuit** dans les réglages. Pour [changer la lumière](../eclairage.md) en jouant, appuie sur **N**, clique sur le stick gauche ou touche l’icône de lumière. Une fine averse peut traverser le terrain pendant 15 à 29 secondes.
+Choisis **Jour**, **Après-midi** ou **Nuit** dans les réglages. Pour [changer la lumière](../eclairage.md) en jouant, clique sur le pavé tactile de la DualSense ou appuie sur **Affichage** (View) sur Xbox. Si ton navigateur ne détecte pas ce bouton, utilise **N** ou l’icône de lumière. Une fine averse peut traverser le terrain pendant 15 à 29 secondes.
 
 Le chrono et les adversaires attendent ta première action à chaque engagement des Verts. Avance, passe ou tire pour jouer. Les rappels et le guide **Commandes** emploient les mêmes touches dessinées en SVG. Choisis **PS5** pour retrouver les symboles de la DualSense même sans manette connectée.
 
@@ -60,7 +62,7 @@ Les Verts attaquent vers la droite. Le cercle jaune indique le personnage contr�
 | Passe et appel | Maintenir C et appuyer sur J | Maintenir L1 et appuyer sur ✕ | Maintenir LB et appuyer sur A |
 | Combo d’équipe | O | L1 + R1 | LB + RB |
 | Caméra | V | R1 | RB |
-| Moment de la journée | N | L3 | Clic du stick gauche (LS) |
+| Moment de la journée | N | Clic du pavé tactile | Affichage (View) |
 | Tir ou tacle | K ou Espace | Rond | B |
 | Spéciale en possession | Maintenir K ou Espace | Maintenir Rond | Maintenir B |
 | Changer, esquiver ou poser le ballon | L | L1 | LB |

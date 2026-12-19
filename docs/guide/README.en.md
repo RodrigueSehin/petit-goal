@@ -14,7 +14,7 @@ Developed by [LN](https://lndev.me/) · Version 0.9.0 · 19 December 2026 · Pro
 
 Select **Play** to start **La Santé** with goalkeepers. For small goals and no keepers, use the arrows to select **Petit Goal**, then press **Play**. Both [match formats](#match-rules) support solo and two-player games.
 
-Open **Teams and pitch** to see the [11 teams](../equipes.md), their nicknames and the [11 pitches](../stades.md). The opening fixture is Les Mboms du Bloc against Les Têtus du Carrefour at Chez Mado. To play at [Chez LN](../stades/chezln.md), look just after Tokyo in the pitch selector.
+Open **Teams and pitch** to see the [11 teams](../equipes.md), their nicknames and the [11 pitches](../stades.md). By default, Les Mboms du Bloc play Les Têtus du Carrefour at [Chez LN](../stades/chezln.md), the first pitch on the list. If you’ve saved a fixture, the game keeps your choices. Each time you load the game, the home screen has an equal chance of showing LN’s terrace or Mado’s yard. This leaves the pitch for your next match unchanged.
 
 Pick **Beginner**, **Intermediate** or **Expert**. Difficulty changes the AI’s pace, accuracy and decisions. Your players keep the same abilities. The browser saves your choice when local storage is available.
 
@@ -56,7 +56,7 @@ Aim with the movement controls before passing or shooting. A white chevron marks
 | Pass and run | Hold C and tap J | Hold L1 and tap ✕ | Hold LB and tap A |
 | Team combo | O | L1 + R1 | LB + RB |
 | Change view | V | R1 | RB |
-| Time of day | N | L3 | Click left stick (LS) |
+| Time of day | N | Click touchpad | View |
 | Shoot or tackle | K or Space | ○ | B |
 | Special when in possession | Hold K or Space | Hold ○ | Hold B |
 | Switch, dodge or drop the ball | L | L1 | LB |
@@ -81,7 +81,7 @@ Tap the hand icon to show or hide touch controls. In **Controls**, adjust the bu
 
 - **Language.** From the home screen or pause menu, open **Controls → Settings → Language**. Choose **Auto**, **Français** or **English**. Auto uses French when your browser’s primary language is French (including `fr`, `fr-CM` and `fr-FR`) and English otherwise. The browser remembers your selection. Team names, player names, special moves, voices and crowd lines keep their original wording.
 - **Camera.** The first match starts in **Overhead** view. The camera button cycles through **Side**, **Angled** and back to **Overhead**. The game remembers your last choice. All views use the same anime art style.
-- **Time of day.** Choose **Day**, **Afternoon** or **Night**. To [change the lighting](../eclairage.md) during play, press **N**, click the left stick or tap the lighting icon. A light shower can last 15–29 seconds.
+- **Time of day.** Choose **Day**, **Afternoon** or **Night**. To [change the lighting](../eclairage.md) during play, click the DualSense touchpad or press **View** on Xbox. If your browser doesn’t detect that button, press **N** or tap the lighting icon. A light shower can last 15–29 seconds.
 - **Sound.** Sound starts on. Your device remembers mute and volume settings. Crowd speech bubbles remain visible when muted. The crowd provides all spoken lines. See [crowd reactions and voice credits](../sons.md).
 
 ## Match rules

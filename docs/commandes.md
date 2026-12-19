@@ -15,12 +15,14 @@ Au clavier, utilise Tab pour parcourir les réglages. Avec la manette, va à dro
 | Profondeur | I | △ / Y | Percée |
 | Lob | U | □ / X | Lob |
 | Changer, esquiver ou poser | L | L1 / LB | Changer, Esquive ou Poser |
-| Prendre le gardien en défense | P | Clic sur stick droit | — |
+| Prendre le gardien en défense | P | Clic du stick droit (R3 / RS) | — |
 | Appel | C maintenu | L1 / LB maintenu | Passe pendant 0,3 s |
 | Combo d’équipe | O | L1 + R1 / LB + RB | Combo à 30 points |
 | Caméra | V | R1 / RB | Caméra |
 | Pause | Échap | Options / Menu | Pause |
-| Jour, après-midi ou nuit | N | Clic sur le stick gauche (L3 / LS) | Bouton de lumière |
+| Jour, après-midi ou nuit | N | Clic du pavé tactile (PS5) / Affichage (View sur Xbox) | Bouton de lumière |
+
+Le clic du stick gauche (L3 / LS) reste libre. Si le navigateur ne reconnaît pas la manette ou le bouton de lumière, utilise **N**, l’icône de lumière ou **Commandes → Réglages**.
 
 Maintiens Tir pour la spéciale, habituellement 0,58 s. La recharge dure 12 s. En touche, oriente puis choisis Passe pour jouer court ou Tir pour jouer long. Après une capture, passe, dégage ou pose le ballon. Le gardien pose la balle après 3 s.
 
