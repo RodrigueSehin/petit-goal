@@ -123,7 +123,10 @@ export type Corps={
  /** Demandes du jeu pour le tronc, remises à zéro par `reprendre`. `foulee` : ce que stride.ts a déjà donné
   * à Body pour la foulée (lacet et roulis du bassin en degrés, vitesse lissée en m/s), `connue` s'il a posé l'image ;
   * `frein` et `elan` : trace de la vitesse perdue et gagnée, 1 pour un arrêt ou un départ à pleine vitesse. */
- demande:{buste:Quat,foulee:{connue:boolean,lacet:number,roulis:number,vitesse:number,frein:number,elan:number}}
+ demande:{buste:Quat,foulee:{connue:boolean,lacet:number,roulis:number,vitesse:number,frein:number,elan:number,
+  /** Demi-tour (stride.ts, VOLTE) : poids de 0 à 1, sens (+1 : vers la gauche), avancée du pivot de 0 à 1, et
+   * écart en radians entre le cap voulu et celui du corps. */
+  volte:number,sens:number,pivot:number,retard:number}}
  /** Réglages durables du personnage, recopiés dans `pose` avant les points d'extension. `torsion` : 1 répartit la
   * torsion sur les os de torsion, 0 la laisse dans Arm et Forearm. `etages` à faux : tronc, épaules, secondaire et
   * gardien ne sont pas appelés et la torsion n'est pas répartie, la couche rend la pose d'avant la 0.10. */
@@ -169,7 +172,7 @@ export function creerCorps(racine:GraphNode):Corps{
   clavicules:[new Quat(),new Quat()],suivi:{bras:0,tete:0},attache:{tete:0},torsion:0,detorsion:[new Quat(),new Quat()],poignet:[new Quat(),new Quat()]
  }
  const c:Corps={actif:!!os.ClavicleL&&!!os.Pelvis,racine,os,pose,
-  demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0}},reglages:{torsion:1,etages:true},
+  demande:{buste:new Quat(),foulee:{connue:false,lacet:0,roulis:0,vitesse:0,frein:0,elan:0,volte:0,sens:1,pivot:0,retard:0}},reglages:{torsion:1,etages:true},
   repos:{colonne:new Vec3(),buste:new Vec3(),cou:new Vec3(),tete:new Vec3(),bras:[]},
   memoire:{tronc:tronc.memoire(),epaules:epaules.memoire(),secondaire:secondaire.memoire(),gardien:gardien.memoire()},
   jeu:false,image:0,reprendre(){},appliquer(){}}
@@ -206,7 +209,7 @@ export function creerCorps(racine:GraphNode):Corps{
   c.jeu=true
   c.demande.buste.set(0,0,0,1)
   const f=c.demande.foulee
-  f.connue=false;f.lacet=f.roulis=f.vitesse=f.frein=f.elan=0
+  f.connue=false;f.lacet=f.roulis=f.vitesse=f.frein=f.elan=f.volte=f.pivot=f.retard=0
   os.Pelvis.setLocalPosition(0,0,0);os.Pelvis.setLocalRotation(Quat.IDENTITY)
   os.Spine.setLocalRotation(Quat.IDENTITY);os.Chest.setLocalRotation(Quat.IDENTITY)
   os.Neck.setLocalPosition(tNeck);os.Neck.setLocalRotation(Quat.IDENTITY)

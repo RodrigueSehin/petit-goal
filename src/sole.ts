@@ -2,7 +2,7 @@ import {GraphNode,Vec3,Quat,VertexIterator,SEMANTIC_POSITION,SEMANTIC_BLENDWEIGH
  type Entity} from 'playcanvas'
 import {FootLock} from './grounding.ts'
 type Motion={vx:number,vz:number}
-type Stance={x:number,z:number,yaw:number,planted:boolean,phase:number,braking:boolean,pivot?:boolean}
+type Stance={x:number,z:number,yaw:number,planted:boolean,phase:number,braking:boolean,pivot?:boolean,suivi?:boolean}
 export type Height=(x:number,z:number)=>number
 export const planted=new WeakMap<GraphNode,Stance>()
 export const steps=new WeakSet<object>()
@@ -185,6 +185,14 @@ export class Contact extends FootLock {
       leve=regle.hauteur*Math.sin(Math.PI*s.t)
       same=true
       if(s.t>=1){this.pas=null;if(enPas.get(corps)===this)enPas.delete(corps)}
+    }
+    // Pied d'appui d'un demi-tour (stride.ts) : il tourne sur l'avant-pied, la foulée donne cheville et cap.
+    if(same&&pose?.suivi&&!this.pas){
+      // L'avant-pied reste où il est : la cheville tourne autour de lui.
+      const a=this.supportAngle,b=pose.yaw,x=this.plante.x,z=this.plante.z
+      this.point.x+=x*Math.cos(a)+z*Math.sin(a)-x*Math.cos(b)-z*Math.sin(b)
+      this.point.z+=-x*Math.sin(a)+z*Math.cos(a)+x*Math.sin(b)-z*Math.cos(b)
+      this.supportAngle=b
     }
     if(same){
       this.ankle.x=this.point.x;this.ankle.z=this.point.z

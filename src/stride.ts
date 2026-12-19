@@ -70,11 +70,122 @@ function foot() {
 function state(r:Rig,p:Motion,clock:number) {
   return {
     player:p, phase:(r.stride/tau%1+1)%1, speed:Math.hypot(p.vx,p.vz),
-    clock, x:p.x, z:p.z, feet:[foot(),foot()], lean:0, drive:0, possession:0,
+    clock, x:p.x, z:p.z, feet:[foot(),foot()], cap:undefined as number|undefined, lean:0, drive:0, possession:0,
     headTurn:0, chest:0, touch:0,ballAcross:0,ballAlong:0,
     // Vitesse de l'image d'avant, puis mémoire de la vitesse perdue (frein) et gagnée (élan).
-    raw:Math.hypot(p.vx,p.vz), frein:0, elan:0
+    raw:Math.hypot(p.vx,p.vz), frein:0, elan:0,
+    // Demi-tour en cours (VOLTE), poids de sa pose dans le corps, pied qui quitte l'appui du demi-tour.
+    volte:null as null|Volte, garde:-1, duty:.4, distance:1, touche:0, poids:0, sens:1, pivot:0, reprise:null as null|Reprise
   }
+}
+/** Demi-tour et changement de direction franc. La simulation inverse la vitesse en 0,13 s et scene.ts tourne le
+ * cap en 0,3 s, dès le début du freinage : le corps pivotait pendant qu'il glissait encore vers l'avant. Ici le
+ * pied qui est en l'air se plante devant, au point où le joueur s'arrêtera, pointe tournée vers le côté du
+ * virage ; le corps ne tourne que d'un tiers pendant le freinage, puis pivote sur ce pied quand la vitesse
+ * s'inverse ; l'autre pied passe autour et se pose dans la nouvelle direction ; le pied d'appui part en
+ * dernier, en poussée.
+ * `freinage` m/s² et `ecart` rad déclenchent (la simulation freine à 34 à 44 m/s², un arrêt sans virage ne
+ * déclenche pas), `decel` prévoit le point d'arrêt, `lateral` et `avance` placent l'appui (m), `pied` ouvre sa
+ * pointe (degrés), `avant` : rotation pendant le freinage (degrés), `pivot` : durée du pivot (s), `lache` :
+ * distance bassin-appui au lâcher (m), `suit` : part de la rotation que le pied d'appui suit sur l'avant-pied. */
+export const VOLTE={freinage:22,ecart:.15,vitesse:2.4,decel:44,lateral:.15,avance:.05,pied:70,avant:35,
+  pivot:.16,lache:.4,limite:.47,suit:.35,pas:.15,hauteur:.085,croise:.05,retour:.25,reprise:.14,duree:.75}
+type Appui={x:number,z:number,yaw:number}
+type Pas={de:Appui,vers:Appui,debut:number,duree:number,haut:number,suivre:boolean}
+type Volte={k:number,sens:number,h0:number,hv:number,hB:number,t:number,tB:number,ouvre:number,
+  appuis:[Appui,Appui],pas:[Pas|null,Pas|null],tourne:boolean,yaw0:number,
+  /** Les pieds sont rendus à la foulée ; le corps finit son pivot. */
+  rendu:boolean,arret:Motion}
+type Reprise={k:number,x:number,z:number,yaw:number,t:number}
+function cap(e:GraphNode){
+  e.getLocalRotation().transformVector(Vec3.FORWARD,forward)
+  return Math.atan2(-forward.x,-forward.z)
+}
+// Appui dans la direction `h` : `lane` vers la gauche du joueur, `u` devant lui.
+const devant=(p:Motion,h:number,lane:number,u:number):Appui=>
+  ({x:p.x+lane*Math.cos(h)+u*Math.sin(h),z:p.z-lane*Math.sin(h)+u*Math.cos(h),yaw:h})
+function ouvrir(s:ReturnType<typeof state>,p:Motion,hs:number,turn:number):Volte{
+  const sens=Math.sign(wrap(turn))||1,h0=s.cap??hs
+  const sp=Math.max(.01,Math.hypot(p.vx,p.vz)),ux=p.vx/sp,uz=p.vz/sp
+  const [a,b]=s.feet
+  // Le pied en l'air se plante ; si les deux sont posés ou en l'air, le pied extérieur au virage.
+  const k=a.locked!==b.locked?(a.locked?1:0):(sens>0?1:0),side=k?-1:1
+  const arret=sp*sp/(2*VOLTE.decel)+VOLTE.avance
+  const P:Appui={x:p.x+ux*arret+side*VOLTE.lateral*Math.cos(h0),z:p.z+uz*arret-side*VOLTE.lateral*Math.sin(h0),
+    yaw:h0+sens*VOLTE.pied/deg}
+  const ici=(f:typeof a):Appui=>({x:f.x,z:f.z,yaw:f.yaw})
+  const d=Math.hypot(P.x-s.feet[k].x,P.z-s.feet[k].z)
+  const pas:[Pas|null,Pas|null]=[null,null]
+  pas[k]={de:ici(s.feet[k]),vers:P,debut:0,duree:clamp(.05+.08*d,.05,.1),haut:.05,suivre:false}
+  const j=1-k
+  // L'autre pied, s'il est en l'air, se pose près du point d'arrêt, un peu en arrière.
+  if(!s.feet[j].locked){
+    const q=devant({...p,x:p.x+ux*(arret-.1),z:p.z+uz*(arret-.1)},h0,-side*.12,0)
+    pas[j]={de:ici(s.feet[j]),vers:q,debut:0,duree:pas[k]!.duree,haut:.04,suivre:false}
+  }
+  const ouvre=VOLTE.avant/deg
+  return {k,sens,h0,hv:h0,hB:h0,t:0,tB:-1,ouvre,appuis:[ici(s.feet[0]),ici(s.feet[1])],pas,tourne:false,yaw0:P.yaw,rendu:false,
+    arret:{...p,x:p.x+ux*(arret-.12),z:p.z+uz*(arret-.12)}}
+}
+/** Avance le demi-tour d'une image ; rend vrai quand il est fini. */
+function avancer(v:Volte,s:ReturnType<typeof state>,p:Motion,hs:number,h:number){
+  v.t+=h
+  const along=p.vx*Math.sin(v.h0)+p.vz*Math.cos(v.h0)
+  if(v.tB<0&&(along<VOLTE.retour||v.t>.3)){v.tB=0;v.hB=v.hv}
+  else if(v.tB>=0)v.tB+=h
+  // Cap affiché : un tiers pendant le freinage, puis le pivot.
+  if(v.tB<0)v.hv=v.h0+v.sens*v.ouvre*smooth(clamp(v.t/.13,0,1))
+  else v.hv=v.hB+wrap(hs-v.hB)*smooth(clamp(v.tB/VOLTE.pivot,0,1))
+  if(v.rendu)return false
+  const k=v.k,j=1-k
+  // Les pas qui se terminent posent le pied.
+  for(const i of [0,1]){
+    const q=v.pas[i]
+    if(q&&v.t>=q.debut+q.duree){v.appuis[i]=q.suivre?devant(p,hs,(v.k?-1:1)*VOLTE.croise,.2):{...q.vers};v.pas[i]=null;if(i===j&&q.suivre)v.tourne=true}
+  }
+  let P=v.appuis[k]
+  // Le pied d'appui tourne sur l'avant-pied avec le corps, en partie.
+  if(!v.pas[k]){
+    const tour=Math.max(0,v.sens*wrap(v.hv-v.h0)-VOLTE.avant/deg)*VOLTE.suit
+    // Au plus 6° par image à 60 Hz.
+    const yaw=P.yaw+clamp(wrap(v.yaw0+v.sens*tour-P.yaw),-6*h/deg*60,6*h/deg*60),o=.115
+    // Avant-pied fixe : la cheville tourne autour de lui.
+    const bx=P.x+o*Math.sin(P.yaw),bz=P.z+o*Math.cos(P.yaw)
+    P=v.appuis[k]={x:bx-o*Math.sin(yaw),z:bz-o*Math.cos(yaw),yaw}
+  }
+  const loin=(a:Appui)=>Math.hypot(a.x-p.x,a.z-p.z)
+  // L'autre pied passe autour quand la vitesse s'inverse, ou plus tôt si la jambe n'atteint plus son appui.
+  if(!v.tourne&&!v.pas[j]&&v.tB<0&&loin(v.appuis[j])>.33){
+    // Pendant le freinage, un pied resté loin derrière vient d'abord se poser près du point d'arrêt.
+    v.pas[j]={de:{...v.appuis[j]},vers:devant(v.arret,v.h0,(j?-1:1)*.12,0),debut:v.t,duree:.1,haut:.04,suivre:false}
+  }
+  if(!v.tourne&&!v.pas[j]&&v.tB>=0){
+    // Il doit être posé avant que la jambe d'appui n'atteigne plus son pied.
+    const reste=clamp((VOLTE.lache-loin(P))/Math.max(1,Math.hypot(p.vx,p.vz)+2),.07,VOLTE.pas)
+    v.pas[j]={de:{...v.appuis[j]},vers:devant(p,hs,(k?-1:1)*VOLTE.croise,.2),debut:v.t,duree:reste,haut:VOLTE.hauteur,suivre:true}
+  }
+  // Jambe d'appui au bout : le pas en cours se termine à l'image suivante.
+  const q=v.pas[j]
+  if(q&&loin(P)>VOLTE.lache)q.duree=Math.min(q.duree,v.t-q.debut+.012)
+  // Au-delà, la jambe d'appui ne suit plus : le demi-tour se termine, l'autre pied se pose où il allait.
+  if(loin(P)>VOLTE.limite&&!v.pas[k]){
+    const r=v.pas[j]
+    if(r)v.appuis[j]=r.suivre?devant(p,hs,(k?-1:1)*VOLTE.croise,.2):{...r.vers}
+    else if(!v.tourne)v.appuis[j]=devant(p,hs,(k?-1:1)*VOLTE.croise,.2)
+    v.pas[j]=null;v.tourne=true
+    return true
+  }
+  const fini=v.tourne&&!v.pas[k]&&(loin(P)>VOLTE.lache||v.tB>VOLTE.pivot+.05)
+  return fini||v.t>VOLTE.duree
+}
+/** Pied d'un demi-tour : position, orientation, hauteur, posé ou non. */
+function piedVolte(v:Volte,i:number,p:Motion,hs:number){
+  const q=v.pas[i]
+  if(!q)return {...v.appuis[i],lift:0,pose:true}
+  const vers=q.suivre?devant(p,hs,(v.k?-1:1)*VOLTE.croise,.2):q.vers
+  const u=smooth(clamp((v.t-q.debut)/q.duree,0,1))
+  return {x:q.de.x+(vers.x-q.de.x)*u,z:q.de.z+(vers.z-q.de.z)*u,yaw:q.de.yaw+wrap(vers.yaw-q.de.yaw)*u,
+    lift:q.haut*Math.sin(Math.PI*u),pose:false}
 }
 // Trajectoires de la jambe libre dans le plan de course. Les angles absolus
 // évitent de cumuler la flexion du bassin et du genou. Un huitième du retour
@@ -139,7 +250,32 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   // commence par le regard et se dissipe sur plusieurs appuis après le virage.
   const effort=clamp((speed-s.speed)/.84,-1,1)
   s.drive+=(effort-s.drive)*(1-Math.exp(-15*h))
-  s.lean+=(clamp(wrap(turn)*1.7,-1,1)-s.lean)*(1-Math.exp(-17*h))
+  // Demi-tour : déclenché par un freinage franc pendant que le cap voulu s'écarte de la course.
+  const hs=cap(r.entity),freine=h>0?(s.raw-speed)/h:0
+  if(!s.volte&&phase===undefined&&freine>VOLTE.freinage&&Math.abs(wrap(turn))>VOLTE.ecart&&s.speed>VOLTE.vitesse){
+    s.volte=ouvrir(s,p,hs,turn);s.reprise=null;s.garde=-1
+  }
+  let volte=s.volte
+  if(volte&&avancer(volte,s,p,hs,h)){
+    volte.rendu=true
+    // Fin : l'autre pied vient de se poser, le pied d'appui part en poussée. La foulée reprend là.
+    const k=volte.k,j=1-k,a=volte.appuis
+    // Le pied posé reprend son appui là où il en est (sa place devant le bassin), le pied d'appui part en l'air.
+    const h1=volte.hv,u=(a[j].x-p.x)*Math.sin(h1)+(a[j].z-p.z)*Math.cos(h1)
+    const pj=clamp((s.touche-u)/Math.max(.05,s.distance),Math.max(0,s.duty-.48),Math.max(0,s.duty-.03))
+    s.phase=((pj-.5*j)%1+1)%1
+    Object.assign(s.feet[j],{...a[j],locked:true,dx:0,dz:0,twist:0})
+    Object.assign(s.feet[k],{...a[k],locked:false,dx:0,dz:0,twist:0})
+    s.reprise={k,...a[k],t:0}
+    // Le pied qui vient de se poser reste où il est, même hors de son couloir, jusqu'à ce qu'il reparte.
+    s.garde=j
+  }
+  if(volte?.rendu&&volte.tB>=VOLTE.pivot)s.volte=volte=null
+  const pieds=volte&&!volte.rendu?volte:null
+  s.poids+=((volte?1:0)-s.poids)*(1-Math.exp(-h/(volte?.03:.08)))
+  if(volte){s.sens=volte.sens;s.pivot=volte.tB<0?0:smooth(clamp(volte.tB/VOLTE.pivot,0,1))}
+  // Pendant le demi-tour le corps penche un peu vers l'intérieur, sans l'écart de bras d'un virage en course.
+  s.lean+=(clamp((volte?.35*volte.sens:wrap(turn))*1.7,-1,1)-s.lean)*(1-Math.exp(-17*h))
   s.chest+=(s.lean-s.chest)*(1-Math.exp(-11*h))
   s.headTurn+=(clamp(wrap(turn)*2.3,-1,1)-s.headTurn)*(1-Math.exp(-30*h))
   s.possession+=(Number(owns)-s.possession)*(1-Math.exp(-18*h))
@@ -165,7 +301,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     const delta=gap-.5*Math.round(gap*2)
     cadence+=(freq+clamp(delta*5,-.28,.34)-cadence)*ramp((pace-3.2)/1.7)*control
   }
-  s.phase=(s.phase+h*cadence)%1
+  if(!pieds)s.phase=(s.phase+h*cadence)%1
   s.clock=clock
   s.x=p.x
   s.z=p.z
@@ -177,7 +313,9 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   const span=.686-.18*control-.05*Math.abs(s.lean)+.076*sprint
   const duty=distance<.0001 ? .58 : span*(1-Math.exp(-.58*distance/span))/distance
   const support=distance*duty
+  s.duty=duty;s.distance=distance
   const touch=.087-(.066+.039*control)*active+support*.45-.036*walk-.044*s.drive*active-.043*sprint
+  s.touche=touch
   const pulse=Math.cos(2*r.stride-tau*duty)
   const rhythm=Math.cos(r.stride+1.47)
   const breath=Math.sin(2.65*clock+p.id)
@@ -196,6 +334,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   if(vivant){
     const f=corps!.demande.foulee
     f.connue=true;f.lacet=lacet;f.roulis=roulis;f.vitesse=pace;f.frein=frein;f.elan=elan
+    f.volte=s.poids;f.sens=s.sens;f.pivot=s.pivot;f.retard=volte?wrap(hs-volte.hv):0
   }
   const bank=-(.7*steering+.3*s.chest*active)*(9+10*run)+roulis
   const yaw=lacet+8*s.chest*active+1.4*breath*(1-active)
@@ -208,9 +347,10 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
   r.body.setLocalEulerAngles(bend,yaw,bank)
   const torso=r.body.getLocalRotation()
   bodyInv.copy(torso).invert()
-  r.entity.getLocalRotation().transformVector(Vec3.FORWARD,forward)
-  // PlayCanvas définit FORWARD sur -Z. Le GLB regarde vers +Z.
-  const heading=Math.atan2(-forward.x,-forward.z)
+  // PlayCanvas définit FORWARD sur -Z. Le GLB regarde vers +Z. Pendant un demi-tour, le corps a son propre cap.
+  if(volte)r.entity.setLocalEulerAngles(0,volte.hv*deg,0)
+  const heading=volte?volte.hv:hs
+  s.cap=heading
   const sn=Math.sin(heading),cs=Math.cos(heading)
   // Conserver le dernier contact en coordonnées locales quelques centièmes
   // de seconde. Le changement de propriétaire ne tire pas la jambe en arrière.
@@ -229,7 +369,8 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     const {leg,shin,upper,lower}=r.limbs[k]
     const side=k===0?1:-1, phase=(s.phase+k*.5)%1
     const foot=s.feet[k]
-    const t=clamp((phase-duty)/(1-duty),0,1)
+    const pv=pieds?piedVolte(pieds,k,p,hs):null
+    const t=pv?0:clamp((phase-duty)/(1-duty),0,1)
     const arc=Math.sin(Math.PI*t)
     // Le pied libre revient sous la hanche, puis se déplie vers l'avant.
     // Le polynôme donne une vitesse tangentielle nulle au sol aux deux extrémités.
@@ -238,13 +379,16 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     const travel=t===0 ? touch-distance*phase :
       touch-support*(1-smooth(t))-(distance-support)*returnArc
     const u=travel+(.012*side+(side<0 ? .144*control : 0))*(1-active)
-    const lift=(.061+.244*run)*arc*arc*(1+.41*Math.cos(t*Math.PI))*active
+    let lift=pv?pv.lift:(.061+.244*run)*arc*arc*(1+.41*Math.cos(t*Math.PI))*active
     const tap=active*control*s.touch*ramp((t-.51)/.22)*ramp((1-t)/.125)
     let lane=side*(.136-.015*run-.024*control+.016*arc+.061*Math.abs(steering))
     lane+=clamp(ballAcross+side*.054-lane,-.085,.085)*tap
     const x=p.x+lane*cs+u*sn, z=p.z-lane*sn+u*cs
     const toe=heading+side*(.07-.035*run-.13*control)
-    const stance=t===0 && speed>.012
+    const stance=pv?pv.pose:t===0 && speed>.012
+    if(pv){
+      Object.assign(foot,{x:pv.x,z:pv.z,yaw:pv.yaw,dx:0,dz:0,twist:0})
+    }else{
     if (foot.locked && !stance) {
       // Libérer progressivement l'écart accumulé en tournant sur ce pied.
       foot.dx=foot.x-x
@@ -260,13 +404,23 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     // Une collision ou un demi-tour peut rendre l'ancien appui inaccessible.
     const drift=Math.hypot(foot.x-x,foot.z-z)
     const margin=.065*clamp(pace/.15,0,1)
-    if(drift>margin && drift>0) {
+    if(s.garde===k&&(!stance||Math.hypot(foot.x-p.x,foot.z-p.z)>.42))s.garde=-1
+    if(drift>margin && drift>0 && s.garde!==k) {
       foot.x=x+(foot.x-x)*margin/drift
       foot.z=z+(foot.z-z)*margin/drift
     }
     foot.yaw=toe+clamp(wrap(foot.yaw-toe),-.34,.34)
+    // Le pied d'appui du demi-tour quitte le sol sans sauter : il part de l'appui et rejoint la foulée.
+    const rp=s.reprise
+    if(rp&&rp.k===k){
+      const w=1-smooth(clamp(rp.t/VOLTE.reprise,0,1))
+      foot.x+=(rp.x-foot.x)*w;foot.z+=(rp.z-foot.z)*w;foot.yaw+=wrap(rp.yaw-foot.yaw)*w
+      lift*=1-w
+    }
+    }
     foot.locked=stance
-    planted.set(shin,{x:foot.x,z:foot.z,yaw:foot.yaw,planted:stance,phase:phase/duty,braking:s.drive<-.09})
+    planted.set(shin,{x:foot.x,z:foot.z,yaw:foot.yaw,planted:stance,phase:pv?.5:phase/duty,braking:pv?true:s.drive<-.09,
+      pivot:!!pv||undefined,suivi:!!pv&&k===pieds!.k||undefined})
 
     torso.transformVector(leg.getLocalPosition(),hip)
     const dx=foot.x-(p.x+hip.x*cs+hip.z*sn)
@@ -346,6 +500,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+8*Math.max(0,beat)*run-4*breath*(1-active),
       -side*(6+8*inward+5*delayed),-side*(1+4*run+4*shrug))
   }
+  if(s.reprise&&(s.reprise.t+=h)>VOLTE.reprise)s.reprise=null
 }
 
 
