@@ -76,7 +76,7 @@ window.take=async({shot,route,mode,pass,from=0,to=shot.frames})=>{
     if(view==='net'){
       const side=Math.sign(p.x)
       const move=.25*u
-      aim([side*(m.pitch.halfLength-(alternate?4:2.85)+move),.76+.24*u,alternate?3.7:4.4],[p.x,p.y,p.z],alternate?39:44,2.85,2)
+      aim([side*(m.pitch.halfLength-(alternate?4:2.85)+move),(alternate?1.39:1.18)+.18*u,alternate?2.56:1.8],[p.x,p.y,p.z],alternate?39:44,2.85,2)
     }else if(view==='back'){
       aim([x-d,h+Math.max(0,p.y-1)*.78,z+dx],[x+1.2,y,z],f,5,2)
     }else if(view==='macro'){

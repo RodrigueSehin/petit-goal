@@ -6,7 +6,7 @@ import {shots as d} from './finale8.mjs'
 import {squads} from '../../src/squads.ts'
 
 const output='brand/video/gameplay/'
-const alt=new Set('a07 a09 b04 b05 c03 c07 d09 d11'.split(' '))
+const alt=new Set('a07 a09 b04 b05 b08 c03 c07 d11'.split(' '))
 const titles=[
   [240,330,'Street football.','right'],[780,870,'Skills.','right'],
   [1320,1410,'44 specials.','left'],[2280,2370,'Team plays.','right'],

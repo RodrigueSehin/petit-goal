@@ -1,0 +1,221 @@
+[
+  {
+    "id": "d01",
+    "take": "A",
+    "frames": 60,
+    "visible": 60,
+    "tests": 20,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.167122,
+    "maxStep": 0.001956,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d02",
+    "take": "A",
+    "frames": 60,
+    "visible": 60,
+    "tests": 20,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.167123,
+    "maxStep": 0.002501,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d03",
+    "take": "A",
+    "frames": 60,
+    "visible": 60,
+    "tests": 20,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.167123,
+    "maxStep": 0.002501,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d04",
+    "take": "A",
+    "frames": 60,
+    "visible": 60,
+    "tests": 20,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.167123,
+    "maxStep": 0.002501,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d05",
+    "take": "A",
+    "frames": 60,
+    "visible": 58,
+    "tests": 20,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.167123,
+    "maxStep": 0.002501,
+    "events": [],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d06",
+    "take": "A",
+    "frames": 90,
+    "visible": 90,
+    "tests": 30,
+    "mean": 0.000461,
+    "peak": 0.007813,
+    "margin": 0.464071,
+    "maxStep": 0.002345,
+    "events": [],
+    "score": [
+      1,
+      1
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d07",
+    "take": "A",
+    "frames": 60,
+    "visible": 60,
+    "tests": 18,
+    "mean": 0.003193,
+    "peak": 0.025633,
+    "margin": 0.22746,
+    "maxStep": 0.033222,
+    "events": [
+      [
+        227,
+        "kick",
+        "boost"
+      ]
+    ],
+    "score": [
+      1,
+      1
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d08",
+    "take": "A",
+    "frames": 42,
+    "visible": 42,
+    "tests": 14,
+    "mean": 0,
+    "peak": 0,
+    "margin": 0.39198,
+    "maxStep": 0.006227,
+    "events": [
+      [
+        227,
+        "kick",
+        "boost"
+      ]
+    ],
+    "score": [
+      1,
+      1
+    ],
+    "decisive": false
+  },
+  {
+    "id": "d09",
+    "take": "A",
+    "frames": 48,
+    "visible": 48,
+    "tests": 46,
+    "mean": 0.003949,
+    "peak": 0.040046,
+    "margin": 0.398779,
+    "maxStep": 0.003292,
+    "events": [
+      [
+        227,
+        "kick",
+        "boost"
+      ],
+      [
+        286,
+        "goal"
+      ]
+    ],
+    "score": [
+      2,
+      1
+    ],
+    "decisive": true
+  },
+  {
+    "id": "d10",
+    "take": "A",
+    "frames": 60,
+    "visible": 0,
+    "tests": 0,
+    "mean": 0,
+    "peak": 0,
+    "margin": null,
+    "maxStep": 0,
+    "events": [
+      [
+        227,
+        "kick",
+        "boost"
+      ],
+      [
+        286,
+        "goal"
+      ]
+    ],
+    "score": [
+      2,
+      1
+    ],
+    "decisive": true
+  },
+  {
+    "id": "d11",
+    "take": "B",
+    "frames": 120,
+    "visible": 0,
+    "tests": 0,
+    "mean": 0,
+    "peak": 0,
+    "margin": null,
+    "maxStep": 0,
+    "events": [],
+    "score": [
+      1,
+      1
+    ],
+    "decisive": false
+  }
+]

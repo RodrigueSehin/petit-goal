@@ -22,7 +22,7 @@ Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images 
 | b05 | 1800–1920 | 30.00–32.00 | douala | N. Bell / Filous | low B | La gerbe turquoise de Naomi marque un rebond avant la parade au ras du sol. |
 | b06 | 1920–2040 | 32.00–34.00 | naples | Lampi / Foxes | game A | La vue du dessus révèle toute la courbure de la torsade de Ciro au second poteau. |
 | b07 | 2040–2160 | 34.00–36.00 | kribi | Sel / Mboms | wide A | Le cadre laisse monter le trait de pluie de Manou au-dessus du but avant la chute. |
-| b08 | 2160–2280 | 36.00–38.00 | tokyo | Neko / Têtus | side A | Le S violet de Sōta répond aux néons d’Ikebukuro et termine dans les filets. |
+| b08 | 2160–2280 | 36.00–38.00 | tokyo | Neko / Têtus | side B | Le S violet de Sōta répond aux néons d’Ikebukuro et termine dans les filets. |
 | c01 | 2280–2400 | 38.00–40.00 | paris | Filous / Lisos | game A | Sur le bitume de Dupleix, Cléo reprend la passe d’Issa en première intention. Le dessus révèle le lien. |
 | c02 | 2400–2580 | 40.00–43.00 | biyem | Mboms / Têtus | game A | Le Triangle du Bloc se lit en entier. Aïcha remet dans la course de Nono qui finit en première intention. |
 | c03 | 2580–2760 | 43.00–46.00 | tokyo | Neko / Têtus | wide B | Les deux remises inversées de Néon dessinent le zigzag de Tokyo avant l’extérieur du pied. |
@@ -38,7 +38,7 @@ Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images 
 | d06 | 3540–3630 | 59.00–60.50 | chezln | Mboms / N. Bell | game A | Les Mboms remontent à égalité, la dernière course se lit du dessus. |
 | d07 | 3630–3690 | 60.50–61.50 | chezln | Mboms / N. Bell | low A | Le ralenti commence à la prise d’appui de LN. |
 | d08 | 3690–3732 | 61.50–62.20 | chezln | Mboms / N. Bell | back A | Le sillage relie le pied de LN au gardien de New Bell. |
-| d09 | 3732–3780 | 62.20–63.00 | chezln | Mboms / N. Bell | net B | La poche du filet cède et le but décisif allume la tribune. |
+| d09 | 3732–3780 | 62.20–63.00 | chezln | Mboms / N. Bell | net A | La poche du filet cède et le but décisif allume la tribune. |
 | d10 | 3780–3840 | 63.00–64.00 | chezln | Mboms / N. Bell | cheer A | Les trois joueurs de champ fêtent le but, le gardien garde son poste. |
 | d11 | 3840–3960 | 64.00–66.00 | chezln | Mboms / N. Bell | cup B | Le capitaine soulève la coupe devant le public de Chez LN. |
 | logo | 3960–4080 | 66.00–68.00 | — | — | logo A | Le ballon de l’emblème prend le relais de celui de la coupe. L’adresse reste visible jusqu’à la dernière image. |

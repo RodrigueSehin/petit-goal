@@ -1736,7 +1736,7 @@
       "away": [],
       "from": 2160,
       "to": 2280,
-      "take": "A",
+      "take": "B",
       "clubs": [
         "Neko",
         "Têtus"
@@ -3001,7 +3001,7 @@
       "reason": "La poche du filet cède et le but décisif allume la tribune.",
       "from": 3732,
       "to": 3780,
-      "take": "B",
+      "take": "A",
       "clubs": [
         "Mboms",
         "N. Bell"
