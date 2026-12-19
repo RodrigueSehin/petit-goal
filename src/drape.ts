@@ -70,7 +70,13 @@ function lacet(q:Quat,balancement:Quat){
  return 2*Math.atan2(q.y*s,q.w*s)
 }
 
-type Capsule={a:Vec3,b:Vec3,r:number}
+/** Capsule de a à b, rayon r ; c et R2 : sphère englobante, pour écarter vite les capsules lointaines. */
+type Capsule={a:Vec3,b:Vec3,r:number,cx:number,cy:number,cz:number,R2:number}
+const capsule=(r:number):Capsule=>({a:new Vec3(),b:new Vec3(),r,cx:0,cy:0,cz:0,R2:0})
+function englober(c:Capsule){
+ c.cx=.5*(c.a.x+c.b.x);c.cy=.5*(c.a.y+c.b.y);c.cz=.5*(c.a.z+c.b.z)
+ const R=c.r+.5*c.a.distance(c.b);c.R2=R*R
+}
 export type Etat={
  /** Allure de 0 à 1 et phase de la foulée. */
  run:number,phase:number
@@ -95,10 +101,10 @@ export function drape(root:GraphNode){
  const spine=node('Spine')!,chest=node('Chest')!,pelvis=node('Pelvis')!
  const collar=node('Collar')!,bib=node('Bib')!
  const cotes=['L','R'].map((s,i)=>({signe:i?-1:1,yoke:node('Yoke'+s)!,back:node('Back'+s)!,clav:node('Clavicle'+s)!,
-  arm:node('Arm'+s)!,thigh:node('Thigh'+s)!,shin:node('Shin'+s)!,cuisse:{a:new Vec3(),b:new Vec3(),r:.13} as Capsule,fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,devant:0,
+  arm:node('Arm'+s)!,thigh:node('Thigh'+s)!,shin:node('Shin'+s)!,cuisse:capsule(.13),fore:node('Forearm'+s)!,hand:node('Hand'+s)!,q:new Quat(),plus:new Quat(),dos:new Quat(),leve:0,haut:EPAULE[1]-CLAVICULE[1],elevation:0,devant:0,
   epaule:new Vec3((i?-1:1)*EPAULE[0],EPAULE[1],EPAULE[2]),
   coude:new Vec3(),d0:new Vec3((i?-1:1)*(EPAULE[0]-EMPIECEMENT[0]),EPAULE[1]-EMPIECEMENT[1],0),
-  pivot:new Vec3((i?-1:1)*EMPIECEMENT[0],EMPIECEMENT[1],0),capsule:{a:new Vec3(),b:new Vec3(),r:.045} as Capsule}))
+  pivot:new Vec3((i?-1:1)*EMPIECEMENT[0],EMPIECEMENT[1],0),capsule:capsule(.045)}))
  for(const c of cotes)c.coude.copy(c.fore.getLocalPosition()).normalize()
  const hems=Array.from({length:N},(_,k)=>{
   const a=k*Math.PI/4,s=Math.sin(a),c=Math.cos(a)
@@ -129,7 +135,7 @@ export function drape(root:GraphNode){
  }
  const long=[Math.hypot(...HAUT),Math.hypot(...HAUT)+Math.hypot(...BAS)]
  // Capsules du corps, dans le repère de leur os puis dans celui de Body.
- const bassin={a:new Vec3(),b:new Vec3(),r:.16},ventre={a:new Vec3(),b:new Vec3(),r:.115},cotesCage={a:new Vec3(),b:new Vec3(),r:.13}
+ const bassin=capsule(.16),ventre=capsule(.115),cotesCage=capsule(.13)
  const yaw=new Spring(.09),retard=new Spring(.16),dx=new Spring(.09),dz=new Spring(.09),bavette=new Spring(.11)
  const penche=new Quat(),qDrape=new Quat(),pDrape=new Vec3(),qBuste=new Quat(),pBuste=new Vec3()
  let pret=false,avance=0
@@ -227,10 +233,14 @@ export function drape(root:GraphNode){
    qA.mul2(qP,c.thigh.getLocalRotation()).transformVector(c.shin.getLocalPosition(),c.cuisse.b).add(c.cuisse.a)
   }
   levee[0]=cotes[0].cuisse.b.y-cotes[0].cuisse.a.y>-.32;levee[1]=cotes[1].cuisse.b.y-cotes[1].cuisse.a.y>-.32
+  englober(bassin);englober(ventre);englober(cotesCage)
+  for(const c of cotes){englober(c.capsule);englober(c.cuisse)}
  }
  /** Sort la particule i de la capsule, avec frottement. */
  function repousser(i:number,c:Capsule){
-  const o=3*i,ax=c.a.x,ay=c.a.y,az=c.a.z,bx=c.b.x-ax,by=c.b.y-ay,bz=c.b.z-az
+  const o=3*i,ex=x[o]-c.cx,ey=x[o+1]-c.cy,ez=x[o+2]-c.cz
+  if(ex*ex+ey*ey+ez*ez>c.R2)return
+  const ax=c.a.x,ay=c.a.y,az=c.a.z,bx=c.b.x-ax,by=c.b.y-ay,bz=c.b.z-az
   const l=bx*bx+by*by+bz*bz
   const t=l>1e-12?clamp(((x[o]-ax)*bx+(x[o+1]-ay)*by+(x[o+2]-az)*bz)/l):0
   const ux=x[o]-ax-t*bx,uy=x[o+1]-ay-t*by,uz=x[o+2]-az-t*bz,d=Math.sqrt(ux*ux+uy*uy+uz*uz)

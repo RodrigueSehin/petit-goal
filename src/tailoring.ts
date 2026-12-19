@@ -123,7 +123,18 @@ function contacts(root:GraphNode){
  // tourné ou déplacé après le tissu (studio, menus) garde ses ombres en place.
  // Sans application (tests, banc), ils le sont à la fin du tissu.
  const app=(root as Entity).findComponents?AppBase.getApplication():undefined
- app?.on('prerender',()=>{if((root as Entity).enabled)calculer()})
+ // Joueur hors du champ à l'image précédente (tous ses maillots écartés par
+ // le découpage) : rien à recalculer ; il le sera dès qu'il réapparaît.
+ const vus=()=>{
+  let connu=false
+  for(const key of ['Jersey','JerseyLow','Keeper','KeeperLow'])for(const m of part(key)?.meshInstances??[]){
+   connu=true
+   if(m.visibleThisFrame)return true
+  }
+  return !connu
+ }
+ let premier=true
+ app?.on('prerender',()=>{if((root as Entity).enabled&&(premier||vus())){premier=false;calculer()}})
  return Object.assign(()=>{if(!app)calculer()},{peau,short,etat,plis})
 }
 /** Part de l'angle des ressorts de manche appliquée à l'os : la manche lui

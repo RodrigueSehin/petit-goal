@@ -28,13 +28,18 @@ uniform vec4 tissuBords[${BORDS*3}];
 float tissuOmbre=0.;
 float tissuContact(){
   float o=0.;
+  // Taille d'un pixel à l'écran, en mètres, à cet endroit : de loin, l'ombre
+  // garde au moins 3,5 pixels de long, soit environ 2 pixels de bande nette,
+  // comme un trait de dessin qui ne maigrit pas en s'éloignant.
+  float px=length(fwidth(vPositionW));
   for(int i=0;i<${BORDS};i++){
     vec4 e=tissuBords[3*i],a=tissuBords[3*i+1],x=tissuBords[3*i+2];
     vec3 d=vPositionW-e.xyz;
     float along=dot(d,a.xyz);
     float s=along+x.w*abs(dot(d,x.xyz));
     float r=length(d-a.xyz*along);
-    o=max(o,step(1e-4,e.w)*(1.-smoothstep(e.w*.8,e.w,r))*smoothstep(-a.w,-.25*a.w,s)*(1.-smoothstep(.2,.24,s)));
+    float l=max(a.w,3.5*px);
+    o=max(o,step(1e-4,e.w)*(1.-smoothstep(e.w*.8,e.w,r))*smoothstep(-l,-.25*l,s)*(1.-smoothstep(.2,.24,s)));
   }
   return o;
 }`
