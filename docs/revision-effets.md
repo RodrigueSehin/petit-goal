@@ -14,10 +14,10 @@ Tous les effets du jeu passent maintenant par un système commun, [src/vfx](../s
 | 4 · Système commun et qualité | Fait | `src/vfx` : réserve de 768 particules, rubans, atlas peint au chargement, deux appels de dessin, caméra et temps, qualité Auto / Élevée / Économie, « Réduire les effets ». |
 | 5 · Cinq familles | Fait | Spéciales, jeu, buts et tribune, penalties et caméra, interface et son : trois ou quatre passes chacune, journal de chaque passe dans [renders/effets/passes](renders/effets/passes/). |
 | 6 · Intégration et budgets | Fait | Allocations ramenées sous le bruit de mesure, arrêt sur image propre, effets gardés pendant la réalisation des tirs au but, mots des sanctions retirés des sources. |
-| 7 · Clips après | Fait, avec réserves | Voir « Clips » ci-dessous. |
-| 8 · Relecture indépendante | Voir [relecture.md](relecture.md#effets) | Deux tours. |
+| 7 · Clips après | Fait | 141 clips après et 20 images de stades ; avant incomplet, voir « Clips ». |
+| 8 · Relecture indépendante | Trois tours, 8 critères sur 11 à 4 | [relecture.md](relecture.md#effets) : restent à 3 la visibilité du ballon (deux images sur deux clips), le minutage et la fluidité (défaut du banc corrigé après le tour 3, non relu). |
 | 9 · Documents | Fait | Ce document, [effets.md](effets.md), [specials.md](specials.md#effets), [combos.md](combos.md), [buts.md](buts.md), [filet.md](filet.md), [celebrations.md](celebrations.md), [penalty.md](penalty.md), [mixage.md](mixage.md), [sons.md](sons.md), [journal.md](journal.md). |
-| 10 · Fusion et contrôles | Voir le journal | `npm test`, `npm run build`, `npm run portable`. |
+| 10 · Fusion et contrôles | Fait | 522 tests réussis sur 522, `npm run build`, `npm run portable` (12,46 Mo) et `controle-portable.mjs` aux trois formats. Fusion de `main` (bande-annonce) sans autre conflit que le journal. |
 
 ## Ce qui a changé, en bref
 
@@ -32,14 +32,14 @@ Tous les effets du jeu passent maintenant par un système commun, [src/vfx](../s
 
 | Mesure | Valeur | Comment |
 |---|---|---|
-| Ballon couvert par les effets, palier A | voir [couverture.json](renders/effets/apres/couverture.json) | Banc de tournage, image avec et sans effets, ΔRVB > 40 dans le disque du ballon |
+| Ballon couvert par les effets pendant le jeu | Avant : pointe médiane 92 %, 54 clips sur 74 au-dessus de 35 %. Après : pointe médiane 2,8 %, 2 clips sur 141 au-dessus de 35 % (`drive` 47 % et `penalty-gardien` 43 %, une image chacun), aucune moyenne au-dessus de 15 % | Banc de tournage, image avec et sans effets, ΔRVB > 40 dans le disque du ballon ([couverture.json](renders/effets/apres/couverture.json)) |
 | Particules vivantes | 640 au plus en Élevée, 224 en Économie ; 337 en pointe pendant un but décisif, 140 pour trois spéciales enchaînées | Tests `vfx*.test.mjs` |
 | Surface additive | 7,3 % de l'écran au plus (plafond 20 %), 3,2 % en Économie (plafond 9 %) | Tests |
 | Appels de dessin des effets | 2 | Construction |
 | Allocations en jeu | Aucune structure créée ; hors moments, 99,5 % des images sans allocation mesurable par famille, 95 % pour l'ensemble | `tests/vfx.test.mjs`, médiane de trois parties identiques |
 | Éclairs | 2 par seconde au plus, aucun éclair plein écran pendant le jeu | `feel.flash`, tests |
 | Poids ajouté | +131 Ko de JavaScript (+50 Ko compressé), +4 Ko de CSS, 0 octet d'image ou de son | `npm run build`, comparé à `c0f33eb` |
-| Tests | voir le journal | `npm test` |
+| Tests | 522 réussis (412 en 0.9.0), dont 107 pour les effets | `npm test` |
 
 Le débit d'images n'a pas été mesuré : les clips sont rendus sans carte graphique (WebGL logiciel, environ 0,4 s par image), ce qui ne dit rien d'un Mac ni d'un téléphone.
 
@@ -52,7 +52,9 @@ Le plan complet du prompt (chaque moment, deux vues, deux formats, jour et nuit,
 - **Palier C** : quatre moments en 1 920 × 1 080, de jour et de nuit ;
 - **Stades** : l'éclatement du but dans les dix stades, de jour et de nuit.
 
-Les paires avant/après se comparent par `node scripts/filme-effets.mjs --cote-a-cote`.
+État du tournage : après, tout est tourné (105 + 28 + 8 clips, 20 images). Avant, 62 clips du palier A sur 105, 4 du palier B sur 28, les 8 du palier C et les 20 images : le rendu logiciel ne permettait pas plus dans le temps imparti. `node scripts/filme-effets.mjs --tag avant --palier A,B --couverture` complète les manquants (les prises présentes sont sautées).
+
+Neuf comparaisons côte à côte sont dans [renders/effets/cote-a-cote](renders/effets/cote-a-cote/) (`thunder`, `switch`, `drive`, `magnet`, `triangle`, en vue de dessus, trois quarts et téléphone). `node scripts/filme-effets.mjs --cote-a-cote` assemble toutes les paires présentes.
 
 ## Ce qui reste
 
@@ -60,4 +62,7 @@ Les paires avant/après se comparent par `node scripts/filme-effets.mjs --cote-a
 - **Écouter** les douze sons d'effets : ils ont été mesurés, pas écoutés.
 - **Deux appareils réels** en Wi-Fi : l'identité des effets est testée sur des instantanés simulés. Le texte et le délai des bulles du public restent tirés au hasard sur chaque appareil (`sound.ts`, hors du périmètre des effets).
 - **Spéciales proches en niveaux de gris** : quelques paires restent voisines (voir [specials.md](specials.md#effets) et la relecture).
-- **Clips manquants** : voir le journal du banc, `renders/effets/<tag>/journal.txt`.
+- **Clips avant manquants** : 43 du palier A et 24 du palier B (commande ci-dessus).
+- **Deux images sur le ballon** : `drive` au rebond sur le poteau (47 %, une image ; la source n'est ni le ruban ni le semis, une forme d'arrivée de la spéciale reste à identifier) et la bulle du public pendant la reprise au ralenti de `penalty-gardien` (43 %, une image).
+- **Relecture** : les corrections faites après le tour 3 (défaut du banc, tireur dégagé sur `wall` et les combos d'équipe, tacle glissé, `spoon`) n'ont pas été relues par l'agent.
+- **Boîte du porteur** : la mesure de couverture du porteur n'est faite que lorsqu'un joueur a le ballon ; pendant une passe ou un tir, elle ne suit personne.
