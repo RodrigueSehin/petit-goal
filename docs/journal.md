@@ -1,5 +1,15 @@
 # Journal du projet
 
+## 19 décembre 2026 · Réglages et guide des combos
+
+- À partir de `d21a916`, le panneau gauche de **Commandes** présente le support, les gestes et les enchaînements. Les onglets restent fixes au-dessus d’une zone de lecture indépendante. Le bouton **Combos** rejoint les explications directement. La pause d’un exercice de combo ouvre cette rubrique.
+- Dans [Réglages](../src/ui/settings.ts), le panneau droit permet de changer de langue, de gérer le son, les trois volumes, la visée tactile des tirs au but, la qualité et la réduction des effets, la caméra et la lumière du soir. Les réglages du stick et des boutons sont accessibles avec le tactile. En portrait ou sous 580 pixels de largeur, deux onglets en haut préservent l’espace de lecture.
+- [Le choix de langue](../src/i18n.ts) est disponible depuis l’accueil et la pause. Français ou English enregistre une préférence locale dans `pg.language`. Auto efface cette préférence et relit la langue principale du navigateur. Le chargeur suit le choix dès la première image. Les écrans déjà créés actualisent leurs libellés sur place. Cette opération conserve la partie, les volumes et la sélection des équipes. Les répliques et les voix restent inchangées.
+- [Les pictogrammes](../src/glyphs.ts) du match servent aux schémas, au guide, à l’entraînement, aux fiches de pause, aux tirs au but et aux commandes à deux. Le dernier périphérique utilisé peut être le clavier même avec une manette connectée. Les boutons tactiles portent le nom de l’action visible sur l’écran.
+- [Les enchaînements](../src/combos.ts) ont deux étapes numérotées. [L’exercice](../src/training.ts) montre ce qui est attendu avant la passe, au départ du ballon, après la commande et au retour. Il identifie une mauvaise passe, un tir au lieu d’une remise ou une demande trop tardive. Le délai de 1,5 s du une-deux est une limite supérieure. Le partenaire peut recevoir le ballon bien avant. Les consignes prennent donc la réception comme repère.
+- [Guide des commandes](commandes.md) mis à jour. Les tests couvrent les gestes sur les quatre supports, la bascule entre langues et périphériques et le maintien de la lecture lors du changement d’onglet. Les tests de manette et de téléphone utilisent des entrées simulées dans Chromium.
+- Vérification avec `npm run portable`, les 549 tests de `npm test` et `node scripts/controle-portable.mjs` aux formats 1280 × 800, 844 × 390 et 390 × 844. Le fichier autonome est disponible dans `portable/Petit-Goal.html`.
+
 ## 19 décembre 2026 · Deux modes, deux langues et un entraînement continu
 
 - Reprise de `main` à `080b190` pour intégrer les effets de la dernière révision. Le palier décisif s’applique au troisième but de Petit Goal et aux égalisations ou prises d’avance d’un but dans les 30 dernières secondes des deux formats.

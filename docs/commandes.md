@@ -1,15 +1,19 @@
 # Commandes de Petit Goal
 
-Les intitulés ci-dessous correspondent à l’interface française. Si la langue principale du navigateur est autre que le français, l’interface s’affiche en anglais. Le menu **Commandes** et la pause affichent en premier le support actif. Sur manette, les boutons PlayStation sont indiqués avant ceux de la Xbox.
+Ouvre **Commandes** depuis le menu ou la pause. À gauche, choisis Clavier, PS5, Xbox ou Tactile. À droite, **Réglages** regroupe la langue, le son et les volumes, la visée tactile des tirs au but, les effets, la caméra et l’éclairage du terrain. Sur un téléphone en portrait, les deux onglets sont en haut. Les options de côté du stick et de taille des boutons s’affichent sur les appareils tactiles ou quand on consulte les commandes tactiles.
+
+**Auto** utilise la langue principale du navigateur. Une variante de français ouvre le jeu en français, toute autre langue en anglais. **Français** et **English** s’appliquent immédiatement et restent enregistrés dans le navigateur. Reviens à **Auto** pour suivre la langue du navigateur. Les répliques, les voix, les noms des clubs et des techniques restent les mêmes.
+
+Au clavier, utilise Tab pour parcourir les réglages. Avec la manette, va à droite après l’onglet Tactile. Monte ou descends pour changer de ligne et déplace-toi latéralement pour choisir une valeur. Confirme avec ✕ ou A. Pour revenir aux commandes, va à gauche depuis le début d’un groupe de boutons.
 
 | Action | Clavier | Manette | Téléphone |
 |---|---|---|---|
 | Courir | Flèches, ZQSD ou WASD | Stick gauche | Stick |
 | Accélérer | Maj | R2 / RT | Sprint |
-| Passe ou pressing | J | Croix / A | Passe ou Presser |
-| Tir ou tacle | K ou Espace | Cercle / B | Tir ou Tacle |
-| Profondeur | I | Triangle / Y | Percée |
-| Lob | U | Carré / X | Lob |
+| Passe ou pressing | J | ✕ / A | Passe ou Presser |
+| Tir ou tacle | K ou Espace | ○ / B | Tir ou Tacle |
+| Profondeur | I | △ / Y | Percée |
+| Lob | U | □ / X | Lob |
 | Changer, esquiver ou poser | L | L1 / LB | Changer, Esquive ou Poser |
 | Prendre le gardien en défense | P | Clic sur stick droit | — |
 | Appel | C maintenu | L1 / LB maintenu | Passe pendant 0,3 s |
@@ -38,20 +42,29 @@ Sans le ballon, le stick droit choisit un coéquipier dans la direction indiqué
 
 Seule une égalité à la fin des trois minutes de **La Santé** déclenche les tirs au but. En **Petit Goal**, le match s’arrête au troisième but d’une équipe ou à trois minutes, même en cas de nul.
 
-Vise avec les flèches ou le stick gauche, maintiens Tir puis relâche entre 55 et 75 %. Au doigt, glisse le ballon vers la cage ou active le mode cible dans Commandes. Au but, indique une direction et une hauteur pendant la course avec les flèches, ZQSD, WASD, le stick gauche ou un glissement à droite de l'écran. Un choix dans les 150 ms après le départ du ballon reste possible. Maj, RT/R2 ou la moitié gauche du tactile permet de se décaler. L, Carré/X ou Feinte écarte les bras.
+Vise avec les flèches ou le stick gauche, maintiens Tir puis relâche entre 55 et 75 %. Au doigt, glisse le ballon vers la cage ou active le mode cible dans Commandes. Au but, indique une direction et une hauteur pendant la course avec les flèches, ZQSD, WASD, le stick gauche ou un glissement à droite de l'écran. Un choix dans les 150 ms après le départ du ballon reste possible. Maj, RT/R2 ou la moitié gauche du tactile permet de se décaler. L, □/X ou Feinte écarte les bras.
 
 ## Combos
+
+Appuie sur **Combos** au-dessus du schéma pour rejoindre directement les consignes. Dans le guide, **I**, **△** sur PS5 ou **Y** sur Xbox permet aussi de faire l’aller-retour. La pause d’un exercice de combo ouvre directement cette rubrique. Le choix d’un autre support actualise les touches de chaque geste.
+
+### Exemple du une-deux
+
+1. Vise un partenaire de champ. Maintiens **L1** et appuie une fois sur **✕**. Ton joueur fait la passe et part en courant.
+2. Relâche **✕**, puis rappuie dessus dès le départ du ballon. Ton partenaire reçoit ta demande pendant la passe et te remet le ballon en une touche.
+
+L’entraînement confirme quand la demande est enregistrée. Si le partenaire a déjà contrôlé le ballon, la remise est trop tardive. Pour demander une frappe directe, utilise le bouton de tir pendant la passe.
 
 En possession, relâche L1 ou LB seul avant 0,2 s pour esquiver. Avec une autre touche, il sert à l’appel. En défense, Changer reste immédiat. Sur clavier partagé, les nouveaux raccourcis du deuxième poste sont **X** pour Appel et **M** pour Combo.
 
 | Action | Clavier | PlayStation / Xbox | Téléphone |
 |---|---|---|---|
-| Une-deux | C + J puis J | L1 + Croix puis Croix / LB + A puis A | Maintiens Passe 0,3 s, puis retouche Passe |
-| Directe | J puis K | Croix puis Cercle / A puis B | Passe puis Tir |
-| Profondeur | I puis K, C + I pour lober | Triangle puis Cercle / Y puis B, avec L1 ou LB pour lober | Glisse sur Passe vers le but puis touche Tir |
-| Talonnade | Arrière + J puis K | Stick gauche en arrière et Croix / A puis Cercle / B | Glisse sur Passe vers l’arrière puis touche Tir |
+| Une-deux | C + J puis J | L1 + ✕ puis ✕ / LB + A puis A | Maintiens Passe 0,3 s, puis retouche Passe |
+| Directe | J puis K | ✕ puis ○ / A puis B | Passe puis Tir |
+| Profondeur | I puis K, C + I pour lober | △ puis ○ / Y puis B, avec L1 ou LB pour lober | Percée puis Tir |
+| Talonnade | Arrière + J puis K | Stick gauche en arrière et ✕ / A puis ○ / B | Glisse sur Passe vers l’arrière puis touche Tir |
 
-Joue la deuxième commande pendant le trajet, avant 1,5 s pour la remise. L’anneau suit le ballon jusqu’au destinataire. La flèche montre l’appel. Pour la combinaison collective, attends 30 points, porte le ballon dans le camp adverse puis lance la commande une seule fois. Voir [les 11 actions et leurs contres](combos.md) et [les 11 commandes de gardien](specials.md#au-poste-de-gardien).
+Joue la deuxième commande pendant le trajet, avant que le partenaire ne contrôle la balle et dans la limite de 1,5 s pour la remise. L’anneau suit le ballon jusqu’au destinataire. La flèche montre l’appel. Pour la combinaison collective, attends 30 points, porte le ballon dans le camp adverse puis lance la commande une seule fois. Voir [les 11 actions et leurs contres](combos.md) et [les 11 commandes de gardien](specials.md#au-poste-de-gardien).
 
 ## La cour de Mado
 

@@ -10,11 +10,13 @@ Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.l
 
 [Bilan 0.9](docs/revision-09.md) · [Kit de marque](brand/README.md) · [Combos](docs/combos.md) · [Les 15 étapes de la 0.8.0](docs/revision-08.md) · [Avant et après](docs/renders/README.md) · [Les 44 spéciales](docs/specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](docs/equipes.md) · [Dix terrains](docs/stades.md) · [Jouer à deux](docs/reseau.md) · [Décisions](docs/decisions.md)
 
-L’interface s’affiche en français si la langue principale du navigateur est le français (`fr`, `fr-CM`, `fr-FR`…), en anglais dans les autres cas. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
+**Commandes → Réglages → Langue** permet de choisir **Auto**, **Français** ou **English** depuis l’accueil ou une pause. Le navigateur mémorise le choix. En mode Auto, l’interface s’affiche en français si la langue principale du navigateur est le français (`fr`, `fr-CM`, `fr-FR`…), en anglais dans les autres cas. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
 Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion.
+
+**Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, redemande le ballon dès son départ, avant que ton partenaire le contrôle.
 
 **Entraînement** enchaîne [15 exercices dans la cour de Mado](docs/commandes.md#la-cour-de-mado) puis passe en **Jeu libre** sans limite de temps. Pour travailler un geste au choix, mets le jeu en pause et utilise le sélecteur d’exercices. Tu y trouveras aussi les 11 attaques des clubs et les spéciales des 11 gardiens.
 
