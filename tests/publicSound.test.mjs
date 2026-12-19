@@ -34,6 +34,7 @@ class AudioNode{
 class Sample extends AudioNode{}
 class Context{
   state='running'
+  async suspend(){}
   currentTime=0
   sampleRate=16000
   destination=new AudioNode()
@@ -175,4 +176,103 @@ test('Tribunes • un but coupe la tribune adverse et suit la rotation de la cam
   s.enable(false)
   assert.equal(s.calls.size,0)
   assert.equal(b.source.stopped,0)
+})
+
+function puddle(t,stadium='douala'){
+  const paths=[],s=audio(t,paths),m=new Match({stadium})
+  s.start(m)
+  const runner=m.players[m.active],b=m.ball,loaded=paths.length
+  const tick=(dt=.016)=>{
+    s.context.currentTime+=dt
+    s.update(m,dt)
+    assert.equal(paths.length,loaded)
+    return [...s.sources].filter(node=>s.splashClip&&node.buffer===s.splashClip)
+  }
+  return {s,m,runner,b,tick}
+}
+test('Flaques • appui du pied, projection latérale, vitesse et budget du bus effets',t=>{
+  const {s,m,runner:p,tick}=puddle(t)
+  t.after(()=>{appuis.rig=false;oublie()})
+  appuis.rig=true
+  Object.assign(p,{x:-9.1,z:-3.68,vx:1.1})
+  depose(p.id,-9.1,-3.69,0)
+  steps.add(p)
+  assert.equal(tick().length,0)
+  depose(p.id,-9.1,-3.85,0)
+  steps.add(p)
+  const [slow]=tick(.15)
+  assert.ok(slow.to.to.pan.value<0)
+  assert.equal(slow.to.to.to,s.buses.effects)
+  const data=slow.buffer.getChannelData(0)
+  assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+  assert.ok(data.some(v=>Math.abs(v)>.22))
+  assert.ok(slow.buffer.duration/slow.playbackRate.value<.22)
+  assert.equal(tick(.15).length,1)
+  p.vx=6.5
+  for(const q of m.players){
+    q.vx=6.5
+    steps.add(q)
+    depose(q.id,4.7,-6.9,0)
+  }
+  const hits=tick()
+  assert.equal(hits.length,2)
+  assert.ok(hits[1].to.gain.value>slow.to.gain.value)
+  assert.ok(hits[1].to.to.pan.value>0)
+  assert.equal(hits[1].buffer,slow.buffer)
+  steps.add(p)
+  assert.equal(tick(.05).length,2)
+  assert.equal(tick(.2).length,2)
+})
+test('Flaques • une gerbe par entrée du ballon au sol, aucune en vol ou à l’arrêt',t=>{
+  const {s,b,tick}=puddle(t)
+  Object.assign(b,{x:-9.1,z:-4.6})
+  assert.equal(tick().length,0)
+  Object.assign(b,{y:1,vx:3})
+  assert.equal(tick().length,0)
+  b.y=.18
+  const [slow]=tick()
+  assert.equal(slow.to.to.to,s.buses.effects)
+  for(let i=0;i<60;i++)assert.equal(tick().length,1)
+  b.z=0
+  assert.equal(tick().length,1)
+  b.z=-4.5;b.vx=16
+  const hits=tick()
+  assert.equal(hits.length,2)
+  assert.ok(hits[1].to.gain.value>slow.to.gain.value)
+  assert.ok(hits[1].to.gain.value<=.26)
+})
+test('Flaques • silence hors de Douala, à sec, en saut, en pause et en sourdine',t=>{
+  const {s,m,runner:p,b,tick}=puddle(t)
+  Object.assign(p,{x:-9.1,z:-4.6})
+  const contact=()=>{
+    steps.add(p)
+    assert.equal(tick(.15).length,0)
+  }
+  contact()
+  p.vx=4
+  prints.set(p,{x:0,z:0,yaw:0})
+  contact()
+  prints.delete(p)
+  p.jump=true;p.dodge=.2
+  contact()
+  p.jump=false;p.dodge=0
+  Object.assign(b,{x:4.7,z:-6.9,vx:6})
+  s.pause(true);contact()
+  s.pause(false);assert.equal(tick().length,0)
+  b.z=0;tick()
+  b.z=-6.9
+  s.setMix({effects:0});contact()
+  s.setMix({effects:.8});assert.equal(tick().length,0)
+  b.z=0;tick()
+  b.z=-6.9
+  s.enable(false);contact()
+  m.options.stadium='biyem'
+  s.enable(true)
+  m.ball.z=0
+  s.start(m)
+  s.context.currentTime+=.2
+  steps.add(p)
+  b.z=-6.9
+  s.update(m,.2)
+  assert.equal(s.splashClip,undefined)
 })

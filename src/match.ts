@@ -13,7 +13,7 @@ import { BALL_RADIUS, ENTRY, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fl
 import { composure } from './shootout/series.ts'
 import { Series, verdict } from './shootout/series.ts'
 
-import { bounce, stadiumById, wet, type StadiumId } from './stadiums.ts'
+import { bounce, puddleDepth, stadiumById, wet, type StadiumId } from './stadiums.ts'
 
 export type Side = 0 | 1
 export type MatchOptions = {
@@ -1995,9 +1995,18 @@ export class Match {
       this.runTo(p, this.ball.x, this.ball.z, 6.8)
     } else if (p.cooldown > 0.63 && !owns) speed *= 0.53
     if (this.training) speed *= clamp(this.trainingSpeed[p.id] ?? 1, 0, 1)
-    speed *= this.stadium.run
+    const field = this.stadium
+    speed *= field.run
     const pace = Math.min(1, norm(p.vx, p.vz) / 5.8)
-    const desired = norm(p.dx, p.dz) * speed
+    const intent = norm(p.dx, p.dz)
+    const desired = intent * speed
+    if (field.id === 'douala' && desired > 0) {
+      // Même résistance pour l’IA et les deux joueurs, sans modifier la visée.
+      // Le lissage annule la pente au bord, sans inertie après la sortie.
+      const depth = puddleDepth(p.x, p.z)
+      const effort = Math.min(1, intent / 5.8)
+      speed *= 1 - depth * depth * (3 - 2 * depth) * (.025 + .08 * effort ** 3)
+    }
     const dx = p.dx * speed - p.vx
     const dz = p.dz * speed - p.vz
     // Appui fort au démarrage, moins de réserve à pleine vitesse. En freinage,

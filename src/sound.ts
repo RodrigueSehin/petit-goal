@@ -1,6 +1,8 @@
 import {openingCall} from './cup/atmosphere.ts'
 import {streetClock,streetNoise,routes,locateTraffic} from './traffic.ts'
-import { steps } from './sole.ts'
+import { steps, prints } from './sole.ts'
+import { appuis } from './vfx/familles/jeu-appuis.ts'
+import { wet } from './stadiums.ts'
 import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
 import { cueSpecial } from './specials/sound.ts'
@@ -17,6 +19,30 @@ type Group={source:AudioBufferSourceNode; gain:GainNode; panner:StereoPannerNode
 
 const rand = (low: number, high: number) => low + Math.random() * (high - low)
 const pan = (x: number) => Math.max(-0.6, Math.min(0.6, x / 24))
+
+// Un seul échantillon mono, façonné au premier contact à partir du souffle
+// local. Choc grave, éventail de gouttes puis bulles à fréquence montante.
+function splashBuffer(ctx:AudioContext,noise:AudioBuffer){
+  const rate=16000,clip=ctx.createBuffer(1,.18*rate,rate)
+  const out=clip.getChannelData(0),white=noise.getChannelData(0)
+  let low=0,mid=0
+  for(let i=0;i<out.length;i++){
+    const t=i/rate
+    low+=.16*(white[i]-low)
+    mid+=.69*(white[i]-mid)
+    const slap=low*Math.min(1,t/.002)*Math.exp(-48*t)
+    const spray=(mid-low)*Math.min(1,t/.012)*Math.exp(-24*t)
+    out[i]=1.3*slap+.78*spray
+  }
+  for(const [delay,hz,level] of [[.008,370,.18],[.023,675,.14],[.046,1040,.09],[.069,840,.06],[.097,1550,.035]]){
+    for(let i=Math.round(delay*rate);i<out.length;i++){
+      const t=i/rate-delay
+      out[i]+=level*Math.sin(2*Math.PI*hz*t*(1+5*t))*Math.min(1,t/.002)*Math.exp(-77*t)
+    }
+  }
+  for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i])*Math.min(1,(out.length-i)/240)
+  return clip
+}
 
 /** Effets, ambiance et répliques locales. Le jeu reste utilisable sans Web Audio. */
 export class Sound {
@@ -59,6 +85,9 @@ export class Sound {
   private clock = 0
   private nextChirp = 0
   private nextStep = 0
+  private splashClip?:AudioBuffer
+  private ballWet=false
+  private nextSplash=0
   private nextHit = 0
   private called=false
   // Générateurs des sons d'effets (src/vfx/sons.ts), créés une fois : rien n'est alloué par image.
@@ -156,6 +185,8 @@ export class Sound {
     this.inGame = true
     this.highlights=new Highlights()
     this.lastCall=-5
+    this.ballWet=false
+    this.nextSplash=0
     this.clock = this.nextHit = this.nextStep = this.nextEffort = 0
     this.nextChirp = rand(3, 7)
     this.called=false
@@ -435,8 +466,47 @@ export class Sound {
     }
   }
 
+  private splash(x:number,z:number,power:number,ball:boolean){
+    // Une source par impact, au plus deux encore audibles dans une mêlée.
+    const ctx=this.context!
+    if(ctx.currentTime<this.nextSplash)return
+    this.nextSplash=ctx.currentTime+.115
+    const source=ctx.createBufferSource()
+    source.buffer=this.splashClip??=splashBuffer(ctx,this.noise!)
+    source.playbackRate.value=(ball?1.13:.91)+.14*power+rand(-.045,.045)
+    const gain=this.route(source,spatialPan(x,z),undefined,this.buses!.effects)
+    gain.gain.value=(ball?.21:.26)*(.45+.55*power)
+    source.start(ctx.currentTime)
+  }
+
+  private puddles(m:Match,stepped:boolean,dt:number){
+    // Consommer aussi les contacts muets pour éviter une gerbe à la reprise.
+    const audible=dt>0&&!this.paused&&this.enabled&&this.context?.state==='running'&&
+      this.mix.effects>0&&m.phase==='play'&&!m.restartKind
+    const b=m.ball,speed=Math.hypot(b.vx,b.vz)
+    const rolling=b.y<=m.pitch.radius&&speed>.65&&wet(b.x,b.z)
+    if(audible&&rolling&&!this.ballWet)this.splash(b.x,b.z,Math.min(1,speed/14),true)
+    this.ballWet=rolling
+    for(const p of m.players){
+      const landed=p.id===m.active?stepped:steps.delete(p)
+      if(!landed||!audible||p.jump&&p.dodge)continue
+      const pace=Math.hypot(p.vx,p.vz)
+      if(pace<=.65||pace>9)continue
+      // Le calque récupère l'empreinte après le rendu. La lire sans la retirer.
+      const foot=prints.get(p)
+      if(!foot&&appuis.rig&&(!appuis.frais[p.id]||appuis.cache[p.id]))continue
+      const x=foot?.x??(appuis.rig?appuis.x[p.id]:p.x)
+      const z=foot?.z??(appuis.rig?appuis.z[p.id]:p.z)
+      if(wet(x,z))this.splash(x,z,Math.min(1,pace/7),false)
+    }
+  }
+
   update(m: Match, dt: number,charge=0) {
-    if (!this.inGame || this.paused) return
+    if (!this.inGame) return
+    const runner = m.players[m.active]
+    const stepped=steps.delete(runner)
+    if(m.stadium.id==='douala')this.puddles(m,stepped,dt)
+    if(this.paused)return
     this.clock += Math.max(0, Math.min(0.25, dt))
     this.current=m
     const highlight=this.highlights.reaction(m)
@@ -522,9 +592,8 @@ export class Sound {
     }
 
     if (m.phase === 'play') {
-      const runner = m.players[m.active]
       const speed = Math.hypot(runner.vx, runner.vz)
-      if (steps.delete(runner) && speed > .65 && this.clock >= this.nextStep) {
+      if (stepped && speed > .65 && this.clock >= this.nextStep) {
         this.nextStep = this.clock + .105
         const pitch=1+(m.stadium.rebound-.46)*1.56
         this.hiss(pan(runner.x), 0, rand(420, 680)*pitch, 0.105, 0.12)

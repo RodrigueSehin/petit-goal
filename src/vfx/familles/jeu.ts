@@ -1,4 +1,4 @@
-// Famille « jeu » : appuis et sol des dix stades, repères de passe,
+// Famille « jeu » : appuis et sol des stades, repères de passe,
 // frappes et contacts, gestes techniques, petits combos et combos
 // d'équipe, fin de match. Tout se déduit du match ou de l'instantané
 // reçu par l'invité : événements, joueurs, `link`, `rush`, `trick`.
@@ -6,6 +6,7 @@
 // l'étoile d'impact au palier 1, le lien au palier 2, le motif du club
 // au palier 4. Module pur, sans allocation pendant le jeu.
 import type { Match } from '../../match.ts'
+import { puddleDepth } from '../../stadiums.ts'
 import { skills } from '../../gestes.ts'
 import { famille,type Ctx,type At } from '../catalogue.ts'
 import { kindIndex,SPECIAL,TEAM,type Moment } from '../moments.ts'
@@ -24,6 +25,7 @@ const S=new Float64Array(20)
 // Clés de ruban et compteurs : des entiers, passés tels quels aux rubans.
 const I=new Int32Array(8),POW_KEY=0,POW_N=1,RUSH_KEY=2,RUSH_N=3,SERIE=4
 const OWNER=0,PASS=1,PASS_TEAM=2,POW=3,TRICK=6,RUSH=7,STAGE=10,SEMIS=11,LINK=12,BOOSTED=13
+const WATER=14,WAKE_X=15,WAKE_Z=16,FALL=17
 const allure=new Float32Array(JOUEURS),chemin=new Float32Array(JOUEURS),glisse=new Float32Array(JOUEURS)
 const pied=new Int8Array(JOUEURS),compte=new Int32Array(JOUEURS)
 /** Longueur d'une foulée quand aucune animation ne donne les appuis, en mètres. */
@@ -220,9 +222,32 @@ function on(ctx:Ctx,mo:Moment){
   }
 }
 
+// L'eau réagit à la semelle réelle. Pour le ballon, espacer les rides
+// par distance parcourue évite de les empiler quand il ralentit.
+function sillage(ctx:Ctx){
+  const b=ctx.m.ball,depth=b.y<=.207?puddleDepth(b.x,b.z):0
+  const impact=Math.max(0,-S[FALL],b.vy)
+  S[FALL]=b.vy
+  if(!depth){S[WATER]=0;return}
+  const speed=Math.sqrt(b.vx*b.vx+b.vz*b.vz)
+  const dx=b.x-S[WAKE_X],dz=b.z-S[WAKE_Z]
+  if((!S[WATER]&&impact>1.2)||speed>.6&&(!S[WATER]||dx*dx+dz*dz>.64*.64)){
+    tire(ctx.m.playTick,JOUEURS,0)
+    const at=ctx.at()
+    sens(at,-b.vx,-b.vz)
+    at.x=b.x;at.z=b.z;at.id=1;at.scale=depth
+    at.power=Math.min(1.2,.31+speed*.045+impact*.1)*(.55+.45*depth)
+    ctx.play('jeu.flaque',at)
+    S[WAKE_X]=b.x;S[WAKE_Z]=b.z
+  }
+  S[WATER]=1
+}
+
 // Appuis marqués, traces dans le sable et gerbes de glissade.
 function sols(ctx:Ctx){
   const m=ctx.m,ps=m.players,dt=ctx.dt,dur=solDur(sol),sable=solATraces(sol)
+  const rain=m.stadium.id==='douala'
+  if(rain)sillage(ctx)
   const n=Math.min(ps.length,JOUEURS)
   for(let i=0;i<n;i++){
     const p=ps[i]
@@ -251,7 +276,13 @@ function sols(ctx:Ctx){
         const at=ctx.at()
         sens(at,v>.5?p.vx:p.fx,v>.5?p.vz:p.fz)
         at.x=p.x+at.dx*.4;at.z=p.z+at.dz*.4;at.id=sol;at.power=Math.min(2.6,1.2+v*.2)
-        ctx.play('jeu.glissade',at)
+        const depth=rain?puddleDepth(at.x,at.z):0
+        if(depth){
+          if(v>.4){
+            at.scale=depth;at.id=0;at.power=Math.min(1.25,.35+v*.14)
+            ctx.play('jeu.flaque',at)
+          }
+        }else ctx.play('jeu.glissade',at)
       }
     }else glisse[i]=1
     if(!pose)continue
@@ -260,6 +291,16 @@ function sols(ctx:Ctx){
     tire(m.playTick,i,compte[i]++)
     const at=ctx.at()
     at.id=sol
+    if(rain&&!slide&&v>.45){
+      const depth=puddleDepth(x,z)
+      if(depth){
+        sens(at,-p.vx,-p.vz)
+        at.x=x;at.z=z;at.id=0;at.scale=depth
+        at.power=Math.min(1.15,.33+.13*v)*(.58+.42*depth)
+        ctx.play('jeu.flaque',at)
+        continue
+      }
+    }
     // Les traces cèdent la place : au-delà du cinquième de la réserve, on n'en pose plus.
     if(sable&&!slide&&ctx.pool.count<ctx.pool.limit*.2){
       at.x=x;at.z=z;at.power=yaw

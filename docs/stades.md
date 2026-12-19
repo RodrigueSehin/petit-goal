@@ -26,7 +26,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Ikebukuro, Tokyo · Yoru no Neko | Synthétique | 0,28 / 1,56 | 0,49 | Toit de futsal en soirée, liserés lumineux, enseignes animées, train et avion au loin. |
 | [Chez LN](stades/chezln.md), Yaoundé · Terrain libre | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, terrasse en hauteur, ventilateurs, palmiers et jardinières. |
 
-- **Douala** utilise quatre ellipses communes au dessin et aux collisions. Dans l’eau, le frein passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus.
+- **Douala** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
 - **Kribi** limite la vitesse de course à 90 % pour les deux camps.
 - **Naples** calcule le relief à partir des coordonnées d’impact. Deux impacts au même endroit donnent le même résultat. Le calcul ne consomme aucun tirage de l’IA.
 - **Londres** restitue 76 % de la composante normale du tir au contact d’un grillage, y compris dans les angles. Les ouvertures des buts restent franchissables. Les pénalties conservent leurs règles habituelles.

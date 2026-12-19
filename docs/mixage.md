@@ -2,7 +2,7 @@
 
 Le haut-parleur est actif par défaut. Les effets démarrent à 80 %, le public à 40 % et la musique à 0 %. Le bouton et les réglages de volume sont enregistrés séparément dans `pg.sound` et `petit-goal.mix.v1`. [Sound](../src/sound.ts) crée le contexte Web Audio à la demande et dirige les trois pistes vers le même compresseur, avec un gain général de 0,65. Le seuil est de −9 dB et le rapport de 5 pour 1.
 
-- **Effets** regroupe appuis, frappes, montants, contacts, signaux de préparation, sifflet d’engagement et triple sifflet final. Sur le terrain, les seuls cris sont ceux de l’effort, de la frappe et de la joie.
+- **Effets** regroupe appuis, frappes, montants, contacts, signaux de préparation, sifflet d’engagement et triple sifflet final. À Douala, un bruit d’eau synthétisé et spatialisé accompagne les appuis dans les flaques et l’entrée du ballon au sol. Son niveau dépend de la vitesse du contact. Sur le terrain, les seuls cris sont ceux de l’effort, de la frappe et de la joie.
 - **Public** regroupe les réactions de la tribune concernée et les ambiances de rue, de pluie ou de plage. Pendant un cri, le fond baisse puis remonte. Le passage d’une moto ou d’une rame attend une accalmie.
 - **Musique** joue un motif de quatre notes à l’engagement et au but. La tonalité varie selon le stade.
 

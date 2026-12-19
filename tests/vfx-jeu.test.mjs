@@ -13,8 +13,8 @@ import { familles,nomsDesEffets,cues } from '../src/vfx/catalogue.ts'
 import { kindIndex } from '../src/vfx/moments.ts'
 import { SHAKE,STOP } from '../src/vfx/feel.ts'
 import { F,STRIDE,GLOW } from '../src/vfx/pool.ts'
-import { FILET,ETOILE,ECLAT } from '../src/vfx/formes.ts'
-import { STADIUMS } from '../src/stadiums.ts'
+import { FILET,ETOILE,ECLAT,ANNEAU_FIN,GOUTTE } from '../src/vfx/formes.ts'
+import { STADIUMS,puddles } from '../src/stadiums.ts'
 import { plays } from '../src/combos.ts'
 import { skills } from '../src/gestes.ts'
 import { Match } from '../src/match.ts'
@@ -195,6 +195,49 @@ test('le relais et la frappe finale du combo d’équipe se lisent chez l’hôt
     const {taille,cells}=mesure(b,m)
     assert.ok(taille>2.5&&taille<=3+1e-6,'grand anneau de la frappe finale : '+taille)
     assert.ok(cells.has(MOTIFS[8]))
+  }
+})
+
+test('Douala • chaque flaque réagit au pied posé et au tacle, même à petite vitesse',()=>{
+  const {b,m}=pret('douala')
+  try{
+    appuis.rig=true
+    for(const [x,z] of puddles){
+      // Le buste est sur la terre et la chaussure touche précisément l’eau.
+      m.players[0].vx=2
+      appuis.x[0]=x;appuis.z[0]=z;appuis.frais[0]=1
+      b.pas(m)
+      const wet=vivantes(b.pool)
+      assert.ok(wet.some(d=>d.cell===ANNEAU_FIN&&Math.hypot(d.x-x,d.z-z)<.01))
+      assert.ok(wet.some(d=>d.cell===GOUTTE))
+      for(let i=0;i<40;i++)b.pas(m)
+      assert.equal(b.pool.count,0)
+    }
+    const [x,z]=puddles[0]
+    Object.assign(m.players[0],{x,z,slide:.3,vx:5})
+    b.pas(m)
+    assert.ok(vivantes(b.pool).some(d=>d.cell===ANNEAU_FIN))
+  }finally{appuis.rig=false;appuis.frais.fill(0)}
+})
+
+test('Douala • le ballon au ras de l’eau crée un sillage espacé qui cesse à l’arrêt',()=>{
+  for(const id of ['douala','biyem','chezln']){
+    const {b,m}=pret(id),[x,z]=puddles[0]
+    Object.assign(m.ball,{x,z,y:1,vx:5})
+    b.pas(m)
+    assert.equal(b.pool.count,0)
+    m.ball.y=.18
+    b.pas(m)
+    const count=b.pool.count
+    if(id!=='douala'){assert.equal(count,0);continue}
+    assert.ok(count>1)
+    m.ball.x+=.14;b.pas(m)
+    assert.equal(b.pool.count,count)
+    m.ball.x+=.62;b.pas(m)
+    assert.ok(b.pool.count>count)
+    m.ball.vx=0
+    for(let i=0;i<60;i++)b.pas(m)
+    assert.equal(b.pool.count,0)
   }
 })
 
@@ -484,7 +527,7 @@ function image(b,m,quality){
 }
 
 test('la famille tient ses plafonds sur un match entier, dans les deux qualités et sur le sable',()=>{
-  for(const [level,device,stadium] of [['high',desk,'kribi'],['low',phone,'kribi'],['high',desk,'buenos']]){
+  for(const [level,device,stadium] of [['high',desk,'kribi'],['low',phone,'kribi'],['high',desk,'buenos'],['high',desk,'douala'],['low',phone,'douala']]){
     const b=banc(level,device),budget=BUDGETS[level]
     let peak=0,rub=0,sons=0
     cues.count=0
@@ -533,6 +576,16 @@ function mesureAllocation(){
       for(const p of chaud.players)p.x=(p.x+p.vx/60)%15
       image(b,chaud,budget);chaud.playTick+=2
     }
+  }
+  // Même mise à chaud pour l’entrée dans l’eau et le sillage du ballon.
+  const pluie=new Match({difficulty:1,control:'team',rule:'timed',seed:5,stadium:'douala'})
+  pluie.series.intro=false
+  pluie.ball.vx=6
+  pluie.players[0].vx=5
+  for(let i=0;i<4000;i++){
+    pluie.players[0].x=pluie.ball.x=-12+i%60*.1
+    pluie.players[0].z=pluie.ball.z=-4.6
+    image(b,pluie,budget);pluie.playTick+=2
   }
   const joue=(seed,stadium)=>{
     const grown=[],burst=[]

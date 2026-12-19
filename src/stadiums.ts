@@ -12,7 +12,7 @@ export const STADIUMS = [
    get description(){return bi('Au pied des manguiers de Biyem-Assi.','Under the mango trees of Biyem-Assi.')},get home(){return bi('Mboms et Têtus','Mboms and Têtus')},color:'#258974',
    a:.30,b:1.7,rebound:.46,run:1,fence:0,post:'#fff7df',net:'#fffde9',soil:'#b57748',light:'#ffe2b6',elevation:48,dusk:0},
   {id:'douala',name:'Camp TSF',city:'Douala',get country(){return bi('Cameroun','Cameroon')},surface:'Terre humide',
-   get description(){return bi('À New Bell, les flaques freinent le ballon.','Puddles slow the ball down in New Bell.')},home:'Les Sans-Frein de New Bell',color:'#cb543b',
+   get description(){return bi('Les flaques freinent les joueurs et le ballon.','Puddles slow down players and the ball.')},home:'Les Sans-Frein de New Bell',color:'#cb543b',
    a:.34,b:1.9,rebound:.39,run:1,fence:0,post:'#b46b36',net:'#55d77f',soil:'#976347',light:'#ffdbb3',elevation:38,dusk:.16},
   {id:'dschang',name:'Le marché A',city:'Dschang',get country(){return bi('Cameroun','Cameroon')},surface:'Herbe rase',
    get description(){return bi('Un matin frais au bord du lac.','A cool morning by the lake.')},home:'Les Coupe-Brume',color:'#398763',
@@ -61,10 +61,15 @@ export function chooseStadium(id:StadiumId|'random'):StadiumId{
 
 // Le dessin du sol et la simulation partagent ces ellipses, en mètres sur les deux formats.
 export const puddles=[[-9.1,-4.6,2.3,.88],[-3.8,6.1,1.54,.92],[4.7,-6.9,1.9,1.1],[11.6,1.7,2.15,.91]] as const
-export function wet(x:number,z:number){
-  for(const [cx,cz,rx,rz] of puddles)if(((x-cx)/rx)**2+((z-cz)/rz)**2<1)return true
-  return false
+export function puddleDepth(x:number,z:number){
+  for(let i=0;i<puddles.length;i++){
+    const p=puddles[i],dx=(x-p[0])/p[2],dz=(z-p[1])/p[3]
+    const depth=1-dx*dx-dz*dz
+    if(depth>0)return depth
+  }
+  return 0
 }
+export const wet=(x:number,z:number)=>puddleDepth(x,z)>0
 export function bounce(stadium:Stadium,x:number,z:number,water:boolean){
   if(water)return .11
   // Le relief est figé aux coordonnées des pavés. Aucun tirage IA n'est consommé.

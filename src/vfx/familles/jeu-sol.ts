@@ -4,7 +4,7 @@
 import { STADIUMS } from '../../stadiums.ts'
 import { tint,STRETCH,PLANE,AMBIENT } from '../pool.ts'
 import { glyph,CLAIR } from '../atlas.ts'
-import { BOUFFEE,BRIN,GRAIN,GOUTTE,inked,flat } from '../formes.ts'
+import { ANNEAU_FIN,BOUFFEE,BRIN,GRAIN,GOUTTE,inked,flat } from '../formes.ts'
 import { effet,type Ctx,type At } from '../catalogue.ts'
 import { T,rang } from './jeu-hasard.ts'
 
@@ -118,3 +118,31 @@ effet('jeu.appui',(ctx,at)=>semeAt(ctx,at,ctx.n(at.scale),AMBIENT))
 /** Glissade : gerbe continue, dans le sens de la glissade. */
 effet('jeu.glissade',(ctx,at)=>semeAt(ctx,at,ctx.n(3),AMBIENT))
 effet('jeu.trace',trace)
+
+// La ride s'éteint plus tôt près du bord. Les gouttes peuvent, elles,
+// retomber sur la terre. Le sillage du ballon reste plus bas qu'un appui.
+effet('jeu.flaque',(ctx,at)=>{
+  const force=at.power,depth=at.scale,ball=at.id===1
+  const reach=Math.min(.87*depth,.39+force*.72)
+  if(reach>.13){
+    const d=ctx.pool.draft()
+    d.cell=ANNEAU_FIN;d.mode=PLANE;d.x=at.x;d.z=at.z;d.y=.022
+    d.size=.11;d.grow=reach;d.alpha=.69;d.life=.14+reach*.39;d.fadeOut=d.life*.84
+    d.r=.55;d.g=.91;d.b=1;d.priority=AMBIENT
+    ctx.pool.add()
+  }
+  // En mode réduit, garder la ride et alléger le jet sans masquer le contact.
+  const n=ctx.n((ball?3:3+Math.floor(force*5))-(ctx.reduced?1:0))
+  for(let i=0;i<n;i++){
+    const d=ctx.pool.draft(),side=i%2?1:-1,t=T[rang()]
+    const spread=side*(.65+T[rang()]*1.4)*force,push=(.5+T[rang()])*force
+    d.cell=GOUTTE;d.mode=STRETCH;d.priority=AMBIENT
+    d.x=at.x-at.dz*side*.09;d.z=at.z+at.dx*side*.09;d.y=.045
+    d.vx=at.dx*push-at.dz*spread;d.vz=at.dz*push+at.dx*spread
+    d.vy=(ball?.6:.94)*(1.25+t*1.88)*force;d.gravity=-11;d.drag=.9
+    d.size=.09+.105*t;d.long=1.6;d.grow=.045
+    d.life=.08+d.vy*.155;d.fadeOut=d.life*.38
+    d.r=t>.48?.78:.23;d.g=t>.48?.97:.72;d.b=1
+    ctx.pool.add()
+  }
+})
