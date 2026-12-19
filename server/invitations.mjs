@@ -7,7 +7,7 @@ const codeOf=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)])
 const token=()=>randomBytes(24).toString('base64url')
 
 // Une adresse IPv6 par appareil, un préfixe réseau partagé.
-function network(ip) {
+export function network(ip) {
   if (isIP(ip)===4) return ip
   if (isIP(ip)!==6) return null
   const [a,b='']=ip.split('::')
