@@ -1,5 +1,13 @@
 # Journal du projet
 
+## 19 décembre 2026 · Fluidité en duel et commandes
+
+Après l’export du film, trois changements du jeu ont été vérifiés séparément.
+
+- En duel, l’invité suit l’horloge de l’hôte et ajuste le délai de lecture. Les [mesures en réseau simulé](reseau.md#mesurer-les-à-coups) comparent les déplacements à délai fixe, avec pertes et avec des arrivées dans le désordre. Le ralentissement des attaques collectives conserve son rythme.
+- En qualité Auto sur écran tactile, deux séries consécutives de 90 images avec plus de 40 % d’intervalles supérieurs à 20 ms peuvent réduire la résolution 3D de 15 % par axe, dans la limite de la résolution CSS. Les commandes et le texte gardent leur netteté. Sur une fenêtre simulée de 844 × 390, la scène passe de 1 198 × 553 à 1 018 × 470, soit environ 28 % de pixels en moins. La qualité revient après douze séries stables, dans la limite de deux remontées. Le menu et les réglages manuels conservent leur résolution. Le gain en images par seconde reste à mesurer sur téléphone.
+- Le [joueur 2](../tests/commandes-physique.test.mjs) garde la direction d’une passe ou d’une frappe validée entre deux pas physiques, notamment à 144 Hz. Un tir chargé peut encore être réorienté. Les deux joueurs peuvent quitter le pressing avec un nouveau geste d’au moins 65 % vers l’arrière, à plus de 120° du ballon. Un stick déjà maintenu et les petits mouvements laissent le pressing agir. Un tacle lancé va à son terme. Les vitesses et la portée des tacles restent inchangées.
+
 ## 19 décembre 2026 · Le film en jeu
 
 [Petit Goal en 68 secondes](../brand/video/gameplay/petit-goal-trailer-1440p.mp4) suit le ballon du premier appui de LN à la remise de la coupe. Huit plans gardent la caméra de jeu. La seconde avant le but décisif laisse entendre la frappe et la tribune. Les [notes du tournage](../brand/video/gameplay/notes.md) réunissent les prises retenues, le mixage, les mesures et la reproduction d’une parade qui renvoie le ballon trop haut à Naples.

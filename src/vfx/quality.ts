@@ -30,6 +30,12 @@ export function deviceTier(d:Device):Tier{
   return d.mobile&&(d.cores<=4||d.memory<=4)?'low':'high'
 }
 
+/** Seul le tampon 3D est allégé. Les contrôles et le calque 2D gardent leur résolution. */
+export function renderScale(width:number,height:number,dpr:number,mobile:boolean,slow:boolean){
+  const scale=Math.min(dpr,mobile?1.42:1.75,Math.sqrt((mobile?1170000:2380000)/(width*height)))
+  return mobile&&slow&&scale>1?Math.max(1,scale*.85):scale
+}
+
 // Fenêtres de 90 images. Une image « lente » dépasse 20 ms, soit moins
 // de 50 images par seconde. Deux fenêtres lentes de suite font baisser
 // la qualité. On ne remonte qu'après douze fenêtres propres, deux fois
@@ -37,16 +43,20 @@ export function deviceTier(d:Device):Tier{
 const WINDOW=90,SLOW=20,DROP=.4,CLEAN=.03
 export function createQuality(level:Level,device:Device){
   let tier:Tier=level==='auto'?deviceTier(device):level
-  let frames=0,slow=0,bad=0,good=0,raises=0,reduced=false
+  let frames=0,slow=0,bad=0,good=0,raises=0,reduced=false,constrained=false
   const state={
     get level(){return level},
     get tier(){return tier},
+    // Un téléphone démarrant en Économie peut très bien tenir la cadence.
+    // Ne baisser sa résolution qu'après deux fenêtres lentes mesurées.
+    get lowerResolution(){return constrained&&device.mobile},
     get budget(){return BUDGETS[tier]},
     get reduced(){return reduced},
     set reduced(v:boolean){reduced=v},
     set(next:Level){
       level=next;tier=next==='auto'?deviceTier(device):next
       frames=slow=bad=good=raises=0
+      constrained=false
     },
     /** À appeler une fois par image affichée, avec son intervalle réel en millisecondes. */
     sample(ms:number){
@@ -56,12 +66,12 @@ export function createQuality(level:Level,device:Device){
       if(frames<WINDOW)return
       const part=slow/frames
       frames=slow=0
-      if(tier==='high'){
+      if(!constrained){
         bad=part>DROP?bad+1:0
-        if(bad>=2){tier='low';bad=good=0}
+        if(bad>=2){tier='low';constrained=true;bad=good=0}
       }else{
         good=part<CLEAN?good+1:0
-        if(good>=12&&raises<2&&deviceTier(device)==='high'){tier='high';raises++;good=bad=0}
+        if(good>=12&&raises<2){tier=deviceTier(device);constrained=false;raises++;good=bad=0}
       }
     }
   }

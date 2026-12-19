@@ -28,6 +28,7 @@ import { matchCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
 import { createVfx } from './vfx/index.ts'
+import { renderScale } from './vfx/quality.ts'
 import { annonceBut } from './vfx/ecran.ts'
 import type { Stage } from './vfx/catalogue.ts'
 import type { Caption } from './sound'
@@ -101,8 +102,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   stage(0,bi('On trace les lignes…','Marking out the pitch…'))
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
+  let lowerResolution=false
   const resize=()=>{
-    const scale=Math.min(devicePixelRatio,mobile?1.42:1.75,Math.sqrt((mobile?1170000:2380000)/(innerWidth*innerHeight)))
+    const scale=renderScale(innerWidth,innerHeight,devicePixelRatio,mobile,lowerResolution)
     app.graphicsDevice.maxPixelRatio=scale
     app.setCanvasResolution(pc.RESOLUTION_AUTO)
     app.resizeCanvas(innerWidth,innerHeight)
@@ -237,6 +239,11 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {take,quiet=false}=options
+    const lower=!menu&&vfx.quality.lowerResolution
+    if(lower!==lowerResolution){
+      lowerResolution=lower
+      resize()
+    }
     const intro=m.series.intro,transition=intro?fade((m.series.clock-2.7)/1.5):0
     const s=m.spot
     clock+=dt
