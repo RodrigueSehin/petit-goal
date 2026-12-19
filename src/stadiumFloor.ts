@@ -140,8 +140,22 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
         line([x-.53,z,x,z+.38*s,x+.53,z],'#ffcb78ab',.12)
       }
     }
-    line([-1.55,-.94,-1.55,.94,-.32,.94],'#d7ed9b40',.26)
-    line([.36,.94,.36,-.94,1.55,.94,1.55,-.94],'#d7ed9b40',.26)
+    // Terre battue au pied de la terrasse. Les joints suivent le trottoir, hors jeu.
+    c.fillStyle='#a26044'
+    c.fillRect(-32,-18.95,64,5.16)
+    c.fillStyle='#864734'
+    c.fillRect(-32,-17.7,64,1.53)
+    for(let x=-30;x<31;x+=1.7)line([x,-17.7,x,-16.17],'#ffdaae4a',.025)
+    // Deux lettres en réserve dans la tonte. Les biseaux laissent la médiane et le point libres.
+    const monogram=(points:number[])=>{
+      c.beginPath()
+      for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+      c.closePath()
+      c.fillStyle='#10372849'
+      c.fill()
+    }
+    monogram([-1.08,-.76,-.71,-.76,-.91,.42,-.2,.42,-.36,.74,-1.34,.74])
+    monogram([.15,.74,.41,-.76,.73,-.76,1.04,.06,1.18,-.76,1.53,-.76,1.27,.74,.96,.74,.64,-.08,.5,.74])
   }
   if(id==='dschang'||id==='chezln'){
     for(let i=0;i<8300;i++){

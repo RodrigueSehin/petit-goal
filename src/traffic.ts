@@ -24,9 +24,9 @@ export function itineraries(id:StadiumId){
     const {kind,speed,gap,lane}=trip
     const rail=kind==='rail',plane=kind==='plane',bus=kind==='bus'||kind==='double'
     const walk=kind==='walk'||kind==='dog'
-    const path=rail?(id==='paris'?-18.98:-23.1):plane?-24:
+    const path='promenade' in trip?trip.promenade:rail?(id==='paris'?-18.98:-23.1):plane?-24:
       id==='kribi'?19.5+lane*1.66:walk?25.2+(id==='paris'?lane/2:id==='rio'?(lane-1)/2:lane%2)*1.58:lane===0?20:23
-    const y=rail?(id==='paris'?5.43:.393):plane?12.6:walk?.175:.12
+    const y='promenade' in trip ? .005 : rail?(id==='paris'?5.43:.393):plane?12.6:walk?.175:.12
     const radius=rail||bus?1.19:plane?1.35:walk?.49:.59
     const height=plane?.61:kind==='double'?3.86:rail||bus?2.73:kind==='dog'?1.02:2.17
     const length=rail?14:bus?3.7:plane?1.52:kind==='dog'?1:walk?.54:1.13

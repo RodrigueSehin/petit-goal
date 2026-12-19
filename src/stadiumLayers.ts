@@ -42,7 +42,8 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         [x+dx,y+h*(tip+.29*random()),z+dz],[x+dx*.64+dz*.18,y+h*.57,z+dz*.64-dx*.18])
     }
   }
-  const edge=-Z-3.32
+  // La promenade de Chez LN garde ses voies même sur le petit terrain.
+  const edge=id==='chezln'?-17.55:-Z-3.32
   if(id==='chezln'){
     const ink=0x143748,lagoon=0x08887f,terra=0xc75a39,sun=0xffb83f,mint=0x46e4c6
     mark(0,3.5,-18.1,7,mint,.27)
@@ -105,7 +106,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         const u=(i+.5)/6
         lit.oval(s*6.11*u,7.43-2.56*u*(1-u),-19.08,.083,.124,.083,0xffc858,4)
       }
-      for(let j=0;j<7;j++){
+      for(const j of [0,1,3,4,6]){
         const x=s*(9.66+j*1.53)
         place('Bac de fleurs de la coursive',x,0,edge,()=>{
           g.box(x,.26,edge,1.37,.52,.7,j%2?lagoon:terra)

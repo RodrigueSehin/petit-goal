@@ -7,6 +7,8 @@ import { facade, palm as makePalm, pine, vendor, cloth as washing, transport } f
 
 import {Foliage} from './stadiumFoliage.ts'
 import {localPerson} from './extras.ts'
+import {terraceDog} from './terraceDog.ts'
+import {terraceMarket} from './terraceMarket.ts'
 import {limitX,endLine} from './perimeter.ts'
 import {placeLayers} from './stadiumLayers.ts'
 
@@ -20,8 +22,7 @@ const breezeShader=`
 `
 type Movement=(time:number,goalAge:number,pulse:number,match?:Match)=>void
 
-// À la sélection, seul le lieu demandé construit ses maillages. Le décor de la
-// cour de Mado reste partagé avec le menu. Tous les autres lieux sont remplaçables.
+// À la sélection, seul le lieu demandé construit ses maillages.
 export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   const id=venue.id,root=new pc.Entity(venue.name)
   app.root.addChild(root)
@@ -150,6 +151,12 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     // La terrasse de l'atelier donne sur le terrain. Au-delà, les toits
     // suivent la pente jusqu'à la crête, de l'autre côté du vallon.
     shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ LN','#074d51',true)
+    terraceMarket(app,root,g,lit)
+    for(const s of [-1,1]){
+      grove(s*3.05,.28,-17.65,s<0?2.63:2.39,.89)
+      grove(s*12.72,.14,-17.83,3.88,1.26)
+      grove(s*17.31,.14,-18.29,3.72,1.12)
+    }
     for(const side of [-1,1]){
       palm(side*8.7,-17.7,side<0?8.3:6.7)
       grove(side*18,0,-17.9,6.55,2.76)
@@ -756,6 +763,10 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       continue
     }
     if(kind==='dog'){
+      if(id==='chezln'){
+        terraceDog(app,root,solid,route,moves)
+        continue
+      }
       const dog=new Scenery()
       dog.oval(0,.41,0,.46,.19,.16,color)
       dog.oval(.36,.6,0,.21,.174,.15,color)

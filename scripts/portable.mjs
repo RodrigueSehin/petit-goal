@@ -12,6 +12,7 @@ let html=read('index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>/g,'')
   .replace('</head>', '<link rel="icon" href="data:image/svg+xml;base64,'+read('favicon.svg','base64')+'"></head>')
 const files={}
+files['chez-ln.webp']=read('chez-ln.webp','base64')
 // Les anciennes scènes et les fonds de pause de réserve restent hors du jeu.
 for(const name of ['motion.glb','town.glb','anims.glb']){
   const id='models/'+name

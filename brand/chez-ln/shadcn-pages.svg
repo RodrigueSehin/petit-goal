@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect x="5.333333333333333" y="5.333333333333333" width="1013.3333333333334" height="1013.3333333333334" rx="230.4" fill="#FFFFFF" stroke="#E6E6EA" stroke-width="10.666666666666666"/><g transform="translate(215.04000000000002 220.16000000000003) scale(33.93828571428571) translate(-1 -1)">
+  <defs>
+    <mask id="i-back" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+      <rect width="20" height="20" fill="#fff"/>
+      <rect x="5.25" y="3.25" width="14.5" height="16.5" rx="3.6" fill="#000"/>
+    </mask>
+    <mask id="i-front" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+      <rect width="20" height="20" fill="#fff"/>
+      <path d="M9.25 9h6.5M9.25 12h4.5" stroke="#000" stroke-width="1.3" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect x="1.75" y="1.75" width="11.5" height="13.5" rx="2.25" fill="none" stroke="#0B0B0D" stroke-width="1.5" mask="url(#i-back)"/>
+  <rect x="6.5" y="4.5" width="12" height="14" rx="2.5" fill="#0B0B0D" mask="url(#i-front)"/>
+</g></svg>

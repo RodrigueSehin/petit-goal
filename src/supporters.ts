@@ -55,6 +55,8 @@ const wardrobe:Record<StadiumId,Wardrobe>={
   chezln:{skin:[1,2,3,4,0,5],hair:[0,1,2,3],cloth:[0x16b7a9,0xe67833,0xffedc5,0x172b45,0xde9a36],fabric:2,cold:0}
 }
 const numberOfFans=36
+// À la terrasse, les groupes laissent des ouvertures sur la porte et les deux étals.
+const terraceSpots=[2.38,3.41,4.46,7.31,8.38,9.45,10.52,12.1,13.16,14.22,15.28,16.34,18.53,19.59,20.65,22.51,23.57,24.63]
 export const peopleCount=numberOfFans+6
 export const fanSeats:Seat[]=[]
 export const crowd:[number,number,number][]=Array.from({length:numberOfFans},()=>[0,0,0])
@@ -94,7 +96,9 @@ export function audience(id:StadiumId,small:boolean){
     const k=i%12,row=Math.floor(i/12),slot=3*k+row
     const model=i>=36?i-24:(k*5+row*4+offset)%12
     const p=profile(id,model),team=slot<18?0:1
-    const x=(slot-17.5)*(small?.945:1.055),z=-(small?10:12)-2.29-.31*rand()
+    const terrace=id==='chezln'&&!p.child
+    const x=terrace?(team?1:-1)*terraceSpots[team?slot-18:17-slot]:(slot-17.5)*(small?.945:1.055)
+    const z=terrace?-16.36-.33*rand():-(small?10:12)-2.29-.31*rand()
     const shirt=teams[team],alt=parseInt(club(team).secondary.slice(1),16)
     const contrast=shirt===alt?parseInt(club(team).accent.slice(1),16):alt
     const skin=shades[pick(city.skin)],hair=p.shape==='aîné'?pick([0xafa099,0x655962,0x77666b]):dyes[pick(city.hair)]
