@@ -39,6 +39,6 @@ export const shots=[
     {distance:-4.7,height:1.19,dx:4.4,fov:42,aimY:.88},
     'Les ailes d’Armel soulignent sa Grande envergure. La frappe est détournée à bout de bras.'),
   {id:'c07',section:'keepers',frames:120,reason:'À Naples, le penalty de mi-hauteur force Finn à plonger. La parade renvoie le ballon dans la surface.',
-    seed:21,teams:[8,9],stadium:'naples',light:'dusk',view:'penalty',camera:{fov:35},offset:878,rate:2,
+    seed:21,teams:[8,9],stadium:'naples',light:'dusk',view:'penalty',camera:{fov:35},offset:913,rate:1.7,
     keys:[[913,914,{shot:{u:-.76,v:.5,power:.65,type:'placed',delayAfterWhistle:1}}]],away:[]}
 ]

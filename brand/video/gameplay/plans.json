@@ -685,9 +685,9 @@
       "reason": "La caméra plonge sur le tour complet de Zeca et le chemin circulaire du ballon.",
       "view": "side",
       "camera": {
-        "distance": 0.73,
+        "distance": 0.24,
         "height": 4.85,
-        "dx": 0.11,
+        "dx": 0.14,
         "fov": 37,
         "aimY": 0.43
       },
@@ -2321,8 +2321,8 @@
       "camera": {
         "fov": 35
       },
-      "offset": 878,
-      "rate": 2,
+      "offset": 913,
+      "rate": 1.7,
       "keys": [
         [
           913,

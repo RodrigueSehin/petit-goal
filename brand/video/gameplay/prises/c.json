@@ -198,10 +198,10 @@
     "frames": 120,
     "visible": 120,
     "tests": 40,
-    "mean": 0,
-    "peak": 0,
-    "margin": 0.13759,
-    "maxStep": 0.022679,
+    "mean": 0.005574,
+    "peak": 0.222959,
+    "margin": 0.140075,
+    "maxStep": 0.023119,
     "events": [
       [
         503,

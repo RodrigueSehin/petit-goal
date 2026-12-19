@@ -43,7 +43,7 @@ export const shots=[
     'Le premier duel en vue de jeu permet de lire le demi-tour, puis la sortie du crochet vers le bas du terrain.'),
   skill('a07','step','paris',[5,9],1.91,-.73,'side',{distance:3.76,height:1.3,dx:1.08,fov:40,aimY:.78},
     'Le trois-quarts dégage les deux pieds d’Issa et la fausse piste offerte au défenseur sous le métro.'),
-  skill('a08','spin','rio',[6,5],1.85,-.73,'side',{distance:.73,height:4.85,dx:.11,fov:37,aimY:.43},
+  skill('a08','spin','rio',[6,5],1.85,-.73,'side',{distance:.24,height:4.85,dx:.14,fov:37,aimY:.43},
     'La caméra plonge sur le tour complet de Zeca et le chemin circulaire du ballon.'),
   skill('a09','bridge','buenos',[7,8],2.2,-.01,'low',{distance:3.42,height:.64,dx:1.65,fov:40,aimY:.68},
     'Tano glisse le ballon au ras du défenseur. La sortie accélère le mouvement de gauche à droite.'),
