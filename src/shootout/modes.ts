@@ -9,7 +9,7 @@ export const modes:[MatchOptions['rule'],string,string][]=[
 ]
 function describe(){
   modes[DEFAULT][2]=bi('3 min au chrono. Égalité ? Pénos.','3 min on the clock. Draw? Penalties.')
-  modes[PETIT_GOAL][2]=bi('Cages de 1,65 m. Premier à 3 buts ou 3 min. Nul possible.','1.65 m goals. First to 3 or 3 min. Draws stand.')
+  modes[PETIT_GOAL][2]=bi('3 buts ou 3 min. Nul possible.','3 goals or 3 min. Draws stand.')
 }
 describe()
 onLanguageChange(describe)

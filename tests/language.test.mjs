@@ -188,7 +188,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     await check('rule','La Santé','La Santé')
     await page.click('#rules [data-step="1"]')
     await check('rule','Petit Goal','Petit Goal')
-    assert.match(await page.textContent('#desc'),fr?/Nul possible/:/Draws stand/)
+    await check('desc','3 buts ou 3 min. Nul possible.','3 goals or 3 min. Draws stand.')
     await capture('petit')
     await page.click('#rules [data-step="1"]')
     await check('rule','La Santé','La Santé')
