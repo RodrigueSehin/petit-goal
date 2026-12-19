@@ -33,10 +33,11 @@ function caches(r,b,rayon){
  for(const k of [0,1])if(masque(r.corps,k)&&paumeMonde(r.corps,k).distance(vb.set(b.x,b.y,b.z))>=rayon+.08)n++
  return n
 }
-// Gant, poignet ou avant-bras dans le crâne et la coiffure (sphère de src/corps/gardien.ts).
-function crane(r){
+// Gant, poignet ou avant-bras dans le crâne et la coiffure (sphère de src/corps/gardien.ts),
+// hors de l'instant où le gant touche le ballon.
+function crane(r,b,rayon){
  let n=0
- for(const k of [0,1])if(dansTete(r.corps,k)>.001)n++
+ for(const k of [0,1])if(dansTete(r.corps,k)>.001&&paumeMonde(r.corps,k).distance(vb.set(b.x,b.y,b.z))>=rayon+.08)n++
  return n
 }
 // Point le plus bas d'une liste de maillages, pose courante. Rend la phase de jeu.
@@ -154,7 +155,7 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
    const jeu=JSON.stringify(m)
    image(r,m,p.id,1/60,f/60,f===0)
    // Visage dégagé, mesuré sur la pose de l'image (avant l'échantillonnage de la peau).
-   if(mem.mesure.phase){bilan.caches+=caches(r,m.ball,RAYON.jeu);bilan.crane+=crane(r)}
+   if(mem.mesure.phase){bilan.caches+=caches(r,m.ball,RAYON.jeu);bilan.crane+=crane(r,m.ball,RAYON.jeu)}
    // Le rendu ne change rien à la simulation.
    if(f%20===0)assert.equal(JSON.stringify(m),jeu)
    const vol=mem.vol
@@ -430,7 +431,7 @@ test('Décisions inchangées • les 200 penalties de référence rendent les m�
    for(const [n,l] of r.limbs.entries()){l.leg.setLocalEulerAngles(-30,0,n?-14:14);l.shin.setLocalEulerAngles(45,0,0)}
    assert.equal(poseKeeper(r,g,k,s.tick/120,tenu,0),true)
    r.finir(1/60,false,{gardien:true,penalty:true})
-   cache+=caches(r,g.ball,RAYON.penalty);tete+=crane(r)
+   cache+=caches(r,g.ball,RAYON.penalty);tete+=crane(r,g.ball,RAYON.penalty)
    poses++
   }
   assert.equal(s.result,attendu[i],'penalty '+(i+1))

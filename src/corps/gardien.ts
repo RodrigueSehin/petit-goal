@@ -653,14 +653,14 @@ function visage(c:Corps,o:Outils,ballon:{x:number,y:number,z:number}|null,rayon:
    b.haut.setLocalRotation(depart[0]);b.bas.setLocalRotation(depart[1]);b.main.setLocalRotation(depart[2])
   }
  }
- crane(c,o)
+ crane(c,o,ballon,rayon)
 }
 
 // Crâne et coiffure : sphère de 0,205 m autour de (0 ; 0,21 ; 0) dans le
-// repère de l'os Head, plus 4,5 cm pour la coiffure. Le gant (7 cm autour
+// repère de l'os Head, plus 8,5 cm pour les coiffures hautes (vanilles). Le gant (7 cm autour
 // du milieu de la paume), le poignet (5 cm) et le milieu de l'avant-bras
 // (4,5 cm) restent dehors.
-const CRANE={centre:new Vec3(0,.21,0),rayon:.25}
+const CRANE={centre:new Vec3(0,.22,0),rayon:.29}
 const centreCrane=new Vec3(),pointBras=new Vec3()
 /** Enfoncement le plus fort de la main k (gant, poignet, avant-bras) dans le crâne, en mètres ; ≤ 0 : dehors. */
 export function dansTete(c:Corps,k:number){
@@ -676,7 +676,7 @@ export function dansTete(c:Corps,k:number){
 const sortie=new Vec3()
 /** La main qui entre dans le crâne en ressort : la paume s'éloigne du centre
  * de la tête, puis passe au-dessus ou à côté ; orientation gardée. */
-function crane(c:Corps,o:Outils){
+function crane(c:Corps,o:Outils,ballon:{x:number,y:number,z:number}|null,rayon:number){
  for(const [k,b] of o.bras.entries()){
   if(dansTete(c,k)<=0)continue
   const monde=b.main.getRotation()
@@ -698,7 +698,9 @@ function crane(c:Corps,o:Outils){
   let mieux=9,q:Quat[]|null=null
   // Premier essai : la main reste où elle est, seul le coude change de côté.
 
-  const cibles=[paumeMonde(c,k,new Vec3()),...essaisCrane.flatMap(d=>[.13,.2].map(loin=>new Vec3().copy(centreCrane).addScaled(d,CRANE.rayon+loin)))]
+  // Main sur le ballon (contact) : elle y reste, seul le coude passe de l'autre côté.
+  const surBallon=!!ballon&&paumeMonde(c,k,p2).distance(p3.set(ballon.x,ballon.y,ballon.z))<rayon+.08
+  const cibles=[paumeMonde(c,k,new Vec3()),...surBallon?[]:essaisCrane.flatMap(d=>[.13,.2].map(loin=>new Vec3().copy(centreCrane).addScaled(d,CRANE.rayon+loin)))]
   essai:for(const coude of poles)for(const cible of cibles){
    poserMain(c,b,cible,normale,doigts,coude,1,1.04)
    const reste=Math.max(dansTete(c,k),masque(c,k)?.01:-9)
