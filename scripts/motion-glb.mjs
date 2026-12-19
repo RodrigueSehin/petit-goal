@@ -2,6 +2,7 @@
 // head draws per actor. Vertex colours and named expressions survive the conversion.
 import {MeshoptEncoder as codec,MeshoptSimplifier as simplify} from 'meshoptimizer'
 import {center,inset,eyes,oldEyes} from './orbit.mjs'
+import {bouche,formes} from './bouche.mjs'
 import {solidify,dye,corrections} from './doublure.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -76,7 +77,8 @@ function shapes(x,y,z,smile,blink,focus){
  const mouth=y<.112&&z>.13
  const brow=y>.246,delta=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t)
  // La clé Blink commune aux deux yeux reste dans players.glb ; le modèle de jeu n'a que Blink_L et Blink_R.
- const map={Smile:smile,Focus:focus,Blink_L:x>=0?blink:zero,Blink_R:x<0?blink:zero}
+ // Focus ne garde que les yeux et les sourcils : la bouche de concentration est la clé Pince (scripts/bouche.mjs).
+ const map={Smile:smile,Focus:mouth?zero:focus,Blink_L:x>=0?blink:zero,Blink_R:x<0?blink:zero}
  const moving=smile.some(v=>v!==0)||focus.some(v=>v!==0)
  map.Frown=mouth&&moving?[focus[0],focus[1]-.012*Math.abs(x)/.07,focus[2]]:zero
  map.BrowUp_L=brow&&moving&&x>0?[0,.011,0]:zero
@@ -189,7 +191,7 @@ for(let id=0;id<8;id++){
  }
  function build(target,parts,weighted,pattern){
   const positions=[],normals=[],colors=[],joints=[],weights=[],indices=[],morphs={}
-  const seam=new Map(),loops={},coudes={}
+  const seam=new Map(),loops={},coudes={},mouths={}
   if(pattern){
    const {vertices,triangles,hide}=pattern,masked=new Set(Object.values(hide).flat())
    const seen=new Map(),norm=normalsAt(vertices.map(v=>v.p),triangles)
@@ -231,6 +233,14 @@ for(let id=0;id<8;id++){
    const idx=face?original:simplify.simplify(original,xyz,3,Math.floor(original.length*fraction/3)*3,hairProxy?.12:.021)[0]
    const base=positions.length/3,used=new Map()
    const deltas=raw.targets?.map(t=>read(t.POSITION)),s=part.slice(-1)
+   // Bouches sculptées (scripts/bouche.mjs) : sommets de la bouche, retrouvés à leurs clés Smile et Focus.
+   const lipIndex=new Map(),lipPoints=[]
+   if(face&&deltas)for(const i of new Set(idx)){
+    const [x,y,z]=vec(xyz,i),ds=Array.from(vec(deltas[0],i)),df=Array.from(vec(deltas[2],i))
+    if(y<.112&&z>.13&&(ds.some(v=>v!==0)||df.some(v=>v!==0))){lipIndex.set(i,lipPoints.length);lipPoints.push([x,y,z,ds,df])}
+   }
+   const lips=lipPoints.length?bouche(id,lipPoints):null
+   if(lips&&lips.worst>4)throw Error('Bouche '+id+' : tracé non retrouvé ('+lips.worst.toFixed(2)+' mm²)')
    for(const i of idx){
     if(face&&seam.has(i)){indices.push(seam.get(i));continue}
     if(used.has(i)){indices.push(used.get(i));continue}
@@ -275,6 +285,10 @@ for(let id=0;id<8;id++){
       const list=morphs[key]??=[]
       if(v.some(c=>c!==0))list.push([ii,v])
      }
+     if(lips&&lipIndex.has(i))for(const key of Object.keys(formes)){
+      const v=lips.delta(lipIndex.get(i),key)
+      if(v.some(c=>Math.abs(c)>1e-6))(mouths[key]??=[]).push([ii,v])
+     }
     }
    }
   }
@@ -291,8 +305,8 @@ for(let id=0;id<8;id++){
    attributes.WEIGHTS_0=attr(new Uint8Array(weights),'VEC4',true)
   }
   const p={attributes,material:0,indices:attr(new Uint16Array(indices),'SCALAR',false,'TRIANGLES')},m={primitives:[p],name:target.name}
-  // Les formes du coude viennent après celles du visage : leurs numéros ne bougent pas.
-  if(Object.keys(morphs).length)Object.assign(morphs,coudes)
+  // Les bouches sculptées et les formes du coude viennent après celles du visage : leurs numéros ne bougent pas.
+  if(Object.keys(morphs).length)Object.assign(morphs,mouths,coudes)
   if(Object.keys(morphs).length){
    m.extras={targetNames:Object.keys(morphs)}
    p.targets=Object.values(morphs).map(list=>{

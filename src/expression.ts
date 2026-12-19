@@ -22,12 +22,13 @@ export function eyelids(id:number){
  let seed=(31+id*421)>>>0
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  let next=.58+random()*3.2,previous=0,paired=false,count=0
- return (time:number)=>{
+ return (time:number,rate=1)=>{
   if(time<previous||time-previous>120){next=time+.42+random()*3;paired=false}
   previous=time
   while(time>next+battement.total){
    paired=!paired&&(++count+id)%11===0
-   next+=paired?.27:4.01+random()*1.82
+   // `rate` < 1 rapproche les battements (effort soutenu).
+   next+=paired?.27:(4.01+random()*1.82)*rate
   }
   return paupiere(time-next)
  }
@@ -43,8 +44,14 @@ const lienDe=(face:object)=>liens.get(face)??(liens.set(face,{ouvre:0}),liens.ge
  * 16 par minute au repos, 30 en course, 48 après un sprint. */
 export const cadence=(charge:number)=>.27+.53*clip(charge)
 
+/** Bouches sculptées (scripts/bouche.mjs), par ordre de priorité quand plusieurs
+ * états se cumulent. `Calme` prend ce qui reste : en jeu, la bouche de repos
+ * sculptée (un sourire chez la plupart des visages) n'apparaît plus que dans les menus. */
+export const bouches=['Joie','Moue','Grimace','Pince','Souffle','Calme'] as const
+
 // `down` est le poids signé des clés Lid_L et Lid_R rendu par `gaze` : 1 pour
-// 10° de regard vers le bas, −0,8 pour 8° vers le haut.
+// 10° de regard vers le bas, −0,8 pour 8° vers le haut. `rush` (0 à 1) est
+// l'effort brusque : tacle, plongeon, joueur taclé.
 export function expression(face:MorphInstance|null|undefined,id:number){
  const blink=eyelids(id)
  const lien=face?lienDe(face):null
@@ -55,10 +62,12 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const index=names.indexOf(key)
   if(index>=0)current[index]=Math.max(low,Math.min(1,value))
  }
+ const sculpted=names.includes('Calme')
  let previous=-1,charge=0,phase=id*1.7,held=0,extra=-9,slow=1,wasSad=false,wasSurprise=false,nextQuirk=2+id%5,quirkSide=id%2
+ let wasRush=0,wasJoy=0,wasCharge=0,grim=0,inner=0
  let seed=(977+id*613)>>>0
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
- return (clock:number,smile:number,focus:number,effort=0,sad=false,surprise=false,down=0)=>{
+ return (clock:number,smile:number,focus:number,effort=0,sad=false,surprise=false,down=0,rush=0)=>{
   if(!face)return
   const dt=clock-previous,jump=previous<0||dt<0||dt>.28
   const mix=jump?1:1-Math.exp(-dt/.074)
@@ -67,26 +76,34 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   current.fill(0)
   // Charge d'effort : monte en 4 s de sprint, retombe en 12 s. Elle règle la
   // cadence du souffle et l'arrivée tardive du froncement.
-  const demand=clip(Math.max(1.9*effort,.45*focus))
+  const demand=clip(Math.max(1.9*effort,.45*focus,rush))
   charge+=(demand-charge)*(1-Math.exp(-d/(demand>charge?1.6:5)))
   phase+=d*cadence(charge)*2*Math.PI
+  // Horloge des clignements : elle avance jusqu'à 1,8 fois plus vite sous l'effort (battements plus fréquents).
+  inner=jump?clock:inner+d*(1+.6*charge)
   const breath=Math.sin(phase)
   // Concentration : les clignements attendent la fin du geste, puis un
   // battement part dans les 300 ms qui suivent.
-  const intent=step(.78,.95,focus)
+  const intent=step(.78,.95,focus)*(1-clip(2*rush))
   if(intent>.5)held=clock
   else if(held>0&&clock-held>.12&&clock-held<.3&&clock-extra>1){extra=clock;slow=1}
   if(sad&&!wasSad){extra=clock+.25;slow=1.5}
   wasSad=sad
   if(surprise&&!wasSurprise)extra=-9
   wasSurprise=surprise
-  const shut=Math.max(blink(clock)*(1-intent),paupiere(clock-extra,slow))
-  const joy=clip(smile)
-  const cry=smile>.92?.5+.18*Math.sin(8*clock+id):0
-  const grin=smile*(1-cry)
+  // Battements réflexes : à l'entrée d'un effort brusque et au premier éclat de joie.
+  const joy=clip(smile),laugh=step(.85,1,smile)
+  if(rush>.5&&wasRush<=.5&&clock-extra>.6){extra=clock;slow=1}
+  if(laugh>.5&&wasJoy<=.5&&clock-extra>.6){extra=clock+.12;slow=1.2}
+  // et quand le souffle devient court (la charge d'effort passe 0,6).
+  if(charge>=.6&&wasCharge<.6&&clock-extra>.6){extra=clock;slow=1}
+  wasRush=rush;wasJoy=laugh;wasCharge=charge
+  // Grimace tenue un peu après l'effort brusque (la détente prend 0,4 s).
+  grim=Math.max(clip(rush),grim-d/.4)
+  const shut=Math.max(blink(inner)*(1-intent),paupiere(clock-extra,slow))
   const strain=step(.6,1,charge)
   // Micro-mouvements : fréquences sans rapport simple entre elles, déphasées par joueur.
-  const squint=.02+.015*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy*(1-cry)
+  const squint=.02+.015*Math.sin(1.257*clock+3.1*id)+.1*strain+.12*intent+.19*joy+.08*laugh+.26*grim
   // En plongée ou de loin le regard demande d'écarter les paupières : poids négatif, sauf pendant un clignement.
   const lid=Math.max(shut,clip(squint)*(surprise?0:1))-(lien?.ouvre??0)*(1-shut)
   if(names.includes('Blink_L')){pose('Blink_L',lid,-.5);pose('Blink_R',lid,-.5)}
@@ -94,27 +111,35 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   // Les paupières suivent le regard ; la déception les abaisse, la surprise découvre l'iris.
   const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.5:0))*(1-shut)
   pose('Lid_L',follow,-.8);pose('Lid_R',follow,-.8)
-  // Souffle : bouche à peine entrouverte au repos, nettement en course, grande après un sprint.
-  const air=.03+.6*charge+(.025+.2*charge)*breath
-  const exertion=clip(air+.35*Math.max(0,effort-.5))*(1-smile)*(1-.85*intent)
-  const recover=step(.55,.9,charge)*(1-clip(3*effort))*Math.max(0,breath)
-  pose('Smile',grin+(sad||surprise?0:(.04+.03*Math.sin(.565*clock+1.3*id))*(1-clip(4*focus))))
-  // En course la bouche s'ouvre à chaque expiration, d'autant plus que la charge est haute.
-  pose('Shout',cry+Math.max(0,effort-.73)*1.45+(.28*recover+.34*charge*clip(3*effort)*(.5+.5*breath))*(1-smile)*(1-intent))
-  pose('Surprise',Number(surprise)*.84)
-  pose('Focus',focus*(1-Math.min(1,1.6*exertion))*(sad?.2:1))
-  pose('Frown',sad?.95:0)
-  pose('Effort',exertion*(1-.6*Number(surprise))+(sad?.12*Math.max(0,Math.sin(.9*clock+id)):0))
-  pose('BrowDown',sad?.55:focus*.41+.35*strain)
+  // Souffle : à chaque expiration la bouche s'ouvre, d'autant plus que la charge est haute.
+  const air=clip(.03+.02*breath+charge*(.55+.3*breath)+.2*clip(2.5*effort)*(.6+.4*breath))
+  if(sculpted){
+   // Bouches : chaque état prend sa part, dans l'ordre de priorité, Calme le reste.
+   const want:Record<typeof bouches[number],number>={
+    Joie:laugh*(.84+.16*Math.sin(9*clock+id)),Moue:sad?1:0,Grimace:grim,
+    Pince:intent*(1-.3*strain),Souffle:air*(1-intent),Calme:1}
+   let left=surprise?.2:1
+   for(const k of bouches){const w=Math.min(left,want[k]);left-=w;pose(k,w*(1-clip(2.5*smile*(1-laugh))))}
+   // Menus : le sourire du portrait.
+   pose('Smile',smile*(1-laugh))
+   pose('Surprise',Number(surprise)*.84)
+   // Sourcils : la clé BrowDown, jouée à l'envers, relève l'intérieur des sourcils (inquiétude, déception).
+   pose('Focus',.75*intent+.55*grim+.35*strain*(1-grim))
+   pose('BrowDown',sad?-.6:surprise?0:.45*intent+.7*grim+.2*air*(1-intent)+.4*strain+.15*focus*(1-grim),-1)
+  }else{
+   // Modèle de secours (players.glb) : trois clés seulement.
+   pose('Smile',smile)
+   pose('Focus',Math.max(focus,grim))
+  }
   // Sourcils : oscillation courte, dérive lente et, toutes les 4 à 9 s, un haussement d'un seul côté.
   if(clock>nextQuirk+.55||clock<nextQuirk-12){nextQuirk=clock+4+5*random();quirkSide=random()<.5?0:1}
   const raise=.25*smooth(clip(Math.min((clock-nextQuirk)/.12,(nextQuirk+.52-clock)/.3)))*(1-clip(2.5*focus))
-  const quirk=.12+.11*Math.sin(3.17*clock+2*id)
+  const quirk=(.12+.11*Math.sin(3.17*clock+2*id))*(1-grim)
   const drift=.06*Math.sin(.817*clock+.9*id)
-  const left=(id%2?quirk:.35*quirk)+drift+(quirkSide?0:raise)+.2*joy
-  const right=(id%2?.47*quirk:quirk)-drift+(quirkSide?raise:0)+.2*joy
-  pose('BrowUp_L',surprise?.97:sad?.3:cry*.58+left)
-  pose('BrowUp_R',surprise?.93:sad?.3:cry*.48+right)
+  const left=(id%2?quirk:.35*quirk)+drift+(quirkSide?0:raise)+.25*joy+.2*laugh
+  const right=(id%2?.47*quirk:quirk)-drift+(quirkSide?raise:0)+.25*joy+.2*laugh
+  pose('BrowUp_L',surprise?.97:sad?.45:left)
+  pose('BrowUp_R',surprise?.93:sad?.45:right)
   for(let i=0;i<names.length;i++){
     const direct=names[i].startsWith('Blink')||names[i].startsWith('Lid')
     const v=direct?current[i]:old[i]+(current[i]-old[i])*mix

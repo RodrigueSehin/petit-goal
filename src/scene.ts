@@ -497,7 +497,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       r.head.setLocalEulerAngles(hold?-tilt-7:-tilt*.58+1.8*breath,entry?-27*entry.yaw:-6*stride,-bank*.58)
       r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4+(waiting?.51:0)),
         Math.max(0,run-.51,strike,strain,Math.abs(dive)),p.team!==m.scorer&&goal||s?.result==='miss'&&i===taker,
-        !!caught||onPost!==0||s?.result==='save'&&guard===i,r.down)
+        !!caught||onPost!==0||s?.result==='save'&&guard===i,r.down,
+        Math.max(Math.abs(dive),bend,clamp(1.6*(p.slide??0),0,1),clamp(4*(p.stumble??0),0,1)))
       // Petits ressorts amortis. Les mèches suivent la rotation du crâne avec retard.
       if(r.hair){
         const drag=clamp(Math.sin(turn)*3.5,-1,1)

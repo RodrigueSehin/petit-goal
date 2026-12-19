@@ -145,10 +145,10 @@ test('Micro-mouvements • souffle à 16 par minute au repos, 48 après un sprin
  const rates=[],raises=[]
  for(let id=0;id<8;id++){
   const f=weights(id)
-  // Repos : 60 s. Le souffle se lit sur la clé Effort, autour de sa moyenne.
+  // Repos : 60 s. Le souffle se lit sur la bouche Souffle, autour de sa moyenne.
   const breathe=(from,seconds,effort,focus)=>{
    const samples=[]
-   for(let i=0;i<seconds*60;i++){f.update(from+i/60,0,focus,effort);samples.push(f.get('Effort'))}
+   for(let i=0;i<seconds*60;i++){f.update(from+i/60,0,focus,effort);samples.push(f.get('Souffle'))}
    const mean=samples.reduce((a,b)=>a+b)/samples.length
    let cycles=0
    for(let i=1;i<samples.length;i++)if(samples[i-1]<mean&&samples[i]>=mean)cycles++
@@ -179,7 +179,7 @@ test('Micro-mouvements • souffle à 16 par minute au repos, 48 après un sprin
   let peaks=0,a=0,b=0
   for(let i=0;i<360;i++){
    f.update(138+i/60,0,0,0)
-   const c=f.get('Effort')+f.get('Shout')
+   const c=f.get('Souffle')
    if(i>1&&b>a&&b>=c)peaks++
    a=b;b=c
   }
@@ -205,13 +205,16 @@ test('Expressions • concentration sans clignement, joie qui plisse les yeux, d
   let blinked=false
   for(let i=0;i<24;i++){f.update(6+i/60,0,0,0);blinked||=f.get('Blink_L')>.9}
   assert.ok(blinked,'battement après la frappe')
-  // Joie : sourire, yeux plissés, sourcils relevés, paupières des deux côtés.
-  for(let i=0;i<60;i++)f.update(10+i/60,.9,0,0)
-  assert.ok(f.get('Smile')>.8&&f.get('Blink_L')>=.15&&f.get('Blink_R')>=.15&&f.get('BrowUp_L')>.15)
-  // Déception : coins de la bouche abaissés, sourcils rapprochés sans colère, paupières basses.
+  // Joie franche (célébration) : grande bouche ouverte, yeux plissés, sourcils relevés.
+  for(let i=0;i<60;i++)f.update(10+i/60,1,0,0)
+  assert.ok(f.get('Joie')>.65&&f.get('Smile')<.05&&f.get('Blink_L')>=.15&&f.get('Blink_R')>=.15&&f.get('BrowUp_L')>.15)
+  // Menus : le sourire du portrait, sans bouche sculptée.
+  for(let i=0;i<60;i++)f.update(11+i/60,.6,0,0)
+  assert.ok(Math.abs(f.get('Smile')-.6)<.01&&f.get('Calme')<.01&&f.get('Joie')<.01)
+  // Déception : coins de la bouche abaissés, intérieur des sourcils relevé, paupières basses.
   let low=0
   for(let i=0;i<60;i++){f.update(20+i/60,0,0,0,true);low=Math.max(low,f.get('Lid_L'))}
-  assert.ok(f.get('Frown')>.7&&f.get('BrowDown')>.45&&f.get('BrowDown')<.6&&low>.4)
+  assert.ok(f.get('Moue')>.9&&f.get('BrowDown')< -.5&&low>.4)
   // Surprise : l'iris est découvert.
   let open=0
   for(let i=0;i<30;i++){f.update(30+i/60,0,0,0,false,true);open=Math.min(open,f.get('Lid_L'))}
@@ -225,5 +228,39 @@ test('Expressions • concentration sans clignement, joie qui plisse les yeux, d
   f.update(42,0,0,0,false,false,.5);const a=f.get('Lid_L')
   f.update(42+1/60,0,0,0,false,false,-.5)
   assert.ok(a-f.get('Lid_L')>.6*(1-f.get('Blink_L')))
+ }
+})
+
+test('Bouches • une par action, jamais plus d’une bouche entière à la fois',()=>{
+ const mouths=['Joie','Moue','Grimace','Pince','Souffle','Calme']
+ for(let id=0;id<8;id++){
+  const f=weights(id)
+  for(const k of mouths)assert.ok(f.names.includes(k),k)
+  const hold=(from,args,seconds=3)=>{let most=0;for(let i=0;i<seconds*60;i++){f.update(from+i/60,...args);most=Math.max(most,mouths.reduce((a,k)=>a+f.get(k),0))};assert.ok(most<1.001,'somme '+most)}
+  // Repos : bouche fermée et détendue (plus le sourire sculpté).
+  hold(0,[0,0,0],6);assert.ok(f.get('Calme')>.9&&f.get('Smile')<.01)
+  // Course soutenue : la bouche s'ouvre au souffle.
+  let open=0;for(let i=0;i<360;i++){f.update(10+i/60,0,.73,.49);if(i>180)open=Math.max(open,f.get('Souffle'))}
+  assert.ok(open>.8,'souffle '+open)
+  // Frappe : lèvres pincées et sourcils bas.
+  hold(20,[0,1,.6],1);assert.ok(f.get('Pince')>.6&&f.get('BrowDown')>.4)
+  // Tacle, plongeon : grimace, yeux serrés.
+  hold(30,[0,.6,0,false,false,0,1],1);assert.ok(f.get('Grimace')>.9&&f.get('Blink_L')>.25&&f.get('BrowDown')>.6)
+  // La grimace retombe en moins d'une demi-seconde.
+  hold(31,[0,0,0],1);assert.ok(f.get('Grimace')<.05)
+ }
+})
+
+test('Battements réflexes • à l’effort brusque, à la joie et quand le souffle devient court',()=>{
+ for(let id=0;id<8;id++){
+  const f=weights(id)
+  const shut=(from,args,seconds)=>{let n=0,down=false;for(let i=0;i<seconds*120;i++){f.update(from+i/120,...args);const c=f.get('Blink_L')>.9;if(c&&!down)n++;down=c};return n}
+  shut(0,[0,0,0],1)
+  assert.ok(shut(1,[0,.6,0,false,false,0,1],.4)>=1,'effort brusque')
+  shut(2,[0,0,0],2)
+  assert.ok(shut(4,[1,0,0],.6)>=1,'joie')
+  // Course : au moins un battement pendant que la charge passe 0,6 (vers 1,7 s de course).
+  shut(20,[0,0,0],20)
+  assert.ok(shut(40,[0,.64,.43],2.8)>=1,'course')
  }
 })
