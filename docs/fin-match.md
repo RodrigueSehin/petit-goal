@@ -42,6 +42,10 @@ Les deux aperçus des tenues alternaient sur le terrain toutes les 55 ms, même 
 
 Le vainqueur, tirs au but compris, célèbre avec [quatre gestes](../src/resultPose.ts) selon la composition de l’équipe. Sur un nul, deux joueurs de chaque camp se tiennent au calme. Avec les mouvements réduits, la pose reste fixe. La remise du trophée après une finale gagnée conserve sa propre mise en scène.
 
+Les poignets suivent un arc autour de l’épaule. Le coude se plie vers l’extérieur et le haut du bras reste couvert quand la manche remonte. Cette limite de recul de la manche vaut uniquement pendant les poses de victoire. Pendant [la cérémonie](../src/cup/ceremony.ts), les partenaires s’écartent du capitaine et passent des applaudissements aux bras levés à des instants différents. Les deux mains du capitaine suivent le socle pendant la levée.
+
+Les tests du [bilan](../tests/resultPose.test.mjs) et de [la cérémonie](../tests/ceremonie.test.mjs) utilisent les modèles du jeu. Ils vérifient la forme du coude, la jonction entre le tissu et le bras, la distance aux tempes et l’espace entre les joueurs pendant le saut et sur la photo.
+
 ## Fabrication et vérification
 
 [Le relevé](../src/ui/report.ts) s’exécute après chaque pas de 1/120 s. Il conserve les indices des joueurs et les nombres nécessaires au bilan. L’invité vérifie les bornes des valeurs avant de reprendre le relevé de l’hôte. [Les écrans](../src/ui/endScreens.ts) utilisent les noms locaux, les écussons des équipes, le portrait rendu par la scène et [les traductions](../src/ui/endText.ts). Les couleurs des maillots décorent les cartes. Les libellés restent sur un fond de contraste indépendant des équipes. Les trois boutons du résultat mesurent au moins 48 px en hauteur.

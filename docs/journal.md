@@ -1,5 +1,16 @@
 # Journal du projet
 
+## 19 décembre 2026 · Terrains, météo et gestes de victoire
+
+1. Le [README anglais](../README.md) présente le jeu et son lancement. Le [guide complet en français](guide/README.md) reste disponible. La [licence](../LICENSE) et sa copie distribuée passent en anglais. La [version française d’origine](guide/LICENSE.fr.txt) reste archivée avec le guide.
+2. Au premier lancement du match ou de l’entraînement, le [son](sons.md) démarre après l’interaction du joueur. Les effets sont à 80 %, le public à 40 % et la musique à 0 %. Le navigateur conserve le choix de couper le son et les volumes personnalisés.
+3. Chez Mado retrouve son enseigne et garde la cour d’accueil. [Chez LN](stades/chezln.md) devient un onzième terrain distinct à Yaoundé, avec terrasse et atelier vitré. Le tirage Surprise et celui des sept terrains distincts d’une coupe l’incluent. Le stade réutilise les quinze répliques de Yaoundé, sans dépense de crédits. Pour le jeu en Wi-Fi, les deux joueurs doivent recharger la page pour utiliser le protocole 7.
+4. Au Camp TSF, [les quatre flaques](stades.md) opposent une résistance progressive aux deux équipes, jusqu’à environ 6 % en course et 10,5 % au sprint. Les appuis, les glissades et le ballon déclenchent des rides, des éclaboussures et des sons au contact de l’eau. Un ballon en vol passe librement.
+5. [La météo et l’éclairage](eclairage.md) suivent deux réglages indépendants. Le joueur peut garder l’après-midi et enchaîner les trois lumières avec N ou le clic du stick gauche. Le terrain, les silhouettes et le ballon ressortent mieux de nuit. Le réglage de coupe reste propre au match. La pluie permanente de Londres laisse place au même tirage que sur les autres terrains.
+6. Une averse légère est possible dans 35 % des matchs. Elle commence entre 60 et 100 secondes dans quatre cas sur cinq, entre 10 et 36 secondes sinon. Les 15 à 29 secondes de jeu incluent les deux fondus. Les appareils en réseau partagent le tirage. Les exercices, les penalties et les célébrations restent dégagés.
+7. Pour [les victoires](fin-match.md), les poignets suivent les épaules et les manches conservent le contact avec le bras. Les joueurs s’écartent et lèvent les bras en décalé autour du capitaine. Le squelette et les gestes en jeu sont conservés.
+8. Contrôles dans Chromium sur la version autonome, au clavier, avec une manette simulée et aux formats téléphone en portrait et paysage. Vérification du son par mesure du signal audio. Contrôle visuel à Chez LN sous les trois lumières et sur une finale simulée à Douala, remportée 7 à 1 par les Sans-Frein de New Bell.
+
 ## 19 décembre 2026 · Jongles et bilan de match
 
 1. La révision part de `main` au commit `1ebaf3b`. Les GLB, le squelette à 66 os, la couche corps, la course et les contacts de semelle du jeu sont conservés.
