@@ -421,6 +421,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
     if(close)for(const [i,rig] of rigs.entries()){
       if(!rig.entity.enabled)continue
+      // Joie des buteurs, déception des autres (le héros a déjà son visage, même horloge).
+      rig.mood(clock,m.players[i].team===m.scorer?1:0,0,0,m.players[i].team!==m.scorer)
       incarner(rig,i,idleCloth,dt,false,0,null,{celebration:true})
       rig.cloth?.(idleCloth,dt,rig.stride,true,false)
       for(let j=0;j<2;j++)rig.grip(j,celebrationGrip(variant,lensTime,j,i===hero))
@@ -495,7 +497,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(caught)r.entity.getWorldTransform().transformPoint(pos.set(0,1.18+.02*breath,.407),heldBall)
       if(hold&&pose)r.entity.getWorldTransform().transformPoint(pos.set(0,pose.height,pose.depth),heldBall)
       r.head.setLocalEulerAngles(hold?-tilt-7:-tilt*.58+1.8*breath,entry?-27*entry.yaw:-6*stride,-bank*.58)
-      r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4+(waiting?.51:0)),
+      r.mood(clock,0,Math.min(1,run*.6+strike+strain+stance*.4+(waiting?.51:0)+(m.owner===i&&!m.isKeeper(i)?.3:0)),
         Math.max(0,run-.51,strike,strain,Math.abs(dive)),p.team!==m.scorer&&goal||s?.result==='miss'&&i===taker,
         !!caught||onPost!==0||s?.result==='save'&&guard===i,r.down,
         Math.max(Math.abs(dive),bend,clamp(1.6*(p.slide??0),0,1),clamp(4*(p.stumble??0),0,1)))

@@ -259,7 +259,7 @@ for(let id=0;id<8;id++){
      x=sx+(x-sx)*k;y=sy+(y-sy)*k;z=sz+(z-sz)*k
     }
     positions.push(...sums(weighted?world[part]:zero,[x,y,z]).map(round))
-    normals.push(...Array.from(vec(normal,i),v=>Math.round(v*512)/512))
+    normals.push(...(lips&&lipIndex.has(i)?lips.normal(x,y):Array.from(vec(normal,i))).map(v=>Math.round(v*512)/512))
     if(jawline)colors.push(87,0,0,255)
     else colors.push(...Array.from(color.subarray(i*4,i*4+4),v=>Math.round(v/257)))
     if(weighted){

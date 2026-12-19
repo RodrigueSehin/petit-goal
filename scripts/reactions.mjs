@@ -20,7 +20,15 @@ function film({city,frame,kind,rate}){
     const v=frame<rate*.5?0:frame<rate*2?4.35:frame<rate*3.9?5.8:0
     actor.fx=0;actor.fz=1;actor.vz=v;actor.vx=0
   }
-  if(kind==='visages'){actor.fx=0;actor.fz=1;m.ball.x=actor.x+1.4*Math.sin(frame*.13);m.ball.z=actor.z+3;m.ball.y=1.2}
+  if(kind==='visages'){
+    // Cinq temps, comme en match : repos les yeux sur le ballon, sprint, frappe,
+    // tacle glissé, récupération. Le visage réagit par src/expression.ts, rien n'est posé à la main.
+    const t=frame/rate,run=t>=.85&&t<2.2
+    actor.fx=0;actor.fz=1;actor.vx=0;actor.vz=run?5.8:0;actor.sprinting=run
+    actor.kick=t>=2.4&&t<2.72?2.72-t:0
+    actor.slide=t>=3.3&&t<4.1?1:0;actor.lunge=t>=3.3&&t<3.62?3.62-t:0
+    m.ball.x=actor.x+1.4*Math.sin(frame*.13);m.ball.z=actor.z+3;m.ball.y=t<2.2?1.2:.3
+  }
   if(kind==='ramasseurs'&&frame>0)for(let i=0;i<120/rate;i++)m.update(1/120)
   if(kind==='public'){
     m.scorer=0;m.events.length=0

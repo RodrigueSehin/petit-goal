@@ -18,16 +18,16 @@ const rest=id=>Object.fromEntries(Object.entries(repos).map(([k,v])=>[k,v[id]]))
 /** Bouches cibles, en millimètres du tracé de players.py, à partir de la bouche de repos `r`.
  * Le relevé des coins (`smirk`) est en mm au bord de la bouche, négatif vers le bas. */
 export const formes={
- // Repos détendu : bouche fermée, coins à peine relevés, propres à chaque visage.
- Calme:r=>({width:.9*r.width,smirk:.35*r.smirk,top:-96,opening:Math.min(2,r.opening),teeth:0,tongue:0}),
+ // Repos détendu : lèvres closes, coins ni relevés ni tombants.
+ Calme:r=>({width:.84*r.width,smirk:0,top:-97,opening:0,teeth:0,tongue:0}),
  // Souffle de l'effort : bouche ouverte en ovale, dents du haut visibles, coins tombants.
- Souffle:()=>({width:52,smirk:-8,top:-89,opening:46,teeth:12,tongue:5}),
+ Souffle:()=>({width:58,smirk:-10,top:-87,opening:62,teeth:13,tongue:6}),
  // Grimace : bouche large, dents serrées découvertes, coins tirés vers le bas.
- Grimace:()=>({width:80,smirk:-18,top:-88,opening:20,teeth:30,tongue:0}),
+ Grimace:()=>({width:84,smirk:-22,top:-87,opening:24,teeth:40,tongue:0}),
  // Joie franche : grand sourire ouvert, dents et langue.
- Joie:()=>({width:82,smirk:34,top:-84,opening:52,teeth:17,tongue:20}),
+ Joie:()=>({width:90,smirk:40,top:-82,opening:64,teeth:18,tongue:22}),
  // Déception : bouche fermée, étroite, coins nettement abaissés.
- Moue:()=>({width:50,smirk:-19,top:-99,opening:0,teeth:0,tongue:0}),
+ Moue:()=>({width:52,smirk:-24,top:-99,opening:0,teeth:0,tongue:0}),
  // Concentration : lèvres pincées, bouche étroite et droite.
  Pince:()=>({width:38,smirk:-6,top:-101,opening:0,teeth:0,tongue:0}),
 }
@@ -70,7 +70,14 @@ export function bouche(id,points){
  const depth=(x,y)=>basis(x,y).reduce((a,b,i)=>a+b*coef[i],0)
  const worst=Math.max(...fit.map(b=>b.e))
  const surface=Math.max(...points.map(([x,y,z])=>Math.abs(depth(x,y)-z)))
- return {worst,surface,fit,delta(i,key){
+ // Normale de la peau sous la bouche : les bandes de la bouche fermée sont plates au repos
+ // (dents et langue d'épaisseur nulle) et leur normale d'origine est quelconque.
+ const normal=(x,y)=>{
+  const e=1e-4,gx=(depth(x+e,y)-depth(x-e,y))/(2*e),gy=(depth(x,y+e)-depth(x,y-e))/(2*e)
+  const l=Math.hypot(gx,gy,1)
+  return [-gx/l,-gy/l,1/l]
+ }
+ return {worst,surface,fit,normal,delta(i,key){
   const [x,y]=points[i],{u,k}=fit[i]
   const [xr,yr]=profil(r,id,u,k),[xn,yn]=profil(formes[key](r),id,u,k)
   const X=x+(xn-xr)/1000,Y=y+(yn-yr)/1000

@@ -112,7 +112,7 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const follow=(surprise?-.8:Math.max(-.8,Math.min(1,down))+(sad?.5:0))*(1-shut)
   pose('Lid_L',follow,-.8);pose('Lid_R',follow,-.8)
   // Souffle : à chaque expiration la bouche s'ouvre, d'autant plus que la charge est haute.
-  const air=clip(.03+.02*breath+charge*(.55+.3*breath)+.2*clip(2.5*effort)*(.6+.4*breath))
+  const air=clip(.03+.02*breath+charge*(.5+.3*breath)+.6*clip(2.5*effort)*(.8+.2*breath))
   if(sculpted){
    // Bouches : chaque état prend sa part, dans l'ordre de priorité, Calme le reste.
    const want:Record<typeof bouches[number],number>={
@@ -125,7 +125,7 @@ export function expression(face:MorphInstance|null|undefined,id:number){
    pose('Surprise',Number(surprise)*.84)
    // Sourcils : la clé BrowDown, jouée à l'envers, relève l'intérieur des sourcils (inquiétude, déception).
    pose('Focus',.75*intent+.55*grim+.35*strain*(1-grim))
-   pose('BrowDown',sad?-.6:surprise?0:.45*intent+.7*grim+.2*air*(1-intent)+.4*strain+.15*focus*(1-grim),-1)
+   pose('BrowDown',sad?-.75:surprise?0:.6*intent+.8*grim+.2*air*(1-intent)+.4*strain+.35*clip(2.5*effort)+.15*focus*(1-grim),-1)
   }else{
    // Modèle de secours (players.glb) : trois clés seulement.
    pose('Smile',smile)
@@ -136,10 +136,10 @@ export function expression(face:MorphInstance|null|undefined,id:number){
   const raise=.25*smooth(clip(Math.min((clock-nextQuirk)/.12,(nextQuirk+.52-clock)/.3)))*(1-clip(2.5*focus))
   const quirk=(.12+.11*Math.sin(3.17*clock+2*id))*(1-grim)
   const drift=.06*Math.sin(.817*clock+.9*id)
-  const left=(id%2?quirk:.35*quirk)+drift+(quirkSide?0:raise)+.25*joy+.2*laugh
-  const right=(id%2?.47*quirk:quirk)-drift+(quirkSide?raise:0)+.25*joy+.2*laugh
-  pose('BrowUp_L',surprise?.97:sad?.45:left)
-  pose('BrowUp_R',surprise?.93:sad?.45:right)
+  const left=(id%2?quirk:.35*quirk)+drift+(quirkSide?0:raise)+.25*joy+.45*laugh
+  const right=(id%2?.47*quirk:quirk)-drift+(quirkSide?raise:0)+.25*joy+.45*laugh
+  pose('BrowUp_L',surprise?.97:sad?.5:left)
+  pose('BrowUp_R',surprise?.93:sad?.5:right)
   for(let i=0;i<names.length;i++){
     const direct=names[i].startsWith('Blink')||names[i].startsWith('Lid')
     const v=direct?current[i]:old[i]+(current[i]-old[i])*mix
