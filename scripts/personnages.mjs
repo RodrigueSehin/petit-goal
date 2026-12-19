@@ -192,10 +192,11 @@ function kit(options){
     }
   }
   function place(p,x,z,fx=1,fz=0){Object.assign(p,{x,z,vx:0,vz:0,dx:0,dz:0,fx,fz})}
-  function show(cast,ball){
+  // keep : le niveau de détail reste celui que frame a choisi (films de match).
+  function show(cast,ball,keep=false){
     for(const [i,r] of rigs.entries()){
       if(cast&&!cast.includes(i)){r.entity.enabled=false;if(shadows[i])shadows[i].enabled=false}
-      else if(r.entity.enabled)r.lod?.(false)
+      else if(r.entity.enabled&&!keep)r.lod?.(false)
     }
     for(const k of ['ring','partnerRing'])if(H[k])H[k].enabled=false
     if(!ball)for(const k of ['ball','ballShadow','lostBall'])if(H[k])H[k].enabled=false
@@ -424,6 +425,52 @@ function kit(options){
       input(c){const s=c.m.spot;return s&&s.tick===s.strike-11?{...N(),dive:PENALTY.dive}:N()},
       second:c=>c.n===0?{...N(),shot:PENALTY.shot}:N()},
   }
+  // ── prises ajoutées pour la relecture : appuis, distance de match, cheveux.
+  // Appuis : caméra immobile à 40 cm du sol, posée sur l'endroit de l'appui
+  // décisif (positions lues dans le journal de Match, identiques avant et après).
+  const APPUIS={frappe:[5.6,1],freinage:[-3.95,2],demiTour:[3.05,2],course:[-1.07,2],gardien:[-20.08,.2]},MATCH_PACE=.2
+  const feet=(x,z,extra={})=>({az:20,d:1.9,h:.4,y:.2,...extra,fixed:{x,z}})
+  Object.assign(films,{
+    'appuis-frappe':{...films.frappe,slow:.5,skip:.5,cam:feet(APPUIS.frappe[0],APPUIS.frappe[1])},
+    'appuis-freinage':{...films.freinage,slow:.5,skip:.7,cam:feet(APPUIS.freinage[0],APPUIS.freinage[1])},
+    'appuis-demi-tour':{...films['demi-tour'],slow:.35,skip:.8,cam:feet(APPUIS.demiTour[0],APPUIS.demiTour[1])},
+    // Allers-retours : le coureur traverse le champ quatre fois.
+    'appuis-course':runner(0,-4,c=>c.t<0?N():N({x:Math.floor(c.t/1.25)%2?-1:1}),{lead:.4,cam:feet(APPUIS.course[0],APPUIS.course[1],{d:2.3})}),
+    'appuis-repos':{...films.repos,cam:feet(-6,2,{d:1.6})},
+    'appuis-gardien':{...films['gardien-attente'],cam:feet(APPUIS.gardien[0],APPUIS.gardien[1],{az:70,d:2.9,h:.45,y:.25})},
+  })
+  // Distance de match : les huit joueurs jouent, au ralenti pour les autres
+  // (mode entraînement de Match), sous la caméra de frame, vue par défaut.
+  function crowd(m,id){
+    m.training=true
+    m.kickoffPending=false
+    // Placement d'attaque placée : les huit joueurs dans le champ de la caméra
+    // du jeu, sauf le gardien du camp opposé au ballon.
+    for(const [q,x,z,fx] of [[0,-2,0,1],[1,3.5,5.5,1],[2,-18.5,0,1],[6,-7,-4.5,1],[3,5.5,-3.5,-1],[4,9,3.5,-1],[7,13,-4.5,-1],[5,19.3,0,-1]])place(m.players[q],x,z,fx,0)
+    for(const q of m.players)if(q.team!==m.players[id].team)m.trainingSpeed[q.id]=MATCH_PACE
+    give(m,id)
+  }
+  const matchFilms={
+    'match-course':{id:0,ball:true,cast:null,game:true,lead:.6,setup:m=>crowd(m,0),
+      input:c=>c.t<.3?N():c.t<1.5?N({x:1}):c.t<2.4?N({x:1,sprint:true}):c.t<3.1?N():N({x:-1,z:.35})},
+    'match-actions':{id:0,ball:true,cast:null,game:true,lead:.6,setup:m=>crowd(m,0),
+      input(c){
+        const {m,t,p}=c,mate=m.players[1]
+        if(c.tick(2.2)&&m.owner===1)m.pass(mate,0)
+        if(c.tick(1.2)){const dx=mate.x-p.x,dz=mate.z-p.z,l=Math.hypot(dx,dz)||1;return N({x:dx/l,z:dz/l,pass:true})}
+        if(c.tick(3.4))return N({x:1,z:-.2,shoot:true})
+        return t<.3||t>3.6?N():N({x:m.owner===0||t>1.4?1:.5})
+      }},
+  }
+  for(const [name,def] of Object.entries(matchFilms))films[name]=films[name+'-mobile']=def
+  // Cheveux en course : tête et épaules de trois quarts dos, départ, sprint,
+  // freinage, demi-tour. Un film par famille de coupe, profils choisis comme
+  // les planches cheveux-<coupe>.
+  const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').toLowerCase()
+  for(const h of B.haircuts())films['cheveux-course-'+slug(h.hair)]={id:h.id,squads:h.squads,ball:false,lead:.6,
+    cam:{az:-125,d:1.55,h:1.72,y:1.5,on:'head',rate:60},
+    setup(m,c){place(c.p,-12,1);freeze(m,[h.id]);if(m.isKeeper?.(h.id))m.roaming=true},
+    input:c=>c.t<.5?N():c.t<1.2?N({x:1}):c.t<2.5?N({x:1,sprint:true}):c.t<3.3?N():N({x:-1,sprint:true})}
   B.films=()=>Object.keys(films)
   let take
   function advance(c,dt,steps){
@@ -449,14 +496,15 @@ function kit(options){
     if(i===0){
       const def=films[name]
       if(!def)throw Error('Film inconnu '+name)
-      B.squads.setSquads(0,1)
+      B.squads.setSquads(...(def.squads??[0,1]))
       S.timeOfDay?.(false)
       const m=match(def.control),c={m,def,n:0,t:0,p:m.players[def.id],events:[]}
       c.tick=s=>c.n===Math.round((s+(def.lead??.4))*120)
       def.setup(m,c)
       m.active=def.id
       take=c
-      for(let k=0;k<Math.round((def.lead??.4)*60);k++)advance(c,1/60,2)
+      // skip : le film commence plus tard sans décaler le scénario (prises d'appuis).
+      for(let k=0;k<Math.round(((def.lead??.4)+(def.skip??0))*60);k++)advance(c,1/60,2)
     }
     const c=take,{m,def}=c,slow=def.slow??1
     if(i>0){
@@ -469,8 +517,16 @@ function kit(options){
     const scored=m.phase==='goal'&&'goalCast' in def
     const seen=net?null:scored?def.goalCast:def.cast===undefined?[def.id]:def.cast
     // Un ballon tenu par un joueur masqué disparaît avec lui.
-    show(seen,def.ball&&!(seen&&m.owner>=0&&!seen.includes(m.owner)))
-    if(!net){
+    show(seen,def.ball&&!(seen&&m.owner>=0&&!seen.includes(m.owner)),!!def.game)
+    const fixed=(options.cam?{...def.cam,...options.cam}:def.cam)?.fixed
+    if(!net&&def.game){
+      // Caméra du jeu : frame l'a déjà posée.
+    }else if(!net&&fixed){
+      const v=options.cam?{...def.cam,...options.cam}:def.cam
+      cam.camera.fov=37
+      cam.setPosition(fixed.x+v.d*Math.sin(v.az*rad),v.h,fixed.z+v.d*Math.cos(v.az*rad))
+      cam.lookAt(fixed.x,v.y,fixed.z)
+    }else if(!net){
       const v=options.cam?{...def.cam,...options.cam}:def.cam,l=landmarks(def.id),target=v.on?l[v.on]:l.root
       const k=c.eye?1-Math.exp(-(v.rate??9)*slow/rate):1
       c.eye??={x:target.x,z:target.z}
@@ -561,7 +617,9 @@ async function films(kind){
   let count=0
   for(const name of names){
     const t=Date.now(),frames=mkdtempSync(join(cache,'film-'))
-    await fresh(filmSize.width,filmSize.height)
+    // Films de match « -mobile » : format téléphone 390 × 844.
+    const size=name.endsWith('-mobile')?phone:filmSize
+    await fresh(size.width,size.height)
     const journal=[]
     for(let i=0;i<RATE*LENGTH;i++){
       writeFileSync(join(frames,i+'.jpg'),bytes(await page.evaluate(([n,i,r])=>window.banc.film(n,i,r),[name,i,RATE])))
@@ -647,8 +705,9 @@ async function apercu(){
     execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',join(where,file),'-vf',
       "select='"+Array.from({length:n},(_,i)=>'eq(n\\,'+Math.round((from+step*(i+.5))*RATE)+')').join('+')+"'",'-vsync','0','-q:v','3',join(frames,'%02d.jpg')])
     const shots=readdirSync(frames).sort().map(f=>join(frames,f))
-    const wide=info.width>1200
+    const wide=info.width>1200,tall=info.height>info.width
     await sheet(shots,shots.map((_,i)=>(from+step*(i+.5)).toFixed(2).replace('.',',')+' s'),dest,
+      tall?{columns:wide?3:6,width:wide?520:260,title:name+' — '+tag+(wide?' (avant | après)':'')}:
       {columns:wide?2:n<=6?3:4,width:wide?960:480,title:name+' — '+tag+(wide?' (avant | après)':'')})
     rmSync(frames,{recursive:true,force:true})
     count++
