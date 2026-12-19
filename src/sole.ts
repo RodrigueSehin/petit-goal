@@ -97,7 +97,7 @@ export function shoeVertices(entity:Entity){
 }
 /** Pas de rassemblement à l'arrêt : distance qui le déclenche (m), durée (s), hauteur du pied (m), et longueur
  * qui manque à la jambe avant qu'il parte (en deçà, le talon ou la pointe se lève de quelques degrés). */
-export const PAS={seuil:.15,duree:.2,hauteur:.06,marge:.012,
+export const PAS={seuil:.15,duree:.2,hauteur:.085,marge:.012,
  /** Temps d'arrêt (s) pendant lequel les pieds restent où le freinage les a mis, talon arrière levé, avant de se rassembler. */
  attente:.22}
 /** Appui déplacé pendant qu'il est tenu (demi-tour, joueur poussé) : le pied le rejoint en un petit pas au lieu de sauter. */
