@@ -207,6 +207,8 @@ function keyframe(values:number[],t:number){
 }
 /** Suite du mouvement après un arrêt et un départ : durée de la trace en secondes, vitesse qui vaut 1, effets en mètres et en degrés. */
 export const FREIN={duree:.8,vitesse:5.5,bassin:.12,dos:16}
+/** Écart des genoux vers l'extérieur (m) quand le joueur est accroupi après un arrêt ou pendant un demi-tour. */
+export const GENOUX=.05
 export const ELAN={duree:.3,vitesse:5.5,bassin:.035,dos:6}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
@@ -475,6 +477,9 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
       const shinTarget=aimToe(rest,lateral,pelvis+hip.y-y,z,knee,tap)
       shinAngle+=(shinTarget-shinAngle)*tap
     }
+    // Accroupi à l'arrêt ou au demi-tour : les genoux s'ouvrent dans l'axe des pieds au lieu de rentrer.
+    const ouvre=Math.min(1,frein+(pieds?1:0))*GENOUX
+    if(ouvre>0)knee.x+=side*ouvre
     swing.setFromDirections(rest.normalize(),knee.normalize())
     orient.setFromAxisAngle(Vec3.UP,wrap(foot.yaw-heading)*deg)
     local.mul2(bodyInv,orient).mul(swing)
