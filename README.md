@@ -14,7 +14,7 @@ Développé par [LN](https://lndev.me/). [Jouer sur le site](https://petitgoal.l
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Les Mboms du Bloc et les Têtus du Carrefour ouvrent le bal chez Mado. **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
-Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion.
+Dans **2J**, joue sur le même appareil ou choisis **Sur le même Wi-Fi**. Une personne touche **Créer une partie**, l’autre **Rejoindre**. Chacun choisit ensuite son équipe. Sur deux appareils, les invitations demandent une connexion Internet et un [service de mise en relation configuré](docs/reseau.md#hébergement). Le jeu à deux sur un appareil fonctionne hors connexion. Deux chantiers sont prêts mais pas encore branchés au jeu : [Neon](neon/README.md) (Postgres) pour la partie rapide, les joueurs en ligne, les profils et les classements, et [un relais en direct](relay/README.md) pour jouer entre inconnus.
 
 **Commandes → Combos** montre les deux gestes de chaque enchaînement avec les touches du support sélectionné. Pour le une-deux, redemande le ballon dès son départ, avant que ton partenaire le contrôle.
 
