@@ -5,15 +5,17 @@
 - Maintenir **Tir** pendant 0,58 s. Zeca déclenche son pointu après 0,25 s. La recharge de **12 secondes** est partagée par toute l’équipe. Appuyer brièvement conserve l’action ordinaire.
 - En défense, maintenir **Tacle** avec Teddy pour glisser. Avec un autre défenseur, si le ballon adverse est dans le dernier tiers, la même commande prépare la parade du gardien lorsque son profil le permet.
 - Avec Luz, préparer la reprise sur la passe puis attaquer un ballon à plus de 1,2 m près du but. Avec Darcy, viser le premier rebond. Une tentative hors de la fenêtre de contact ne dépense pas la recharge spéciale.
-- Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les pouvoirs de parade nécessitent un gardien en poste. Les pénaltys et les tirs au but bloquent les spéciales des deux équipes.
+- Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les parades nécessitent un gardien en poste dans La Santé. Pendant les tirs au but, les spéciales des deux équipes sont bloquées.
 
 ### Les deux équipes de Biyem-Assi
 
-La version de départ comptait déjà huit gestes. Yvan et Brice occupent les cages alors que le cahier des charges leur réserve aussi Flèche et Cloche. Ils conservent leurs passes historiques. Les deux nouvelles relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
+Dans La Santé, Yvan et Brice gardent les cages. Dans Petit Goal, ils jouent dans le champ à la place de Nono et Grâce. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
 
 Nono et Grâce peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
 
 ## Au poste de gardien
+
+Pour essayer ces gestes avec le club de ton choix, ouvre **Entraînement → Pause → Exercices → Spéciales des gardiens**. Les onze leçons sont facultatives.
 
 Maintiens la commande indiquée **0,58 s**. L’entrée au clavier vaut aussi avec Espace. Sur manette, les boutons indiquent d’abord PlayStation puis Xbox. Les cinq actions avec possession partent après une prise. Pour les six parades, attends que l’adversaire entre dans ton dernier tiers. Si Teddy est sélectionné, passe d’abord sur un autre joueur pour lui laisser sa glissade.
 

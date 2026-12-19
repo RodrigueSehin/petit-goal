@@ -2,7 +2,9 @@
 
 ## À l’écran
 
-Après le coup de sifflet, le bandeau reste visible pendant 1,5 seconde, dont 0,3 seconde d’entrée. Une victoire mène au tableau final. Lors d’une égalité dans La Santé ou le 2-0 du dimanche, le match passe par trois écrans avant le premier tir.
+Après le coup de sifflet, le bandeau reste visible pendant 1,5 seconde, dont 0,3 seconde d’entrée. En **Petit Goal**, le tableau final apparaît après le troisième but d’une équipe ou au terme des trois minutes. À égalité, il indique un nul aux deux joueurs, sans séance ni vainqueur.
+
+Dans **La Santé**, le match dure trois minutes quel que soit le score. Une victoire mène au tableau final. En cas de nul, le match passe par trois écrans avant le premier tir.
 
 | Temps | Écran | Action |
 | --- | --- | --- |
@@ -13,7 +15,7 @@ Après le coup de sifflet, le bandeau reste visible pendant 1,5 seconde, dont 0,
 
 Un glissement sur un nom change sa place dans l’ordre des tireurs. Au clavier, placer le focus sur un nom puis utiliser les flèches verticales. À deux sur le même appareil, les deux listes sont modifiables en face à face. À distance, chaque joueur modifie son équipe. En solo, le jeu gère l’adversaire. Le quatrième tireur attend la mort subite. Les quatre tireurs passent avant que le premier puisse tirer à nouveau.
 
-La première présentation de la session va jusqu’au bout. Lors des séances suivantes, **Passer** permet de démarrer plus vite. Les pastilles sont vides avant le tir. Une coche signale un but et une croix indique un arrêt ou un tir manqué. Chaque symbole porte un libellé accessible. Le tableau ajoute une paire de cases à chaque nouvelle manche de mort subite, avec une limite de dix paires en tout. Le bandeau **Plus rattrapable** signale une victoire acquise avant les six premières tentatives.
+La première présentation de la session va jusqu’au bout. Lors des séances suivantes, **Passer** permet de démarrer plus vite. Les pastilles sont vides avant le tir. Une coche signale un but et une croix indique un arrêt ou un tir manqué. Chaque symbole porte un libellé accessible. Après trois tirs par camp à égalité, le tableau ajoute une paire de cases à chaque nouvelle manche de mort subite, avec une limite de dix paires en tout. Si le score est toujours à égalité, le résultat final est un nul. Le bandeau **Plus rattrapable** signale une victoire acquise avant les six premières tentatives.
 
 ## Lire le résultat
 
@@ -44,4 +46,4 @@ Pour rejouer les [contrôles de fin](../tests/endScreens.test.mjs) sur Node 22, 
 node --experimental-strip-types --test tests/endScreens.test.mjs
 ```
 
-Le test des 200 nuls avance les 504 pas de présentation à 60 images par seconde. Il vérifie la succession des panneaux et le premier tireur. Le test des 200 victoires répartit les équipes, les scores et les perspectives des deux joueurs. Il déclenche les buts au franchissement de la ligne et contrôle les six lignes prioritaires. Ces tests accélèrent le temps entre les buts. Ils vérifient le contenu produit pour les écrans, sans carte graphique ni appareil physique. Les autres contrôles portent sur les quatre règles, les passes décisives, les cartes, les gestes spéciaux, les tirs décisifs, le gardien, la transmission des données et les couleurs des symboles.
+Dans La Santé, le test des 200 nuls avance les 504 pas de présentation à 60 images par seconde. Il vérifie la succession des panneaux et le premier tireur. Le test des 200 victoires répartit les équipes, les scores et les perspectives des deux joueurs. Il déclenche les buts au franchissement de la ligne et contrôle les six lignes prioritaires. Ces tests accélèrent le temps entre les buts. Ils vérifient le contenu produit pour les écrans, sans carte graphique ni appareil physique. Dans Petit Goal, les tests vérifient que les scores 0-0, 1-1 et 2-2 à trois minutes donnent un nul en solo, en coopération et en face à face. Les autres contrôles portent sur les deux modes, les passes décisives, les cartes, les gestes spéciaux, les tirs décisifs, le gardien, la transmission des données et les couleurs des symboles.

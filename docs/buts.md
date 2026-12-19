@@ -31,7 +31,7 @@ Pour reproduire la coupe, lancer `node scripts/recul.mjs apres`. Les quatre pris
 
 ## Effets du but
 
-Depuis la refonte des effets, tout ce qui se dessine autour d'un but vit dans l'espace du terrain, avec la profondeur, dans la famille « buts » de [src/vfx](../src/vfx/familles/buts.ts). Le but est le sommet de la hiérarchie des effets ([effets.md](effets.md), palier 5) : c'est le seul moment où un effet peut remplir le cadre, parce que le jeu est arrêté. Le journal des passes et les décisions sont dans [renders/effets/passes/buts.md](renders/effets/passes/buts.md).
+Depuis la refonte des effets, tout ce qui se dessine autour d'un but vit dans l'espace du terrain, avec la profondeur, dans la famille « buts » de [src/vfx](../src/vfx/familles/buts.ts). Le but est le sommet de la hiérarchie des effets ([effets.md](effets.md), palier 5) : c'est le seul moment où un effet peut remplir le cadre, parce que le jeu est arrêté. Les [tests des effets de but](../tests/vfx-buts.test.mjs) vérifient notamment les buts décisifs dans les deux modes. Le journal des passes et des décisions est disponible dans [le rapport des effets](renders/effets/passes/buts.md).
 
 ### Minutage
 
@@ -59,7 +59,11 @@ Tout naît **derrière le ballon** vu de la caméra de filet : à 95 cm au moins
 
 Chaque palier garde les pièces des précédents et grossit de 14 % : formes, surface et durée sont strictement croissantes (essai). Un but ordinaire reste au-dessus d'un combo d'équipe qui ne marque pas (essai, toutes familles réunies).
 
-**But décisif** (`decisif` de `buts-regles.ts`), lu après le but dans l'état public du match, donc identique chez l'invité du Wi-Fi : en séance de tirs au but, le tir marqué qui clôt la séance ; en match chronométré, dans les trente dernières secondes, le but qui égalise ou donne un but d'avance ; au « 2-0 du dimanche », le but du 2-0 ; dans les formats au score, le but qui termine la partie. Jamais à l'entraînement.
+**But décisif**. Après un but, `decisif` dans `buts-regles.ts` lit le score et le temps partagés avec l’invité du Wi-Fi. À l’entraînement, aucun but ne déclenche cet effet. En match, trois situations le déclenchent.
+
+- Dans **Petit Goal**, le troisième but d’une équipe, à tout instant.
+- Dans **les deux modes**, à partir de 2 min 30 s de jeu, un but qui égalise ou donne un but d’avance à l’équipe qui marque.
+- Aux tirs au but de **La Santé**, le tir marqué qui donne la victoire.
 
 En séance, la caméra reste dans l'axe : l'éclatement part droit vers le fond, sans plan de célébration ; seul le tir qui gagne la séance fait tomber des confettis, devant la cage.
 

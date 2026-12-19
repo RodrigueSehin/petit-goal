@@ -35,9 +35,13 @@ Les deux relais sont de vrais ballons en jeu. Le ralenti à 60 % dure au maximum
 
 Ces mesures portent sur une attaque placée autour de dix mètres du but avec une première passe ouverte. Elles ne prédisent pas le score d’un match. La série défensive place ensuite un adversaire sur la ligne du premier relais. Les 11 enchaînements peuvent être coupés.
 
+## Travailler les combos
+
+Dans [la cour de Mado](commandes.md#la-cour-de-mado), les étapes 7 à 12 enchaînent la jauge, les quatre petits combos et l’attaque de l’équipe choisie à l’accueil. Pour les leçons de combos, regarde la démonstration puis reproduis le geste face à une défense immobile. Face à la défense active, vise trois réussites en cinq essais. Une fois l’attaque réussie, le parcours passe à la défense. Pour essayer une autre attaque, ouvre **Pause → Exercices → Attaques des clubs**. Les 11 clubs y figurent, y compris le tien.
+
 ## Refaire les mesures
 
-Le [banc de tests](../tests/combos.test.mjs) rejoue les entrées réelles et les séquences du moteur. Les 27 démonstrations et les exercices utilisent les mêmes commandes. Les 200 buts alternent les deux camps, deux formats d’écran, cinq animations, le Chrono et le Dimanche. Les gardiens n’apparaissent plus dans le plan du trio.
+Le [banc de tests](../tests/combos.test.mjs) rejoue les entrées réelles et les séquences du moteur. Les démonstrations et les exercices utilisent les mêmes commandes. Les 200 buts de La Santé couvrent les deux camps, deux formats d’écran et cinq animations. Les gardiens n’apparaissent plus dans le plan du trio.
 
 La campagne longue ajoute 30 graines pour chaque couple de difficulté et de contrôle. Le pilote vert conduit pendant 1,5 s avant de passer et tire dans les douze derniers mètres. La disponibilité est le premier instant où la commande est autorisée pour le camp humain. Le pilote ne la consomme pas. Sur 180 matchs, il a pu la déclencher dans 127 cas (70,56 %), tous après 60 % du temps de jeu.
 
@@ -45,7 +49,7 @@ La campagne longue ajoute 30 graines pour chaque couple de difficulté et de con
 
 ## Effets
 
-Tout est dessiné sur le terrain par la famille « jeu » du système d'effets (`src/vfx/familles/jeu*.ts`), avec la profondeur : un joueur placé devant un repère le cache. Les règles communes sont dans la [Direction](effets.md#direction), les jugements image par image dans [renders/effets/passes/jeu.md](renders/effets/passes/jeu.md).
+Les effets de combo utilisent la famille [jeu](../src/vfx/familles/jeu.ts). Un joueur placé devant un repère le cache. La [direction des effets](effets.md#direction) présente les règles communes et les [tests de jeu](../tests/vfx-jeu.test.mjs) contrôlent le rendu. Le compte rendu image par image est disponible dans [le rapport des effets](renders/effets/passes/jeu.md).
 
 **Repères de passe (palier 0).** Anneau du receveur de 1,05 m, blanc cassé, et second anneau qui se referme avec la distance du ballon. Ils n'existent que pendant le vol de la passe.
 

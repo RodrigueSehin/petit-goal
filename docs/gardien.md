@@ -2,10 +2,12 @@
 
 | Format | Dans les buts |
 |---|---|
-| La Santé et 2-0 du dimanche | Un gardien par camp en plus des trois joueurs de champ |
-| Trois buts et petit goal | Aucun gardien en jeu courant |
-| Penalty ou séance | Le gardien désigné par la simulation pour le duel |
-| Entraînement | Selon le format de l’exercice |
+| La Santé | Un gardien par camp en plus des trois joueurs de champ |
+| Petit Goal | Aucun gardien. Avec les équipes de départ, Yvan et Brice jouent dans le champ |
+| Tirs au but après un nul dans La Santé | Le gardien désigné par la simulation pour le duel |
+| Entraînement | Un gardien par camp sur grand terrain |
+
+Pour essayer la sortie d’Yvan, ouvre **Entraînement → Pause → Exercices → Les bases → Gardien volant**. Le chapitre **Spéciales des gardiens** donne accès aux [11 gestes de gardien](specials.md#au-poste-de-gardien) sans devoir terminer le parcours.
 
 ## Du départ de la balle à la relance
 

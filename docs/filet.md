@@ -2,12 +2,12 @@
 
 ## Comportement attendu
 
-Les cages mesurent 5,80 × 2,60 m pour les modes chronométrés, 2,50 × 1,10 m en Petit Goal et 1,65 × 0,85 m en mini. Au sol, la profondeur est de 1 m. Sur les deux petites cages, des tubes blancs relient les pieds et remontent en diagonale. La profondeur à la traverse se réduit à 14 cm. La longueur du panneau incliné détermine le nombre de mailles. Le déplacement vertical du toit décroît avec sa profondeur pour éviter une boucle au-dessus du cadre. Le centre du ballon recule en fonction de la hauteur sur la pente et de la déformation locale du tissu. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
+Les cages mesurent 5,80 × 2,60 m dans La Santé et 1,65 × 0,85 m en Petit Goal. Dans les deux cas, la profondeur au repos vaut 80 % de la hauteur de la cage au sol et 44 % à la traverse. Sur les petites cages, des tubes blancs relient les pieds et remontent en diagonale. La longueur du panneau incliné détermine le nombre de mailles. Le déplacement vertical du toit décroît avec sa profondeur pour éviter une boucle au-dessus du cadre. Le centre du ballon recule en fonction de la hauteur sur la pente et de la déformation locale du tissu. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
 
 | Événement | Mouvement visible |
 | --- | --- |
-| But | À 0,065 s du début du plan, le ballon arrive au fond. Le tissu se creuse à la hauteur et à la position latérale du tir. La poche atteint environ 71 cm sur les grands buts, 60 cm en Petit Goal et 52 cm en mini vers 0,18 s. Le filet revient en avant et l’onde gagne les flancs et le toit. |
-| Poteau | Les pieds des poteaux restent ancrés. Le cadre avant vibre, avec un premier déplacement en haut de 4,5 cm sur les grands buts, 3,4 cm en Petit Goal et 2,6 cm en mini. Une onde se propage sur le flanc frappé puis atteint le fond. |
+| But | À 0,065 s du début du plan, le ballon arrive au fond. Le tissu se creuse à la hauteur et à la position latérale du tir. À force moyenne, la poche atteint environ 71 cm dans La Santé et 52 cm en Petit Goal vers 0,18 s. Le filet revient en avant et l’onde gagne les flancs et le toit. |
+| Poteau | Les pieds des poteaux restent ancrés. Le cadre avant vibre, avec un premier déplacement en haut de 4,5 cm dans La Santé et 2,6 cm en Petit Goal. Une onde se propage sur le flanc frappé puis atteint le fond. |
 | Barre | Le cadre vibre et le toit se soulève au voisinage du ballon. L’effet se propage vers l’arrière. |
 | Fin du mouvement | Les oscillations s’atténuent progressivement. Le choc du cadre dure 0,84 s au maximum. L’effet du but dure jusqu’à 1,12 s si le plan se poursuit. Un changement de taille réinitialise la cage. |
 
@@ -45,7 +45,7 @@ L’onde est calculée à partir du temps et de la distance au choc. Cette appro
 | 0,5 (référence, valeur par défaut) | 71 cm | × 1 | × 1 |
 | 1 | 81 cm | × 1,3 | × 1,25 |
 
-La famille d’effets « buts » ([src/vfx/familles/buts.ts](../src/vfx/familles/buts.ts)) appelle `netForce` à chaque but avec la vitesse du ballon à l’image d’avant (le but la remet à zéro) : 8 m/s ou moins donne 0, 26 m/s ou plus donne 1. L’invité du Wi-Fi reçoit cette vitesse au tiers de mètre par seconde : sa poche peut différer de quelques millimètres, sans autre conséquence. La profondeur du ballon affiché suit la poche (`ballDepth`) : un tir fort s’enfonce donc de 10 cm de plus, toujours devant le premier obstacle de chaque stade. À 0,5 les sommets sont exactement ceux d’avant : les essais de `tests/filet.test.mjs` n’ont pas changé. `tests/vfx-buts.test.mjs` vérifie aux forces 0 et 1, dans les trois formats, qu’aucun sommet n’entre dans le ballon, que le filet revient au repos et que le ballon reste devant le décor.
+La famille d’effets « buts » ([src/vfx/familles/buts.ts](../src/vfx/familles/buts.ts)) appelle `netForce` à chaque but avec la vitesse du ballon à l’image d’avant (le but la remet à zéro) : 8 m/s ou moins donne 0, 26 m/s ou plus donne 1. L’invité du Wi-Fi reçoit cette vitesse au tiers de mètre par seconde : sa poche peut différer de quelques millimètres, sans autre conséquence. La profondeur du ballon affiché suit la poche (`ballDepth`) : un tir fort s’enfonce donc de 10 cm de plus, toujours devant le premier obstacle de chaque stade. À 0,5 les sommets sont exactement ceux d’avant : les essais de `tests/filet.test.mjs` n’ont pas changé. `tests/vfx-buts.test.mjs` vérifie aux forces 0 et 1, sur les deux cages de match et une taille intermédiaire réservée aux essais, qu’aucun sommet n’entre dans le ballon, que le filet revient au repos et que le ballon reste devant le décor.
 
 ## Vérification
 
@@ -56,6 +56,6 @@ node --experimental-strip-types --test tests/filet.test.mjs
 ./node_modules/.bin/tsc --noEmit
 ```
 
-Les treize tests couvrent les trois formats, la direction du but, les coutures, la localisation de la poche, le retour au repos, les chocs sur les flancs, la barre à 30 et 60 images par seconde et le redimensionnement. Le contrôle des lucarnes et tirs bas compare les sommets du filet à la sphère du ballon à douze instants du plan. Il ne couvre pas chaque point de chaque triangle entre deux images.
+Les treize tests couvrent les trois tailles de test, la direction du but, les coutures, la localisation de la poche, le retour au repos, les chocs sur les flancs, la barre à 30 et 60 images par seconde et le redimensionnement. Le contrôle des lucarnes et tirs bas compare les sommets du filet à la sphère du ballon à douze instants du plan. Il ne couvre pas chaque point de chaque triangle entre deux images.
 
-Pour la revue visuelle, essayer un tir au ras du sol, un tir en lucarne et un tir sur chaque partie du cadre. Vérifier le départ de l’onde du bon côté, l’absence de jour entre le cadre et le filet, puis la visibilité du retour élastique avant le changement de plan à 0,69 s. Refaire la passe sur les deux cages et en mini.
+Pour la revue visuelle, essayer un tir au ras du sol, un tir en lucarne et un tir sur chaque partie du cadre. Vérifier le départ de l’onde du bon côté, l’absence de jour entre le cadre et le filet, puis la visibilité du retour élastique avant le changement de plan à 0,69 s. Refaire la passe dans les deux modes.
