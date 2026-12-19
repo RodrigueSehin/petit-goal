@@ -83,7 +83,8 @@ export function impact(ctx:Ctx,x:number,z:number,from:number,to:number,life:numb
     const d=ctx.pool.draft(),s=k?1:1.3
     d.cell=IMPACT;d.mode=PLANE;d.x=x;d.y=k?.052:.046;d.z=z;d.size=from*s;d.grow=Math.min(1.8,to*s);d.life=life;d.step=24;d.fadeOut=.3
     d.rot=rot+(k?0:.63);d.priority=KEY
-    if(k){d.r=CREME[0];d.g=CREME[1];d.b=CREME[2]}else{d.r=r;d.g=g;d.b=b}
+    // Dessous, la teinte du club assombrie : l'étoile claire ressort même sur un sol pâle.
+    if(k){d.r=CREME[0];d.g=CREME[1];d.b=CREME[2]}else{d.r=r*.42;d.g=g*.42;d.b=b*.42}
     ctx.pool.add()
   }
 }
@@ -171,7 +172,8 @@ effet('jeu.arret',(ctx,at)=>{
 })
 /** Tacle debout réussi : étoile au sol sous le ballon, gerbe du sol vers le porteur. `dx,dz` : du tacleur vers le porteur. */
 effet('jeu.tacle',(ctx,at)=>{
-  impact(ctx,at.x,at.z,.6,1.3,.12,at.r,at.g,at.b)
+  // À côté du contact : sous les deux corps, l'étoile ne se voyait pas et couvrait le ballon.
+  impact(ctx,at.x-at.dz*.75,at.z+at.dx*.75,.6,1.3,.12,at.r,at.g,at.b)
   seme(ctx,at.id,at.x+at.dx*.3,at.z+at.dz*.3,at.dx,at.dz,ctx.n(6),1.7,NORMAL)
   ctx.feel.shake('light')
 })

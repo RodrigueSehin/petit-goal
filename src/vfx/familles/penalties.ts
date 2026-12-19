@@ -147,8 +147,9 @@ effet('penalties.frappe',(ctx,at)=>{
   // ballon et quatre images après son départ : vue du tireur, elle le couvrirait sinon.
   if(soil!==GRASS){
     d=pool.draft()
-    d.x=at.x-sign*.1;d.y=.2;d.z=at.z;d.vx=-sign*1.4;d.vy=.5;d.cell=BOUFFEE;d.frames=3;d.step=12;d.delay=.065
-    d.size=.5;d.grow=.95;d.life=.36;d.drag=3;d.alpha=.85;d.priority=AMBIENT
+    // Basse et petite : la caméra derrière le tireur voit le ballon partir à travers elle.
+    d.x=at.x-sign*.1;d.y=.07;d.z=at.z;d.vx=-sign*1.4;d.vy=0;d.cell=BOUFFEE;d.frames=3;d.step=12;d.delay=.065
+    d.size=.32;d.grow=.6;d.life=.36;d.drag=3;d.alpha=.85;d.priority=AMBIENT
     d.r=tints[GROUND];d.g=tints[GROUND+1];d.b=tints[GROUND+2]
     pool.add()
   }

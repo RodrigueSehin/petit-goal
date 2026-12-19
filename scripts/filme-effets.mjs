@@ -240,16 +240,19 @@ async function tourne(prise){
     await prelude(page,m)
     const total=Math.round(m.duree*IPS),evts=[],ballon=[],porteur=[]
     const f=FORMATS[prise.format]
-    let pire={v:-1}
+    let pire={v:-1},dernier=-99
     for(let n=0;n<total;n++){
       const r=await page.evaluate(k=>window.__atelier.image(k),SOUS_PAS)
       if(r.erreurs.length)throw Error(r.erreurs[0])
       if(erreurs.length)throw Error(erreurs[0])
       if(r.etat!=='play')throw Error('Le jeu a quitté le match (état '+r.etat+')')
       for(const e of r.evts)evts.push({e:e.e,image:n})
+      if(r.evts.length)dernier=n
       const vue=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:90,optimizeForSpeed:true})
       writeFileSync(join(dir,String(n).padStart(4,'0')+'.jpg'),Buffer.from(vue.data,'base64'))
-      if(oui('couverture')&&n%3===0&&r.jeu){
+      // Une image sur trois, et chaque image dans le dixième de seconde qui suit un événement :
+      // un impact ne dure que quelques images.
+      if(oui('couverture')&&(n%3===0||n-dernier<=3)&&r.jeu){
         const c=await mesure(page,cdp,r,f)
         if(c){
           ballon.push(c.ballon)

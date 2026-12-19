@@ -189,8 +189,9 @@ function depart(at:At){
   const pool=K.pool
   let d=pool.draft()
   if(ball){
-    // Étoile d'impact à plat sous le ballon : il passe devant elle.
-    d.x=x;d.y=.055;d.z=z;d.mode=PLANE;d.cell=ECLAT;d.size=strike?1.2:.9;d.grow=strike?2.2:1.6;d.life=.1;d.step=24
+    // Étoile d'impact à plat sous le ballon, un peu devant le pied : plus
+    // grande, elle couvrait les jambes du tireur.
+    d.x=x+dx*.25;d.y=.055;d.z=z+dz*.25;d.mode=PLANE;d.cell=ECLAT;d.size=strike?.8:.6;d.grow=strike?1.5:1.15;d.life=.1;d.step=24
     d.fadeOut=.25;d.rot=K.rng.range(0,TAU);d.r=CR;d.g=CG;d.b=CB;d.priority=KEY
     pool.add()
     // Pas d'éclair additif au départ : placé entre le ballon et le tireur, il couvrait le tireur.
