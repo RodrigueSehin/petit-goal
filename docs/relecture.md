@@ -175,3 +175,28 @@ Corrections faites avant le tour 2 :
 - **Combo d'équipe** : le motif du club est posé au sol sous les trois joueurs et sous chaque relais, en plus de l'anneau.
 - **Nuit** : les teintes des effets remontent vers le clair la nuit (matériau commun), pour que poussière et impacts neutres ne disparaissent plus dans le sol.
 - Le banc ne mesure plus la couverture sur une image tenue par l'arrêt sur image : elle comparait l'image d'avant l'impact à l'état d'après.
+
+### Tour 2
+
+| # | Critère | Tour 1 | Tour 2 |
+|---|---|---|---|
+| 1 | Les moments forts se sentent | 3 | 3 |
+| 2 | Ballon et joueurs visibles | 3 | 3 |
+| 3 | Un seul style | 4 | 4 |
+| 4 | Chaque spéciale se reconnaît sans couleur | 3 | 3 |
+| 5 | Minutage net | 3 | 4 |
+| 6 | Hiérarchie juste | 3 | 4 |
+| 7 | Son (d'après les mesures) | 4 | 4 |
+| 8 | Confort et réduction | 3 | 3 |
+| 9 | Téléphone et vue de dessus | 3 | 2 |
+| 10 | Nuit et stades | 3 | 3 |
+| 11 | Fluide | 4 | 4 |
+
+Le relecteur confirme les corrections du tour 1 sur les clips refaits (filet du gardien au sol, plus d'éclair au départ, étoile du poteau sur le montant, motif du club sous les trois relais, nuit lisible). La note 2 sur le téléphone et une partie des 3 viennent de clips des paliers B et C tournés avant ces corrections, et des images des dix stades pas encore tournées : il n'a pas pu les juger.
+
+Corrections faites ensuite :
+
+- **Contraste du palier 1** : sous l'étoile claire, l'étoile du club est assombrie de moitié ; elle ressort sur les sols pâles (Londres).
+- **Ballon et joueurs** : l'étoile du tacle se pose à côté du contact, plus sous les deux corps ; l'étoile du départ d'une spéciale est plus petite et un peu devant le pied ; un seul grand anneau, qui se referme en 0,3 s, à la frappe finale d'un combo d'équipe ; la bouffée de la frappe d'un penalty reste au ras du sol, sous la ligne du ballon vu par la caméra du tireur.
+- **Spéciales discrètes en gris** : sillages de la Spirale, de la Cuillère et de l'Arrêt plus larges ; semis et balises de Pomme de pin, Arrêt, Cloche, Arc et Bol agrandis.
+- **Mesure** : le banc mesure la couverture du ballon sur chaque image du dixième de seconde qui suit un événement, en plus d'une image sur trois.
