@@ -234,6 +234,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 #overlay.frozen .signboard{flex:none}
 #overlay.frozen .tally span:before{box-shadow:inset 0 0 0 5em #00192477}
 #overlay.frozen .decisions button{min-height:44px}
+#overlay.frozen:not(.manual) #continue{min-height:48px;padding-block:7px}
 #matchPlayers{
   order:2;overflow:auto;scrollbar-width:thin;scrollbar-color:#72ddbb88 #002932;
   min-width:0;max-width:min(52vw,55em);max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -271,7 +272,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
   #matchPlayers .face{width:2.83em;height:2.83em}
   #matchPlayers strong{display:block;margin:.14em 0}
   #overlay .manual .signboard{align-self:center}
-  .frozen:not(.manual) .panel{max-height:74dvh}
+  .frozen:not(.manual) .panel{max-height:calc(74dvh + 6px)}
 }
 @media(orientation:landscape) and (max-height:480px){
   #overlay.frozen:not(.manual){gap:3vw;padding-inline:max(2.7vw,env(safe-area-inset-left)) max(2.7vw,env(safe-area-inset-right))}

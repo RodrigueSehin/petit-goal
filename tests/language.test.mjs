@@ -151,10 +151,32 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     await page.click('#clubs')
     await check('pgFixtureTitle','À l’affiche','Match setup')
     await page.click('[data-save]')
+    const checkResume=async()=>{
+      const b=page.locator('#continue')
+      await b.waitFor({state:'visible'})
+      const {height,top,bottom}=await b.evaluate(e=>({
+        height:e.offsetHeight,top:parseFloat(getComputedStyle(e).paddingTop),bottom:parseFloat(getComputedStyle(e).paddingBottom)
+      }))
+      assert.ok(height>=48&&top>=7&&bottom===top,'La reprise garde de la marge en haut et en bas')
+    }
     await page.click('#train')
     await page.waitForSelector('#practice')
+    assert.equal(await page.isVisible('#watchCombo'),false)
     await page.click('#pause')
     await check('title','Entraînement','Training')
+    await checkResume()
+    if(fr){
+      await page.click('#chapterPick')
+      await page.getByRole('option').nth(1).click()
+      await page.click('#startLesson')
+      await page.waitForSelector('#watchCombo:visible')
+      assert.match(await page.innerText('#task'),/À toi/)
+      await page.keyboard.press('h')
+      await page.waitForSelector('#watchCombo:has-text("Stop")')
+      await page.click('#watchCombo')
+      assert.match(await page.innerText('#task'),/À toi/)
+      await page.click('#pause')
+    }
     assert.equal(await page.locator('#matchPlayers article').count(),0)
     assert.equal(await page.locator('select').count(),0)
     await page.click('#chapterPick')
@@ -209,6 +231,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     await page.waitForSelector('body:not(.boot) #pause')
     await page.click('#pause')
     await page.waitForSelector('#matchPlayers article')
+    await checkResume()
     assert.equal(await page.locator('#matchPlayers article').count(),fr?8:6)
     if(locale==='en-GB'){
       const clock=await page.textContent('#timeLeft')
