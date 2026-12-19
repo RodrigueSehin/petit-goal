@@ -1,0 +1,218 @@
+[
+  {
+    "id": "b01",
+    "take": "A",
+    "frames": 120,
+    "visible": 120,
+    "tests": 57,
+    "mean": 0.00675,
+    "peak": 0.100564,
+    "margin": 0.313439,
+    "maxStep": 0.029329,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        188,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b02",
+    "take": "A",
+    "frames": 120,
+    "visible": 120,
+    "tests": 55,
+    "mean": 0.000511,
+    "peak": 0.006994,
+    "margin": 0.350096,
+    "maxStep": 0.04227,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        195,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b03",
+    "take": "A",
+    "frames": 120,
+    "visible": 120,
+    "tests": 53,
+    "mean": 0.015215,
+    "peak": 0.324966,
+    "margin": 0.372602,
+    "maxStep": 0.033956,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        199,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b04",
+    "take": "B",
+    "frames": 120,
+    "visible": 120,
+    "tests": 39,
+    "mean": 0.000338,
+    "peak": 0.004788,
+    "margin": 0.243284,
+    "maxStep": 0.040113,
+    "events": [
+      [
+        111,
+        "kick",
+        "boost"
+      ],
+      [
+        193,
+        "post"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b05",
+    "take": "B",
+    "frames": 120,
+    "visible": 120,
+    "tests": 39,
+    "mean": 0.013438,
+    "peak": 0.189889,
+    "margin": 0.3356,
+    "maxStep": 0.03014,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        191,
+        "save"
+      ]
+    ],
+    "score": [
+      0,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b06",
+    "take": "A",
+    "frames": 120,
+    "visible": 120,
+    "tests": 42,
+    "mean": 0.007619,
+    "peak": 0.146352,
+    "margin": 0.246308,
+    "maxStep": 0.019055,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        205,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b07",
+    "take": "A",
+    "frames": 120,
+    "visible": 120,
+    "tests": 42,
+    "mean": 0.005321,
+    "peak": 0.037538,
+    "margin": 0.297867,
+    "maxStep": 0.028323,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        205,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  },
+  {
+    "id": "b08",
+    "take": "B",
+    "frames": 120,
+    "visible": 120,
+    "tests": 56,
+    "mean": 0.005344,
+    "peak": 0.037087,
+    "margin": 0.33844,
+    "maxStep": 0.039706,
+    "events": [
+      [
+        117,
+        "kick",
+        "boost"
+      ],
+      [
+        191,
+        "goal"
+      ]
+    ],
+    "score": [
+      1,
+      0
+    ],
+    "decisive": false
+  }
+]
