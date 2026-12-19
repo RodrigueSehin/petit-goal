@@ -1,4 +1,4 @@
-import {bi} from '../../i18n.ts'
+import {bi,english} from '../../i18n.ts'
 // Famille « interface » sur le calque 2D : bulles du public. Seul reste
 // du calque qui appartient vraiment à l'écran. La bulle s'accroche à un
 // spectateur du bon camp quand il est à l'image, sinon au bord d'écran le
@@ -26,7 +26,7 @@ export function createInterface(){
   const p=new Float32Array(3)
   let nodes:(HTMLElement|null)[]|null=null,hud:HTMLElement|null=null
   let prior:Caption|null=null,fan=-1,step=-1,recheck=0
-  let label='',tagged=false,far=false,font='',fontSize=0,width=0
+  let label='',tagged=false,labelEnglish=english,far=false,font='',fontSize=0,width=0
   // Entrée et sortie de la bulle, au minutage des autres annonces : âge, sortie écoulée,
   // puis sa dernière place (centre, bas, pointe, hauteur) pour la laisser sortir sur place.
   const life=new Float32Array(2),last=new Float32Array(5)
@@ -156,7 +156,9 @@ export function createInterface(){
       const ax=p[0],ay=p[1]
       // Sans spectateur à l'image, ou repoussée loin de lui, la bulle dit d'où vient le cri.
       const tag=penalty||!anchored||far
+      if(tag&&labelEnglish!==english)label=''
       if(!label||tag!==tagged){
+        labelEnglish=english
         tagged=tag
         label=tag?bi('Public  ·  ','Crowd  ·  ')+speech.text:speech.text
         width=0

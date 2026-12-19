@@ -19,7 +19,7 @@ const poseNames:Record<typeof poses[number][0],string>={
 
 export function workshop(){
   return poses.map(([name,kind,t])=>({
-    name:english?poseNames[name]:name,
+    get name(){return english?poseNames[name]:name},
     preview:kind==='goal'||kind==='mini'?t:0,
     variant:Math.max(0,celebrationVariants.findIndex(v=>v.name===name)),
     runner:kind==='run',

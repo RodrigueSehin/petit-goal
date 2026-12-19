@@ -35,7 +35,8 @@ const squads:Club[]=[]
 function add(name:string,short:string,city:string,home:string,palette:[string,string,string],pattern:Shirt,players:[Entry,Entry,Entry,Entry]){
   const [primary,secondary,accent]=palette.map(c=>'#'+c)
   const id=squads.length
-  squads.push({id,name,short,city,home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
+  squads.push({id,name,short,get city(){return home==='london'?bi(city,'London'):city},
+    home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
 }
 add('Les Mboms du Bloc','Mboms','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
   ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],
@@ -64,7 +65,7 @@ add('Los Pillos de Fiorito','Pillos','Buenos Aires','buenos',['7c2141','f8e6b4',
 add('I Lampi del Vicolo','Lampi','Naples','naples',['319ed7','ffe542','123766'],'fanions',[
   ['Ciro','M',4,'boucles','vif','34232a'],['Rosa','F',3,'couettes','compact','542d24'],
   ['Nino','M',5,'court','solide','30282a'],['Elio','M',7,'cornrows','élancé','322735']])
-add('The Alley Foxes','Foxes',bi('Londres','London'),'london',['242339','fe782a','ede6d5'],'filet',[
+add('The Alley Foxes','Foxes','Londres','london',['242339','fe782a','ede6d5'],'filet',[
   ['Darcy','M',8,'afro','solide','201827'],['Reni','F',9,'tresses','élancé','302531'],
   ['Finn','M',2,'boucles','compact','834928'],['Jem','M',7,'locks','vif','342133']])
 add('Yoru no Neko','Neko','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[

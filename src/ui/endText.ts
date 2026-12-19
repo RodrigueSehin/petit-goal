@@ -1,4 +1,4 @@
-import {english} from '../i18n.ts'
+import {english,onLanguageChange} from '../i18n.ts'
 
 // Le match ne transporte que des identifiants. Toutes les phrases de fin
 // sont choisies sur l'appareil qui affiche le résultat.
@@ -86,4 +86,5 @@ export const matchCopy={
     tabScore:(a:number,b:number)=>`(${a} – ${b} pens)`,
   }
 }
-export const endText=english?matchCopy.en:matchCopy.fr
+export const endText={...(english?matchCopy.en:matchCopy.fr)}
+onLanguageChange(()=>Object.assign(endText,english?matchCopy.en:matchCopy.fr))

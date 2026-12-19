@@ -1,4 +1,4 @@
-import {english} from './i18n.ts'
+import {bi,english,onLanguageChange} from './i18n.ts'
 
 // Libellés fixes d'index.html, avant l'initialisation des écrans interactifs.
 // On conserve les icônes SVG et les espaces autour des balises imbriquées.
@@ -23,19 +23,28 @@ const labels:Record<string,string>={
   'Recommencer':'Restart','Menu principal':'Main menu'
 }
 
-if(english){
-  document.querySelector('meta[name="description"]')?.setAttribute('content',
-    'Play street football in Cameroon. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Goal.')
-  const texts=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
-  for(let node=texts.nextNode();node;node=texts.nextNode()){
-    if(node.parentElement?.closest('script,style,#loader,svg'))continue
-    const key=node.nodeValue!.trim()
-    if(Object.hasOwn(labels,key))node.nodeValue=node.nodeValue!.replace(key,labels[key])
-  }
-  for(const attr of ['aria-label','title']){
-    for(const el of document.querySelectorAll('['+attr+']')){
-      const key=el.getAttribute(attr)!
-      if(Object.hasOwn(labels,key))el.setAttribute(attr,labels[key])
-    }
+// Conserver les nœuds d'origine pour changer de langue sans toucher aux
+// textes ajoutés par la simulation (répliques et noms propres notamment).
+const bindings:(()=>void)[]=[]
+const texts=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
+for(let node=texts.nextNode();node;node=texts.nextNode()){
+  if(node.parentElement?.closest('script,style,#loader,svg'))continue
+  const text=node as Text,fr=text.data,key=fr.trim()
+  if(Object.hasOwn(labels,key))bindings.push(()=>{text.data=english?fr.replace(key,labels[key]):fr})
+}
+for(const attr of ['aria-label','title']){
+  for(const el of document.querySelectorAll('['+attr+']')){
+    const key=el.getAttribute(attr)!
+    if(Object.hasOwn(labels,key))bindings.push(()=>el.setAttribute(attr,bi(key,labels[key])))
   }
 }
+const description=document.querySelector<HTMLMetaElement>('meta[name="description"]')
+const original=description?.content??''
+function apply(){
+  document.title=bi('Petit Goal · Le jeu de foot de quartier','Petit Goal · Street football')
+  if(description)description.content=bi(original,
+    'Play street football in Cameroon. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Goal.')
+  for(const bind of bindings)bind()
+}
+apply()
+onLanguageChange(apply)

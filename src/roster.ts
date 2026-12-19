@@ -2,7 +2,7 @@ import { club, member, matchShirts, onSquads, tone } from './squads.ts'
 import { SIGNATURES } from './signatures.ts'
 import { portraits } from './portraits.ts'
 import { side, type Match } from './match.ts'
-import { bi } from './i18n.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 import { carte } from './vfx/ecran.ts'
 
 export const names=Array.from({length:8},(_,i)=>member(i).name)
@@ -25,7 +25,7 @@ export function roster(select:(index:number)=>void) {
     button.onclick=()=>select(i)
     return button
   })
-  let order:number[]=[]
+  let order:number[]=[],displayed=-1
   onSquads(()=>{
     for(const [i,b] of buttons.entries()){
       b.innerHTML=portraits[i]
@@ -50,13 +50,22 @@ export function roster(select:(index:number)=>void) {
     team.replaceChildren(...order.map(i=>buttons[i]))
     team.classList.toggle('fullSquads',keepers)
   }
-  function display(id:number){
-    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
+  function describe(id:number){
     el('club').textContent=(club(side(id)).id<2?club(side(id)).name:club(side(id)).short).toUpperCase()+'   /   0'+(order.indexOf(id)+1)+bi(' SUR 0',' OF 0')+order.length
+    el('moveDesc').textContent=SIGNATURES[id].effect
+  }
+  onLanguageChange(()=>{
+    if(displayed>=0&&!el('lineup').hidden)describe(displayed)
+    if(active>=0)activeName()
+    if(rushing>=0&&!el('rush').hidden)impactLabel()
+  })
+  function display(id:number){
+    displayed=id
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
+    describe(id)
     el('name').textContent=names[id]
     const skill=SIGNATURES[id]
     el('technique').textContent=skill.name
-    el('moveDesc').textContent=skill.effect
     el('study').innerHTML=portraits[id]
     el('lineup').style.setProperty('--accent',skill.color)
     el('lineup').classList.toggle('red',side(id)===1)
@@ -68,7 +77,13 @@ export function roster(select:(index:number)=>void) {
   return {arrange,display,cycle}
 }
 
-let active=-1,keeper=false
+let active=-1,keeper=false,rushing=-1
+function activeName(){
+  el('activeName').textContent=(names[active]??'')+(keeper?bi('  ·  Gardien','  ·  Keeper'):'')
+}
+function impactLabel(){
+  el('rush').querySelector('small')!.textContent=names[rushing]+' · '+SIGNATURES[rushing].sound
+}
 export function playerCard(game:Match,spot:boolean,id=game.active){
   const guarding=spot?id===game.keeper:game.isKeeper(id)
   el('activeCard').hidden=game.phase!=='play'||!names[id]
@@ -76,7 +91,7 @@ export function playerCard(game:Match,spot:boolean,id=game.active){
     active=id
     keeper=guarding
     el('face').innerHTML=portraits[id]??''
-    el('activeName').textContent=(names[id]??'')+(keeper?bi('  ·  Gardien','  ·  Keeper'):'')
+    activeName()
   }
 }
 
@@ -91,6 +106,7 @@ export function impact(game:Match) {
   rush.style.setProperty('--accent',SIGNATURES[id].color)
   rush.firstElementChild!.innerHTML=portraits[id]
   rush.querySelector('b')!.textContent=SIGNATURES[id].name
-  rush.querySelector('small')!.textContent=names[id]+' · '+SIGNATURES[id].sound
+  rushing=id
+  impactLabel()
   carte.ouvre(game)
 }

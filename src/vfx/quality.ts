@@ -17,7 +17,11 @@ export const BUDGETS:Record<Tier,Budget>={
   low:{particles:224,ribbons:2,points:16,additive:.09,density:.5,crowd:.35}
 }
 export const LEVELS:Level[]=['auto','high','low']
-export const LABELS:Record<Level,string>={auto:'Auto',high:bi('Élevée','High'),low:bi('Économie','Low')}
+export const LABELS:Record<Level,string>={
+  auto:'Auto',
+  get high(){return bi('Élevée','High')},
+  get low(){return bi('Économie','Low')}
+}
 export const qualityKey='pg.effects.quality'
 
 export type Device={mobile:boolean;cores:number;memory:number}

@@ -1,8 +1,10 @@
-import {english} from './i18n.ts'
+import {english,onLanguageChange} from './i18n.ts'
 import type {Match} from './match.ts'
 
 export const TOP=1
-export const viewNames=english?['Three-quarter view','Overhead view','Side view']:['Vue trois quarts','Vue de dessus','Vue de côté']
+const cameraLabels=()=>english?['Three-quarter view','Overhead view','Side view']:['Vue trois quarts','Vue de dessus','Vue de côté']
+export const viewNames=cameraLabels()
+onLanguageChange(()=>Object.assign(viewNames,cameraLabels()))
 export function cameraChoice(store?:Pick<Storage,'getItem'>){
   try{
     const n=store?.getItem('pg.camera')

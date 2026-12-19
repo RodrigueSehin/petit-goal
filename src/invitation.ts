@@ -1,13 +1,24 @@
-import { bi } from './i18n.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 
 export const codeFormat=/^[A-HJ-NP-Z2-9]{6}$/
-export const needInternet=bi('Connecte-toi à Internet pour trouver ton partenaire sur le site du jeu.','Connect to the Internet to find the other player on the game website.')
-export const unavailable=bi('Impossible de trouver ton partenaire pour le moment. Réessaie dans un instant.','Can’t find the other player right now. Try again in a moment.')
-export const unknownCode=bi('Code introuvable. Vérifie les lettres ou demande un nouveau code.','Code not found. Check the code or ask for a new one.')
-export const blocked=bi('Ce Wi-Fi bloque peut-être les appareils entre eux. Essaie le partage de connexion d’un téléphone.','This Wi-Fi network may block connections between devices. Try using a phone hotspot.')
-export class InvitationError extends Error {}
+export let needInternet:string,unavailable:string,unknownCode:string,blocked:string
+function messages(){
+  needInternet=bi('Connecte-toi à Internet pour trouver ton partenaire sur le site du jeu.','Connect to the Internet to find the other player on the game website.')
+  unavailable=bi('Impossible de trouver ton partenaire pour le moment. Réessaie dans un instant.','Can’t find the other player right now. Try again in a moment.')
+  unknownCode=bi('Code introuvable. Vérifie les lettres ou demande un nouveau code.','Code not found. Check the code or ask for a new one.')
+  blocked=bi('Ce Wi-Fi bloque peut-être les appareils entre eux. Essaie le partage de connexion d’un téléphone.','This Wi-Fi network may block connections between devices. Try using a phone hotspot.')
+}
+messages()
+onLanguageChange(messages)
+export class InvitationError extends Error {
+  readonly describe:()=>string
+  constructor(describe:()=>string){
+    super(describe())
+    this.describe=describe
+  }
+}
 export function failure(error:unknown){
-  return error instanceof InvitationError?error.message:!navigator.onLine?needInternet:unavailable
+  return error instanceof InvitationError?error.describe():!navigator.onLine?needInternet:unavailable
 }
 export function inviteURL(code:string) {
   return location.origin+location.pathname+'#partie='+code
@@ -32,11 +43,11 @@ export async function signal(action:string,fields:object={},abort?:AbortSignal):
       cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:cancel.signal,
       keepalive:action==='close',body:JSON.stringify({action,...fields})
     })
-    if(reply.status===403)throw new InvitationError(bi('Connecte les deux appareils au même Wi-Fi.','Connect both devices to the same Wi-Fi network.'))
-    if(reply.status===404)throw new InvitationError(unknownCode)
-    if(reply.status===409)throw new InvitationError(bi('Cette partie a déjà commencé. Demande un nouveau code.','This game has already started. Ask for a new code.'))
-    if(reply.status===429)throw new InvitationError(bi('Trop de demandes. Réessaie dans une minute.','Too many requests. Try again in a minute.'))
-    if(!reply.ok)throw new InvitationError(unavailable)
+    if(reply.status===403)throw new InvitationError(()=>bi('Connecte les deux appareils au même Wi-Fi.','Connect both devices to the same Wi-Fi network.'))
+    if(reply.status===404)throw new InvitationError(()=>unknownCode)
+    if(reply.status===409)throw new InvitationError(()=>bi('Cette partie a déjà commencé. Demande un nouveau code.','This game has already started. Ask for a new code.'))
+    if(reply.status===429)throw new InvitationError(()=>bi('Trop de demandes. Réessaie dans une minute.','Too many requests. Try again in a minute.'))
+    if(!reply.ok)throw new InvitationError(()=>unavailable)
     return await reply.json()
   }finally{
     clearTimeout(timeout)
@@ -52,7 +63,7 @@ export class InvitationSession {
   }
   async create(sdp:string,club:number,mode:string){
     const {code,key}=await this.request('create',{sdp,club,mode})
-    if(!code||!codeFormat.test(code)||!key)throw new InvitationError(unavailable)
+    if(!code||!codeFormat.test(code)||!key)throw new InvitationError(()=>unavailable)
     this.host={code,key}
     return code
   }
@@ -62,7 +73,7 @@ export class InvitationSession {
       if(sdp)return sdp
       await new Promise(resolve=>setTimeout(resolve,1000))
     }
-    throw new InvitationError(unavailable)
+    throw new InvitationError(()=>unavailable)
   }
   end(){
     this.controller.abort()

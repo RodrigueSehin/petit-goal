@@ -27,7 +27,7 @@ body:not([data-view=home]) #duo{display:none}
 }
 #duoDesk .duoLaunch{width:100%;text-transform:uppercase;font:400 1.35em var(--display);letter-spacing:.035em;transform:skew(-5deg)}
 #duoDesk .duoTabs button[aria-pressed=true],#duoDesk #duoSubmit{color:#082933;background:#70e6c1}
-.duoTable{display:grid;grid-template-columns:1.3fr .92fr 1fr;align-items:baseline;background:#05242c91;padding:.58em .72em;border-radius:.62em}
+.duoTable{--key:22px;display:grid;grid-template-columns:1.3fr .92fr 1fr;align-items:baseline;background:#05242c91;padding:.58em .72em;border-radius:.62em}
 .duoTable>*{padding:.32em 0;border-bottom:1px solid #dbf9dc29}
 .duoTable b{text-align:center}
 .duoTable .one{color:#ffda47}

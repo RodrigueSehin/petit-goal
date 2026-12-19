@@ -1,4 +1,4 @@
-import {bi} from '../i18n.ts'
+import {bi,onLanguageChange} from '../i18n.ts'
 // Effets qui appartiennent à l'écran et non au terrain : bandeau de but,
 // bandeau d'équipe, carte de spéciale, jauge de charge. Seul module de
 // la famille « interface » qui touche au DOM ; le style est dans
@@ -18,7 +18,7 @@ const PCT=Array.from({length:101},(_,i)=>i+'%')
 
 // Entiers et drapeaux seulement : les durées sont dans le tableau `wait`.
 let reduced=false,shown=true,away=false
-let goalPhase=0
+let goalPhase=0,goalVariant=0,goalAgainst=false
 let teamPhase=0,teamClub=-1,teamSide=-1,teamMatch:Match|null=null
 let cardPhase=0,cardStart=0,cardTick=0,cardY=-1,cardRight=false,cardMatch:Match|null=null
 // Carte pendant un arrêt de jeu : dernière lecture de l'horloge, durée de l'arrêt (ms), pas ajoutés.
@@ -42,6 +42,13 @@ function state(node:HTMLElement,fx:string){
   if(node.dataset.fx!==fx)node.dataset.fx=fx
   if(node.hidden)node.hidden=false
 }
+function shout(){
+  el('shout').textContent=goalAgainst?bi('Ils marquent !','They scored!'):CRIS[goalVariant]??CRIS[0]
+}
+onLanguageChange(()=>{
+  if(goalPhase)shout()
+  if(teamPhase)el('teamAction').firstElementChild!.textContent=plays[teamClub].name
+})
 
 /**
  * Bandeau de but, appelé à chaque image de match par scene.ts. `age` est
@@ -56,10 +63,11 @@ export function annonceBut(m:Match,age:number,nom:string,variant:number,reduit:b
   const flash=el('goalFlash')
   if(!phase){goalPhase=0;flash.hidden=true;return}
   if(!goalPhase){
-    const theirs=m.scorer===1
-    el('shout').textContent=theirs?bi('Ils marquent !','They scored!'):CRIS[variant]??CRIS[0]
+    goalAgainst=m.scorer===1
+    goalVariant=variant
+    shout()
     el('scoreFlash').textContent=nom+'   ★   '+(m.shootout?m.penaltyScore:m.score).join(' – ')
-    flash.classList.toggle('red',theirs)
+    flash.classList.toggle('red',goalAgainst)
     flash.style.setProperty('--fx-teinte',club(m.scorer).accent)
   }
   goalPhase=phase

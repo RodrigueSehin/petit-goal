@@ -1,4 +1,4 @@
-import {bi} from './i18n.ts'
+import {bi,onLanguageChange} from './i18n.ts'
 // En paysage comme en portrait, le navigateur ne reçoit de demande
 // qu'après un appui. Certains appareils limitent le plein écran à la vidéo.
 type WebkitDocument = Document & {
@@ -23,6 +23,7 @@ export function setupFullscreen(doc:WebkitDocument,button:HTMLElement){
     button.querySelector('use')!.setAttribute('href',on?'#min':'#max')
   }
   doc.addEventListener(standard?'fullscreenchange':'webkitfullscreenchange',update)
+  onLanguageChange(update)
   update()
   button.onclick=async()=>{
     try{

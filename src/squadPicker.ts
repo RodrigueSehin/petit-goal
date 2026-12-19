@@ -2,10 +2,13 @@ import {lookBook} from './wardrobe.ts'
 import { getSquads, setSquads, squads, shirts, roleLabel, type Club } from './squads.ts'
 import { STADIUMS, surfaceLabel, type StadiumId } from './stadiums.ts'
 import { badge, postcard } from './badges.ts'
-import { bi } from './i18n.ts'
+import { bi, onLanguageChange } from './i18n.ts'
 
-const grounds=[...STADIUMS,{id:'random',name:'Surprise',city:bi('Au hasard','Random'),country:bi('10 terrains','10 pitches'),
-  description:bi('Un nouveau tirage à chaque rencontre.','A new draw for every match.'),color:'#7442a7',surface:bi('Toutes surfaces','All surfaces')} as const]
+const grounds=[...STADIUMS,{id:'random',name:'Surprise',color:'#7442a7',
+  get city(){return bi('Au hasard','Random')},get country(){return bi('10 terrains','10 pitches')},
+  get description(){return bi('Un nouveau tirage à chaque rencontre.','A new draw for every match.')},
+  get surface(){return bi('Toutes surfaces','All surfaces')}
+} as const]
 let field:StadiumId|'random'='biyem'
 export const selectedStadium=()=>field
 export function setStadium(id:StadiumId|'random'){
@@ -65,6 +68,13 @@ export function squadPicker(onDone:()=>void){
       &&setSquads(value[0],value[1]))setStadium(value[2])
   }catch{/* Revenir au terrain de départ si le stockage est indisponible. */}
   title()
+  onLanguageChange(()=>{
+    title()
+    if(!panel.open)return
+    const focus=[...panel.querySelectorAll('button')].findIndex(b=>b===document.activeElement)
+    render()
+    panel.querySelectorAll('button')[focus]?.focus({preventScroll:true})
+  })
   function select(i:number){
     row=(i+4)%4
     panel.querySelectorAll('.pgSide,.pgGround,.pgValidate').forEach((item,j)=>item.classList.toggle('pgFocus',row===j))

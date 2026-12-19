@@ -1,12 +1,16 @@
 import type {Player} from './match.ts'
-import {english} from './i18n.ts'
+import {bi} from './i18n.ts'
 export const skills=['cut','step','spin','bridge','fake'] as const
 export type Skill=typeof skills[number]
 export type Flick={x:number;z:number;arc?:boolean}
 export type Trick={actor:number;kind:Skill;ticks:number;length:number;hand:number;angle:number;won:boolean;rival:number}
-export const skillNames=english
-  ? {cut:'Cutback',step:'Stepover',spin:'Spin',bridge:'Nutmeg',fake:'Fake shot'}
-  : {cut:'Crochet',step:'Passement de jambes',spin:'Roulette',bridge:'Petit pont',fake:'Feinte de frappe'}
+export const skillNames={
+  get cut(){return bi('Crochet','Cutback')},
+  get step(){return bi('Passement de jambes','Stepover')},
+  get spin(){return bi('Roulette','Spin')},
+  get bridge(){return bi('Petit pont','Nutmeg')},
+  get fake(){return bi('Feinte de frappe','Fake shot')}
+}
 
 // Le même tracé sert aux trois périphériques. La rotation accumulée permet
 // de reconnaître un demi-cercle, y compris lorsqu'il franchit ±π.

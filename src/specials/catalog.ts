@@ -1,5 +1,5 @@
 import { squads,member } from '../squads.ts'
-import { english } from '../i18n.ts'
+import { bi } from '../i18n.ts'
 import { englishMoves } from './english.ts'
 
 export type Kind='shot'|'pass'|'dribble'|'defence'|'keeper'
@@ -16,9 +16,12 @@ function art<K extends keyof typeof englishMoves>(id:K,player:string,name:string
   pose:Pose,note:Tone,tune:Tuning={}){
   const person=people.get(player)
   if(!person)throw Error('Joueur absent du catalogue '+player)
-  if(english)[effect,profile,trigger,counter,gesture,motif,sound]=englishMoves[id]
-  return {id,player,...person,name,kind,effect,profile,speed,trigger,counter,gesture,motif,color:'#'+hex,
-    sound,pose,note,spread:tune.spread??1,charge:tune.charge??.58,duration:tune.duration??.72,bend:tune.bend??0,
+  const [enEffect,enProfile,enTrigger,enCounter,enGesture,enMotif,enSound]=englishMoves[id]
+  return {id,player,...person,name,kind,
+    get effect(){return bi(effect,enEffect)},get profile(){return bi(profile,enProfile)},speed,
+    get trigger(){return bi(trigger,enTrigger)},get counter(){return bi(counter,enCounter)},
+    get gesture(){return bi(gesture,enGesture)},get motif(){return bi(motif,enMotif)},color:'#'+hex,
+    get sound(){return bi(sound,enSound)},pose,note,spread:tune.spread??1,charge:tune.charge??.58,duration:tune.duration??.72,bend:tune.bend??0,
     lift:tune.lift??0,legacy:tune.legacy,condition:tune.trigger}
 }
 
