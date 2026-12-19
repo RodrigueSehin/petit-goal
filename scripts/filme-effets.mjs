@@ -84,7 +84,7 @@ const greffon={name:'banc-effets',enforce:'pre',transform(src,id){
     get jeu(){return game},get etat(){return state},get decompte(){return count},
     vue(v){view=v;lens()},entrainer(i){training(i)},
     ouvrir(m,o={}){
-      endPractice();audio.stop();audio.enable(false);desk.hide();ends.hide();finishAge=localVotes=0;facePainted=null;replay.hidden=true
+      endPractice();audio.stop();audio.enable(false);desk.hide();ends.hide();finishAge=localVotes=0;replay.hidden=true
       game=m;count=o.decompte??0
       if(count)spin(o.titre??'',o.sous??'',game.stadium);else reveal()
       previous='';mode('play');hud()
