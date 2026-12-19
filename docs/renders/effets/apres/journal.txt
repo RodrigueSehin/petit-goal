@@ -412,3 +412,4 @@
 2026-12-19T03:20:42 ok apres/C/jour/arret.webm 105 images 800 Ko 130 s naples/jour kick,save  ballon max 0.0145
 2026-12-19T03:22:46 ok apres/C/nuit/arret.webm 105 images 791 Ko 123 s naples/nuit kick,save  ballon max 0.0145
 2026-12-19T03:22:46 bilan apres B+C {"ok":8,"incomplet":0,"present":0,"echec":0}
+2026-12-19T03:29:43 bilan apres A {"ok":0,"incomplet":0,"present":105,"echec":0}
