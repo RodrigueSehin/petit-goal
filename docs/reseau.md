@@ -30,6 +30,10 @@ Le prénom vient de l’effectif du club présélectionné. Utilisez un Wi-Fi de
 
 [Créer ou rejoindre](renders/deux-joueurs/apres/01-creer-rejoindre.png) · [Invitation](renders/deux-joueurs/apres/02-invitation.png) · [Liste des parties](renders/deux-joueurs/apres/03-parties.png) · [Choix du club](renders/deux-joueurs/apres/04-equipes.png)
 
+## En ligne
+
+**2J → En ligne → Trouver un adversaire** met en relation deux personnes qui ne se connaissent pas, sur n’importe quel réseau. Le premier qui cherche attend, le suivant qui a choisi le même mode et la même règle le rejoint. Le premier garde ses réglages, puis chacun choisit son club comme sur le Wi-Fi. Le match passe par [un relais en direct](../relay/README.md) sur Cloudflare plutôt que d’appareil à appareil.
+
 ## Une séance à deux
 
 Seul un nul après trois minutes dans La Santé déclenche les tirs au but. En face-à-face, les rôles de tireur et de gardien alternent. Chaque équipe peut classer ses quatre noms. Sur le même clavier, J1 utilise les flèches et K, J2 ZQSD ou WASD et G. Après le résultat, J1 confirme la revanche avec Entrée, J2 avec F. Deux appareils doivent tous deux voter pour la revanche.
@@ -47,6 +51,8 @@ Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la
 ## Hébergement
 
 Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Goal, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
+
+Le mode **En ligne** utilise [une seconde fonction](../api/quick.js) sur la même base Upstash, plus `RELAY_URL` et `RELAY_SECRET` pour [le relais](../relay/README.md#mettre-en-service). Sans elles, le bouton affiche que le jeu en ligne n’est pas disponible.
 
 En développement et en prévisualisation Vite, [l’adaptateur de test](../server/local.mjs) limite l’accès à la boucle locale et garde les invitations en mémoire. En production, la fonction refuse les invitations si le stockage partagé manque. Voir les [choix et limites](decisions.md#invitations).
 

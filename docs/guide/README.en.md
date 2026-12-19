@@ -24,6 +24,7 @@ Open **2P** and choose **Head-to-head** or **Together**.
 
 - **On this device** lets two people play offline.
 - **On the same Wi-Fi** lets you use two devices. One player selects **Create game** and the other selects **Join**. Then choose your teams. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
+- **Online** finds an opponent anywhere. Select **Find an opponent**: the first player waits, the next one joins, then you both pick your teams. Matches go through a [real-time relay](../../relay/README.md).
 
 See the [two-player guide](../reseau.md) for setup details. If you’re playing against the AI on LN’s site, you can play without an account or a multiplayer server.
 
@@ -178,7 +179,7 @@ Most of the linked design and engineering notes are in French.
 | [Testing](../recette.md) | Completed checks and tests still to run on physical devices |
 | [Rights](../droits.md) | Redistribution terms, third-party components and voice sources |
 
-Two services are prepared for future integration. [Neon](../../neon/README.md) provides a Postgres foundation for quick matches, online presence, profiles and leaderboards. The [real-time relay](../../relay/README.md) is intended for matches between strangers. Neither is connected to the game yet.
+Online matchmaking uses Upstash, and online matches go through the [real-time relay](../../relay/README.md) on Cloudflare. [Neon](../../neon/README.md) provides a Postgres foundation for profiles, online presence and leaderboards. It isn’t connected to the game yet.
 
 ### License
 

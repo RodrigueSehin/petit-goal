@@ -18,7 +18,7 @@ Ce dossier prépare tout ce que [Neon](https://neon.com/) (Postgres serverless) 
 
 ## Ce que Neon ne fait pas ici
 
-Le match lui-même ne passe jamais par Neon. Aujourd’hui, l’hôte envoie 20 instantanés par seconde et l’invité 120 commandes par seconde, directement d’appareil à appareil (WebRTC). Une base de données répond en quelques dizaines de millisecondes par requête et facture chaque réveil : elle sert à **se trouver** et à **garder les résultats**, pas à faire vivre le match. Pour jouer entre inconnus quand la connexion directe échoue, voir le [chantier du relais](../relay/README.md).
+Le match lui-même ne passe jamais par Neon. Aujourd’hui, l’hôte envoie 20 instantanés par seconde et l’invité 120 commandes par seconde, directement d’appareil à appareil (WebRTC). Une base de données répond en quelques dizaines de millisecondes par requête et facture chaque réveil : elle sert à **se trouver** et à **garder les résultats**, pas à faire vivre le match. Pour jouer entre inconnus, le jeu utilise déjà le [relais en direct](../relay/README.md), avec une file sur Upstash.
 
 ## Créer la base
 
@@ -62,7 +62,7 @@ La partie rapide en `direct` réutilise le parcours actuel : l’hôte crée son
 - **Joueurs en ligne.** C’est la partie la plus coûteuse : un ping toutes les 30 s garde Neon éveillé tant qu’une seule personne est sur le site. Je conseille de n’envoyer les pings que dans le menu 2J et la file d’attente, ou de garder ce compteur sur Upstash, fait pour ça.
 - **Classement.** Il est mis en cache 60 s par Vercel, donc il réveille peu Neon.
 - **Triche.** Un match ne compte que si les deux appareils envoient le même résultat, et un profil contre lui-même ne compte pas. Quelqu’un qui contrôle deux appareils et deux profils peut encore inventer des résultats.
-- **Inconnus en direct.** La partie rapide `where:'world'` trouve un adversaire n’importe où, mais la connexion directe WebRTC échoue souvent entre deux réseaux mobiles. Le jeu refuse aujourd’hui les serveurs relais WebRTC. Le [relais en direct](../relay/README.md) règle ce cas.
+- **Inconnus en direct.** La partie rapide `where:'world'` en `direct` trouve un adversaire n’importe où, mais la connexion WebRTC échoue souvent entre deux réseaux mobiles. Utiliser `transport:'relay'`, comme le mode **En ligne** actuel.
 
 ## Ce qui reste sur Upstash
 
