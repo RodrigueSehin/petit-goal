@@ -206,7 +206,7 @@ function keyframe(values:number[],t:number){
   return b+.5*s*((c-a)+s*((2*a-5*b+4*c-d)+s*(3*(b-c)+d-a)))
 }
 /** Suite du mouvement après un arrêt et un départ : durée de la trace en secondes, vitesse qui vaut 1, effets en mètres et en degrés. */
-export const FREIN={duree:.36,vitesse:5.5,bassin:.065,dos:9}
+export const FREIN={duree:.6,vitesse:5.5,bassin:.1,dos:13}
 export const ELAN={duree:.3,vitesse:5.5,bassin:.035,dos:6}
 const memory = new WeakMap<GraphNode, ReturnType<typeof state>>()
 // Réutilisés pendant l'appel synchrone uniquement. Les GraphNode copient les valeurs.
@@ -497,7 +497,7 @@ export function stridePose(r:Rig,p:Motion,turn:number,clock:number,dt:number,own
     upper.setLocalEulerAngles(-4+11*walk+beat*pump+16*Math.max(0,beat)*run+2*breath*(1-active),
       -side*(4+7*inward+6*run)-6*steering,side*flare-9*steering)
     // Le coude se ferme avec la vitesse et ne se rouvre que peu derrière : 64 à 96° en course.
-    lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+8*Math.max(0,beat)*run-4*breath*(1-active),
+    lower.setLocalEulerAngles(-19-7*active-58*run+3*walk+(8+4*run)*delayed+34*Math.max(0,beat)*run-4*breath*(1-active),
       -side*(6+8*inward+5*delayed),-side*(1+4*run+4*shrug))
   }
   if(s.reprise&&(s.reprise.t+=h)>VOLTE.reprise)s.reprise=null

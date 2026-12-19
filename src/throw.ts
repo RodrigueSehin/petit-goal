@@ -27,7 +27,8 @@ export function handOffset(side:number){
 // plan du bras vers l'extérieur. Le bassin conserve l'appui des deux pieds.
 export function grip(upper:Segment,lower:Segment,side:number,center:Vec3,yaw:Quat){
   const palm=handOffset(side)
-  const target=yaw.transformVector(new Vec3(.165*side,-.139,-.034)).add(center)
+  // Paumes de chaque côté du ballon, un peu en arrière de son centre.
+  const target=yaw.transformVector(new Vec3(.15*side,-.07,-.04)).add(center)
   const start=upper.getPosition()
   const axis=target.clone().sub(start), dist=axis.length()
   axis.normalize()
@@ -37,7 +38,8 @@ export function grip(upper:Segment,lower:Segment,side:number,center:Vec3,yaw:Qua
   const a=la*ext, b=lb*ext
   const along=(a*a-b*b+dist*dist)/(2*dist)
   const off=Math.sqrt(Math.max(0,a*a-along*along))
-  const pole=yaw.transformVector(new Vec3(side,.07,.25))
+  // Coudes écartés vers l'extérieur quand les bras montent.
+  const pole=yaw.transformVector(new Vec3(side,.18,.12))
   pole.sub(axis.clone().mulScalar(pole.dot(axis))).normalize()
   const elbow=axis.mulScalar(along).add(pole.mulScalar(off))
   // Étendre seulement l'axe longitudinal. Calculer la paume dans le repère du

@@ -7,20 +7,20 @@ const gaits=['Idle','Walk','Jog','Run','Sprint']
 const points=[0,1.35,3.1,4.35,5.8]
 const trajectories=[
  [-4,-3,-2,-3,-4,-5,-6,-5,-4],
- [6,-9,-16,-10,5,19,25,18,6],
+ [8,-14,-24,-16,6,26,33,24,8],
  [4,-22,-34,-23,-2,28,42,31,4],
  [4,-34,-48,-36,-4,39,58,46,4],
  [5,-43,-57,-46,-3,48,71,52,5]
 ]
-// Flexion du coude, 0 = bras tendu. Le coude se ferme avec la vitesse : 15 à 20° au repos, 18 à 32° en marche,
-// 60 à 85° au trot, 72 à 95° en course, 75 à 100° au sprint (ouvert derrière, fermé devant). Au-delà de 100°,
-// l'avant-bras entre dans le bord de la manche courte (scripts/fit-probe.mjs).
+// Flexion du coude, 0 = bras tendu. Le coude se ferme avec la vitesse et s'ouvre franchement quand le bras passe
+// derrière le buste : 15 à 20° au repos, 12 à 34° en marche, 50 à 88° au trot, 42 à 97° en course, 38 à 100° au
+// sprint. Au-delà de 100°, l'avant-bras entre dans le bord de la manche courte (scripts/fit-probe.mjs).
 const elbows=[
  [-18,-16,-15,-15,-18,-19,-20,-20,-18],
- [-22,-26,-30,-32,-28,-22,-18,-18,-22],
- [-70,-78,-85,-84,-77,-64,-60,-64,-70],
- [-82,-89,-94,-95,-89,-78,-72,-74,-82],
- [-87,-94,-99,-100,-94,-82,-75,-78,-87],
+ [-20,-28,-34,-34,-26,-16,-12,-14,-20],
+ [-68,-80,-88,-88,-76,-56,-50,-55,-68],
+ [-76,-90,-96,-97,-84,-52,-42,-48,-76],
+ [-78,-95,-100,-100,-86,-50,-38,-44,-78],
 ]
 export function authoredClip(level:number){
  const times=Array.from({length:61},(_,i)=>i/60)
@@ -38,7 +38,8 @@ export function authoredClip(level:number){
  for(const side of [1,-1]){
   const s=side>0?'L':'R',off=side>0?0:.5,arm='Body/Spine/Chest/Clavicle'+s+'/Arm'+s,fore=arm+'/Forearm'+s
   track(arm,t=>[key(trajectories[level],t+off),-side*(4+level*2.5),side*(4+level+Math.sin(t*6.28)*3)])
-  track(fore,t=>[key(elbows[level],t+off),-side*(4+level*2),-side*(1+level)])
+  // L'avant-bras tourne avec le balancier : pouce vers le haut devant, paume vers la cuisse derrière.
+  track(fore,t=>[key(elbows[level],t+off),-side*(4+level*2)+side*3*level*Math.cos(2*Math.PI*(t+off)-.6),-side*(1+level)])
   track(fore+'/Hand'+s,t=>[6+level*2*Math.cos(2*Math.PI*(t+off-.09)),side*3,side*(1+level)])
  }
  track('Body/Spine/Chest',t=>[1.2*Math.cos(t*4*Math.PI),Math.sin(t*2*Math.PI)*level*2.2,level*Math.cos(t*2*Math.PI)])

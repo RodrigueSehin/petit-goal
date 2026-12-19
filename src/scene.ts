@@ -505,7 +505,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         r.locks(dt,lag,.48*stride+drag)
       }
       r.limbs.forEach(({leg,shin,upper,lower},k)=>{
-        r.grip(k,hold||caught||toss||keep?0:.21+.39*run+.14*strain)
+        r.grip(k,hold||caught||toss||keep?0:.2+.13*run+.14*strain)
         const side=k===0?1:-1, step=stride*side
         const knee=run*Math.max(0,Math.cos(r.stride)*side)
         const volley=(shooting?k===0:k===1)?strike*64+45*bend-33*strain:-9*strike

@@ -25,10 +25,12 @@ const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
 export const CLAVICULE={
  /** Montée par degré d'élévation du bras au-delà du seuil. */
  montee:.15,seuil:30,plafond:18,fete:22,
- /** Avance bras devant, recul bras derrière, recul bras écarté. */
- avance:18,recul:11,plafondRecul:10,ecart:6,
+ /** Avance bras devant, recul bras derrière, recul bras écarté. Grossis pour se lire en course (relecture du tour 1). */
+ avance:30,recul:20,plafondRecul:14,ecart:6,
+ /** Montée et descente de l'épaule avec le balancier : degrés par unité d'avance du coude (bras devant : elle monte). */
+ balancier:12,
  /** Part gardée pendant la foulée, où le buste tourne déjà. */
- foulee:.5,
+ foulee:1,
  /** Longueur du levier sternum → épaule en mètres. */
  levier:.187
 }
@@ -37,6 +39,10 @@ export const CLAVICULE={
  * `retenue` : part du tangage du dos que les bras ne suivent pas. (La
  * vitesse qui s'effondre ramène les pistes vers la marche, bras presque tendu : sans cela le bras part raide). */
 export const SUITE={retenue:.7,ecart:22,large:44,coude:26,pli:80}
+/** Bras pendant un demi-tour (stride.ts, VOLTE), dans les conventions du jeu (degrés : bras, écart, coude ; bras
+ * négatif devant). Au freinage les deux bras partent devant et s'écartent ; pendant le pivot, le bras du côté du
+ * virage tire en arrière et l'autre passe devant, en travers. */
+export const VOLTE_BRAS={frein:{bras:-38,ecart:36,coude:-88},dedans:{bras:42,ecart:28,coude:-72},dehors:{bras:-62,ecart:8,travers:24,coude:-96}}
 type Cote={monte:Spring,avance:Spring,prise:number,haut:GraphNode,bas:GraphNode,chaine:Chaine}
 /** État propre à ce fichier, un par personnage. */
 export const memoire=()=>({ancre:null as GraphNode|null,cotes:[] as Cote[]})
@@ -64,10 +70,11 @@ export function poser(c:Corps,ctx:Contexte){
  pose.colonne.transformVector(c.repos.buste,tC).add(c.repos.colonne)
  const tenue=e.tientBallon||e.touche>0||e.gardien||e.penalty||e.ramassage
  const gain=1-(1-CLAVICULE.foulee)*t.foulee
- const frein=tenue?0:Math.min(1,c.demande.foulee.frein)
+ const libreVolte=1-c.demande.foulee.volte
+ const frein=tenue?0:Math.min(1,c.demande.foulee.frein)*libreVolte
  // Coude refermé tant que dure la trace de l'arrêt ou de la relance : la vitesse des pistes s'effondre puis
  // remonte en un dixième de seconde, et le bras passerait presque tendu.
- const garde=tenue?0:Math.min(1,Math.max(c.demande.foulee.frein,.8*c.demande.foulee.elan))
+ const garde=tenue?0:Math.min(1,Math.max(c.demande.foulee.frein,.8*c.demande.foulee.elan))*libreVolte
  for(let k=0;k<2;k++){
   const side=k?-1:1,r=c.repos.bras[k],w=pose.ecrit.bras[k],b=pose.bras[k],s=m.cotes[k]
   s.prise+=((tenue?1:0)-s.prise)*(neuf?1:fraction(dt,.05))
@@ -85,7 +92,9 @@ export function poser(c:Corps,ctx:Contexte){
   // penalty, relance) : la clavicule automatique ne garde alors que la respiration. Additionnées, les deux
   // éloignaient l'épaule de 5 cm : la main d'appui au sol restait à 7,7 cm en l'air, la paume à 61 mm du ballon.
   const propre=e.gardien||e.penalty?0:1
-  const monte=propre*Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+t.soulevement
+  // L'épaule monte avec le bras qui part devant et descend avec celui qui recule.
+  const balance=CLAVICULE.balancier*clamp(sagittal,-.6,1)*t.foulee
+  const monte=propre*(Math.max(0,clamp(CLAVICULE.montee*(elevation-CLAVICULE.seuil),0,plafond)*gain-deja)+balance)+t.soulevement
   const avance=propre*Math.max(-CLAVICULE.plafondRecul,(sagittal>0?CLAVICULE.avance*sagittal:CLAVICULE.recul*sagittal)*gain
    -CLAVICULE.ecart*clamp(side*dir.x,0,1)*clamp((elevation-CLAVICULE.seuil)/60,0,1))
   if(neuf){s.monte.x=monte;s.monte.v=0;s.avance.x=avance;s.avance.v=0}
@@ -110,7 +119,17 @@ export function poser(c:Corps,ctx:Contexte){
    const hanche=Math.max(0,side*appui)
    if(hanche>0)b.q.mul(qA.setFromEulerAngles(0,0,side*REPOS.bras*hanche))
   }
-  if(frein>1e-3||garde>1e-3){
+  const vb=c.demande.foulee.volte
+  if(vb>1e-3&&!tenue){
+   // Demi-tour : pose propre des bras, portée par le buste.
+   const u=c.demande.foulee.pivot,dedans=side===Math.sign(c.demande.foulee.sens),B=VOLTE_BRAS,o=dedans?B.dedans:B.dehors
+   const bras=B.frein.bras+(o.bras-B.frein.bras)*u,ecart=B.frein.ecart+(o.ecart-B.frein.ecart)*u
+   const travers=dedans?0:B.dehors.travers*u,coude=B.frein.coude+(o.coude-B.frein.coude)*u
+   qA.setFromEulerAngles(bras,-side*(7+travers),side*ecart)
+   b.q.slerp(b.q,qB.mul2(qC,qA),vb)
+   b.avant.q.slerp(b.avant.q,qA.setFromEulerAngles(coude,side*8,0),vb)
+  }
+  if((frein>1e-3||garde>1e-3)&&vb<.999){
    // Écart plafonné : en virage la foulée écarte déjà les bras de 40°.
    b.q.transformVector(v.copy(r.coude).normalize(),v)
    const ouvert=Math.asin(clamp(side*v.x,-1,1))*deg

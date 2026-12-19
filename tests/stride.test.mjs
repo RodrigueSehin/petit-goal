@@ -217,8 +217,8 @@ test('sprint • retour du talon, projection du genou et coude opposé sur les h
     assert.ok(peak.every(v=>v>.58),'le talon remonte pendant la récupération')
     assert.ok(lead.every(v=>v>.375),'les deux genoux avancent')
     assert.ok(back.every(v=>v>.13),'les deux coudes passent derrière le bassin')
-    // Coude fermé : la main passe derrière le bassin sans prolonger le bras (elle allait à plus de 28 cm, bras presque tendu).
-    assert.ok(hand.every(v=>v>.14&&v<.24),'les mains passent derrière le bassin, coude fermé')
+    // Le coude s'ouvre derrière sans que le bras se tende : la main passe derrière le bassin, à moins de 33 cm.
+    assert.ok(hand.every(v=>v>.14&&v<.33),'les mains passent derrière le bassin '+hand)
     assert.ok(extension.every(v=>v>.14),'la cuisse arrière se déplie en poussée')
   }
 })

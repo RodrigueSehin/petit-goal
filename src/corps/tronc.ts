@@ -25,7 +25,7 @@ const lisse=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 /** Vitesses des cinq allures du graphe de locomotion, en m/s. */
 export const ALLURES=[0,1.35,3.1,4.35,5.8]
 /** Demi-amplitudes en degrés, par allure. Départ : Pontzer 2009, Preece 2016, Nagahara 2017, grossies pour la distance de jeu. */
-export const AMPLITUDES={thorax:[0,9,17,21,23],bassin:[0,7,6,8,10]}
+export const AMPLITUDES={thorax:[0,12,22,27,29],bassin:[0,8,9,11,13]}
 /** Instant du cycle (0 = pose du pied gauche) où le thorax est le plus tourné vers la gauche : épaule droite en avant, bras gauche au plus loin derrière. */
 export const INSTANT_THORAX=.74
 export function parAllure(table:number[],v:number){
@@ -48,7 +48,10 @@ export const GESTES={touche:.55,frappe:.5}
 /** Report de poids au repos : roulis du bassin en degrés, décalage latéral en mètres. */
 export const REPOS={roulis:4.4,decalage:.02,epaules:5.2,pulsation:.85,assise:.008,bras:3}
 /** Suite du mouvement dans le dos, en degrés pour un arrêt ou un départ à pleine vitesse (réparti entre Spine et Chest). */
-export const SUITE={frein:16,elan:12}
+export const SUITE={frein:24,elan:14}
+/** Demi-tour : part de l'écart entre le cap voulu et celui du bassin que prennent les épaules (elles devancent le
+ * bassin), plafond en degrés. */
+export const DEVANCE={part:.45,plafond:40}
 /** Parts de la rotation de la tête prises par le cou, entre le buste et la tête. Lacet 30/(30+55), tangage 55/(55+35), roulis 60/(60+30). */
 export const COU={tangage:.61,lacet:.35,roulis:.67}
 /** Parts du lacet du regard données à la colonne et au buste. */
@@ -75,7 +78,7 @@ export const memoire=()=>({
  jambes:null as null|GraphNode[]
 })
 
-const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3(),corps=new Vec3()
+const qC=new Quat(),qP=new Quat(),qI=new Quat(),qT=new Quat(),angles=new Vec3(),chest=new Vec3(),corps=new Vec3(),avant=new Vec3()
 
 /** Avant l'écriture des os. */
 export function poser(c:Corps,ctx:Contexte){
@@ -97,7 +100,10 @@ export function poser(c:Corps,ctx:Contexte){
  const ampleur=(1-.75*actif)*(1+2.2*m.effort)*(e.celebration||e.duel?.4:1)
  m.soulevement=clamp(2.2*ampleur*m.souffle,-4,8)
  // Inclinaison : le buste se redresse sur le bassin en course, plonge à l'accélération, se cabre au freinage.
- const sx=Math.sin(ctx.cap),cz=Math.cos(ctx.cap)
+ // Cap du corps : celui de la racine, que stride.ts retient pendant un demi-tour.
+ c.racine.getLocalRotation().transformVector(Vec3.FORWARD,avant)
+ const capCorps=Math.atan2(-avant.x,-avant.z)
+ const sx=Math.sin(capCorps),cz=Math.cos(capCorps)
  const along=clamp(ctx.acceleration.x*sx+ctx.acceleration.z*cz,-12,12)
  c.os.Body.getLocalRotation().getEulerAngles(corps)
  const redresse=-.3*Math.max(0,corps.x-6)*w
@@ -111,7 +117,8 @@ export function poser(c:Corps,ctx:Contexte){
  m.suivi+=(hy-m.suivi)*(neuf?1:fraction(dt,.062))
  m.tour+=(m.suivi-m.tour)*(neuf?1:fraction(dt,.091))
  // Contre-rotation : le thorax vise son propre lacet, Body a déjà celui du bassin.
- const lacet=w*(lacetThorax(v,ctx.phase)-f.lacet)
+ const devance=clamp(DEVANCE.part*f.retard*deg,-DEVANCE.plafond,DEVANCE.plafond)*f.volte
+ const lacet=w*(lacetThorax(v,ctx.phase)-f.lacet)+devance
  const roulis=-1.5*f.roulis*w
  // Report de poids au repos : le bassin se décale et s'incline, les épaules penchent à l'opposé.
  // Seulement quand stride.ts vient de reposer les cuisses : elles sont contre-tournées plus bas.
