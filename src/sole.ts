@@ -172,7 +172,7 @@ export class Contact extends FootLock {
       // Hauteur de la cheville pied à plat : 8,4 cm au-dessus de la semelle.
       const loin=ecart>PAS.seuil||hip.distance(essai.set(this.point.x,ground(this.point.x,this.point.z)-this.heel.y,this.point.z))>jambe+PAS.marge
       // Juste après l'arrêt, le freinage se lit pieds écartés ; un pied hors de portée part tout de suite.
-      const horsPortee=hip.distance(essai)>jambe+PAS.marge+.04
+      const horsPortee=hip.distance(essai.set(this.point.x,ground(this.point.x,this.point.z)-this.heel.y,this.point.z))>jambe+PAS.marge+.04
       if(!this.pas&&seul&&loin&&ecart>.02&&(this.arret>PAS.attente||horsPortee||ecart>.52)){
         this.pas={x:this.point.x,z:this.point.z,yaw:this.supportAngle,t:0,repos:true}
         enPas.set(corps,this)
