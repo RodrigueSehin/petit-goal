@@ -1,0 +1,3179 @@
+{
+  "fps": 60,
+  "physics": 120,
+  "frames": 4080,
+  "width": 3840,
+  "height": 2160,
+  "black": [
+    236,
+    240
+  ],
+  "flash": [
+    3538,
+    3540
+  ],
+  "titles": [
+    {
+      "from": 240,
+      "to": 330,
+      "text": "Street football.",
+      "align": "right"
+    },
+    {
+      "from": 780,
+      "to": 870,
+      "text": "Skills.",
+      "align": "right"
+    },
+    {
+      "from": 1320,
+      "to": 1410,
+      "text": "44 specials.",
+      "align": "left"
+    },
+    {
+      "from": 2280,
+      "to": 2370,
+      "text": "Team plays.",
+      "align": "right"
+    },
+    {
+      "from": 2760,
+      "to": 2880,
+      "text": "Keepers have powers too.",
+      "align": "left"
+    },
+    {
+      "from": 3240,
+      "to": 3330,
+      "text": "10 stadiums.",
+      "align": "left"
+    }
+  ],
+  "shots": [
+    {
+      "light": "dusk",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "chezln",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a01",
+      "section": "opening",
+      "frames": 240,
+      "reason": "Le cuir et les appuis de LN à hauteur du ballon ouvrent le film. Son Tonnerre trace une ligne de lumière vers la lucarne.",
+      "view": "macro",
+      "camera": {
+        "distance": 1.55,
+        "height": 0.27,
+        "dx": 0.37,
+        "fov": 36,
+        "aimY": 0.28
+      },
+      "start": [
+        -1.35,
+        -1
+      ],
+      "seed": 1102,
+      "put": {
+        "0": {
+          "vx": 2.3
+        },
+        "3": {
+          "x": 2,
+          "z": -6
+        },
+        "4": {
+          "x": 4,
+          "z": 7
+        },
+        "7": {
+          "x": 8,
+          "z": -8
+        }
+      },
+      "keys": [
+        [
+          0,
+          250,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          91,
+          92,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          91,
+          161,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          160,
+          161,
+          {
+            "z": 0.28
+          }
+        ]
+      ],
+      "from": 0,
+      "to": 240,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.25,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a02",
+      "section": "street",
+      "frames": 300,
+      "view": "game",
+      "camera": {},
+      "reason": "Chez Mado de jour, la première passe de LN lance un appel. Aïcha lui remet le ballon et LN sert Nono. La vue du jeu laisse lire les trois trajectoires.",
+      "start": [
+        -7,
+        2
+      ],
+      "seed": 8302,
+      "put": {
+        "1": {
+          "x": 3,
+          "z": -6
+        },
+        "3": {
+          "x": 1,
+          "z": -8
+        },
+        "4": {
+          "x": 17,
+          "z": -4
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 19,
+          "z": 0
+        }
+      },
+      "keys": [
+        [
+          0,
+          28,
+          {
+            "x": 1
+          }
+        ],
+        [
+          28,
+          29,
+          {
+            "pass": true,
+            "callRun": true,
+            "x": 1,
+            "z": -1
+          }
+        ],
+        [
+          29,
+          204,
+          {
+            "x": 1,
+            "z": 0.6
+          }
+        ],
+        [
+          53,
+          54,
+          {
+            "pass": true
+          }
+        ],
+        [
+          204,
+          252,
+          {
+            "x": 1
+          }
+        ],
+        [
+          252,
+          253,
+          {
+            "x": 0.85,
+            "z": 1,
+            "pass": true
+          }
+        ],
+        [
+          253,
+          620,
+          {
+            "x": 1
+          }
+        ]
+      ],
+      "from": 240,
+      "to": 540,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "dual": true,
+      "actor": 0,
+      "offset": 375,
+      "rate": 1,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a03",
+      "section": "street",
+      "frames": 80,
+      "view": "low",
+      "camera": {
+        "distance": 2.47,
+        "height": 0.32,
+        "dx": 0.78,
+        "fov": 37,
+        "aimY": 0.48
+      },
+      "reason": "Raccord à la même foulée de Nono, en ne gardant que le jeu de jambes et le cuir.",
+      "start": [
+        -7,
+        2
+      ],
+      "seed": 8302,
+      "put": {
+        "1": {
+          "x": 3,
+          "z": -6
+        },
+        "3": {
+          "x": 1,
+          "z": -8
+        },
+        "4": {
+          "x": 17,
+          "z": -4
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 19,
+          "z": 0
+        }
+      },
+      "keys": [
+        [
+          0,
+          28,
+          {
+            "x": 1
+          }
+        ],
+        [
+          28,
+          29,
+          {
+            "pass": true,
+            "callRun": true,
+            "x": 1,
+            "z": -1
+          }
+        ],
+        [
+          29,
+          204,
+          {
+            "x": 1,
+            "z": 0.6
+          }
+        ],
+        [
+          53,
+          54,
+          {
+            "pass": true
+          }
+        ],
+        [
+          204,
+          252,
+          {
+            "x": 1
+          }
+        ],
+        [
+          252,
+          253,
+          {
+            "x": 0.85,
+            "z": 1,
+            "pass": true
+          }
+        ],
+        [
+          253,
+          620,
+          {
+            "x": 1
+          }
+        ]
+      ],
+      "from": 540,
+      "to": 620,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        4,
+        10
+      ],
+      "stadium": "kribi",
+      "dual": true,
+      "actor": 1,
+      "offset": 18,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "section": "street",
+      "frames": 80,
+      "view": "low",
+      "put": {
+        "3": {
+          "x": 8,
+          "z": -9
+        },
+        "4": {
+          "x": 14,
+          "z": -3
+        },
+        "7": {
+          "x": 11,
+          "z": 9
+        }
+      },
+      "keys": [
+        [
+          0,
+          145,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ]
+      ],
+      "id": "a04",
+      "start": [
+        -5,
+        2
+      ],
+      "seed": 2204,
+      "reason": "Le contrechamp bas de Nadia sur le sable clair souligne les poussières soulevées par la course.",
+      "camera": {
+        "distance": 2.65,
+        "height": 0.52,
+        "dx": -1.05,
+        "fov": 39,
+        "aimY": 0.54
+      },
+      "from": 620,
+      "to": 700,
+      "take": "A",
+      "clubs": [
+        "Sel",
+        "Neko"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        2,
+        0
+      ],
+      "stadium": "douala",
+      "dual": true,
+      "actor": 0,
+      "offset": 18,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "section": "street",
+      "frames": 80,
+      "view": "low",
+      "put": {
+        "3": {
+          "x": 8,
+          "z": -9
+        },
+        "4": {
+          "x": 14,
+          "z": -3
+        },
+        "7": {
+          "x": 11,
+          "z": 9
+        }
+      },
+      "keys": [
+        [
+          0,
+          145,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ]
+      ],
+      "id": "a05",
+      "start": [
+        -6.95,
+        6.1
+      ],
+      "seed": 2205,
+      "reason": "Le ballon traverse la flaque du Camp TSF. Les éclaboussures bleues tranchent avec les grains de sable.",
+      "camera": {
+        "distance": 2.56,
+        "height": 1.25,
+        "dx": 0.89,
+        "fov": 40,
+        "aimY": 0.43
+      },
+      "from": 700,
+      "to": 780,
+      "take": "A",
+      "clubs": [
+        "N. Bell",
+        "Mboms"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a06",
+      "section": "skills",
+      "frames": 90,
+      "reason": "Le premier duel en vue de jeu permet de lire le demi-tour, puis la sortie du crochet vers le bas du terrain.",
+      "view": "game",
+      "camera": {},
+      "seed": 584,
+      "start": [
+        0,
+        0
+      ],
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 1.8,
+          "z": -0.66,
+          "fx": -1,
+          "fz": 0
+        },
+        "4": {
+          "x": 8,
+          "z": -7
+        },
+        "7": {
+          "x": 14,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          150,
+          {
+            "x": 1
+          }
+        ],
+        [
+          19,
+          20,
+          {
+            "flick": {
+              "x": -1,
+              "z": 0.12
+            }
+          }
+        ],
+        [
+          68,
+          150,
+          {
+            "x": 1,
+            "z": 1,
+            "sprint": true
+          }
+        ]
+      ],
+      "from": 780,
+      "to": 870,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        5,
+        9
+      ],
+      "stadium": "paris",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a07",
+      "section": "skills",
+      "frames": 90,
+      "reason": "Le trois-quarts dégage les deux pieds d’Issa et la fausse piste offerte au défenseur sous le métro.",
+      "view": "side",
+      "camera": {
+        "distance": 3.76,
+        "height": 1.3,
+        "dx": 1.08,
+        "fov": 40,
+        "aimY": 0.78
+      },
+      "seed": 584,
+      "start": [
+        0,
+        0
+      ],
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 1.91,
+          "z": -0.73,
+          "fx": -1,
+          "fz": 0
+        },
+        "4": {
+          "x": 8,
+          "z": -7
+        },
+        "7": {
+          "x": 14,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          150,
+          {
+            "x": 1
+          }
+        ],
+        [
+          19,
+          20,
+          {
+            "gesture": "step"
+          }
+        ],
+        [
+          68,
+          150,
+          {
+            "x": 1,
+            "z": 0.6,
+            "sprint": true
+          }
+        ]
+      ],
+      "from": 870,
+      "to": 960,
+      "take": "B",
+      "clubs": [
+        "Filous",
+        "Foxes"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        6,
+        5
+      ],
+      "stadium": "rio",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a08",
+      "section": "skills",
+      "frames": 90,
+      "reason": "La caméra plonge sur le tour complet de Zeca et le chemin circulaire du ballon.",
+      "view": "side",
+      "camera": {
+        "distance": 0.73,
+        "height": 4.85,
+        "dx": 0.11,
+        "fov": 37,
+        "aimY": 0.43
+      },
+      "seed": 584,
+      "start": [
+        0,
+        0
+      ],
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 1.85,
+          "z": -0.73,
+          "fx": -1,
+          "fz": 0
+        },
+        "4": {
+          "x": 8,
+          "z": -7
+        },
+        "7": {
+          "x": 14,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          150,
+          {
+            "x": 1
+          }
+        ],
+        [
+          19,
+          20,
+          {
+            "gesture": "spin"
+          }
+        ],
+        [
+          88,
+          150,
+          {
+            "x": 1,
+            "z": 0.6,
+            "sprint": true
+          }
+        ]
+      ],
+      "from": 960,
+      "to": 1050,
+      "take": "A",
+      "clubs": [
+        "Lisos",
+        "Filous"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        7,
+        8
+      ],
+      "stadium": "buenos",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a09",
+      "section": "skills",
+      "frames": 90,
+      "reason": "Tano glisse le ballon au ras du défenseur. La sortie accélère le mouvement de gauche à droite.",
+      "view": "low",
+      "camera": {
+        "distance": 3.42,
+        "height": 0.64,
+        "dx": 1.65,
+        "fov": 40,
+        "aimY": 0.68
+      },
+      "seed": 584,
+      "start": [
+        0,
+        0
+      ],
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 2.2,
+          "z": -0.01,
+          "fx": -1,
+          "fz": 0
+        },
+        "4": {
+          "x": 8,
+          "z": -7
+        },
+        "7": {
+          "x": 14,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          150,
+          {
+            "x": 1
+          }
+        ],
+        [
+          19,
+          20,
+          {
+            "gesture": "bridge"
+          }
+        ],
+        [
+          68,
+          150,
+          {
+            "x": 1,
+            "z": 0.6,
+            "sprint": true
+          }
+        ]
+      ],
+      "from": 1050,
+      "to": 1140,
+      "take": "B",
+      "clubs": [
+        "Pillos",
+        "Lampi"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        1,
+        0
+      ],
+      "stadium": "chezln",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [],
+      "id": "a10",
+      "section": "skills",
+      "frames": 90,
+      "reason": "La vue de match permet de suivre la feinte de Loïc, le défenseur pris à contre-pied puis l’espace gagné.",
+      "view": "game",
+      "camera": {},
+      "seed": 584,
+      "start": [
+        0,
+        0
+      ],
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 1.8,
+          "z": -0.74,
+          "fx": -1,
+          "fz": 0
+        },
+        "4": {
+          "x": 8,
+          "z": -7
+        },
+        "7": {
+          "x": 14,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          150,
+          {
+            "x": 1
+          }
+        ],
+        [
+          19,
+          20,
+          {
+            "gesture": "fake"
+          }
+        ],
+        [
+          68,
+          150,
+          {
+            "x": 1,
+            "z": 0.6,
+            "sprint": true
+          }
+        ]
+      ],
+      "from": 1140,
+      "to": 1230,
+      "take": "A",
+      "clubs": [
+        "Têtus",
+        "Mboms"
+      ]
+    },
+    {
+      "light": "day",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "dual": true,
+      "actor": 0,
+      "offset": 0,
+      "rate": 1.5,
+      "state": {
+        "age": 1
+      },
+      "away": [
+        [
+          0,
+          76,
+          {
+            "sprint": true,
+            "z": 1
+          }
+        ],
+        [
+          35,
+          36,
+          {
+            "shoot": true
+          }
+        ]
+      ],
+      "id": "a11",
+      "section": "skills",
+      "frames": 90,
+      "seed": 5072,
+      "start": [
+        1,
+        0
+      ],
+      "reason": "Le duel se termine par un saut. Le travelling garde la glissade et le ballon soulevé dans le même cadre.",
+      "view": "side",
+      "camera": {
+        "distance": 4.46,
+        "height": 1.2,
+        "dx": 1.24,
+        "fov": 38,
+        "aimY": 0.86
+      },
+      "put": {
+        "0": {
+          "vx": 3.8
+        },
+        "3": {
+          "x": 2.45,
+          "z": -3.15,
+          "fx": 0,
+          "fz": 1,
+          "vz": 5.4
+        },
+        "4": {
+          "x": 6,
+          "z": -8
+        },
+        "7": {
+          "x": 10,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          180,
+          {
+            "x": 1
+          }
+        ],
+        [
+          29,
+          30,
+          {
+            "swap": true
+          }
+        ]
+      ],
+      "from": 1230,
+      "to": 1320,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "b01",
+      "section": "specials",
+      "frames": 120,
+      "special": "Tonnerre",
+      "reason": "LN ouvre sur sa foudre jaune. Le tir monte sous la transversale au second poteau.",
+      "seed": 14291013,
+      "teams": [
+        0,
+        3
+      ],
+      "stadium": "chezln",
+      "light": "day",
+      "view": "side",
+      "camera": {
+        "distance": 5.7,
+        "height": 1.56,
+        "dx": -3.45,
+        "fov": 44,
+        "aimY": 1.02
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        3,
+        2
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": -4,
+          "z": 12
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": -1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1320,
+      "to": 1440,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Brume"
+      ]
+    },
+    {
+      "id": "b02",
+      "section": "specials",
+      "frames": 120,
+      "special": "Feuille morte",
+      "reason": "Les pétales roses de Mélissa redescendent derrière le gardien.",
+      "seed": 4252886,
+      "teams": [
+        1,
+        2
+      ],
+      "stadium": "biyem",
+      "light": "day",
+      "view": "wide",
+      "camera": {
+        "distance": 5.9,
+        "height": 3.8,
+        "dx": -1.5,
+        "fov": 44,
+        "aimY": 0.92
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 1,
+      "start": [
+        6,
+        2.5
+      ],
+      "dual": false,
+      "put": {
+        "0": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": 1,
+          "z": 11
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": -0.8
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1440,
+      "to": 1560,
+      "take": "A",
+      "clubs": [
+        "Têtus",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "b03",
+      "section": "specials",
+      "frames": 120,
+      "special": "Rabona",
+      "reason": "Le profil bas dégage la jambe croisée de Tano et le chapelet de croix bleu ciel.",
+      "seed": 20738861,
+      "teams": [
+        7,
+        6
+      ],
+      "stadium": "buenos",
+      "light": "afternoon",
+      "view": "low",
+      "camera": {
+        "distance": 5.7,
+        "height": 0.95,
+        "dx": -4.35,
+        "fov": 43,
+        "aimY": 0.87
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        7,
+        3.7
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": -4,
+          "z": 12
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": -1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1560,
+      "to": 1680,
+      "take": "B",
+      "clubs": [
+        "Pillos",
+        "Lisos"
+      ]
+    },
+    {
+      "id": "b04",
+      "section": "specials",
+      "frames": 120,
+      "special": "Bico",
+      "reason": "La vue de jeu montre toute la course du pointu vert de Zeca et son retour après le poteau.",
+      "seed": 9528398,
+      "teams": [
+        6,
+        8
+      ],
+      "stadium": "rio",
+      "light": "afternoon",
+      "view": "game",
+      "camera": {},
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        0,
+        -1.2
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": 13,
+          "z": 9
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          111,
+          {
+            "x": 1
+          }
+        ],
+        [
+          82,
+          112,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          82,
+          83,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          111,
+          112,
+          {
+            "x": 1,
+            "z": 0.8
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1680,
+      "to": 1800,
+      "take": "A",
+      "clubs": [
+        "Lisos",
+        "Lampi"
+      ]
+    },
+    {
+      "id": "b05",
+      "section": "specials",
+      "frames": 120,
+      "special": "Boulè",
+      "reason": "La gerbe turquoise de Naomi marque un rebond avant la parade au ras du sol.",
+      "seed": 5571764,
+      "teams": [
+        2,
+        5
+      ],
+      "stadium": "douala",
+      "light": "afternoon",
+      "view": "low",
+      "camera": {
+        "distance": 5.4,
+        "height": 1.35,
+        "dx": -2.4,
+        "fov": 42,
+        "aimY": 0.84
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 1,
+      "start": [
+        4,
+        2.2
+      ],
+      "dual": false,
+      "put": {
+        "0": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": 1,
+          "z": 11
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 5,
+          "z": -12
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": -1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1800,
+      "to": 1920,
+      "take": "B",
+      "clubs": [
+        "N. Bell",
+        "Filous"
+      ]
+    },
+    {
+      "id": "b06",
+      "section": "specials",
+      "frames": 120,
+      "special": "Tiraggiro",
+      "reason": "La vue du dessus révèle toute la courbure de la torsade de Ciro au second poteau.",
+      "seed": 1468588,
+      "teams": [
+        8,
+        9
+      ],
+      "stadium": "naples",
+      "light": "afternoon",
+      "view": "game",
+      "camera": {},
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        3,
+        -4
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": 13,
+          "z": 9
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": 1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 1920,
+      "to": 2040,
+      "take": "A",
+      "clubs": [
+        "Lampi",
+        "Foxes"
+      ]
+    },
+    {
+      "id": "b07",
+      "section": "specials",
+      "frames": 120,
+      "special": "Chute de la Lobé",
+      "reason": "Le cadre laisse monter le trait de pluie de Manou au-dessus du but avant la chute.",
+      "seed": 3446905,
+      "teams": [
+        4,
+        0
+      ],
+      "stadium": "kribi",
+      "light": "afternoon",
+      "view": "wide",
+      "camera": {
+        "distance": 7.8,
+        "height": 1.9,
+        "dx": -3.1,
+        "fov": 42,
+        "aimY": 1.32
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        2.5,
+        -2.7
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": 1,
+          "z": 11
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": 1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 2040,
+      "to": 2160,
+      "take": "A",
+      "clubs": [
+        "Sel",
+        "Mboms"
+      ]
+    },
+    {
+      "id": "b08",
+      "section": "specials",
+      "frames": 120,
+      "special": "Trivela",
+      "reason": "Le S violet de Sōta répond aux néons d’Ikebukuro et termine dans les filets.",
+      "seed": 30996801,
+      "teams": [
+        10,
+        1
+      ],
+      "stadium": "tokyo",
+      "light": "dusk",
+      "view": "side",
+      "camera": {
+        "distance": 5.5,
+        "height": 1.7,
+        "dx": -4.2,
+        "fov": 41,
+        "aimY": 0.91
+      },
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        3.5,
+        2.4
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": -1,
+          "z": -6
+        },
+        "3": {
+          "x": 4,
+          "z": -7
+        },
+        "4": {
+          "x": -4,
+          "z": 12
+        },
+        "6": {
+          "x": -1,
+          "z": 6
+        },
+        "7": {
+          "x": 12,
+          "z": -10
+        }
+      },
+      "state": {
+        "age": 1
+      },
+      "keys": [
+        [
+          0,
+          117,
+          {
+            "x": 1
+          }
+        ],
+        [
+          48,
+          118,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          48,
+          49,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          117,
+          118,
+          {
+            "x": 1,
+            "z": -1
+          }
+        ]
+      ],
+      "away": [],
+      "from": 2160,
+      "to": 2280,
+      "take": "A",
+      "clubs": [
+        "Neko",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c01",
+      "section": "combos",
+      "frames": 120,
+      "reason": "Sur le bitume de Dupleix, Cléo reprend la passe d’Issa en première intention. Le dessus révèle le lien.",
+      "seed": 10,
+      "teams": [
+        5,
+        6
+      ],
+      "stadium": "paris",
+      "light": "afternoon",
+      "view": "game",
+      "camera": {},
+      "offset": 0,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        3.5,
+        4.85
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": 8.5,
+          "z": 1.85
+        },
+        "3": {
+          "x": 12,
+          "z": -7
+        },
+        "4": {
+          "x": 11,
+          "z": 10
+        },
+        "6": {
+          "x": -2,
+          "z": 8
+        },
+        "7": {
+          "x": 6,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "meter": [
+          0,
+          0
+        ]
+      },
+      "keys": [
+        [
+          0,
+          58,
+          {
+            "x": 0.78,
+            "z": -0.28
+          }
+        ],
+        [
+          58,
+          59,
+          {
+            "pass": true
+          }
+        ],
+        [
+          76,
+          77,
+          {
+            "shoot": true
+          }
+        ]
+      ],
+      "away": [],
+      "from": 2280,
+      "to": 2400,
+      "take": "A",
+      "clubs": [
+        "Filous",
+        "Lisos"
+      ]
+    },
+    {
+      "id": "c02",
+      "section": "combos",
+      "frames": 180,
+      "reason": "Le Triangle du Bloc se lit en entier. La diagonale de Nono trouve Aïcha pour une frappe enroulée.",
+      "seed": 5,
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "afternoon",
+      "view": "game",
+      "camera": {},
+      "offset": 0,
+      "rate": 1,
+      "actor": 0,
+      "start": [
+        5,
+        1.65
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": 10,
+          "z": -1.35
+        },
+        "3": {
+          "x": 12,
+          "z": -7
+        },
+        "4": {
+          "x": 11,
+          "z": 10
+        },
+        "6": {
+          "x": 9,
+          "z": 4.65
+        },
+        "7": {
+          "x": 6,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "meter": [
+          30,
+          0
+        ]
+      },
+      "keys": [
+        [
+          12,
+          13,
+          {
+            "team": true
+          }
+        ]
+      ],
+      "away": [],
+      "from": 2400,
+      "to": 2580,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c03",
+      "section": "combos",
+      "frames": 180,
+      "reason": "Les deux remises inversées de Néon dessinent le zigzag de Tokyo avant l’extérieur du pied.",
+      "seed": 3,
+      "teams": [
+        10,
+        1
+      ],
+      "stadium": "tokyo",
+      "light": "dusk",
+      "view": "wide",
+      "camera": {
+        "distance": 9.6,
+        "height": 5.9,
+        "dx": -3.8,
+        "fov": 43,
+        "aimY": 0.77
+      },
+      "offset": 0,
+      "rate": 1,
+      "actor": 0,
+      "start": [
+        3,
+        1.65
+      ],
+      "dual": false,
+      "put": {
+        "1": {
+          "x": 8,
+          "z": -1.35
+        },
+        "3": {
+          "x": 12,
+          "z": -7
+        },
+        "4": {
+          "x": 11,
+          "z": 10
+        },
+        "6": {
+          "x": 7,
+          "z": 4.65
+        },
+        "7": {
+          "x": 6,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "meter": [
+          30,
+          0
+        ]
+      },
+      "keys": [
+        [
+          0,
+          35,
+          {
+            "x": 0.79
+          }
+        ],
+        [
+          35,
+          36,
+          {
+            "team": true
+          }
+        ]
+      ],
+      "away": [],
+      "from": 2580,
+      "to": 2760,
+      "take": "B",
+      "clubs": [
+        "Neko",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c04",
+      "section": "keepers",
+      "frames": 120,
+      "reason": "Le Filet de pêcheur de Cédric se tend derrière ses épaules. La frappe croisée reste dans ses mains.",
+      "seed": 6,
+      "teams": [
+        4,
+        1
+      ],
+      "stadium": "kribi",
+      "light": "afternoon",
+      "view": "side",
+      "camera": {
+        "distance": 5.5,
+        "height": 1.53,
+        "dx": 4.7,
+        "fov": 42,
+        "aimY": 0.83
+      },
+      "offset": 66,
+      "rate": 1,
+      "actor": 0,
+      "start": [
+        -9,
+        -7
+      ],
+      "dual": true,
+      "put": {
+        "1": {
+          "x": -7,
+          "z": 10.5
+        },
+        "3": {
+          "x": -9.5,
+          "z": -1.7,
+          "fx": -1,
+          "fz": 0,
+          "think": 5
+        },
+        "4": {
+          "x": -9,
+          "z": 9.5
+        },
+        "6": {
+          "x": -6,
+          "z": -8
+        },
+        "7": {
+          "x": -8,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "owner": 3,
+        "ball": {
+          "x": -10.11,
+          "z": -1.7,
+          "y": 0.18,
+          "vx": 0,
+          "vz": 0,
+          "vy": 0
+        }
+      },
+      "keys": [
+        [
+          0,
+          1,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          0,
+          70,
+          {
+            "shootHeld": true
+          }
+        ]
+      ],
+      "away": [
+        [
+          0,
+          96,
+          {
+            "x": -1
+          }
+        ],
+        [
+          96,
+          97,
+          {
+            "x": -1,
+            "z": 0,
+            "shoot": true
+          }
+        ]
+      ],
+      "from": 2760,
+      "to": 2880,
+      "take": "A",
+      "clubs": [
+        "Sel",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c05",
+      "section": "keepers",
+      "frames": 120,
+      "reason": "Une vue plus haute découvre les aimants au sol d’Ímã et le retour du ballon vers Cauê.",
+      "seed": 86,
+      "teams": [
+        6,
+        1
+      ],
+      "stadium": "rio",
+      "light": "afternoon",
+      "view": "side",
+      "camera": {
+        "distance": 4.9,
+        "height": 3.4,
+        "dx": 3.9,
+        "fov": 43,
+        "aimY": 0.57
+      },
+      "offset": 66,
+      "rate": 1,
+      "actor": 0,
+      "start": [
+        -9,
+        -7
+      ],
+      "dual": true,
+      "put": {
+        "1": {
+          "x": -7,
+          "z": 10.5
+        },
+        "3": {
+          "x": -9,
+          "z": 1.6,
+          "fx": -1,
+          "fz": 0,
+          "think": 5
+        },
+        "4": {
+          "x": -9,
+          "z": 9.5
+        },
+        "6": {
+          "x": -6,
+          "z": -8
+        },
+        "7": {
+          "x": -8,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "owner": 3,
+        "ball": {
+          "x": -9.61,
+          "z": 1.6,
+          "y": 0.18,
+          "vx": 0,
+          "vz": 0,
+          "vy": 0
+        }
+      },
+      "keys": [
+        [
+          0,
+          1,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          0,
+          70,
+          {
+            "shootHeld": true
+          }
+        ]
+      ],
+      "away": [
+        [
+          0,
+          96,
+          {
+            "x": -1
+          }
+        ],
+        [
+          96,
+          97,
+          {
+            "x": -1,
+            "z": 0.26,
+            "shoot": true
+          }
+        ]
+      ],
+      "from": 2880,
+      "to": 3000,
+      "take": "A",
+      "clubs": [
+        "Lisos",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c06",
+      "section": "keepers",
+      "frames": 120,
+      "reason": "Les ailes d’Armel soulignent sa Grande envergure. La frappe est détournée à bout de bras.",
+      "seed": 13,
+      "teams": [
+        3,
+        1
+      ],
+      "stadium": "london",
+      "light": "dusk",
+      "view": "side",
+      "camera": {
+        "distance": -4.7,
+        "height": 1.19,
+        "dx": 4.4,
+        "fov": 42,
+        "aimY": 0.88
+      },
+      "offset": 66,
+      "rate": 1,
+      "actor": 0,
+      "start": [
+        -9,
+        -7
+      ],
+      "dual": true,
+      "put": {
+        "1": {
+          "x": -7,
+          "z": 10.5
+        },
+        "3": {
+          "x": -9.6,
+          "z": 0.8,
+          "fx": -1,
+          "fz": 0,
+          "think": 5
+        },
+        "4": {
+          "x": -9,
+          "z": 9.5
+        },
+        "6": {
+          "x": -6,
+          "z": -8
+        },
+        "7": {
+          "x": -8,
+          "z": -7
+        }
+      },
+      "state": {
+        "age": 1,
+        "owner": 3,
+        "ball": {
+          "x": -10.209999999999999,
+          "z": 0.8,
+          "y": 0.18,
+          "vx": 0,
+          "vz": 0,
+          "vy": 0
+        }
+      },
+      "keys": [
+        [
+          0,
+          1,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          0,
+          70,
+          {
+            "shootHeld": true
+          }
+        ]
+      ],
+      "away": [
+        [
+          0,
+          96,
+          {
+            "x": -1
+          }
+        ],
+        [
+          96,
+          97,
+          {
+            "x": -1,
+            "z": -0.82,
+            "shoot": true
+          }
+        ]
+      ],
+      "from": 3000,
+      "to": 3120,
+      "take": "A",
+      "clubs": [
+        "Brume",
+        "Têtus"
+      ]
+    },
+    {
+      "id": "c07",
+      "section": "keepers",
+      "frames": 120,
+      "reason": "À Naples, le penalty de mi-hauteur force Finn à plonger. La parade renvoie le ballon dans la surface.",
+      "seed": 21,
+      "teams": [
+        8,
+        9
+      ],
+      "stadium": "naples",
+      "light": "dusk",
+      "view": "penalty",
+      "camera": {
+        "fov": 35
+      },
+      "offset": 878,
+      "rate": 2,
+      "keys": [
+        [
+          913,
+          914,
+          {
+            "shot": {
+              "u": -0.76,
+              "v": 0.5,
+              "power": 0.65,
+              "type": "placed",
+              "delayAfterWhistle": 1
+            }
+          }
+        ]
+      ],
+      "away": [],
+      "from": 3120,
+      "to": 3240,
+      "take": "B",
+      "clubs": [
+        "Lampi",
+        "Foxes"
+      ]
+    },
+    {
+      "id": "d01",
+      "section": "stadiums",
+      "reason": "Sable et écume au départ du voyage.",
+      "teams": [
+        4,
+        2
+      ],
+      "view": "wide",
+      "stadium": "kribi",
+      "light": 0.5,
+      "seed": 5244,
+      "offset": 20,
+      "frames": 60,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        -5,
+        -4
+      ],
+      "keys": [
+        [
+          0,
+          160,
+          {
+            "x": 1,
+            "z": -0.075,
+            "sprint": true
+          }
+        ]
+      ],
+      "put": {
+        "1": {
+          "x": 6,
+          "z": -10
+        },
+        "3": {
+          "x": -7,
+          "z": -2
+        },
+        "4": {
+          "x": 5,
+          "z": 4
+        },
+        "7": {
+          "x": 9,
+          "z": -6
+        }
+      },
+      "camera": {
+        "distance": 9.4,
+        "height": 1.48,
+        "dx": -2.8,
+        "aimY": 1.93,
+        "fov": 33
+      },
+      "from": 3240,
+      "to": 3300,
+      "take": "A",
+      "clubs": [
+        "Sel",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "d02",
+      "section": "stadiums",
+      "reason": "Le béton peint prolonge la course au soleil.",
+      "teams": [
+        6,
+        2
+      ],
+      "view": "wide",
+      "stadium": "rio",
+      "light": 0.56,
+      "seed": 5245,
+      "offset": 20,
+      "frames": 60,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        -5,
+        -4
+      ],
+      "keys": [
+        [
+          0,
+          160,
+          {
+            "x": 1,
+            "z": -0.075,
+            "sprint": true
+          }
+        ]
+      ],
+      "put": {
+        "1": {
+          "x": 6,
+          "z": -10
+        },
+        "3": {
+          "x": -7,
+          "z": -2
+        },
+        "4": {
+          "x": 5,
+          "z": 4
+        },
+        "7": {
+          "x": 9,
+          "z": -6
+        }
+      },
+      "camera": {
+        "distance": 9.4,
+        "height": 1.48,
+        "dx": -2.8,
+        "aimY": 1.93,
+        "fov": 33
+      },
+      "from": 3300,
+      "to": 3360,
+      "take": "A",
+      "clubs": [
+        "Lisos",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "d03",
+      "section": "stadiums",
+      "reason": "Le viaduc répond aux horizontales du terrain.",
+      "teams": [
+        5,
+        2
+      ],
+      "view": "wide",
+      "stadium": "paris",
+      "light": 0.67,
+      "seed": 5246,
+      "offset": 20,
+      "frames": 60,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        -5,
+        -4
+      ],
+      "keys": [
+        [
+          0,
+          160,
+          {
+            "x": 1,
+            "z": -0.075,
+            "sprint": true
+          }
+        ]
+      ],
+      "put": {
+        "1": {
+          "x": 6,
+          "z": -10
+        },
+        "3": {
+          "x": -7,
+          "z": -2
+        },
+        "4": {
+          "x": 5,
+          "z": 4
+        },
+        "7": {
+          "x": 9,
+          "z": -6
+        }
+      },
+      "camera": {
+        "distance": 9.4,
+        "height": 1.48,
+        "dx": -2.8,
+        "aimY": 1.93,
+        "fov": 33
+      },
+      "from": 3360,
+      "to": 3420,
+      "take": "A",
+      "clubs": [
+        "Filous",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "d04",
+      "section": "stadiums",
+      "reason": "Les projecteurs prennent le relais sur la cage.",
+      "teams": [
+        9,
+        2
+      ],
+      "view": "wide",
+      "stadium": "london",
+      "light": 0.84,
+      "seed": 5247,
+      "offset": 20,
+      "frames": 60,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        -5,
+        -4
+      ],
+      "keys": [
+        [
+          0,
+          160,
+          {
+            "x": 1,
+            "z": -0.075,
+            "sprint": true
+          }
+        ]
+      ],
+      "put": {
+        "1": {
+          "x": 6,
+          "z": -10
+        },
+        "3": {
+          "x": -7,
+          "z": -2
+        },
+        "4": {
+          "x": 5,
+          "z": 4
+        },
+        "7": {
+          "x": 9,
+          "z": -6
+        }
+      },
+      "camera": {
+        "distance": 9.4,
+        "height": 1.48,
+        "dx": -2.8,
+        "aimY": 1.93,
+        "fov": 33
+      },
+      "from": 3420,
+      "to": 3480,
+      "take": "A",
+      "clubs": [
+        "Foxes",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "d05",
+      "section": "stadiums",
+      "reason": "Le toit de nuit annonce les lumières de la finale.",
+      "teams": [
+        10,
+        2
+      ],
+      "view": "wide",
+      "stadium": "tokyo",
+      "light": 1,
+      "seed": 5248,
+      "offset": 20,
+      "frames": 60,
+      "rate": 2,
+      "actor": 0,
+      "start": [
+        -5,
+        -4
+      ],
+      "keys": [
+        [
+          0,
+          160,
+          {
+            "x": 1,
+            "z": -0.075,
+            "sprint": true
+          }
+        ]
+      ],
+      "put": {
+        "1": {
+          "x": 6,
+          "z": -10
+        },
+        "3": {
+          "x": -7,
+          "z": -2
+        },
+        "4": {
+          "x": 5,
+          "z": 4
+        },
+        "7": {
+          "x": 9,
+          "z": -6
+        }
+      },
+      "camera": {
+        "distance": 9.4,
+        "height": 1.48,
+        "dx": -2.8,
+        "aimY": 1.93,
+        "fov": 33
+      },
+      "from": 3480,
+      "to": 3540,
+      "take": "A",
+      "clubs": [
+        "Neko",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d06",
+      "view": "game",
+      "offset": 0,
+      "rate": 2,
+      "frames": 90,
+      "reason": "Les Mboms remontent à égalité, la dernière course se lit du dessus.",
+      "from": 3540,
+      "to": 3630,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d07",
+      "view": "low",
+      "offset": 180,
+      "rate": 1,
+      "frames": 60,
+      "reason": "Le ralenti commence à la prise d’appui de LN.",
+      "camera": {
+        "distance": 3.92,
+        "height": 0.63,
+        "dx": 1.25,
+        "fov": 43
+      },
+      "from": 3630,
+      "to": 3690,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d08",
+      "view": "back",
+      "offset": 240,
+      "rate": 1,
+      "frames": 42,
+      "reason": "Le sillage relie le pied de LN au gardien de New Bell.",
+      "camera": {
+        "distance": 4.7,
+        "height": 1.62,
+        "dx": 1.8,
+        "fov": 42
+      },
+      "from": 3690,
+      "to": 3732,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d09",
+      "view": "net",
+      "offset": 282,
+      "rate": 1,
+      "frames": 48,
+      "reason": "La poche du filet cède et le but décisif allume la tribune.",
+      "from": 3732,
+      "to": 3780,
+      "take": "B",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d10",
+      "view": "cheer",
+      "offset": 373,
+      "rate": 2,
+      "frames": 60,
+      "reason": "Les trois joueurs de champ fêtent le but, le gardien garde son poste.",
+      "from": 3780,
+      "to": 3840,
+      "take": "A",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "section": "final",
+      "teams": [
+        0,
+        2
+      ],
+      "cupRound": 2,
+      "seed": 311,
+      "stadium": "chezln",
+      "light": "dusk",
+      "actor": 0,
+      "start": [
+        0,
+        -2
+      ],
+      "state": {
+        "time": 177.3,
+        "elapsed": 21276,
+        "score": [
+          1,
+          1
+        ]
+      },
+      "put": {
+        "3": {
+          "x": -3,
+          "z": -6
+        },
+        "4": {
+          "x": 0,
+          "z": 8
+        },
+        "7": {
+          "x": -2,
+          "z": 8
+        }
+      },
+      "keys": [
+        [
+          0,
+          320,
+          {
+            "x": 1,
+            "sprint": true
+          }
+        ],
+        [
+          158,
+          159,
+          {
+            "shoot": true
+          }
+        ],
+        [
+          158,
+          228,
+          {
+            "shootHeld": true
+          }
+        ],
+        [
+          227,
+          228,
+          {
+            "z": 1
+          }
+        ]
+      ],
+      "id": "d11",
+      "view": "cup",
+      "offset": 0,
+      "rate": 2,
+      "frames": 120,
+      "begin": 2.18,
+      "reason": "Le capitaine soulève la coupe devant le public de Chez LN.",
+      "from": 3840,
+      "to": 3960,
+      "take": "B",
+      "clubs": [
+        "Mboms",
+        "N. Bell"
+      ]
+    },
+    {
+      "id": "logo",
+      "section": "end",
+      "view": "logo",
+      "frames": 120,
+      "reason": "Le ballon de l’emblème prend le relais de celui de la coupe. L’adresse reste visible jusqu’à la dernière image.",
+      "from": 3960,
+      "to": 4080,
+      "take": "A"
+    }
+  ]
+}
