@@ -355,3 +355,45 @@ Après fusion `motion.glb` pesait 2 024 180 octets et la somme `motion + anims +
 - Penalty : filmé avec la copie du banc du chantier gardien (`gardien-penalty-bas`), hors dépôt ; le banc du dépôt n'a pas ce film.
 - Vu sur les prises, sans correction : la garde du gardien au penalty a les coudes à hauteur d'épaule, avant-bras repliés devant la poitrine ; au contact d'un plongeon court le gant passe devant le visage ; la coupe « court » sur peau claire s'arrête par une ligne horizontale nette à la nuque ; le trait d'encre double par endroits sur l'épaule du maillot en course ; à la distance de match, l'avant et l'après se distinguent surtout par les coiffures et la pente des épaules.
 
+## Fusion avec main
+
+Étapes 9 à 11 du prompt 6, le 19 décembre 2026. `origin/main` (`27a25a5`, 78 commits depuis `c0f33eb` : effets visuels, bandes-annonces et studio, anglais, entraînement relié, réglages, bases Neon et relais, coupe, trophée et célébration d'équipe) est fusionné dans la branche des personnages par un commit de fusion (`eb3f14b`), sans rebase : les deux historiques étaient déjà publiés. Comparaison faite avant la fusion, fichier par fichier ; chaque choix ci-dessous est pris sans question.
+
+### Points de contact
+
+| Nouveauté de `main` | Ce qu'elle touche chez les personnages | Suite |
+| --- | --- | --- |
+| Remise de la coupe, `src/cup/ceremony.ts` et `ceremony()` de `scene.ts` : capitaine qui soulève la coupe, trois partenaires qui arrivent en courant, applaudissent, sautent et lèvent les bras, photo souvenir | Pose quatre personnages hors de `frame()` : écrit `Body`, `Head`, `Arm`, `Forearm` dans le repère de `Body`, résout les mains par `reachPalm`, appelait `r.neck(dt)` (supprimé par la couche corps) et ne passait ni par `reprendre()` ni par `incarner()`. Seule erreur de compilation de la fusion | Corrigé, voir plus bas |
+| `reachPalm` sorti de `grip` dans `src/throw.ts` | Résolution des mains en phase de jeu, lue ensuite par la couche | Rien à changer : la phase de jeu présente le repère de `Body` |
+| `scene.ts` : bandeau de but, traits et éclats remplacés par `src/vfx`, tirage commun de la célébration (`matchCelebration`), `localAsset` déplacé dans `streams.ts`, type `PlayerRig` exporté | Même fichier que `incarner`, le filet du `prerender` et les appels de la couche | Fusion automatique. Vérifié : l'appel unique `vfx.frame` et son retour anticipé (arrêt sur image) viennent après `incarner` et le tissu de tous les personnages ; le `prerender` des effets ne lit aucun os |
+| `src/vfx/` (cinq familles d'effets) | Ne lit des personnages que `entity` et `head` (position à l'écran). Aucune écriture d'os, aucun morph | Rien à changer. Les effets de sol et l'éclat de l'arrêt se dessinent sur les prises du banc des personnages (voir « Captures ») |
+| `src/match.ts` : règles `three` et `sunday` supprimées, petit but de 1,65 m pour tout le petit terrain | `scripts/traversees-match.mjs` et quatre fichiers de tests des personnages créaient des matchs `three` ou `sunday`. En JavaScript, une règle inconnue donne sans erreur un match sans gardien | `sunday` → `timed` (même terrain, mêmes gardiens), `three` → `mini`, dans `tests/squelette.test.mjs`, `corps.test.mjs`, `pieds.test.mjs`, `gardien.test.mjs` et la sonde. Aucun plafond changé |
+| `src/locomotion.ts` : messages d'erreur bilingues | Même fichier que les pistes des bras et `poserBras` | Fusion automatique |
+| `scripts/renders.mjs`, `scripts/reportage.mjs` (`locale`), `scripts/fit-probe.mjs` (règle `mini`), `tests/stride.test.mjs` | Greffons et sondes modifiés des deux côtés | Fusion automatique, lignes différentes. Les motifs `return {app,frame,` des greffons trouvent toujours leur cible |
+| Studio des bandes-annonces (`scripts/tournage.mjs`), banc des effets (`scripts/filme-effets.mjs`) | Greffons de `scene.ts` et `main.ts`, posent des matchs réels | Fonctionnent : une prise filmée et regardée pour chacun |
+| Démonstrations d'entraînement, exercices de défense (`training.ts`, `defence.ts`, `course.ts`) | Passent par `Match` et `frame()` | Rien à changer : chemin normal, couche corps comprise |
+| `tests/keeperPose.test.mjs`, `tests/spotRig.test.mjs` | Squelette construit à la main depuis `motion.glb`, sans couche | Inchangés par `main` hors de la règle ; passent sur les 66 os |
+| Visage | `main` n'appelle que `r.mood(t, sourire, 0)` ; aucune lecture de la clé `Blink` supprimée | Rien à changer |
+| `public/cup/trophy.glb` (511 760 octets) | Modèle à part, chargé à la finale ; hors de `motion.glb` et de son plafond | Rien à changer |
+
+Conflits git : `docs/decisions.md`, `docs/journal.md`, `docs/relecture.md` seulement, les deux textes gardés. `docs/architecture.md`, `docs/gardien.md` et les sources se sont fusionnés seuls. `public/models/motion.glb` recompilé depuis les scripts fusionnés : identique à l'octet près (1 915 364 octets).
+
+### La remise de la coupe passe par la couche corps
+
+- `winnerCeremony` reçoit `incarner`, le seul point d'appel de la couche. `pose()` commence par `reprendre()` pour tous les personnages, puis chaque personnage posé appelle `incarner` juste avant son tissu, comme dans `frame()`. `r.neck(dt)` disparaît : la couche répartit la tête, le cou et la colonne.
+- **Capitaine.** Les mains tiennent les deux angles du socle. Nouvel état `prise` de la couche (`Etat.prise`) : les poignets restent où le jeu les a mis et le bras est résolu de nouveau depuis l'épaule déplacée par la clavicule, comme pour un ballon tenu, sans le geste de touche ni celui du gardien. Écarté : réutiliser `ramassage` ou `tientBallon`, qui portent aussi l'arc du dos de la touche et le regard vers le ballon.
+- **Partenaires.** Course libre pendant l'arrivée (`libre` vrai tant qu'ils avancent : contre-rotation du buste, dos au freinage), puis célébration. Nouvel état `fete` (0 à 1, 1 si absent) : poids de la poitrine sortie et du balancement de `tronc.ts`. Raison : la célébration du match commence sur une coupure de caméra, celle de la coupe se filme sans coupure ; un booléen aurait fait sauter le buste de 14° en une image. Le poids suit les bras qui se lèvent ; le capitaine n'en prend que 35 %, pour que ses mains restent à portée du socle.
+- En mouvement réduit, la cérémonie pose la photo avec une durée nulle à chaque image : la couche repart alors de ses cibles (coupure), la pose est la même à chaque image.
+- Ce que la cérémonie reçoit de la couche sans autre changement : pente et montée des clavicules bras levés, tête au bout du cou, os de torsion, forme du coude, ourlet à particules, cheveux simulés, respiration.
+
+### Captures
+
+- `scripts/personnages.mjs` filme la cérémonie : `trophee` et `trophee-mobile` (caméra de la cérémonie), `trophee-capitaine` et `trophee-capitaine-dos` (mains, épaules, dos), `celebration-equipe` et `celebration-equipe-dos`, `trophee-photo` (pose de la photo en mouvement réduit, caméra tournante). Les mêmes prises filmées sur `27a25a5` servent de référence.
+- Les effets de `main` se dessinent dans la scène. Sur les prises du banc ils changent l'image sans changer les poses (`sprint`, `freinage`, `frappe` : 35 à 37 dB contre la série commitée), et de près ils couvrent le sujet : poussière et marques devant le pied d'appui dans `appuis-frappe`, éclat de l'arrêt sur le gardien dans `gardien-plongeon`. Le banc les masque donc par défaut (`visible(false)` du système d'effets), `--effets` les garde.
+- Effets masqués, la série `apres` commitée reste exacte après la fusion et n'est pas refaite. Les sept prises de la cérémonie sont ajoutées à `films/apres`.
+
+### Ce que la fusion laisse de côté
+
+- `tests/cup-browser.test.mjs` et le test « Navigateur » de `tests/language.test.mjs` dépassent leurs délais sur ce poste (rendu logiciel, deux cœurs), sur `27a25a5` seul comme après la fusion. Relancés depuis une copie aux délais allongés, ils passent tous les deux après la fusion. Les fichiers de test ne sont pas modifiés.
+- Le studio des bandes-annonces remplace `stroke(m,cam.camera!` dans `scene.ts` pour poser sa caméra ; cette ligne n'existe plus sur `main` depuis l'arrivée de `src/vfx`. Seules les prises qui posent leur caméra elles-mêmes (`trio`, `filet`, le but de `tonnerre`) gardent leur cadrage. Défaut de `main`, antérieur à la fusion, laissé tel quel : la vidéo et `brand/` sont hors du périmètre des personnages.
+- Les bandes-annonces livrées (`brand/video/*.mp4`) montrent les personnages d'avant le prompt 6 ; elles ne sont pas refaites.

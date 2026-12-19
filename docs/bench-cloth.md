@@ -191,3 +191,16 @@ Une partie de ces temps est la synchronisation des matrices de la tête et du bu
 ### Le Mac
 
 Non mesuré. Sur le code d'avant le prompt 6 (`2075ba7`), le rapport entre ce poste et le Mac est de 1,6 à 2,35 sur les moyennes (0,137 à 0,181 ms ici, 0,077 à 0,085 ms sur le Mac) mais seulement de 1,0 à 1,2 sur le 95ᵉ centile (0,193 à 0,225 ms ici, 0,187 ms sur le Mac, dont le 95ᵉ centile vient surtout de pauses). Appliqués au 95ᵉ centile relevé ici après la passe (0,47 à 0,57 ms), ces rapports donnent **0,20 à 0,36 ms** par les moyennes et **0,39 à 0,57 ms** par les 95ᵉ centiles. Le budget de 0,5 ms au 95ᵉ centile sur le Mac est donc probable mais pas démontré ; la mesure reste à faire sur le Mac avec `npm run bench-cloth`.
+
+## Après la fusion avec `main` (19 décembre 2026)
+
+`main` ne touche ni la couche corps, ni le tissu, ni le lecteur de matrices ; la fusion ajoute deux états à la couche (`prise`, `fete`), lus une fois par personnage et par image. Quatre lancements alternés du commit d'avant la fusion (`6b17441`) et du code fusionné, sur ce poste, dont la vitesse varie d'un lancement à l'autre (deux paliers, autour de 0,40 et de 0,60 ms de moyenne). Millisecondes par image pour huit joueurs, temps écoulé, « solverAndMatrices », moyenne / médiane / 95ᵉ centile.
+
+| Lancement | Avant la fusion, proche | Après, proche | Avant, léger | Après, léger |
+|---|---|---|---|---|
+| 1 | 0,415 / 0,389 / 0,601 | 0,395 / 0,377 / 0,537 | 0,335 / 0,312 / 0,483 | 0,324 / 0,308 / 0,423 |
+| 2 | 0,612 / 0,564 / 0,890 | 0,620 / 0,564 / 0,921 | 0,454 / 0,397 / 0,747 | 0,423 / 0,387 / 0,615 |
+| 3 | 0,573 / 0,538 / 0,771 | 0,593 / 0,554 / 0,898 | 0,415 / 0,377 / 0,650 | 0,392 / 0,349 / 0,650 |
+| 4 | 0,622 / 0,579 / 0,914 | 0,567 / 0,527 / 0,844 | 0,414 / 0,380 / 0,612 | 0,388 / 0,359 / 0,603 |
+
+Sommes de contrôle identiques des deux côtés (109148420 au niveau proche, 50283603 au niveau léger) : les poses du banc n'ont pas changé. L'écart entre avant et après est plus petit que l'écart entre deux lancements du même code. Rien de nouveau sur le Mac : la mesure y reste à faire.

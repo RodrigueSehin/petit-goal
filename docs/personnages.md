@@ -190,7 +190,7 @@ Le contexte reçu par les points d'extension :
 | `regard` | Point regardé en repère monde (ballon ou partenaire), ou `null` |
 | `libre` | Geste libre : locomotion sans duel, garde, prise, touche, penalty, frappe ni fente. C'est le drapeau que reçoit aussi le tissu |
 | `coupure` | Première image d'une séquence ou personnage replacé : les ressorts d'un point d'extension repartent de leur cible |
-| `etat` | `gardien`, `plongeon` (−1 à 1), `tientBallon`, `touche`, `frappe`, `charge`, `tacle` (0 à 1), `duel`, `penalty`, `celebration`, `ramassage`, `porteur` |
+| `etat` | `gardien`, `plongeon` (−1 à 1), `tientBallon`, `touche`, `frappe`, `charge`, `tacle` (0 à 1), `duel`, `penalty`, `celebration`, `ramassage`, `porteur` ; depuis la fusion avec `main` : `prise` (mains tenues sur un objet que le jeu place, la coupe) et `fete` (poids de la célébration du buste, 0 à 1, 1 si absent) |
 
 Ce que fait `appliquer`, dans l'ordre :
 
@@ -227,6 +227,8 @@ Un fichier par chantier, pour que les fusions ne se croisent pas :
 | `gardien.ts` | Corps du gardien, appelé en dernier ([gardien.md](gardien.md#le-corps-du-gardien-prompt-6)) |
 
 Chaque étage exporte `memoire()` (son état par personnage, rangé dans `corps.memoire`), `poser()` et `finir()`.
+
+Un module du jeu qui pose des personnages hors de `frame()` reçoit `incarner` de `scene.ts` et suit le même ordre : `reprendre()` pour tous, poses, `incarner`, tissu. C'est ce que fait la remise de la coupe (`src/cup/ceremony.ts`) : capitaine avec `prise`, partenaires en course libre puis `celebration` pondérée par `fete` ([décisions](decisions.md#la-remise-de-la-coupe-passe-par-la-couche-corps)).
 
 Règles pour qui pose un personnage hors de `scene.ts` (tests, scripts) : `sample(id)` de [scripts/skin-sample.mjs](../scripts/skin-sample.mjs) crée la couche et rend le personnage en phase de jeu ; `r.apply(dt,etat)` applique la couche (à appeler avant le tissu), `r.update(dt,etat,retouche)` l'applique si besoin, lit les matrices puis rend la phase de jeu. Un squelette construit à la main depuis `motion.glb`, sans couche, reste dans sa pose de repos vraie : les rotations s'y écrivent comme avant, mais pas la position locale de `Arm`.
 
