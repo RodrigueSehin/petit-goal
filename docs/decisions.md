@@ -391,7 +391,8 @@ Conflits git : `docs/decisions.md`, `docs/journal.md`, `docs/relecture.md` seule
 
 - `scripts/personnages.mjs` filme la cérémonie : `trophee` et `trophee-mobile` (caméra de la cérémonie), `trophee-capitaine` et `trophee-capitaine-dos` (mains, épaules, dos), `celebration-equipe` et `celebration-equipe-dos`, `trophee-photo` (pose de la photo en mouvement réduit, caméra tournante). Les mêmes prises filmées sur `27a25a5` servent de référence.
 - Les effets de `main` se dessinent dans la scène. Sur les prises du banc ils changent l'image sans changer les poses (`sprint`, `freinage`, `frappe` : 35 à 37 dB contre la série commitée), et de près ils couvrent le sujet : poussière et marques devant le pied d'appui dans `appuis-frappe`, éclat de l'arrêt sur le gardien dans `gardien-plongeon`. Le banc les masque donc par défaut (`visible(false)` du système d'effets), `--effets` les garde.
-- Effets masqués, la série `apres` commitée reste exacte après la fusion et n'est pas refaite. Les sept prises de la cérémonie sont ajoutées à `films/apres`.
+- Effets masqués, la série `apres` commitée reste exacte après la fusion et n'est pas refaite : `repos`, `sprint`, `freinage`, `frappe`, `gardien-plongeon`, `appuis-frappe` et `appuis-freinage` refaits sont identiques à l'octet près, comme les planches `j0-face` et `j0-epaules-dos` (deux pixels du reflet de l'œil diffèrent sur `j0-face-mobile`). Les sept prises de la cérémonie sont ajoutées à `films/apres`.
+- `scripts/renders.mjs` : lots `tacles` et `visages` lancés sur le commit d'avant la fusion et sur le code fusionné. 18 fichiers sur 20 identiques à l'octet près ; les deux images du tacle glissé portent en plus la gerbe d'herbe de `main` au pied, pose identique. Ces images diffèrent de la série commitée dans les deux cas : l'expression d'une prise dépend des lots filmés avant elle dans la même page, et la série commitée enchaînait quatre lots. Elle n'est pas refaite.
 
 ### Ce que la fusion laisse de côté
 
