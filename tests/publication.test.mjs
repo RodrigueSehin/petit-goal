@@ -26,7 +26,8 @@ test('Soutien • une URL absolue littérale dans la liste custom de GitHub',()=
 
 test('Licence • la distribution embarque les mêmes termes et les notices des polices',()=>{
   assert.equal(read('LICENSE'),read('public/licenses/Petit-Goal.txt'))
-  assert.match(read('LICENSE'),/Redistribution et exploitation interdites/)
+  assert.match(read('LICENSE'),/Redistribution and exploitation prohibited without permission/)
+  assert.match(read('docs/guide/LICENSE.fr.txt'),/Redistribution et exploitation interdites sans autorisation/)
   const pkg=JSON.parse(read('package.json'))
   assert.ok(pkg.private)
   assert.equal(pkg.license,'SEE LICENSE IN LICENSE')

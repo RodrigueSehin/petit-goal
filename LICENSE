@@ -1,71 +1,72 @@
 PETIT GOAL
-Licence de consultation et d’usage personnel · version 1.0
-18 décembre 2026
+Source Viewing and Personal Use License · Version 1.0
+18 December 2026
 
-Développé par LN · https://lndev.me/
-Dépôt officiel : https://github.com/ln-dev7/petit-goal
-Jeu officiel : https://petitgoal.lndev.me/
+Developed by LN · https://lndev.me/
+Official repository · https://github.com/ln-dev7/petit-goal
+Official game · https://petitgoal.lndev.me/
 
-© 2026 Les titulaires des droits sur les éléments originaux de Petit Goal.
-Tous droits réservés, sous réserve des autorisations ci-dessous.
+© 2026 The rights holders of the original elements of Petit Goal.
+All rights reserved, subject to the permissions below.
 
-1. Périmètre
+1. Scope
 
-Cette licence couvre les éléments originaux de Petit Goal sur lesquels
-les titulaires peuvent accorder des droits, notamment le code, les scripts,
-la documentation, les scènes, modèles, illustrations, animations, sons,
-éléments d’interface et versions compilées du jeu. La consultation
-publique des sources ne constitue pas une licence open source.
+This license covers the original elements of Petit Goal for which the
+rights holders can grant rights, including the code, scripts,
+documentation, scenes, models, illustrations, animations, sounds, user
+interface elements and compiled versions of the game. Public access to
+the source code does not constitute an open source license.
 
-2. Ce que vous pouvez faire
+2. Permitted uses
 
-Les titulaires vous accordent une autorisation gratuite, personnelle,
-non exclusive et non transférable, pour les usages suivants :
+The rights holders grant you a free, personal, non-exclusive and
+non-transferable license for the following uses.
 
-- jouer sur le site officiel et partager les liens officiels ;
-- consulter et étudier les sources ;
-- télécharger, compiler, exécuter et modifier le jeu en privé sur vos
-  appareils pour votre usage personnel et non commercial, y compris
-  pour le tester sur votre propre réseau local ;
-- conserver les copies nécessaires à ces usages et une sauvegarde privée.
+- Play on the official site and share the official links.
+- View and study the source code.
+- Download, compile, run and modify the game privately on your devices
+  for personal, non-commercial use, including testing it on your own
+  local network.
+- Keep the copies necessary for these uses and one private backup.
 
-Conservez les avis de droits, les crédits et les licences dans vos copies.
+Keep all rights notices, credits and licenses in your copies.
 
-3. Redistribution et exploitation interdites sans autorisation
+3. Redistribution and exploitation prohibited without permission
 
-Sauf dans les cas visés aux articles 2 et 4, il faut obtenir au préalable
-l’autorisation écrite des titulaires concernés pour :
+Except as provided in Sections 2 and 4, you must obtain prior written
+permission from the relevant rights holders for any of the following
+activities.
 
-- publier, redistribuer, transférer, partager, vendre, louer ou concéder
-  en sous-licence tout ou partie protégée du projet, à titre gratuit ou
-  payant, sous sa forme originale ou modifiée ;
-- proposer un miroir du dépôt, une archive téléchargeable, une copie du
-  fichier autonome, un portage, une application ou un déploiement tiers
-  accessible au public, même avec mention de l’auteur ;
-- extraire ou réutiliser des éléments protégés dans un autre produit,
-  les mettre à disposition d’un tiers ou les exploiter commercialement.
+- Publishing, redistributing, transferring, sharing, selling, renting
+  or sublicensing all or any protected part of the project, free of
+  charge or for a fee, in its original or modified form.
+- Offering a repository mirror, a downloadable archive, a copy of the
+  standalone file, a port, an application or a publicly accessible
+  third-party deployment, even if you credit the author.
+- Extracting or reusing protected elements in another product, making
+  them available to a third party or exploiting them commercially.
 
-Un soutien financier ne confère aucun droit supplémentaire. La licence
-n’autorise pas à présenter un projet tiers comme une version officielle.
+Financial support grants no additional rights. This license does not
+allow you to present a third-party project as an official version.
 
-4. Dépôt public, droits des tiers et loi applicable
+4. Public repository, third-party rights and applicable law
 
-Cette licence ne limite ni les droits que les conditions de GitHub
-accordent pour un dépôt public, notamment la consultation et les forks
-sur la plateforme, ni les droits que la loi interdit de restreindre.
-Un fork ne confère pas, à lui seul, une autorisation d’héberger le jeu
-sur un autre site ou d’en distribuer des copies hors de ces droits.
+This license does not restrict the rights granted under GitHub's terms
+for a public repository, including viewing and forking it on the
+platform, or any rights that cannot be restricted by law. A fork alone
+does not grant permission to host the game on another site or distribute
+copies beyond those rights.
 
-Les éléments tiers conservent leurs propres conditions. Les notices
-figurent dans public/licenses/ et dans la version autonome. Les voix
-de synthèse restent soumises aux conditions applicables à leur création.
-Aucun droit sur le modèle vocal ou l’identité d’un interprète n’est cédé.
-Les autorisations distinctes déjà accordées restent régies par leurs
-propres conditions. Cette licence n’enlève aucun droit acquis.
+Third-party elements remain subject to their own terms. Notices are
+included in public/licenses/ and in the standalone version. Synthetic
+voices remain subject to the terms applicable to their creation. No
+rights to a voice model or a performer's identity are transferred.
+Separate permissions already granted remain subject to their own terms.
+This license does not take away any previously acquired rights.
 
-5. Garanties et demandes
+5. Warranties and requests
 
-Le projet est fourni en l’état, sans promesse de disponibilité, de
-maintenance ou d’adéquation à un usage particulier, dans les limites
-permises par la loi. Pour tout autre usage, contactez LN via
-https://lndev.me/ et obtenez les autorisations écrites nécessaires.
+To the extent permitted by law, the project is provided as is, with no
+promise of availability, maintenance or fitness for a particular purpose.
+For any other use, contact LN at https://lndev.me/ and obtain the
+necessary written permissions.
