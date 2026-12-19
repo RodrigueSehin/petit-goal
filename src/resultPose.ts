@@ -34,7 +34,7 @@ export function resultPose(r:PlayerRig,slot:number,t:number,x:number,z:number,ya
     }else if(slot===2){
       // Les paumes se rejoignent devant le torse deux fois par seconde.
       const spread=.104+.14*(.5-.5*cos(12.6*t))
-      r.body.getWorldTransform().transformPoint(palm.set(side*spread,.435+.04*breath,.393),palm)
+      r.body.getWorldTransform().transformPoint(palm.set(side*spread,.247+.033*breath,.393),palm)
       reachPalm(l.upper,l.lower,side,palm,r.body.getRotation())
       r.grip(k,.08)
     }else if(slot===0||slot===1&&k===0||slot===3&&k===1){

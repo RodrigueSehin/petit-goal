@@ -36,6 +36,12 @@ Les six moments clés donnent priorité aux buts, puis aux spéciales réussies.
 
 Un gardien qui réalise deux arrêts ou plus pendant la séance passe en tête. Si les deux le font, priorité au plus grand nombre d’arrêts dans la séance. Le total de points, puis le camp vainqueur et enfin l’ordre des identifiants départagent les égalités. Un but contre son camp reste visible sans donner de points à son auteur.
 
+### Animation derrière le tableau
+
+Les deux aperçus des tenues alternaient sur le terrain toutes les 55 ms, même pendant une qualification. [La scène](../src/scene.ts) produit maintenant les deux vignettes et le portrait une seule fois à la création de la fiche, avant de rendre le groupe dans le même stade. La caméra du groupe reste fixe. La rotation des aperçus reste disponible dans le choix des équipes.
+
+Le vainqueur, tirs au but compris, célèbre avec [quatre gestes](../src/resultPose.ts) selon la composition de l’équipe. Sur un nul, deux joueurs de chaque camp se tiennent au calme. Avec les mouvements réduits, la pose reste fixe. La remise du trophée après une finale gagnée conserve sa propre mise en scène.
+
 ## Fabrication et vérification
 
 [Le relevé](../src/ui/report.ts) s’exécute après chaque pas de 1/120 s. Il conserve les indices des joueurs et les nombres nécessaires au bilan. L’invité vérifie les bornes des valeurs avant de reprendre le relevé de l’hôte. [Les écrans](../src/ui/endScreens.ts) utilisent les noms locaux, les écussons des équipes, le portrait rendu par la scène et [les traductions](../src/ui/endText.ts). Les couleurs des maillots décorent les cartes. Les libellés restent sur un fond de contraste indépendant des équipes. Les trois boutons du résultat mesurent au moins 48 px en hauteur.
