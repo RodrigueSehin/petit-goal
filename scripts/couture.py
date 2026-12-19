@@ -137,6 +137,10 @@ def jersey(long=False):
                 # son dessus, côté extérieur, descend de 7 mm au deuxième anneau (de face, elle
                 # se lisait encore comme une épaulette).
                 if j<2 and not long:h-=(0,.007)[j]*max(0,side)**2
+                # Bras en arrière, le dos de la manche devient son dessus vu de
+                # profil : le revers est coupé en biais derrière (14 mm plus haut),
+                # le coin arrondi au lieu d'un angle droit.
+                if j>=2 and not long:h+=(.006 if j==2 else .014)*max(0,-cos(a))**2
                 shift=0
                 joint={'Arm'+label:t,'Chest':1-t}
                 if long and j>=3:
