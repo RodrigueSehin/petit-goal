@@ -617,7 +617,7 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
 // vers +Z, front du visage à z = 0,22, menton à y = 0, haut du front à 0,36 ; la
 // boîte compte la demi-longueur du gant (9 cm) et le menton.
 // Un gant dans la boîte devant le visage le masque vu du terrain.
-const VISAGE={demiLargeur:.26,bas:-.08,haut:.42,devant:-.05,loin:.7}
+const VISAGE={demiLargeur:.32,bas:-.08,haut:.48,devant:-.05,loin:.7}
 const inverseTete=new Mat4(),repereTete=new Vec3()
 /** Vrai si la paume de la main k est devant le visage. */
 export function masque(c:Corps,k:number){
@@ -937,10 +937,12 @@ function bras(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
    const dessous=s*b.cote>0,epaule=b.haut.getPosition()
    // Au départ le corps est encore droit : les bras partent vers le côté du plongeon, pas au-dessus de la tête.
    va.copy(axeCorps).addScaled(droite,s*.9*(1-f.fall)).normalize()
-   // Le bras du dessus passe devant le corps, de son côté, pas sur le visage.
+   // Les deux bras tendus au-delà de la tête, dans l'axe du plongeon ; celui
+   // du dessus reste de son côté, au-dessus de la tête : vu du tireur, il ne
+   // passe jamais devant le visage.
    o.corps.getRotation().transformVector(Vec3.RIGHT,p3).mulScalar(b.cote)
    if(dessous)cibleMain.copy(epaule).addScaled(va,.5).addScaled(devant,.14)
-   else cibleMain.copy(epaule).addScaled(va,.24).addScaled(devant,.5).addScaled(p3,.14)
+   else cibleMain.copy(epaule).addScaled(va,.48).addScaled(devant,.06).addScaled(p3,.16)
    normale.copy(devant).mulScalar(.8).addScaled(droite,s*.3).addScaled(HAUT,-.2).normalize()
    doigts.copy(va).addScaled(devant,.2)
    pole.copy(devant).mulScalar(-.6).addScaled(axeCorps,-.3).addScaled(HAUT,.4)
