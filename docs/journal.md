@@ -1,5 +1,13 @@
 # Journal du projet
 
+## 19 décembre 2026 · Jongles et bilan de match
+
+1. La révision part de `main` au commit `1ebaf3b`. Les GLB, le squelette à 66 os, la couche corps, la course et les contacts de semelle du jeu sont conservés.
+2. Dans la cour, les rotations imposées à la cuisse et au tibia après le calcul de l'appui pouvaient inverser le genou. Sur un passage à 24 images par seconde, la cheville se déplaçait de 18 cm entre deux images près du sol. [La pose de l’accueil](../src/courtyard.ts) donne désormais à la jambe une cible de cheville et une direction de flexion. La chaussure revient au-dessus de son point d'appui avant de descendre. Les consignes de la cour sont retirées après le calcul de chaque pose.
+3. [Les échanges](../src/rally.ts) répartissent aléatoirement jongles du pied, têtes, épaules et tours du monde. Les trois joueurs prennent part à chaque série de trois prises de balle. Un tour du monde se termine sur le même pied. Les passes vers le fond de la cour prennent un léger effet pour contourner les visages. L’horloge du menu ne consomme plus le temps passé dans la galerie.
+4. Le [test de la cour](../tests/courtyard.test.mjs) charge le modèle distribué et vérifie les semelles et les genoux à 24, 30 et 60 images par seconde. Il contrôle aussi le contact du ballon sur 80 touches, le tour complet de la chaussure et la distance du ballon aux visages et aux tibias. Il remplace le contrôle de l’ancienne boucle de neuf touches, qui ne passait pas par la couche corps.
+5. Le [bilan de match](fin-match.md) affiche le groupe vainqueur dans le stade de la rencontre. Contrôles dans Chromium avec la fiche temporairement masquée, puis avec le tableau complet. [Les tests de pose](../tests/resultPose.test.mjs) vérifient la continuité des gestes et [le test de la coupe](../tests/cup-browser.test.mjs) suit les joueurs présents derrière le tableau.
+
 ## 19 décembre 2026 · Personnages (prompt 6)
 
 1. LN trouvait que les changements du prompt 3 ne se voyaient pas assez : épaules carrées et figées, bras et coudes raides, tête qui ne semble pas reliée au cou, visages figés, yeux posés sur le visage, maillot qui paraît peint, cheveux « pas ouf », pieds à poser partout. Il garde les personnages actuels comme base. La [fiche de la révision](revision-personnages.md) donne l'état des onze étapes, les mesures et ce qui reste.
