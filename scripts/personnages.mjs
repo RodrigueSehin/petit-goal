@@ -468,7 +468,8 @@ function kit(options){
   // les planches cheveux-<coupe>.
   const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').toLowerCase()
   for(const h of B.haircuts())films['cheveux-course-'+slug(h.hair)]={id:h.id,squads:h.squads,ball:false,lead:.6,
-    cam:{az:-125,d:1.55,h:1.72,y:1.5,on:'head',rate:60},
+    // Le chignon monte plus haut : visée relevée de 8 cm pour ne pas le couper.
+    cam:{az:-125,d:1.55,h:1.72,y:h.hair==='chignon'?1.58:1.5,on:'head',rate:60},
     setup(m,c){place(c.p,-12,1);freeze(m,[h.id]);if(m.isKeeper?.(h.id))m.roaming=true},
     input:c=>c.t<.5?N():c.t<1.2?N({x:1}):c.t<2.5?N({x:1,sprint:true}):c.t<3.3?N():N({x:-1,sprint:true})}
   B.films=()=>Object.keys(films)
