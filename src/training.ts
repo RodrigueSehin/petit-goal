@@ -131,7 +131,7 @@ export function completed(step:number){
   try{return localStorage.getItem(lessonKey(step))==='1'}catch{return false}
 }
 
-type Stage='explain'|'demo'|'passive'|'active'|'done'
+type Stage='demo'|'passive'|'active'|'done'
 type Frame=Input&{shootHeld:boolean}
 const rest:Frame={x:0,z:0,sprint:false,pass:false,swap:false,shoot:false,shootHeld:false}
 const drawings={
@@ -143,7 +143,7 @@ function diagram(path:string){
   return '<svg width="78" height="24" viewBox="0 0 78 24" aria-hidden="true"><path stroke="#006659" stroke-width="2" fill="none" stroke-dasharray="4 2" d="'+path+'"/><circle r="3.5" fill="#c55910"><animateMotion path="'+path+'" dur="1.8s" repeatCount="indefinite"/></circle></svg>'
 }
 export class ComboPractice extends Practice {
-  stage:Stage='explain'
+  stage:Stage='passive'
   elapsed=0
   attempts=0
   hits=0
@@ -197,8 +197,7 @@ export class ComboPractice extends Practice {
   override hint(){
     if(this.stage==='done')return this.result
     const result=this.result,attempt=result?this.attempts:this.attempts+1
-    const phase=this.stage==='explain'?bi('Avant la démo','Before the demo'):
-      this.stage==='demo'?bi('Démo · regarde sans jouer','Demo · watch the moves'):
+    const phase=this.stage==='demo'?bi('Démo · regarde sans jouer','Demo · watch the moves'):
       this.stage==='passive'?bi('À toi · défense immobile','Your turn · defenders stand still'):
       !attempt?bi('Défense active','Active defence'):
       bi(`Défense active · ${this.hits}/3 réussis · essai ${attempt}/5`,`Active defence · ${this.hits}/3 complete · try ${attempt}/5`)
@@ -227,6 +226,17 @@ export class ComboPractice extends Practice {
     if(m.link?.kind===k)return smallInstruction(k,d,m.link)
     return this.reason?.()??smallInstruction(k,d)
   }
+  get canShowDemo(){
+    return this.stage==='demo'||(!this.started&&this.stage!=='done')
+  }
+  // La démo est volontaire. En revenant à l'exercice, conserver la série
+  // en cours, sans consommer un essai ni attribuer de réussite.
+  toggleDemo(){
+    if(!this.canShowDemo)return
+    if(this.stage==='demo')this.stage=this.next
+    else {this.next=this.stage;this.stage='demo'}
+    this.reset()
+  }
   private demo():Frame{
     const k=this.kind
     if(!this.started){
@@ -244,14 +254,11 @@ export class ComboPractice extends Practice {
   update(dt:number,input:Frame=rest,power=this.charge){
     const m=this.match
     if(this.stage==='done')return
-    if(this.stage==='explain'){
-      this.elapsed+=dt
-      if(this.elapsed>=3){this.stage='demo';this.reset()}
-      return
-    }
     const key=this.result?rest:this.stage==='demo'?this.demo():input
     if(!this.started){
-      if(!key.team&&!key.pass&&!key.shoot&&!key.through&&!key.lob&&Math.hypot(key.x,key.z)<.3)return
+      // Une direction prépare la visée (notamment la talonnade). Seul
+      // l'appui qui joue le ballon met en route les joueurs et le chrono.
+      if(!key.team&&!key.pass&&!key.shoot&&!key.through&&!key.lob)return
       power.clear()
       this.started=true
     }
@@ -288,7 +295,7 @@ export class ComboPractice extends Practice {
       if(this.settle<=0)return this.step>=firstKeeper?freePlay:this.step>=firstTeam?lessons.length:this.step+1
       return
     }
-    if(this.stage==='explain'||!this.started)return
+    if(!this.started)return
     if(this.settle>0){
       this.settle-=dt
       if(this.settle<=0){
@@ -314,12 +321,11 @@ export class ComboPractice extends Practice {
     const limit=k==='keeper'?3:4
     if(!solved&&!lost&&this.elapsed<limit)return
     this.settle=this.stage==='demo'?1.4:1.12
-    this.next=this.stage
     if(this.stage==='demo'){
       this.outcome=()=>bi('À toi dans un instant','Your turn next')
-      this.next='passive'
       return
     }
+    this.next=this.stage
     this.outcome=solved?()=>bi('Bien joué !','Well played!'):this.reason??(
       lost?()=>bi('Ligne coupée · vise un autre angle','Lane blocked · try a different angle'):
       m.comboResult?()=>bi('Mauvaise direction','Wrong direction'):

@@ -129,12 +129,79 @@ test('Appel + Passe, Percée, Tir ou Combo ne déclenchent jamais l’esquive',(
     c.end()
   }
 })
+// La caméra et le dessin de la consigne peuvent bouger. Le moteur, les
+// compteurs et le ballon doivent rester en attente jusqu’à une vraie action.
+function waitForInput(p,seconds=15){
+  const m=p.match
+  const snapshot=()=>JSON.stringify([p.stage,p.elapsed,p.hits,p.attempts,p.result,p.won,p.hint(),
+    m.playTick,m.ball,m.players,m.owner,m.active,m.meter,m.score,m.keeperRelease,m.link,m.rush,m.events])
+  const before=snapshot()
+  for(let i=0;i<60*seconds;i++){
+    // Lecture, dérive du stick, direction maintenue, modificateur déjà enfoncé.
+    p.update(1/60,i<300?undefined:{...key,x:i<480?.32:-1,shootHeld:true,callRun:true,sprint:true})
+    assert.equal(p.observe(1/60),undefined)
+  }
+  assert.equal(snapshot(),before,lessons[p.step])
+  assert.equal(p.result,'')
+  assert.equal(p.canShowDemo,true)
+}
+
+test('27 ateliers · aucune action, démo, sanction ou validation durant la lecture',()=>{
+  try{
+    for(let i=drills.length;i<lessons.length;i++){
+      const p=new ComboPractice(i,1)
+      assert.equal(p.stage,'passive')
+      waitForInput(p)
+      p.toggleDemo()
+      assert.equal(p.stage,'demo')
+      for(let f=0;f<20;f++){p.update(1/60);p.observe(1/60)}
+      p.toggleDemo()
+      assert.equal(p.stage,'passive')
+      waitForInput(p)
+    }
+  }finally{setSquads(0,1)}
+})
+
+test('Une-deux · la première commande est jouée, chaque nouvel essai attend son propre départ',()=>{
+  const p=new ComboPractice(drills.length+1,1,'ps')
+  const dt=1/60
+  const tick=(pass=false,callRun=false)=>{
+    p.update(dt,{...key,pass,callRun,shootHeld:false})
+    assert.equal(p.observe(dt),undefined)
+  }
+  const play=(returnPass=true)=>{
+    waitForInput(p)
+    tick(true,true)
+    assert.equal(p.match.link?.kind,'return')
+    assert.equal(p.canShowDemo,false)
+    p.toggleDemo()
+    assert.notEqual(p.stage,'demo')
+    for(let i=1;i<450&&p.elapsed>0;i++)tick(returnPass&&i===12)
+    assert.equal(p.elapsed,0)
+  }
+  play(false)
+  assert.equal(p.stage,'passive')
+  play()
+  assert.equal(p.stage,'active')
+  play()
+  assert.deepEqual([p.hits,p.attempts],[1,1])
+  p.toggleDemo()
+  for(let i=0;i<400&&p.stage==='demo';i++)tick()
+  assert.equal(p.stage,'active')
+  waitForInput(p)
+  assert.deepEqual([p.hits,p.attempts],[1,1])
+  play(false)
+  waitForInput(p)
+  assert.deepEqual([p.hits,p.attempts],[1,2])
+})
+
 test('Une-deux · la consigne change au départ du ballon, au second appui et à la remise',()=>{
   const p=new ComboPractice(drills.length+1,1,'ps'),m=p.match,c=device(m)
   c.pad.id='DualSense'
   const tick=input=>{p.update(1/60,input);p.observe(1/60)}
   try{
-    assert.match(p.hint(),/Avant la démo/)
+    assert.match(p.hint(),/À toi · défense immobile/)
+    p.toggleDemo()
     let demo=false
     for(let f=0;f<420&&p.stage!=='passive';f++){
       tick()
@@ -169,7 +236,6 @@ test('Une-deux · la consigne change au départ du ballon, au second appui et à
 test('Une-deux · appel oublié, deuxième appui trop tardif ou tir à la place du retour',()=>{
   for(const error of ['appel','retard','tir']){
     const p=new ComboPractice(drills.length+1,1,'ps')
-    p.stage='passive'
     for(let i=0;i<120&&!p.result;i++){
       p.update(1/60,{...key,pass:i===0,callRun:i===0&&error!=='appel',shoot:i===12&&error==='tir',shootHeld:false})
       p.observe(1/60)
@@ -182,7 +248,6 @@ test('Une-deux · appel oublié, deuxième appui trop tardif ou tir à la place 
 
 test('Percée tactile · le bouton du guide puis Tir suffisent, sans balayage',()=>{
   const p=new ComboPractice(drills.length+3,1,'touch'),c=device(p.match)
-  p.stage='passive'
   const tick=i=>{p.update(1/60,c.read(i*1000/60));p.observe(1/60)}
   try{
     c.touch('through');c.lift();tick(0)
@@ -200,7 +265,6 @@ test('Percée tactile · le bouton du guide puis Tir suffisent, sans balayage',(
 test('Jauge à 29 et attaques de club · les consignes suivent la passe puis l’action automatique',()=>{
   for(const step of [drills.length,firstTeam]){
     const p=new ComboPractice(step,1,'ps')
-    p.stage='passive'
     const meter=p.kind==='meter'
     assert.match(p.hint(),meter?/29\/30/:/30 points/)
     assert.deepEqual(keycaps(p.hint()),meter?['cross']:['L1','R1'])
@@ -220,11 +284,12 @@ for(const platform of platforms){
     for(let i=drills.length;i<lessons.length;i++){
       const p=new ComboPractice(i,1,platform),m=p.match,c=device(m)
       if(platform==='ps')c.pad.id='DualSense'
+      p.toggleDemo()
       let frame=0,stage='',boost=false,solved=0
       const visited=new Set()
       for(let n=0;n<1300&&!p.won;n++){
         if(stage!==p.stage||!p.elapsed&&frame>40){frame=0;stage=p.stage;visited.add(stage)}
-        const input=stage==='demo'||stage==='explain'?undefined:simulate(c,p.kind,platform,frame++)
+        const input=stage==='demo'?undefined:simulate(c,p.kind,platform,frame++)
         if(input)assert.ok(!input.swap&&!input.gesture&&!input.flick)
         p.update(1/60,input)
         assert.ok(!m.events.includes('trick'))
@@ -243,7 +308,7 @@ for(const platform of platforms){
       assert.equal(p.observe(.5),undefined)
       assert.equal(p.observe(.9),p.kind==='keeper'?6:p.kind==='team'?lessons.length:i+1)
       assert.equal(m.phase,'play','la célébration doit libérer la carte de validation')
-      assert.deepEqual([...visited],['explain','demo','passive','active'])
+      assert.deepEqual([...visited],['demo','passive','active'])
       if(p.kind==='keeper')assert.ok(boost)
       else if(p.kind!=='meter')assert.ok(solved>=5)
       c.end()

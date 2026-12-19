@@ -10,7 +10,7 @@ type Pad = 'ps' | 'xbox'
 export type PadAim={x:number;z:number;rx:number;rz:number;down:boolean;power:boolean;chip:boolean;fake:boolean}
 export type ControlsState = Input & {
   aimPad?:PadAim; chipKey?:boolean
-  camera: boolean; timeOfDay: boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
+  camera: boolean; timeOfDay: boolean; watchDemo:boolean; shootHeld:boolean; pause: boolean; confirm: boolean; back: boolean; navX: Axis; navY: Axis
 }
 
 export const trigger: Partial<Record<string, Trigger>> = {
@@ -67,11 +67,12 @@ function sample(g: Gamepad) {
   const lob = button(2)
   const camera = button(5)
   const swap = button(4)
+  const watchDemo = button(6, 0.65)
   const sprint = button(7, 0.27)
   const keeper=button(11)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
+    key: g.index + '/' + g.id, label: nameOfPad(g.id), keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, swap, sprint, pause,
     engaged: !!(pass || shoot || through || lob || camera || swap || sprint || pause || strength(stick) > 0),
   }
 }
@@ -98,6 +99,7 @@ export class Controls {
   private second: boolean
   shared = false
   private previous?: ReturnType<typeof sample>
+  private heldStick?:string
   private navX: Axis = 0
   private navY: Axis = 0
   private listeners = new AbortController()
@@ -256,10 +258,11 @@ export class Controls {
     if (!old) this.navX = this.navY = 0
     this.previous = pad
     const activePad=document.hasFocus?.()===false ? undefined : pad
-    if(!pad||activePad&&(!old||activePad.engaged||activePad.keeper||
+    if(!pad||activePad&&(!old||activePad.engaged||activePad.keeper||activePad.watchDemo||
         Math.hypot(activePad.aimPad.rx,activePad.aimPad.rz)>.42))this.keyboardActive=false
     const stick = activePad?.stick ?? neutral
-    let axis = strength(keys) > 0 ? keys : stick
+    if(this.heldStick!==pad?.key||strength(stick)<.2)this.heldStick=undefined
+    let axis = strength(keys) > 0 ? keys : this.heldStick?neutral:stick
     if (this.held('stick')) axis = this.touch
 
     const confirm = !!activePad?.pass && !old?.pass
@@ -322,6 +325,7 @@ export class Controls {
       pass:pass&&!fake,shoot,through,lob,callRun,team,heel,
       camera: edges.camera || (!chord&&!!activePad?.camera && !old?.camera),
       timeOfDay: edges.timeOfDay,
+      watchDemo: !!activePad?.watchDemo&&!old?.watchDemo,
       swap,
       sprint: down('ShiftLeft') || down('ShiftRight') || this.held('sprint') || !!activePad?.sprint,
       pause: edges.pause || (!!activePad?.pause && !old?.pause),
@@ -331,7 +335,7 @@ export class Controls {
     }
   }
 
-  clear() {
+  clear(waitForCenter=false) {
     this.stroke.end();this.flick=undefined;this.heldAttack=false;this.shotTime=-Infinity
     this.modifier=this.passFinger=undefined
     this.buttons.clear()
@@ -340,6 +344,9 @@ export class Controls {
     // Garder en mémoire les boutons physiques maintenus pour qu’une validation
     // dans le menu ne redéclenche pas une passe à l’entrée sur le terrain.
     this.previous = this.poll()
+    // Un stick encore incliné à la sortie du menu ou du dernier exercice
+    // ne doit pas lancer le suivant avant le retour au centre.
+    this.heldStick=waitForCenter&&this.previous&&strength(this.previous.stick)>=.2?this.previous.key:undefined
     this.navX = this.navY = 0
     this.navigate(this.previous?.stick ?? neutral)
   }

@@ -49,7 +49,7 @@ function capture({step,device,lesson,rate,index}){
     a.pad={id:'Xbox',index:0,connected:true,mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]}
     navigator.getGamepads=()=>device==='manette'?[a.pad]:[]
     Object.assign(a,{p:a.charge(step,device),f:0,stages:[],seen:new Set(),finish:0,serial:0})
-    if(!lesson)a.p.elapsed=2.52
+    a.p.toggleDemo()
   }
   const p=a.p,g=p.match,k=p.kind
   const press=(key,b,button,on)=>{

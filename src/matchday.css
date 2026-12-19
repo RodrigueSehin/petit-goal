@@ -298,9 +298,15 @@ body[data-view=play] #tools button:active { transform: translateY(2px) }
 }
 .inCombos .lesson{padding-inline:.7em}
 .inCombos #hud #meters{top:var(--md-top)}
+#watchCombo:disabled{opacity:.58;cursor:default}
+.touch.inCombos .drillButtons button{min-height:32px;min-width:36px}
 @media (orientation:portrait){
- .inCombos #hud #meters{top:calc(var(--md-top) + 150px)}
- .inCombos.practising #tools{top:calc(var(--md-top) + 144px)}
- .inCombos #practice{width:94vw;max-width:94vw}
+ /* La consigne peut occuper plusieurs lignes. Garder les outils au-dessus. */
+ body[data-view=play].practising.inCombos #tools{top:var(--md-top)}
+ .inCombos #hud #meters{
+   top:calc(var(--md-top) + var(--md-tool) / 2);translate:0 -50%;
+   max-width:calc(100vw - var(--md-left) - var(--md-right) - var(--md-tool) * 6 - 18px)
+ }
+ .inCombos #practice{top:calc(var(--md-top) + var(--md-tool) + 13px);width:94vw;max-width:94vw}
  .inCombos #task{font-size:1.1em}
 }

@@ -321,7 +321,7 @@ function mode(s:typeof state){
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
   el('tools').inert=!modal.hidden;el('home').inert=!modal.hidden;el('hud').inert=!modal.hidden
-  controls.clear()
+  controls.clear(s==='play'&&!!practice&&practice.step!==freePlay&&!(practice instanceof ComboPractice))
   if(!paused&&!(s==='play'&&modal.classList.contains('resuming')))power.clear()
   modal.classList.remove('resuming')
   ;(document.activeElement as HTMLElement)?.blur()
@@ -357,11 +357,18 @@ function endPractice(){
   practice=null;el('practice').hidden=true;document.body.classList.remove('practising','freestyle')
 }
 el('train').onclick=()=>training(0)
+el('watchCombo').onclick=()=>{
+  if(state!=='play'||!(practice instanceof ComboPractice)||!practice.canShowDemo)return
+  practice.toggleDemo()
+  power.clear()
+  hud()
+}
 el('again').onclick=()=>training(practice!.step)
 el('skip').onclick=()=>training(course(practiceClubs![0]).next(practice!.step))
 el('free').onclick=()=>training(freePlay)
 window.addEventListener('keydown',e=>{
   if(!practice||state!=='play'||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.code==='KeyH')el('watchCombo').click()
   if(e.code==='KeyT')el('again').click()
   if(e.code==='KeyR')el('skip').click()
 })
@@ -539,6 +546,13 @@ function hud(target=-1){
   if(practice instanceof ComboPractice||practice instanceof DefencePractice)practice.device=device
   if(practice){
     promptHtml('task',practice.hint({run,pass,drop,shoot:relaunch&&phone?touchLabels.clear:key}))
+    const watch=el('watchCombo') as HTMLButtonElement
+    watch.hidden=!(practice instanceof ComboPractice)
+    if(practice instanceof ComboPractice){
+      watch.disabled=!practice.canShowDemo
+      const shortcut=phone?'':buttonIcon(device,device==='keyboard'?'H':device==='ps'?'L2':'LT')
+      promptHtml('watchCombo',shortcut+(practice.stage==='demo'?'Stop':bi('Démo','Demo')))
+    }
     promptHtml('again',(device==='keyboard'?glyph(device,'restart'):'')+bi('Refaire','Retry'))
     promptHtml('skip',(device==='keyboard'?glyph(device,'skip'):'')+(practice.step===freePlay?bi('Les bases','Basics'):bi('Suivant','Next')))
     el('practice').classList.toggle('won',practice.won)
@@ -834,6 +848,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       if(input.camera&&!el('camera').hidden)el('camera').click()
       if(input.timeOfDay)el('dusk').click()
       if(input.pause){reveal();pause();return}
+      if(input.watchDemo&&practice instanceof ComboPractice&&practice.canShowDemo){
+        el('watchCombo').click()
+        return
+      }
       if(count>0){
         count=Math.max(0,count-dt)
         if(count<2.15)reveal()

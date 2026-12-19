@@ -289,3 +289,30 @@ test('les indications suivent le clavier puis la manette sans débrancher celle-
   assert.equal(controls.read().pass,true)
   assert.equal(controls.keyboardActive,false)
 })
+
+test('Entraînement · une direction et des boutons tenus à la validation ne lancent pas le prochain exercice',()=>{
+  for(const id of ['DualSense','Xbox']){
+    const pad=gamepad(id)
+    pads=[pad]
+    pad.axes[0]=1
+    pad.buttons[0].pressed=pad.buttons[6].pressed=true
+    controls.clear(true)
+    for(let i=0;i<300;i++){
+      const frame=controls.read()
+      assert.equal(frame.x,0)
+      assert.equal(frame.pass,false)
+      assert.equal(frame.watchDemo,false)
+    }
+    pad.axes[0]=0
+    pad.buttons[0].pressed=pad.buttons[6].pressed=false
+    controls.read()
+    pad.axes[0]=-1
+    pad.buttons[6].pressed=true
+    const entered=controls.read()
+    assert.equal(entered.x,-1)
+    assert.equal(entered.watchDemo,true)
+    assert.equal(controls.read().watchDemo,false)
+    controls.clear()
+    assert.equal(controls.read().x,-1)
+  }
+})
