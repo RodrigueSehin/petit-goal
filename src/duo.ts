@@ -215,6 +215,7 @@ export class Duo {
   get openDialog(){return this.dialog.open}
   get mode(){return this.active?.mode}
   get shared(){return this.local}
+  get secondControls(){return this.second}
   get guest(){return !!this.room?.guest}
   get secondSeat(){return !!this.active&&!this.local&&(this.guest!==this.active.flipped)}
   get charge(){return this.power.value}

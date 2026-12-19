@@ -77,7 +77,7 @@ function sample(g: Gamepad) {
   const timeOfDay = pad === 'ps' ? button(17) : pad === 'xbox' && button(8)
   const pause = button(9)
   return {
-    key: g.index + '/' + g.id, label, keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
+    source:g, key: g.index + '/' + g.id, label, keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
     engaged: !!(pass || shoot || through || lob || camera || timeOfDay || swap || sprint || pause || strength(stick) > 0),
   }
 }
@@ -88,6 +88,9 @@ export class Controls {
   // La connexion est indépendante du dernier périphérique utilisé pour jouer.
   keyboardActive = false
   private buttons = new Set<string>()
+  private taps = new Set<string>()
+  private frameTaps = new Set<string>()
+  private movementLabels = new Map<string,string>()
   private edges = emptyEdges()
   private pointers = new Map<number, Touch>()
   private touch = neutral
@@ -104,6 +107,10 @@ export class Controls {
   private second: boolean
   shared = false
   private previous?: ReturnType<typeof sample>
+  // Même port et même lecture que le jeu, avant les seuils, gestes et combinaisons.
+  get physicalPad(){return this.previous?.source}
+  keyOnScreen(code:string){return this.buttons.has(code)||this.frameTaps.has(code)}
+  keyLabel(code:string){return this.movementLabels.get(code)??code.slice(3)}
   private heldStick?:string
   private navX: Axis = 0
   private navY: Axis = 0
@@ -126,6 +133,8 @@ export class Controls {
       if (e.repeat || this.buttons.has(e.code)) return
       if(this.pad&&e.code!=='Escape')this.keyboardActive=true
       this.buttons.add(e.code)
+      this.taps.add(e.code)
+      if(/^Key[WAZQSD]$/.test(e.code)&&/^[wazqsd]$/i.test(e.key))this.movementLabels.set(e.code,e.key.toUpperCase())
       if (action) this.edges[action] = true
       if(this.buttons.has(this.skillKey)){
         const d=this.keyDirection()
@@ -249,6 +258,11 @@ export class Controls {
       +!!(key('ArrowDown')||key('KeyS'))-+!!(key('ArrowUp')||key('KeyZ')||key('KeyW')))
   }
   read(game?:Match,now=performance.now(),second=this.second): ControlsState {
+    // Un appui relâché entre deux images reste visible pendant celle où le jeu le traite.
+    const spare=this.frameTaps
+    this.frameTaps=this.taps
+    this.taps=spare
+    spare.clear()
     const down = (code: string) => {
       if (!this.buttons.has(code)) return false
       if (!this.second && !this.shared) return true
@@ -344,6 +358,8 @@ export class Controls {
     this.stroke.end();this.flick=undefined;this.heldAttack=false;this.shotTime=-Infinity
     this.modifier=this.passFinger=undefined
     this.buttons.clear()
+    this.taps.clear()
+    this.frameTaps.clear()
     this.edges = emptyEdges()
     for (const id of this.pointers.keys()) this.release(id)
     // Garder en mémoire les boutons physiques maintenus pour qu’une validation

@@ -1,6 +1,7 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { Controls } from '../src/controls.ts'
+import { stickOffset } from '../src/ui/liveInputs.ts'
 
 // Doubles minimaux pour exercer les vrais écouteurs sans simuler le moteur de jeu.
 class Element extends EventTarget {
@@ -51,6 +52,38 @@ beforeEach(() => {
 })
 
 afterEach(() => controls.dispose())
+
+test('incrustation • même port, vrais axes, diagonales bornées même avec la croix enfoncée',()=>{
+  pads=[gamepad('Xbox'),gamepad('DualSense',1,18)]
+  pads[1].axes=[.5,-.5,-1,1]
+  pads[1].buttons[12].pressed=true
+  const input=controls.read()
+  assert.equal(input.x,0)
+  assert.equal(input.z,-1)
+  assert.equal(controls.physicalPad,pads[1])
+  const [x,y,u,v]=controls.physicalPad.axes
+  assert.equal(stickOffset(x,y),'translate(5.5 -5.5)')
+  assert.equal(stickOffset(u,v),'translate(-7.8 7.8)')
+  assert.equal(stickOffset(.02,-.01),'translate(0 0)')
+  assert.equal(stickOffset(NaN,0),'translate(0 0)')
+  pads=[]
+  controls.read()
+  assert.equal(controls.physicalPad,undefined)
+})
+
+test('incrustation • appui bref, disposition AZERTY, relâchement et perte de focus',()=>{
+  key('KeyW',{key:'z'})
+  key('KeyJ')
+  up('KeyJ')
+  assert.equal(controls.read().pass,true)
+  assert.equal(controls.keyOnScreen('KeyJ'),true)
+  assert.equal(controls.keyLabel('KeyW'),'Z')
+  assert.equal(controls.read().pass,false)
+  assert.equal(controls.keyOnScreen('KeyJ'),false)
+  assert.equal(controls.keyOnScreen('KeyW'),true)
+  emit(window,'blur')
+  assert.equal(controls.keyOnScreen('KeyW'),false)
+})
 
 test('flèches, ZQSD, WASD, course et diagonales normalisées', () => {
   for (const code of ['ArrowUp', 'KeyZ', 'KeyW']) {

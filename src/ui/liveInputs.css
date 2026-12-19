@@ -1,0 +1,51 @@
+/* En mode capture, le dessin occupe l'emplacement de l'aide permanente. */
+#hud:has(#liveInputs:not([hidden])) #tips { display:none }
+#liveInputs{
+  position:absolute; left:50%; translate:-50% 0;
+  bottom:max(1.8dvh,env(safe-area-inset-bottom)); pointer-events:none;
+  width:min(24dvh,26vw,265px); filter:drop-shadow(0 2px 1px #03151bc9) drop-shadow(0 4px 5px #06141c52);
+}
+#liveInputs svg{
+  display:block;width:100%;height:auto;stroke:none;fill:none;color:#f1f7ff;
+  font:700 16px var(--bold);text-anchor:middle;
+}
+#liveInputs [data-down] .padKey,#liveInputs [data-down] .stickCap{
+  fill:#ffdb39;stroke:#122533;stroke-width:2.5;
+}
+#liveInputs [data-down] .padKey{filter:drop-shadow(0 0 3px #ffba0f)}
+#liveInputs [data-down] .padGlyph{color:#09192b}
+#liveInputs [data-down] path.padGlyph{fill:#09192b}
+#liveInputs [data-down] .travel text{color:white;paint-order:stroke;stroke:#142334;stroke-width:3}
+#liveInputs .tilted .stickDot{opacity:1}
+#liveInputs .tilted .padKey{stroke:#72f6e8;stroke-width:3}
+#liveInputs [data-down] .stickDot{fill:#142334}
+#liveInputs[data-device=keyboard]{
+  width:auto;display:grid;grid-template-columns:repeat(10,1.78em);gap:.23em;
+  font:700 clamp(11px,min(1.84dvh,1.8vw),22px)/1 var(--bold);
+  background:#061a24e8;border:1px solid #9cd9d488;border-radius:.6em;padding:.35em;
+}
+#liveInputs kbd{
+  font:inherit;display:grid;place-items:center;height:1.7em;color:#fffcf0;
+  border-radius:.25em;box-shadow:0 .1em #0009,inset 0 1px #ffffff59;
+  background:linear-gradient(#3c525e,#243640);
+}
+#liveInputs kbd[data-code^=Arrow]{background:linear-gradient(#168674,#07564f)}
+#liveInputs kbd[data-code=Space]{grid-column:span 3}
+#liveInputs kbd[data-down]{background:#ffdb39;color:#122533;translate:0 .09em;box-shadow:inset 0 0 0 1px #fff39c}
+@media(orientation:landscape){
+  /* Réserver le centre à la fiche d'exercice et à l'aide des tirs au but. */
+  body:is(.practising,.penos) #liveInputs{left:auto;right:2.5vw;translate:0;width:min(21dvh,18vw,230px)}
+  body:is(.practising,.penos) #liveInputs[data-device=keyboard]{
+    width:auto;grid-template-columns:repeat(5,1.78em);font-size:clamp(10px,1.4vw,18px)
+  }
+}
+/* Sur les petits claviers sur quatre rangs, garder les flèches groupées. */
+body:is(.practising,.penos) #liveInputs kbd:nth-child(n+11):nth-child(-n+15){grid-row:2}
+@media(max-width:880px) and (orientation:landscape){
+  body:not(.penos,.practising) #hud:has(#liveInputs:not([hidden])) #restart{bottom:22dvh}
+}
+@media(orientation:portrait){
+  #liveInputs{width:34vw}
+  body.penos #liveInputs{bottom:max(11%,calc(65px + env(safe-area-inset-bottom)));left:auto;right:3%;translate:0}
+  body.penos #liveInputs[data-device=keyboard]{grid-template-columns:repeat(5,1.78em)}
+}

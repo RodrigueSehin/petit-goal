@@ -9,6 +9,7 @@ import {periods,periodLabels,periodIcons,type Period} from './daylight.ts'
 import './settings.css'
 
 const paths={
+  gamepad:'M8 6h8q4 0 5 6l1 5a2.5 2.5 0 0 1-4.4 2L15 16H9l-2.6 3A2.5 2.5 0 0 1 2 17l1-5q1-6 5-6ZM6 11h4M8 9v4m7-1h.1m2.9-2h.1',
   sliders:'M3 7h6m6 0h6M3 17h1m6 0h11M15 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM10 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   world:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM2 12h20M12 2q-8 10 0 20 8-10 0-20Z',
   sound:'M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 6q6 6 0 12',
@@ -42,7 +43,10 @@ function options<T extends string>(row:HTMLElement,values:readonly T[],labels:Re
   }
 }
 
-type DisplaySettings={camera:number;changeCamera:(view:number)=>void;period:Period;changePeriod:(value:Period)=>void}
+type DisplaySettings={
+  camera:number;changeCamera:(view:number)=>void;period:Period;changePeriod:(value:Period)=>void
+  showInputs:boolean;changeInputs:(show:boolean)=>void
+}
 export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggleSound:()=>boolean,display:DisplaySettings){
   const lang=bi('Langue','Language'),quality=bi('Qualité des effets','Effects quality')
   const camera=bi('Caméra','Camera'),light=bi('Moment de la journée','Time of day')
@@ -52,6 +56,10 @@ export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggl
       <section class="pgLanguage">
         ${heading('world',lang)}
         <div class="pgSegments" role="group" aria-label="${lang}" id="language"></div>
+      </section>
+      <section class="pgInputSetting">
+        ${heading('gamepad',bi('Commandes en direct','Live inputs'))}
+        ${toggle('showInputs',bi('Afficher la manette ou le clavier en jeu','Show controller or keyboard in play'))}
       </section>
       <section class="fieldMixer">
         <div class="pgSoundRow">${heading('sound',bi('Ambiance sonore','Audio'))}
@@ -92,6 +100,13 @@ export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggl
     angle:bi('Trois quarts','Angled'),top:bi('Dessus','Overhead'),side:bi('Côté','Side')
   },angles[display.camera],value=>display.changeCamera(angles.indexOf(value)))
   options(get('lightChoice'),periods,periodLabels(),display.period,display.changePeriod)
+  const live=get('showInputs')
+  live.setAttribute('aria-pressed',String(display.showInputs))
+  live.onclick=()=>{
+    const show=live.getAttribute('aria-pressed')!=='true'
+    display.changeInputs(show)
+    live.setAttribute('aria-pressed',String(show))
+  }
   for(const period of periods)get('lightChoice-'+period).insertAdjacentHTML('afterbegin',
     '<svg viewBox="0 0 24 24" aria-hidden="true">'+periodIcons[period]+'</svg>')
   mountMixer(host.querySelector('.fieldMixer')!,audio)

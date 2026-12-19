@@ -43,6 +43,8 @@ import {lightLevel,nextPeriod,periods,readPeriod,showPeriod,type Period} from '.
 import { annonceEquipe, jauge } from './vfx/ecran.ts'
 import { Charge } from './charge'
 import { Controls } from './controls'
+import { LiveInputs } from './ui/liveInputs'
+import './ui/liveInputs.css'
 import { selectedFixture,applyFixture } from './fixture'
 import { Duo } from './duo'
 import { createScene } from './scene'
@@ -93,6 +95,8 @@ try{seen=sessionStorage.getItem('pg.seen.tab')==='1'}catch{}
 const modal=el('overlay')
 const tips=el('tips')
 const pref=(key:string)=>{try{return localStorage.getItem('pg.'+key)}catch{return null}}
+const liveInputs=new LiveInputs(el('liveInputs'))
+let showInputs=pref('showInputs')==='1'
 function save(k:string,v:string|number){try{localStorage.setItem('pg.'+k,String(v))}catch{}}
 const pick=(k:string,d:number)=>{const n=Number(pref(k)??d);return Number.isInteger(n)&&n>=0&&n<3?n:d}
 let store:Storage|undefined
@@ -350,6 +354,7 @@ function showPlayers(active:boolean){
 el('tabMenu').onclick=()=>showPlayers(false)
 el('tabPlayers').onclick=()=>showPlayers(true)
 function mode(s:typeof state){
+  if(s!=='play')liveInputs.hide()
   el('rush').hidden=true
   if(s!=='pause'){picker?.close(false);picker=undefined}
   const paused=s==='pause'||s==='guide'&&guideFrom==='pause'
@@ -539,7 +544,8 @@ function renderGuide(page:number){
   set('closeGuide',bi('Retour','Back'))
   el('guideTabs').setAttribute('aria-label',bi('Commandes et réglages','Controls and settings'))
   mountSettings(el('gameSettings'),audio,enabled,toggleSound,{
-    camera:view,changeCamera,period:currentPeriod(),changePeriod
+    camera:view,changeCamera,period:currentPeriod(),changePeriod,showInputs,
+    changeInputs(show){showInputs=show;save('showInputs',Number(show))}
   })
   showGuide(page)
   guideSide(modal.classList.contains('settingsOpen'))
@@ -961,6 +967,11 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
       }
       const target=game.passPreview(input.x,input.z,duo.secondSeat)
       hud(target)
+      if(showInputs&&game.phase==='play'&&!film.replay&&!game.series.intro&&count<=0){
+        const pad=duo.secondControls
+        if(!controls.pad&&pad?.pad&&!pad.keyboardActive)liveInputs.update(pad.pad,pad)
+        else liveInputs.update(inputType(),controls)
+      }else liveInputs.hide()
       displayEnd(dt)
       if(ends.step==='results')return
       const take=film.show(game,dt,preferences.motion)

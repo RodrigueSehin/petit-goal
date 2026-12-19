@@ -26,6 +26,52 @@ async function switchLanguage(page,choice,expected){
   assert.equal(await page.getAttribute('#mix-music','aria-label'),expected==='fr'?'Musique':'Music')
 }
 
+async function checkLiveInputs(page){
+  const live=page.locator('#liveInputs')
+  const show=page.locator('#showInputs')
+  assert.equal(await live.isVisible(),false)
+  await page.click('#pause')
+  await page.click('#matchGuide')
+  assert.equal(await show.getAttribute('aria-pressed'),'false')
+  await show.click()
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pg.showInputs')),'1')
+  await page.click('#continue')
+  await page.click('#continue')
+  await page.keyboard.down('ArrowRight')
+  await page.waitForSelector('#liveInputs [data-code=ArrowRight][data-down]')
+  await page.keyboard.up('ArrowRight')
+  await page.waitForSelector('#liveInputs [data-down]',{state:'detached'})
+  await page.evaluate(()=>{
+    window.pad={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',
+      axes:[.5,0,0,-1],buttons:Array.from({length:18},(_,n)=>({pressed:n===2,value:n===7 ? .42 : 0}))}
+    navigator.getGamepads=()=>[window.pad]
+  })
+  await page.waitForSelector('#liveInputs[data-device=ps] [data-btn="2"][data-down]')
+  assert.equal(await live.locator('[data-btn]').count(),18)
+  assert.equal(await live.locator('[data-btn="7"] .pressure').getAttribute('opacity'),'0.42')
+  assert.deepEqual(await live.locator('[data-stick]').evaluateAll(ns=>ns.map(n=>n.getAttribute('transform'))),
+    ['translate(5.5 0)','translate(0 -11)'])
+  assert.equal(await live.locator('[data-down]').count(),2)
+  await page.evaluate(()=>{
+    window.pad.id='Xbox Wireless Controller'
+    window.pad.buttons[2].pressed=false
+    window.pad.buttons[7].value=0
+    window.pad.axes.fill(0)
+  })
+  await page.waitForSelector('#liveInputs[data-device=xbox]')
+  assert.equal(await live.locator('[data-down]').count(),0)
+  assert.equal((await live.locator('[data-btn="2"]').textContent()).trim(),'X')
+  await page.evaluate(()=>{navigator.getGamepads=()=>[]})
+  await page.waitForSelector('#overlay:not([hidden])')
+  assert.equal(await live.isVisible(),false)
+  await page.click('#matchGuide')
+  assert.equal(await show.getAttribute('aria-pressed'),'true')
+  await show.click()
+  await page.click('#continue')
+  await page.click('#continue')
+  assert.equal(await live.isVisible(),false)
+}
+
 async function checkSettings(page,capture){
   const pressed=async id=>assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true',id)
   const shotKeys=async expected=>{
@@ -121,6 +167,8 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
   for(const locale of ['fr-CM','en-GB','es-MX']){
     const fr=locale==='fr-CM'
     const page=await browser.newPage({locale,viewport:{width:1280,height:800}})
+    // Le scénario de manette installe ses propres ports. Ignorer les appareils de la machine.
+    await page.addInitScript(()=>{navigator.getGamepads=()=>[]})
     page.setDefaultTimeout(25000)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -239,6 +287,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     await page.click('#pause')
     await page.click('#practiceFree')
     assert.ok(await page.locator('body.freestyle').count())
+    if(fr)await checkLiveInputs(page)
     await page.click('#pause')
     await page.click('#leave')
     if(!fr)await page.click('#rules [data-step="1"]')
