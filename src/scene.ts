@@ -42,6 +42,8 @@ import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
 import { winnerCeremony } from './cup/ceremony.ts'
+import { resultPose } from './resultPose.ts'
+import { result } from './ui/report.ts'
 import { makePitch } from './pitch'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
@@ -662,10 +664,6 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         r.entity.setPosition(p.x,-.13,p.z)
         for(const [j,l] of r.limbs.entries())placeShoe(r.body,l,.78,(j?-1:1)*(.18+.17*f.w),0,0)
       }
-      if(age>.4&&!m.shootout){
-        const score=m.score
-        emotion(r,score[p.team]>score[1-p.team],age-.4,i)
-      }
       if(s?.result&&i===taker)emotion(r,s.result==='goal',Math.max(0,(s.tick-s.strike)/120-.42),i)
       if(s?.result==='goal'&&i===guard)emotion(r,false,Math.max(0,(s.tick-s.strike)/120-1.1),i)
       if(rally){
@@ -771,12 +769,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     }
   }
   // La galerie utilise les vrais maillages du match, à un mètre du centre.
-  function showcase(id:number,dt:number){
+  function showcase(id:number,dt:number,match?:Match){
     podium.hide()
     lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
-    clock+=dt;animate(clock,false);updateGrass(clock)
+    clock+=dt;animate(clock,false,match);updateGrass(clock,!!match&&!match.hasKeepers,match?.stadium.id)
     dress()
     ball.setLocalScale(.423,.423,.423)
     ballShadow.setLocalScale(.62,1,.55)
@@ -841,9 +839,9 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     })
     wasMenu=true
   }
-  function portrait(id:number,canvasOut:HTMLCanvasElement,keepers:boolean){
-    showcase(id,0)
-    if(keepers)dress(2,5)
+  function portrait(id:number,canvasOut:HTMLCanvasElement,match:Match){
+    showcase(id,0,match)
+    if(match.hasKeepers)dress(2,5)
     const r=rigs[id]
     r.entity.setEulerAngles(0,-12,0)
     r.corps.reprendre()
@@ -858,10 +856,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       canvasOut.getContext('2d')?.drawImage(canvas,(w-d)/2,(h-d)/2,d,d,0,0,canvasOut.width,canvasOut.height)
     })
   }
-  function fitting(side:number,destination:HTMLCanvasElement,draft?:[number,number]){
+  function fitting(side:number,destination:HTMLCanvasElement,draft?:[number,number],match?:Match){
     const first=side*3
     const setup=()=>{
-      showcase(first,.11)
+      showcase(first,match?0:.11,match)
       ball.enabled=ballShadow.enabled=false
       for(const [j,id] of [first,first+1].entries()){
         const r=rigs[id],turn=Math.sin(clock*2.35+id)
@@ -897,5 +895,59 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       destination.classList.add('shown')
     })
   }
-  return {app,frame,playerAt,showcase,timeOfDay,scout,portrait,fitting,ceremony}
+  // Les trois photos partagent le contexte WebGL du terrain. Leurs postrender
+  // sont terminés dans la même image, avant de présenter le plan du groupe.
+  let lastFace:HTMLCanvasElement|undefined
+  let group:number[]=[],won=false,elapsed=0,pending=0
+  window.addEventListener('resize',()=>{pending=1})
+  function fullTime(m:Match,face:{canvas:HTMLCanvasElement,id:number},delta:number,quiet:boolean){
+    const first=face.canvas!==lastFace
+    const still=quiet||reduced.matches
+    if(first){
+      lastFace=face.canvas
+      portrait(face.id,face.canvas,m)
+      app.render()
+      for(const kit of document.querySelectorAll<HTMLCanvasElement>('.pgFinal .pgKit')){
+        fitting(Number(kit.dataset.team),kit,undefined,m)
+        app.render()
+      }
+      const {winner}=result(m)
+      won=winner!==null
+      // En cas de nul, deux joueurs de chaque équipe se partagent le cadre.
+      group=won?m.players.filter(p=>p.team===winner).map(p=>p.id):[0,1,3,4]
+      elapsed=pending=0
+    }
+    if(!still)pending+=delta
+    if(!first&&pending<1/24)return
+    const dt=first||still?0:Math.min(.09,pending)
+    pending=0
+    clock+=dt;elapsed+=dt
+    animate(clock,won,m)
+    updateGrass(clock,!m.hasKeepers,m.stadium.id)
+    cam.camera!.rect=full
+    cam.camera!.fov=360/Math.PI*Math.atan(Math.max(2.65,5.45*innerHeight/innerWidth)/10)
+    cam.setPosition(3.8,1.03,3.9)
+    cam.lookAt(3.8,1.01,-1.1)
+    frames.enabled=ring.enabled=partnerRing.enabled=lostBall.enabled=ball.enabled=ballShadow.enabled=false
+    players.enabled=true
+    if(m.hasKeepers)dress(2,5);else dress()
+    for(const [i,r] of rigs.entries()){
+      const slot=group.indexOf(i)
+      r.entity.enabled=shadows[i].enabled=slot>=0
+      if(slot<0)continue
+      const lane=slot-(group.length-1)*.5
+      const x=3.8+lane*(group.length===3?1.96:1.34),z=-1.1-.23*Math.abs(lane)
+      r.corps.reprendre()
+      r.run=0
+      resultPose(r,slot,elapsed,x,z,-lane*13,won)
+      incarner(r,i,idleCloth,dt,false,0,null,{celebration:won},first)
+      r.cloth?.(idleCloth,dt,r.stride,false,false,true)
+      if(r.hair)r.locks(dt,.22*Math.sin(4*elapsed+slot),.2*Math.cos(3*elapsed+i))
+      r.gaze(clock,sun,cam.getPosition());r.lod(false)
+      shadows[i].setPosition(x,.012,z)
+    }
+    wasMenu=true
+    app.autoRender=false;app.renderNextFrame=true
+  }
+  return {app,frame,playerAt,showcase,timeOfDay,scout,fullTime,fitting,ceremony}
 }

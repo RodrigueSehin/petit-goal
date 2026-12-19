@@ -12,6 +12,7 @@ import {createServer} from 'vite'
 const fast={name:'cup-test',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
     window.cupTest=()=>({ready:count<=0,teams:getSquads(),...game.options})
+    window.resultGroup=()=>game.players.filter(p=>scene.app.root.findByName('P'+p.id).enabled).map(p=>p.id)
     window.fullTime=(won)=>{
       if(game.phase!=='play')throw Error(game.phase)
       game.score[won?0:1]=1
@@ -83,6 +84,13 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
     await page.evaluate(()=>window.fullTime(true))
     if(i<2){
       await page.waitForSelector('#pgAgain')
+      await page.waitForSelector('.pgFinal .pgKit.shown',{state:'attached'})
+      assert.equal(await page.locator('.pgFinal .pgKit.shown').count(),2)
+      for(let frame=0;frame<5;frame++){
+        await page.waitForTimeout(75)
+        assert.deepEqual(await page.evaluate(()=>window.resultGroup()),[0,1,2,6],
+          'les vignettes ne doivent jamais remplacer le groupe vainqueur')
+      }
       await shot('result'+i)
       await page.click('#pgAgain')
       await page.waitForSelector('.cupTree')

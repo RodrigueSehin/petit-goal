@@ -7,10 +7,10 @@ export function lookBook(team:Club,side:number){
 export function wardrobe(paint:(side:number,destination:HTMLCanvasElement,draft?:[number,number])=>void){
   let next=0,index=0
   const still=matchMedia('(prefers-reduced-motion:reduce)')
-  return (draft?:[number,number])=>{
+  return (draft:[number,number])=>{
     const time=performance.now()
     if(time<next)return
-    const frames=document.querySelectorAll<HTMLCanvasElement>(draft?'#pgFixture[open] .pgKit':'.pgFinal .pgKit')
+    const frames=document.querySelectorAll<HTMLCanvasElement>('#pgFixture[open] .pgKit')
     if(frames.length!==2)return
     const side=index++%2,view=frames[side]
     if(still.matches&&view.classList.contains('shown'))return

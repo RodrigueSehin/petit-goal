@@ -84,7 +84,7 @@ replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
 replay.hidden=true
 document.body.append(replay)
 let practiceKicks=false
-let finishAge=0,facePainted:HTMLCanvasElement|null=null,seen=false,localVotes=0
+let finishAge=0,seen=false,localVotes=0
 try{seen=sessionStorage.getItem('pg.seen.tab')==='1'}catch{}
 const modal=el('overlay')
 const tips=el('tips')
@@ -404,7 +404,7 @@ function openMatch(rematch=false,direct=false){
   if(!ready || !duo.mode&&document.body.classList.contains('boot'))return
   practiceKicks=direct||rematch&&practiceKicks
   audio.stop();audio.enable(enabled)
-  desk.hide();ends.hide();finishAge=localVotes=0;facePainted=null
+  desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
   game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
     difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?'timed':modes[index][0],
@@ -829,13 +829,13 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
     return
   }
   const showKits=wardrobe(scene.fitting)
-  function displayEnd(){
+  function displayEnd(dt:number){
     ends.frame(game,{elapsed:finishAge,reduced:preferences.motion,side:duo.secondSeat&&duo.mode==='versus'?1:0,canSkip:seen,
       waiting:duo.waiting||localVotes>0,local:duo.shared})
-    if(ends.step==='results'&&ends.face&&facePainted!==ends.face.canvas){
+    if(ends.step==='results'&&ends.face){
       desk.hide();replay.hidden=true
-      facePainted=ends.face.canvas;scene.portrait(ends.face.id,facePainted,game.hasKeepers)
-    }else if(ends.step==='results')showKits()
+      scene.fullTime(game,ends.face,dt,preferences.motion)
+    }
   }
   let mobileTime=0
   scene.app.on('update',(delta:number)=>{
@@ -886,7 +886,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
         else if(input.navX||input.navY)ends.navigate(input.navX||input.navY)
         else if(input.confirm)ends.confirm()
         else if(duo.partnerConfirm)rematch(2)
-        if(state==='play'&&game.phase==='end')displayEnd()
+        if(state==='play'&&game.phase==='end')displayEnd(dt)
         return
       }
       if((input.confirm||duo.partnerConfirm)&&(game.series.intro||film.replay)){
@@ -942,12 +942,12 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       }
       const target=game.passPreview(input.x,input.z,duo.secondSeat)
       hud(target)
-      displayEnd()
+      displayEnd(dt)
       if(ends.step==='results')return
       const take=film.show(game,dt,preferences.motion)
       replay.hidden=!take.replay
       const age=game.series.intro?game.series.clock:game.phase==='end'?finishAge:-1
-      scene.frame(take.match,age>=0&&age<.4?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
+      scene.frame(take.match,game.phase==='end'||age>=0&&age<.4?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
     }else{
       if(state==='home'&&input.timeOfDay)el('dusk').click()
       if(state==='guide'&&input.through&&!el('gameSettings').contains(document.activeElement)&&el('details').offsetWidth){
