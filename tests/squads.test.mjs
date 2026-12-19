@@ -47,6 +47,23 @@ test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nu
   for(const g of STADIUMS)assert.equal(new Set(times.map(period=>postcard(g.id,period))).size,3)
 })
 
+test('Affiche • Chez LN ouvre le sélecteur et le retour aux valeurs par défaut attend la validation',()=>{
+  assert.equal(selectedStadium(),'chezln')
+  const draft=fixtureDraft()
+  draft.move(2,1)
+  assert.equal(draft.ground.id,'biyem')
+  draft.swap()
+  assert.ok(draft.commit())
+  draft.reset()
+  assert.equal(draft.ground.id,'chezln')
+  assert.deepEqual(draft.sides,[0,1])
+  assert.equal(selectedStadium(),'biyem')
+  assert.deepEqual(getSquads(),[1,0])
+  assert.ok(draft.commit())
+  assert.equal(selectedStadium(),'chezln')
+  assert.deepEqual(getSquads(),[0,1])
+})
+
 test('Affiche • brouillon, permutation, validation et changement de terrain sur les 110 paires',()=>{
   const original=[...portraits]
   try{
@@ -84,7 +101,7 @@ test('Affiche • brouillon, permutation, validation et changement de terrain su
     }
     assert.equal(setStadium('ailleurs'),false)
   }finally{
-    setSquads(0,1);setStadium('biyem')
+    setSquads(0,1);setStadium('chezln')
   }
   assert.deepEqual(portraits,original)
 })

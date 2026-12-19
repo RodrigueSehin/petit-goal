@@ -1,16 +1,16 @@
 import {lookBook} from './wardrobe.ts'
 import { getSquads, setSquads, squads, shirts, roleLabel, type Club } from './squads.ts'
-import { STADIUMS, surfaceLabel, type StadiumId } from './stadiums.ts'
+import { HOME_STADIUM, STADIUMS, surfaceLabel, type StadiumId } from './stadiums.ts'
 import { badge, postcard } from './badges.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 import type { Period } from './ui/daylight.ts'
 
-const grounds=[...STADIUMS,{id:'random',name:'Surprise',color:'#7442a7',
+const grounds=[HOME_STADIUM,...STADIUMS.filter(s=>s!==HOME_STADIUM),{id:'random',name:'Surprise',color:'#7442a7',
   get city(){return bi('Au hasard','Random')},get country(){return STADIUMS.length+bi(' terrains',' pitches')},
   get description(){return bi('Un nouveau tirage à chaque rencontre.','A new draw for every match.')},
   get surface(){return bi('Toutes surfaces','All surfaces')}
 } as const]
-let field:StadiumId|'random'='biyem'
+let field:StadiumId|'random'=HOME_STADIUM.id
 export const selectedStadium=()=>field
 export function setStadium(id:StadiumId|'random'){
   if(!grounds.some(g=>g.id===id))return false
@@ -31,7 +31,8 @@ export function fixtureDraft(){
     }
   }
   function swap(){sides.reverse()}
-  return {sides,move,swap,get ground(){return grounds[ground]},
+  function reset(){sides[0]=0;sides[1]=1;ground=0}
+  return {sides,move,swap,reset,get ground(){return grounds[ground]},
     commit(){return setSquads(...sides)&&setStadium(grounds[ground].id)}}
 }
 
@@ -125,8 +126,7 @@ export function squadPicker(onDone:()=>void,period:()=>Period){
     else if('save' in d)finish(true)
     else if('swap' in d){draft.swap();render()}
     else if('reset' in d){
-      draft.sides[0]=0;draft.sides[1]=1
-      while(draft.ground.id!=='biyem')draft.move(2,-1)
+      draft.reset()
       row=0;render()
     }
   }

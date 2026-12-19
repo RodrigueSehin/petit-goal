@@ -124,18 +124,18 @@ test('Stades • géométries, formats de but, foule, rendu allégé et libérat
   }
 }))
 
-test('Stades • seule la ville jouée est active, la boutique revient au menu',()=>nullScene(app=>{
+test('Stades • la terrasse de LN revient au menu, Chez Mado garde sa boutique',()=>nullScene(app=>{
   const root=new pc.Entity('centre'),store=new pc.Entity('02 • Chez Mado'),fan=new pc.Entity('Fan0')
   app.root.addChild(root);root.addChild(store);root.addChild(fan)
   const draw=animateNeighborhood(root,app),changes=[]
   app.on('stadium:changed',v=>changes.push(v.id))
-  for(const [i,id] of ['biyem','tokyo','tokyo','kribi',undefined].entries()){
+  for(const [i,id] of [undefined,'chezln','biyem','tokyo','tokyo','kribi',undefined].entries()){
     draw(i,false,id?game(id):undefined)
     assert.equal(app.root.children.length,2)
-    assert.equal(store.enabled,id==='biyem'||id===undefined)
+    assert.equal(store.enabled,id==='biyem')
     assert.ok(fan.enabled)
   }
-  assert.deepEqual(changes,['biyem','tokyo','kribi','biyem'])
+  assert.deepEqual(changes,['chezln','biyem','tokyo','kribi','chezln'])
 }))
 
 test('Stades • le marquage suit la surface et les dimensions des deux terrains',()=>{

@@ -2,7 +2,7 @@ import type { Application, Entity } from 'playcanvas'
 import { buildStands } from './stands.ts'
 import { club } from './squads.ts'
 import { buildTown } from './stadiumTown.ts'
-import { STADIUMS } from './stadiums.ts'
+import { HOME_STADIUM } from './stadiums.ts'
 import { PITCH, type Match } from './match.ts'
 
 // Le décor d’origine entoure une aire de 28 × 16. Les figurants ont
@@ -33,7 +33,7 @@ export function animateNeighborhood(root: Entity,app?: Application) {
   let wasGoal = false, goalStart = -10
   let reactionStart=-8
   return (time:number,cheer:boolean,m?:Match,gallery=false) => {
-    const id=m?.stadium??STADIUMS[0]
+    const id=m?.stadium??HOME_STADIUM
     const small=m?!m.hasKeepers:false
     const key=id.id+Number(small)
     if(app && selected!==key){

@@ -16,7 +16,7 @@ import './squadPicker.css'
 import {squadPicker,selectedStadium} from './squadPicker'
 import {club,getSquads,setSquads} from './squads'
 import {teamInstruction,smallInstruction,plays} from './combos'
-import {chooseStadium,STADIUMS} from './stadiums'
+import {chooseStadium,HOME_STADIUM,STADIUMS} from './stadiums'
 import './arcade.css'
 import './street.css'
 import './matchday.css'
@@ -166,9 +166,14 @@ const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locatio
 function locationLabel(){
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
- if(label)label.innerHTML='<svg><use href="#pin"/></svg>'+(venue?((here==='biyem'?'Biyem-Assi':venue.name)+' <em>·</em> '+venue.city).toUpperCase():bi('TERRAIN SURPRISE','RANDOM PITCH'))
+ if(label)label.innerHTML='<svg><use href="#pin"/></svg>'+(venue?(venue.name+' <em>·</em> '+venue.city).toUpperCase():bi('TERRAIN SURPRISE','RANDOM PITCH'))
+}
+function pitchLabel(){
+ const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?HOME_STADIUM:game.stadium
+ el('pitch').setAttribute('aria-label','Petit Goal, '+venue.name+bi(' à ',' in ')+venue.city)
 }
 locationLabel()
+pitchLabel()
 el('clubs').onclick=()=>clubs.open()
 type CupTicket={squads:[number,number],stadium:Match['stadium']['id'],level:MatchOptions['difficulty'],round:number,recorded:boolean}
 let ticket:CupTicket|undefined
@@ -352,6 +357,7 @@ function mode(s:typeof state){
     showPlayers(false)
   }
   state=s;choice=s==='home'?2:0;modal.hidden=['home','play','lineup'].includes(s)
+  pitchLabel()
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
   el('tools').inert=!modal.hidden;el('home').inert=!modal.hidden;el('hud').inert=!modal.hidden
@@ -418,7 +424,6 @@ function openMatch(rematch=false,direct=false){
     cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
-  el('pitch').setAttribute('aria-label','Petit Goal, '+game.stadium.name+bi(' à ',' in ')+game.stadium.city)
   count=practiceKicks?0:3.1
   if(practiceKicks)audio.start(game)
   else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
@@ -454,7 +459,7 @@ setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'
   if(s==='pause'&&state!=='guide'){freeze();audio.pause(true);duo.paused(true)}
-  set('where',s==='guide'&&guideFrom==='home'?'Biyem-Assi':game.stadium.name)
+  set('where',s==='guide'&&guideFrom==='home'?HOME_STADIUM.name:game.stadium.name)
   modal.classList.toggle('manual',s==='guide')
   el('gameSettings').hidden=el('guideTabs').hidden=el('guideCombo').hidden=s!=='guide'
   modal.classList.remove('settingsOpen')
@@ -753,13 +758,12 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   light()
   onLanguageChange(()=>{
     fragments.clear();previous=''
-    change(0,0);locationLabel();sound();lens();tactile();light()
+    change(0,0);locationLabel();pitchLabel();sound();lens();tactile();light()
     replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
     if(ready)play.querySelector('span')!.textContent=bi('Jouer','Play')
     if(practice)set('course',practice.step===freePlay?yard():course(practiceClubs![0]).caption(practice.step))
     if(state!=='guide')return
     el('hud').querySelectorAll('.skillHint').forEach(hint=>hint.remove())
-    if(guideFrom==='pause')el('pitch').setAttribute('aria-label','Petit Goal, '+game.stadium.name+bi(' à ',' in ')+game.stadium.city)
     const scroll=el('guideBody').scrollTop,side=el('gameSettings').querySelector('.pgSettingsBody')!.scrollTop
     const focus=document.activeElement?.id
     renderGuide(guideTab)

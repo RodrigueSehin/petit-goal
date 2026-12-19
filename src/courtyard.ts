@@ -6,7 +6,8 @@ import type { PlayerRig } from './scene.ts'
 
 const {sin,cos,PI}=Math
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t)
-const baseX=9.9,baseZ=-8.45,rad=PI/180
+// Garder l’enseigne de la terrasse dans l’axe du trio, même en portrait.
+const baseX=.65,baseZ=-8.45,rad=PI/180
 const trio=[
   {id:0,x:-1.14,z:0,yaw:35},
   {id:1,x:1.14,z:-.11,yaw:-34},

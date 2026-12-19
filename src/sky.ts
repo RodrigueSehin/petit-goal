@@ -1,5 +1,5 @@
 import { Twilight, type lightAt } from './twilight'
-import { STADIUMS, type Stadium } from './stadiums'
+import { HOME_STADIUM, type Stadium } from './stadiums'
 import { makeLanterns } from './lanterns'
 import * as pc from 'playcanvas'
 
@@ -210,19 +210,19 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
   const edge=tones('#deeaff','#ffd7ab','#c2deff')
   const shade=app.graphicsDevice.scope.resolve('pgNight')
   const motion=matchMedia('(prefers-reduced-motion:reduce)')
-  let stadium:Stadium=STADIUMS[0],last:ReturnType<typeof lightAt>|undefined
+  let stadium:Stadium=HOME_STADIUM,last:ReturnType<typeof lightAt>|undefined
   let localLight=color(stadium.light)
   const apply=(state:ReturnType<typeof lightAt>)=>{
     last=state
     const {night,lamps,insects}=state
-    const isHome=stadium.id==='biyem'
+    const atMado=stadium.id==='biyem'
     // La couleur locale domine au lever du jour. En fin d’après-midi,
     // même sur le toit de Tokyo, le soleil reste visible avant la nuit.
     const t=night+Math.min(.36,stadium.dusk)*(1-night)**2
     const amber=4*t*(1-t)
     const cool=stadium.id==='london'||stadium.id==='dschang'
     shade.setValue(t)
-    bulbs(isHome?lamps:0,isHome?insects:0)
+    bulbs(atMado?lamps:0,atMado?insects:0)
     const fog=app.scene.fog
     // Depuis la vue haute, la rive des supporters se trouve vers 36–40 m.
     // Seuls les plans successifs du quartier se teintent progressivement.
@@ -233,7 +233,7 @@ export function makeSky(app:pc.Application,sun:pc.Entity,rim:pc.Entity,cam:pc.En
     cam.camera!.clearColor=backdrop(t)
     sun.setLocalEulerAngles(lerp(stadium.elevation,32,night)-amber*6,-42,0)
     const keyColor=key(t)
-    if(!isHome)keyColor.lerp(keyColor,localLight,1-night)
+    if(!atMado)keyColor.lerp(keyColor,localLight,1-night)
     sun.light!.color=keyColor
     // Conserver le bleu du ciel et relever la lumière sur les appuis.
     // L'éclairage de retour atténue les ombres sur les visages côté caméra.

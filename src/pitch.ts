@@ -2,7 +2,7 @@ import * as pc from 'playcanvas'
 import {footprint} from './sole'
 import type {Shadow} from './fabric'
 import { paintCourt } from './stadiumFloor'
-import { stadiumById,type StadiumId } from './stadiums'
+import { HOME_STADIUM,stadiumById,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
 import { PITCH, SMALL_PITCH, type Pitch } from './match'
@@ -63,7 +63,7 @@ export function makePitch(app:pc.Application,capacity:number) {
   const coating=mat('#ffffff')
   const court=obj('plane',coating,0,0,0,2560/PX,1,1536/PX)
   let key=''
-  function updateGrass(clock:number,small=false,id:StadiumId='biyem'){
+  function updateGrass(clock:number,small=false,id:StadiumId=HOME_STADIUM.id){
     const next=id+Number(small)
     if(next!==key){
       const style=stadiumById(id)
