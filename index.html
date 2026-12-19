@@ -103,7 +103,13 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 </section>
 <script>
   // Le premier écran doit déjà parler la langue du navigateur, avant le chargement de la 3D.
-  document.documentElement.lang = /^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en'
+  let preferred
+  try { preferred = localStorage.getItem('pg.language') } catch {}
+  const root = document.documentElement
+  root.dataset.language = preferred === 'fr' || preferred === 'en' ? preferred : 'auto'
+  root.lang = root.dataset.language === 'auto'
+    ? (/^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en')
+    : root.dataset.language
   if (document.documentElement.lang === 'en') {
     document.title = 'Petit Goal · Street football'
     document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Goal')
@@ -225,6 +231,11 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
   <canvas id="frozenMatch" aria-hidden="true"></canvas>
   <nav class="pauseTabs" aria-label="Pause"><button id="tabMenu">Menu</button><button id="tabPlayers">Joueurs</button></nav>
+  <nav id="guideTabs" hidden>
+    <button id="showControls" aria-controls="details">Commandes</button>
+    <button id="showSettings" aria-controls="gameSettings">Réglages</button>
+    <button id="closeGuide">Retour</button>
+  </nav>
   <aside id="drillPicker" hidden></aside>
   <aside id="matchPlayers" aria-label="Joueurs sur le terrain"></aside>
   <div class="signboard">
@@ -236,6 +247,9 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
       </div>
       <div class="boardHeading">
         <h2 id="title"></h2>
+        <button id="guideCombo" aria-controls="details" hidden>
+          <span>Combos</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
+        </button>
         <span id="stoppage" hidden>
           <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M13 6Q24 3 26 16C27 31 6 32 4 18Q3 9 13 6ZM14 5V2m-3 .2 7-.4m4 6 3-3m-1-1 3 3M15 10v7l5 2"/></svg>
           <span id="timeLeft"></span>
@@ -269,6 +283,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
       </g>
     </svg>
   </div>
+  <aside id="gameSettings" hidden aria-labelledby="settingsHeading"></aside>
 </section>
 <div id="error" role="alert" hidden></div>
 <script type="module" src="/src/main.ts"></script>

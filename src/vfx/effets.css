@@ -158,13 +158,3 @@ body.effets-reduits #power:after{transition:none}
 
 /* Mesure de couverture du banc de tournage : tout l'habillage disparaît. */
 body.effets-masques :is(#goalFlash,#teamAction,#rush){visibility:hidden}
-
-/* Options : le réglage de qualité affiche son niveau comme les autres lignes.
-   Les deux lignes d'effets valent pour tout le jeu : un intertitre les
-   sépare du réglage des tirs au but, sans toucher au HTML du panneau. */
-.pgSpotSettings button[data-level]:after{content:attr(data-level);color:#f8d992}
-.manual .pgSpotSettings{display:flex;flex-direction:column;align-items:stretch}
-.manual .pgSpotSettings:after{content:'Effets';order:1;margin:1em 0 .1em;color:var(--sun);font-weight:700;text-transform:uppercase}
-.manual .pgSpotSettings button:nth-of-type(n+2){order:2}
-
-html:lang(en) .manual .pgSpotSettings:after{content:'Effects'}

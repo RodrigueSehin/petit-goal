@@ -11,7 +11,98 @@ const chrome=[process.env.CHROME_PATH,'/Applications/Google Chrome.app/Contents/
   '/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',chromium.executablePath()].find(p=>p&&existsSync(p))
 
-test('Navigateur • chargeur, menus, modes, pause et entraînement bilingues', {timeout:120000},async t=>{
+async function switchLanguage(page,choice,expected){
+  const pitch=await page.locator('#pitch').elementHandle()
+  await page.click('#language-'+choice)
+  assert.equal(await pitch.evaluate(canvas=>canvas===document.getElementById('pitch')),true)
+  await pitch.dispose()
+  assert.equal(await page.getAttribute('html','lang'),expected)
+  assert.equal(await page.getAttribute('html','data-language'),choice)
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pg.language')),choice==='auto'?null:choice)
+  assert.deepEqual(await page.locator('#language [aria-pressed=true]').evaluateAll(buttons=>buttons.map(b=>b.id)),['language-'+choice])
+  assert.equal(await page.getAttribute('#language','aria-label'),expected==='fr'?'Langue':'Language')
+  assert.equal(await page.getAttribute('#loader','aria-label'),expected==='fr'?'Chargement de Petit Goal':'Loading Petit Goal')
+  assert.equal((await page.textContent('#settingsHeading')).trim(),expected==='fr'?'Réglages':'Settings')
+  assert.equal(await page.getAttribute('#mix-music','aria-label'),expected==='fr'?'Musique':'Music')
+}
+
+async function checkSettings(page,capture){
+  const pressed=async id=>assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true',id)
+  const shotKeys=async expected=>{
+    const icons=page.locator('#shotTip svg[role=img]')
+    assert.deepEqual(await icons.evaluateAll(keys=>keys.map(k=>k.dataset.keycap)),expected)
+    assert.doesNotMatch(await page.textContent('#shotTip'),/<svg/)
+  }
+  await pressed('language-auto')
+  await shotKeys(['arrows','space','shift','Ctrl'])
+  await page.click('#input1')
+  await page.click('#guideCombo')
+  const comboButtons=()=>page.locator('.comboGuide .comboSteps').first().locator('[data-keycap]').evaluateAll(keys=>keys.map(k=>k.dataset.keycap))
+  assert.deepEqual(await comboButtons(),['L1','cross','cross'])
+  assert.ok(await page.locator('#guideCombo').evaluate(b=>b.classList.contains('up')))
+  await page.click('#input2')
+  assert.deepEqual(await comboButtons(),['LB','A','A'])
+  assert.ok(await page.locator('#guideBody').evaluate(d=>d.scrollTop>0))
+  await page.click('#guideCombo')
+  assert.equal(await page.locator('#guideBody').evaluate(d=>d.scrollTop),0)
+  await page.click('#input1')
+  await page.click('#nightMode')
+  await page.click('#viewChoice-side')
+  await page.click('#quality-low')
+  await page.click('#tapAim')
+  await page.locator('#mix-music').fill('35')
+  const preserved=async()=>{
+    await pressed('quality-low')
+    await pressed('viewChoice-side')
+    await pressed('nightMode')
+    await pressed('dusk')
+    await pressed('tapAim')
+    assert.equal(await page.inputValue('#mix-music'),'35')
+  }
+  for(const lang of ['en','fr']){
+    await switchLanguage(page,lang,lang)
+    await pressed('input1')
+    await shotKeys(['stick','cross','R1','L1'])
+    await preserved()
+    const icon=page.locator('#details svg[data-keycap="cross"]').first()
+    assert.equal(await icon.getAttribute('aria-label'),lang==='fr'?'Croix':'Cross')
+    assert.equal(await page.textContent('#quality-low'),lang==='fr'?'Économie':'Low')
+    await capture('settings-'+lang)
+  }
+  await page.click('#input2')
+  await switchLanguage(page,'en','en')
+  await pressed('input2')
+  await shotKeys(['stick','A','RB','LB'])
+  assert.ok(await page.locator('#details svg[data-keycap="A"]').count())
+
+  // La préférence explicite passe avant la langue du navigateur dès le chargeur.
+  await page.reload()
+  await page.waitForSelector('#start:enabled')
+  assert.equal(await page.getAttribute('html','lang'),'en')
+  assert.equal((await page.textContent('#start')).trim(),'Play')
+  await page.click('#guide')
+  await pressed('language-en')
+  await preserved()
+  await switchLanguage(page,'auto','fr')
+  await preserved()
+
+  // Sur un téléphone, la langue change sans fermer les réglages ni perdre l’onglet.
+  await page.setViewportSize({width:390,height:844})
+  await page.click('#input3')
+  await page.click('#showSettings')
+  await switchLanguage(page,'en','en')
+  assert.ok(await page.isVisible('#gameSettings'))
+  assert.ok(await page.isVisible('#touchSettings'))
+  await shotKeys([])
+  await pressed('input3')
+  await capture('settings-phone')
+  await switchLanguage(page,'auto','fr')
+  await page.click('#showControls')
+  await pressed('input3')
+  await page.setViewportSize({width:1280,height:800})
+}
+
+test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingues', {timeout:150000},async t=>{
   const cacheDir=await mkdtemp(join(tmpdir(),'pg-ui-'))
   t.after(()=>rm(cacheDir,{recursive:true,force:true}))
   const server=await createServer({cacheDir,logLevel:'error',server:{host:'127.0.0.1',port:0,open:false,hmr:false}})
@@ -49,7 +140,13 @@ test('Navigateur • chargeur, menus, modes, pause et entraînement bilingues', 
     await page.click('#guide')
     await check('title','Commandes','Controls')
     await check('input0','Clavier','Keyboard')
-    assert.match(await page.innerText('#details'),fr?/Qualité des effets/i:/Effects quality/i)
+    assert.match(await page.innerText('#gameSettings'),fr?/Qualité des effets/i:/Effects quality/i)
+    assert.equal(await page.locator('#details .fieldMixer, #details .pgSpotSettings').count(),0)
+    if(fr)await checkSettings(page,capture)
+    if(locale==='es-MX'){
+      await switchLanguage(page,'fr','fr')
+      await switchLanguage(page,'auto','en')
+    }
     await page.click('#continue')
     await page.click('#clubs')
     await check('pgFixtureTitle','À l’affiche','Match setup')
@@ -113,6 +210,19 @@ test('Navigateur • chargeur, menus, modes, pause et entraînement bilingues', 
     await page.click('#pause')
     await page.waitForSelector('#matchPlayers article')
     assert.equal(await page.locator('#matchPlayers article').count(),fr?8:6)
+    if(locale==='en-GB'){
+      const clock=await page.textContent('#timeLeft')
+      for(const [choice,lang] of [['fr','fr'],['auto','en']]){
+        await page.click('#matchGuide')
+        await switchLanguage(page,choice,lang)
+        await page.click('#continue')
+        await page.waitForSelector('#matchPlayers article')
+        assert.equal(await page.textContent('#timeLeft'),clock)
+        assert.equal(await page.locator('#matchPlayers article').count(),6)
+        assert.match(await page.textContent('#details .caption'),lang==='fr'?/Petit Goal.*3 buts/:/Petit Goal.*3 goals/)
+        assert.equal((await page.textContent('#continue')).trim(),lang==='fr'?'Reprendre':'Resume')
+      }
+    }
     assert.equal(await page.locator('.pauseCards > :visible').count(),1)
     await page.locator('#matchPlayers article').last().click()
     assert.equal(await page.locator('#matchPlayers article').last().getAttribute('aria-pressed'),'true')

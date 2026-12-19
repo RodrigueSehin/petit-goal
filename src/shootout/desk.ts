@@ -1,7 +1,7 @@
 import type {ControlsState} from '../controls.ts'
-import {bi,english} from '../i18n.ts'
+import {bi,english,onLanguageChange} from '../i18n.ts'
 import type {Match, Side} from '../match.ts'
-import {touchLabels,type Device} from '../glyphs.ts'
+import {buttonIcon,touchLabels,type Device} from '../glyphs.ts'
 import {dispersion} from './physics.ts'
 import type {Dive,PenaltyShot} from './physics.ts'
 import {arrows,projection,powerAt,stickAim,sector,swipePower,type Sight} from './aim.ts'
@@ -15,41 +15,40 @@ function read(k:string,base=false){
   try{return (localStorage.getItem(k)??String(base))==='true'}catch{return base}
 }
 export const preferences={aim:read(keys.aim),motion:read(keys.motion,matchMedia('(prefers-reduced-motion:reduce)').matches)}
-export function settings(){
-  const section=document.createElement('section')
-  section.className='pgSpotSettings'
-  section.innerHTML='<b>'+bi('Tirs au but','Penalty shootout')+'</b><p>'+bi(
-    'Vise tout le cadre et relâche entre 55 et 75 %. Maj ou R1 / RB pour la puissance, Ctrl ou L1 / LB pour piquer. Au but, choisis une direction et déclenche le plongeon. Sur mobile, double tape le ballon pour piquer.',
-    'Aim anywhere in the goal and release at 55–75% power. Use Shift or R1 / RB for a power shot, Ctrl or L1 / LB for a chip. In goal, pick a direction and dive. On mobile, double-tap the ball to chip it.'
-  )+'</p>'
-  for(const k of ['aim','motion'] as const){
-    const line=document.createElement('button')
-    line.textContent=k==='aim'?bi('Toucher la cible puis maintenir Tir','Tap to aim, then hold Shoot'):bi('Réduire les effets','Reduce effects')
-    line.setAttribute('aria-pressed',String(preferences[k]))
-    line.onclick=()=>{
-      preferences[k]=!preferences[k];line.setAttribute('aria-pressed',String(preferences[k]))
-      try{localStorage.setItem(keys[k],String(preferences[k]))}catch{}
-    }
-    section.append(line)
-  }
-  document.getElementById('details')!.append(section)
+export function setPreference(key:keyof typeof keys,value:boolean){
+  preferences[key]=value
+  try{localStorage.setItem(keys[key],String(value))}catch{}
 }
 function help(attack:boolean,d:Device,share:boolean){
-  if(share)return bi('J1   Flèches + K     •     J2   ZQSD + G     •     Vise ou plonge','P1   Arrows + K     •     P2   WASD + G     •     Aim or dive')
   if(d==='touch'){
+    if(share)return bi('Vise le but · Glisse à droite pour plonger','Aim at goal · Swipe on the right to dive')
     if(!attack)return bi('Déplace-toi à gauche · Glisse à droite pour plonger','Move on the left · Swipe on the right to dive')
     return preferences.aim?bi('Touche la cible puis maintiens Tir','Tap to aim, then hold Shoot'):
       bi('Glisse le ballon vers le but · Double tap pour piquer','Swipe the ball at goal · Double-tap to chip')
   }
-  const btn=d==='ps'?bi('Croix','Cross'):'A'
-  if(d!=='keyboard')return attack?bi('Stick gauche · Maintiens '+btn+' puis relâche','Left stick · Hold '+btn+', then release'):
-    bi('Stick gauche pour plonger · RT / R2 pour te décaler','Left stick to dive · RT / R2 to move')
-  return attack?bi('Flèches pour viser · Maintiens Espace puis relâche','Arrows to aim · Hold Space, then release'):
-    bi('Flèches ou ZQSD · Maj pour te décaler · L pour feinter','Arrows or WASD · Shift to move · L to feint')
+  const key=(id:string)=>buttonIcon(d,id)
+  const keyboard=d==='keyboard'
+  const aim=key(keyboard?'arrows':'stick')
+  const movement=keyboard?key(bi('ZQSD','WASD')):''
+  if(share&&keyboard)return bi('J1 ','P1 ')+aim+' + '+key('K')+bi(' · J2 ',' · P2 ')+movement+' + '+key('G')+
+    bi(' · Vise ou plonge',' · Aim or dive')
+  if(attack){
+    const shoot=key(keyboard?'space':d==='ps'?'cross':'A')
+    const action=share?bi('Vise ou plonge','Aim or dive'):bi('Vise','Aim')
+    return aim+' '+action+bi(' · Maintiens ',' · Hold ')+shoot+bi(' puis relâche',', then release')
+  }
+  const move=key(keyboard?'shift':d==='ps'?'R2':'RT')
+  const fake=key(keyboard?'L':d==='ps'?'square':'X')
+  const dive=keyboard?aim+' / '+movement:aim
+  return dive+bi(' Plonge · ',' Dive · ')+move+bi(' Décale-toi · ',' Move · ')+fake+bi(' Feinte',' Feint')
 }
 const cap=(n:number)=>Math.min(1,Math.max(-1,n))
-const label={placed:bi('Placé','Placed'),power:bi('Puissant','Power'),chip:bi('Piqué','Chip')}
-const directions=english?['Left','Centre','Right']:['Gauche','Centre','Droite']
+const label={
+  get placed(){return bi('Placé','Placed')},
+  get power(){return bi('Puissant','Power')},
+  get chip(){return bi('Piqué','Chip')}
+}
+const directions={en:['Left','Centre','Right'],fr:['Gauche','Centre','Droite']}
 export class PenaltyDesk {
   root=document.createElement('section')
   private pending?:PenaltyShot
@@ -67,6 +66,8 @@ export class PenaltyDesk {
   private tapped=-1000
   private attack=true
   private shared=false
+  private device:Device='keyboard'
+  private tapAim=preferences.aim
   private readyFor=''
   private fake=false
   private line=0
@@ -88,8 +89,7 @@ export class PenaltyDesk {
     const root=this.root
     root.id='spotDesk';root.hidden=true
     root.innerHTML='<div class="spotTarget" aria-hidden="true"><i></i></div><div class="spotPad"><b></b><em></em><strong></strong><div class="spotMeter"><i></i></div></div><div class="spotHelp"></div>'+
-      '<button class="spotFire">'+touchLabels.shoot+'</button><button class="spotAlt">'+bi('Feinte','Feint')+'</button>'+
-      '<button class="spotSkip">'+bi('Passer l’entrée','Skip intro')+' ›</button>'
+      '<button class="spotFire"></button><button class="spotAlt"></button><button class="spotSkip"></button>'
     this.target=root.querySelector('.spotTarget')!
     this.control=root.querySelector('.spotPad')!
     this.badge=this.control.querySelector('b')!
@@ -100,6 +100,17 @@ export class PenaltyDesk {
     this.button=root.querySelector('.spotFire')!
     this.alt=root.querySelector('.spotAlt')!
     this.skip=root.querySelector('.spotSkip')!
+    const translate=()=>{
+      this.button.textContent=touchLabels.shoot
+      this.alt.textContent=bi('Feinte','Feint')
+      this.skip.textContent=bi('Passer l’entrée','Skip intro')+' ›'
+      if(this.game&&!root.hidden){
+        this.updateHelp()
+        this.draw(this.game)
+      }
+    }
+    translate()
+    onLanguageChange(translate)
     document.body.append(root)
     root.oncontextmenu=e=>e.preventDefault()
     root.onpointerdown=e=>{
@@ -137,6 +148,11 @@ export class PenaltyDesk {
     root.onpointerup=e=>this.move(e,true)
     root.onpointercancel=()=>this.reset()
     root.onlostpointercapture=e=>{if(this.gesture?.id===e.pointerId)this.reset()}
+  }
+  private updateHelp(){
+    this.tapAim=preferences.aim
+    // Uniquement les pictogrammes locaux et les consignes du jeu.
+    this.note.innerHTML=help(this.attack,this.device,this.shared)
   }
   private move(e:PointerEvent,end:boolean){
     const g=this.gesture
@@ -187,8 +203,13 @@ export class PenaltyDesk {
       this.reset();this.game=m;this.readyFor=key
     }
     this.tick=s.tick
-    this.attack=s.team===side||shared
-    this.shared=shared
+    const attack=s.team===side||shared
+    if(this.root.hidden||this.attack!==attack||this.shared!==shared||this.device!==d||this.tapAim!==preferences.aim){
+      this.attack=attack
+      this.shared=shared
+      this.device=d
+      this.updateHelp()
+    }
     this.projection=projection(innerWidth,innerHeight,m.goalHalfWidth,m.crossbar)
     this.root.hidden=false
     this.root.dataset.role=this.attack?'shoot':'guard'
@@ -197,7 +218,6 @@ export class PenaltyDesk {
     this.button.hidden=d!=='touch'||!preferences.aim||!this.attack
     this.alt.hidden=d!=='touch'||(this.attack&&!shared)
     this.skip.hidden=!s.entry||!m.series.history.length
-    this.note.textContent=help(this.attack,d,shared)
   }
   read(m:Match,side:Side,k:Pad,dt:number){
     const s=m.spot
@@ -258,9 +278,10 @@ export class PenaltyDesk {
     this.target.classList.toggle('out',Math.abs(aim.u)>1||aim.v>1||p>.85)
     this.badge.textContent=names[this.attack?s.player:s.keeper]
     this.timer.textContent=s.entry?s.entry>210?bi('Pose','Set ball'):s.entry>70?bi('Recul','Step back'):bi('Regard','Look up'):
-      locked?(s.tick<s.strike?bi('Élan','Run-up'):''):(Math.max(0,m.restartTime).toFixed(1)+' s')
+      locked?(s.tick<s.strike?bi('Élan','Run-up'):''):(Math.max(0,m.restartTime).toFixed(1).replace('.',bi(',','.'))+' s')
     const chosen=this.selected
-    const hint=chosen?directions[chosen.u+1]+(chosen.v>0?bi(' ↑ Haut',' ↑ High'):bi(' ↓ Bas',' ↓ Low')):bi('Gardien','Keeper')
+    const direction=english?directions.en:directions.fr
+    const hint=chosen?direction[chosen.u+1]+(chosen.v>0?bi(' ↑ Haut',' ↑ High'):bi(' ↓ Bas',' ↓ Low')):bi('Gardien','Keeper')
     this.value.textContent=this.attack?label[type]+'  ·  '+Math.round(p*100)+bi(' %','%'):hint
     this.meter.hidden=!this.attack
     this.meter.style.setProperty('--p',p*100+'%')

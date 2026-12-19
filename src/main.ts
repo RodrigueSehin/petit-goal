@@ -1,22 +1,21 @@
 import './localizeMenu'
 import {TOP,cameraChoice,keepCamera,viewNames} from './camera'
-import {bi,english} from './i18n.ts'
+import {bi,english,onLanguageChange} from './i18n.ts'
 import {pauseMarkup,selectPlayer,freezeFrame} from './pause'
 import {wardrobe} from './wardrobe'
 import {endScreens} from './ui/endScreens'
 import './ui/endScreens.css'
 import './shootout/desk.css'
-import {PenaltyDesk,preferences,settings} from './shootout/desk'
+import {PenaltyDesk,preferences} from './shootout/desk'
 import {benchmark} from './shootout/benchmark'
 import {Cinema} from './shootout/cinema'
 import {DEFAULT,PETIT_GOAL,modes,initial} from './shootout/modes'
-import { mountMixer } from './mixer'
 import './style.css'
 import './horizon.css'
 import './squadPicker.css'
 import {squadPicker,selectedStadium} from './squadPicker'
 import {club,getSquads,setSquads} from './squads'
-import {comboKeys,smallInstruction,plays} from './combos'
+import {teamInstruction,smallInstruction,plays} from './combos'
 import {chooseStadium,STADIUMS} from './stadiums'
 import './arcade.css'
 import './street.css'
@@ -29,7 +28,7 @@ import { Practice, ComboPractice, drills, lessons, freePlay } from './training'
 import { DefencePractice } from './defence'
 import { course, mountPicker } from './course'
 import { guidePage, devices } from './guide'
-import { glyph, hints, touchLabels, type Device } from './glyphs'
+import { buttonIcon, glyph, hints, touchLabels, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
 import { enableAnalytics } from './analytics'
 import { SIGNATURES } from './signatures'
@@ -39,7 +38,7 @@ import { Match, type MatchOptions } from './match'
 import { Showcase } from './showcase'
 import { workshop } from './workshop'
 import { Approach } from './approach'
-import { mountEffects } from './vfx/reglages.ts'
+import { mountSettings,settingsDevice,settingsNav } from './ui/settings'
 import { annonceEquipe, jauge } from './vfx/ecran.ts'
 import { Charge } from './charge'
 import { Controls } from './controls'
@@ -64,9 +63,9 @@ if(import.meta.env.DEV)window.addEventListener('keydown',e=>{
 const localDev=import.meta.env.DEV&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 const params=new URLSearchParams(location.search)
 const quick=params.get('penos')==='1'
-const levels=english?['Beginner','Intermediate','Expert']:['Débutant','Confirmé','Expert']
-const yard=bi('La cour de Mado','Mado’s yard')
-const restartNames=english?{throw:'Throw-in',corner:'Corner',goalKick:'Goal kick',penalty:'Penalty'}:
+const levels=()=>english?['Beginner','Intermediate','Expert']:['Débutant','Confirmé','Expert']
+const yard=()=>bi('La cour de Mado','Mado’s yard')
+const restartNames=()=>english?{throw:'Throw-in',corner:'Corner',goalKick:'Goal kick',penalty:'Penalty'}:
   {throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:'Péno'}
 const power=new Charge()
 const approach=new Approach()
@@ -118,7 +117,7 @@ function sizeControls(){
 }
 sizeControls()
 function inputType():Device{
-  return forcedTouch&&touch?'touch':controls.pad??(touch?'touch':'keyboard')
+  return forcedTouch&&touch?'touch':controls.keyboardActive?'keyboard':controls.pad??(touch?'touch':'keyboard')
 }
 function tactile() {
   const visible=inputType()==='touch'
@@ -133,7 +132,8 @@ function lens(){
   el('camera').setAttribute('aria-pressed',String(view!==TOP))
   el('camera').setAttribute('aria-label',viewNames[view])
 }
-el('camera').onclick=()=>{view=(view+1)%3;keepCamera(view,store);lens()}
+function changeCamera(next:number){view=next;keepCamera(view,store);lens()}
+el('camera').onclick=()=>changeCamera((view+1)%3)
 lens()
 let menuDirty=true, menuTime=0
 function change(row:number,delta:number){
@@ -216,9 +216,14 @@ function nav(x:number,y:number,confirm:boolean){
     }
   }
   if(state==='guide'){
-    if(x)showGuide(guideTab+x)
-    if(y)el('details').scrollBy({top:125*y,behavior:'auto'})
-    if(confirm)resume()
+    if(settingsNav(el('gameSettings'),x,y,confirm,()=>guideSide(false)))return
+    if(x>0&&guideTab===devices.length-1)guideSide(true)
+    else if(x)showGuide(guideTab+x)
+    if(y)el('guideBody').scrollBy({top:125*y,behavior:'auto'})
+    if(confirm){
+      if(document.activeElement===el('guideCombo'))el('guideCombo').click()
+      else resume()
+    }
     return
   }
   if(state==='lineup'){if(confirm)demonstration(!demo);else showPlayer(x||y);return}
@@ -247,6 +252,13 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();advanceShow()
   }
   if(duo.openDialog||state==='play'||!ready||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+  if(state==='guide'){
+    if(e.key==='Escape'&&e.target instanceof HTMLInputElement){e.preventDefault();resume();return}
+    if(e.target instanceof HTMLButtonElement){
+      if(e.code==='Space'){e.preventDefault();e.target.click();return}
+      if(e.key==='Enter')return
+    }
+  }
   if(state==='pause'&&practice&&picker?.open&&e.key==='Enter'){
     e.preventDefault();nav(0,0,true);return
   }
@@ -257,7 +269,7 @@ window.addEventListener('keydown',e=>{
   const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
   if(x||y||e.key==='Enter'&&(!document.activeElement?.matches('button,a')||showFocus)){
     e.preventDefault()
-    if(!picker?.open)(document.activeElement as HTMLElement)?.blur()
+    if(state!=='guide'&&!picker?.open)(document.activeElement as HTMLElement)?.blur()
     nav(x,y,e.key==='Enter')
   }
   if(e.key==='Tab'){showFocus=false;highlight()}
@@ -333,7 +345,7 @@ function training(index:number){
   count=0;previous='';mode('play');audio.start(game)
   document.body.classList.add('practising')
   document.body.classList.toggle('freestyle',index===freePlay)
-  set('course',index===freePlay?yard:course(practiceClubs[0]).caption(index))
+  set('course',index===freePlay?yard():course(practiceClubs[0]).caption(index))
   el('free').hidden=index===freePlay
   el('practice').hidden=false
   hud()
@@ -366,7 +378,7 @@ function openMatch(rematch=false,direct=false){
   el('pitch').setAttribute('aria-label','Petit Goal, '+game.stadium.name+bi(' à ',' in ')+game.stadium.city)
   count=practiceKicks?0:3.1
   if(practiceKicks)audio.start(game)
-  else spin(modes[index][1]+'  ·  '+levels[difficulty],modes[index][2],game.stadium)
+  else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>modes[index][2],game.stadium)
   previous='';mode('play');hud()
 }
 function home(){duo.leave();endPractice();demonstration(false);audio.stop();mode('home')}
@@ -375,7 +387,8 @@ function sound(){
   el('sound').setAttribute('aria-label',enabled?bi('Couper le son','Mute sound'):bi('Activer le son','Enable sound'))
 }
 sound()
-el('sound').onclick=()=>{enabled=!enabled;audio.enable(enabled);sound()}
+function toggleSound(){enabled=!enabled;audio.enable(enabled);sound();return enabled}
+el('sound').onclick=toggleSound
 el('guide').onclick=()=>panel('guide')
 el('matchGuide').onclick=()=>panel('guide')
 play.onclick=()=>openMatch()
@@ -385,19 +398,20 @@ function panel(s:'guide'|'end'|'pause'){
   if(s==='pause'&&state!=='guide'){freeze();audio.pause(true);duo.paused(true)}
   set('where',s==='guide'&&guideFrom==='home'?'Biyem-Assi':game.stadium.name)
   modal.classList.toggle('manual',s==='guide')
+  el('gameSettings').hidden=el('guideTabs').hidden=el('guideCombo').hidden=s!=='guide'
+  modal.classList.remove('settingsOpen')
   modal.classList.toggle('lessons',!!practice&&s!=='guide')
   modal.classList.toggle('result',s==='end')
   el('stoppage').hidden=true
   if(s==='guide'){
-    set('title',bi('Commandes','Controls'))
-    showGuide(devices.indexOf(inputType()))
+    renderGuide(devices.indexOf(inputType()))
   }else if(practice){
     set('title',bi('Entraînement','Training'))
     el('details').textContent=course(practiceClubs![0]).title(practice.step)
     picker=mountPicker(el('drillPicker'),practice.step,practiceClubs![0],training)
   }else{
     const owner=duo.mode?(duo.mode==='versus'?bi('Or','Gold'):bi('Ensemble','Together')):undefined
-    const board=matchBoard(game,s==='end',modes[index][1],levels[difficulty],owner)
+    const board=matchBoard(game,s==='end',modes[index][1],levels()[difficulty],owner)
     const [a,b]=game.shootout?game.penaltyScore:game.score
     set('title',s==='end'&&duo.mode==='versus'&&a!==b?club(a>b?0:1).short+bi(' gagne !',' wins!'):board.title)
     set('timeLeft',board.clock)
@@ -412,20 +426,69 @@ function panel(s:'guide'|'end'|'pause'){
   el('leave').hidden=s==='guide'
   el('retry').querySelector('span')!.textContent=practice?bi('Refaire l’exercice','Retry drill'):bi('Recommencer','Restart')
   mode(s)
-  if(s==='guide')el('input'+guideTab).focus({preventScroll:true})
+  if(s==='guide'){
+    el('input'+guideTab).focus({preventScroll:true})
+    scrollToCombos(practice instanceof ComboPractice)
+  }
+}
+function atCombos(){
+  const pane=el('guideBody'),section=pane.querySelector('.comboGuide')
+  return !!section&&section.getBoundingClientRect().top<=pane.getBoundingClientRect().top+4
+}
+function comboShortcut(){
+  if(state!=='guide')return
+  const up=atCombos(),shortcut=el('guideCombo')
+  shortcut.classList.toggle('up',up)
+  const text=up?bi('En haut','Top'):'Combos'
+  const label=shortcut.querySelector('span')!
+  if(label.textContent!==text)label.textContent=text
+}
+function scrollToCombos(open:boolean){
+  const pane=el('guideBody')
+  if(!open)pane.scrollTop=0
+  else pane.scrollTop+=pane.querySelector('.comboGuide')!.getBoundingClientRect().top-pane.getBoundingClientRect().top-2
+  comboShortcut()
+}
+el('guideCombo').onclick=()=>scrollToCombos(!atCombos())
+function guideSide(right:boolean){
+  modal.classList.toggle('settingsOpen',right)
+  el('showSettings').setAttribute('aria-pressed',String(right))
+  el('showControls').setAttribute('aria-pressed',String(!right))
+  const first=el('language').querySelector<HTMLElement>('[aria-pressed=true]')!
+  ;(right?first:el('input'+guideTab)).focus({preventScroll:true})
+  if(right)first.scrollIntoView({block:'nearest'})
+}
+el('showSettings').onclick=()=>guideSide(true)
+el('showControls').onclick=()=>guideSide(false)
+el('closeGuide').onclick=resume
+function renderGuide(page:number){
+  set('title',bi('Commandes','Controls'))
+  set('showControls',bi('Commandes','Controls'))
+  set('showSettings',bi('Réglages','Settings'))
+  set('closeGuide',bi('Retour','Back'))
+  el('guideTabs').setAttribute('aria-label',bi('Commandes et réglages','Controls and settings'))
+  const night=el('dusk')
+  const isDusk=()=>night.getAttribute('aria-pressed')==='true'
+  mountSettings(el('gameSettings'),audio,enabled,toggleSound,{
+    camera:view,changeCamera,dusk:isDusk(),toggleDusk:()=>{night.click();return isDusk()}
+  })
+  showGuide(page)
+  guideSide(modal.classList.contains('settingsOpen'))
 }
 function showGuide(page:number){
+  const keepCombos=state==='guide'&&atCombos()
   guideTab=(page+devices.length)%devices.length
   el('details').innerHTML=guidePage(guideTab)
-  mountMixer(audio);settings();mountEffects()
+  el('guideBody').onscroll=comboShortcut
+  settingsDevice(devices[guideTab],touch)
   for(let i=0;i<devices.length;i++)el('input'+i).onclick=()=>showGuide(i)
   el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0
-  if(devices[guideTab]==='touch'){
-    el('stickSide').onclick=()=>{rightStick=!rightStick;save('stick',rightStick?'right':'left');sizeControls()}
-    el('buttonSize').onclick=()=>{largeTouch=!largeTouch;save('touchSize',largeTouch?'large':'normal');sizeControls()}
-    sizeControls()
-  }
+  scrollToCombos(keepCombos)
+  el('input'+guideTab).focus({preventScroll:true})
+  el('stickSide').onclick=()=>{rightStick=!rightStick;save('stick',rightStick?'right':'left');sizeControls()}
+  el('buttonSize').onclick=()=>{largeTouch=!largeTouch;save('touchSize',largeTouch?'large':'normal');sizeControls()}
+  sizeControls()
 }
 function resume(){
   if(picker?.close())return
@@ -444,7 +507,12 @@ el('pause').onclick=()=>{reveal();panel('pause')}
 function pause(){if(game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-window.addEventListener('resize',()=>{menuDirty=true;if(!forcedTouch){touch=detectTouch();tactile()}})
+window.addEventListener('resize',()=>{
+  menuDirty=true
+  if(!forcedTouch){touch=detectTouch();tactile()}
+  if(state==='guide'){settingsDevice(devices[guideTab],touch);comboShortcut()}
+})
+let comboTip:{link:Match['link'],node:HTMLElement,caption:string}|undefined
 function hud(target=-1){
   const [a,b]=game.score
   set('us',''+a);set('them',''+b)
@@ -457,7 +525,7 @@ function hud(target=-1){
   set('timer',shootout?bi('Pénos  ','Pens  ')+game.penaltyScore.join(' – ')+bi('   ·   Tir ','   ·   Kick ')+
     Math.min(10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
     title+'  ·  '+remaining(game.time))
-  const action=restart?restartNames[restart]:''
+  const action=restart?restartNames()[restart]:''
   const device=inputType(),phone=device==='touch'
   const key=glyph(device,'shoot'),move=glyph(device,'move')
   const goalie=game.isKeeper(watching)&&!game.keeperRoaming(watching)
@@ -510,7 +578,7 @@ function hud(target=-1){
     save('skillHint',1)
     const hint=document.createElement('span')
     hint.className='skillHint'
-    hint.textContent=(device==='keyboard'?'E + direction':device==='touch'?bi('Glisse sur Geste','Swipe on Skill'):bi('Stick droit','Right stick'))+
+    hint.innerHTML=(device==='keyboard'?buttonIcon(device,'E')+' + '+glyph(device,'move'):device==='touch'?bi('Glisse sur Geste','Swipe on Skill'):buttonIcon(device,'stickR'))+
       bi(' · Côté pour feinter, arrière pour crocheter',' · Sideways to feint, back for a cutback')
     el('hud').append(hint);setTimeout(()=>hint.remove(),4200)
   }
@@ -524,6 +592,14 @@ function hud(target=-1){
   }
   document.querySelector<HTMLElement>('[data-action=team]')!.hidden=!!spot||game.meter[mySide]<30
   annonceEquipe(game)
+  if(comboTip){
+    if(!game.link||game.link!==comboTip.link||spot||game.phase!=='play'||!comboTip.node.isConnected){
+      comboTip.node.remove();comboTip=undefined
+    }else{
+      const caption=smallInstruction(game.link.kind,device,game.link)
+      if(comboTip.caption!==caption)comboTip.node.innerHTML=comboTip.caption=caption
+    }
+  }
   if(!practice&&!count&&!spot&&game.phase==='play'&&!game.awaitingKickoff){
     const ready=game.teamReady(mySide),link=game.link
     const lesson=ready?'teamHint':link&&game.players[link.target].team===mySide?'comboHint':''
@@ -532,7 +608,9 @@ function hud(target=-1){
       el('hud').querySelector('.skillHint')?.remove()
       const tip=document.createElement('span')
       tip.className='skillHint'
-      tip.textContent=ready?comboKeys(device).team+' · '+plays[club(mySide).id].name:smallInstruction(link!.kind,device)
+      const caption=ready?plays[club(mySide).id].name+' · '+teamInstruction(device):smallInstruction(link!.kind,device,link)
+      tip.innerHTML=caption
+      if(!ready)comboTip={link,node:tip,caption}
       el('hud').append(tip);setTimeout(()=>tip.remove(),3100)
     }
   }
@@ -610,8 +688,26 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
   }
   el('dusk').onclick=()=>{dusk=!dusk;save('light',dusk?'dusk':'day');light()}
   light()
+  onLanguageChange(()=>{
+    fragments.clear();previous=''
+    change(0,0);locationLabel();sound();lens();tactile();light()
+    replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
+    if(ready)play.querySelector('span')!.textContent=bi('Jouer','Play')
+    if(practice)set('course',practice.step===freePlay?yard():course(practiceClubs![0]).caption(practice.step))
+    if(state!=='guide')return
+    el('hud').querySelectorAll('.skillHint').forEach(hint=>hint.remove())
+    if(guideFrom==='pause')el('pitch').setAttribute('aria-label','Petit Goal, '+game.stadium.name+bi(' à ',' in ')+game.stadium.city)
+    const scroll=el('guideBody').scrollTop,side=el('gameSettings').querySelector('.pgSettingsBody')!.scrollTop
+    const focus=document.activeElement?.id
+    renderGuide(guideTab)
+    el('continue').querySelector('span')!.textContent=guideFrom==='pause'?bi('Retour à la pause','Back to pause menu'):bi('Retour','Back')
+    el('guideBody').scrollTop=scroll
+    comboShortcut()
+    el('gameSettings').querySelector('.pgSettingsBody')!.scrollTop=side
+    if(focus)el(focus)?.focus({preventScroll:true})
+  })
   scene.frame(game,0,{menu:true})
-  stage(100,bi('Le terrain est prêt','The pitch is ready'))
+  stage(100,()=>bi('Le terrain est prêt','The pitch is ready'))
   await new Promise(requestAnimationFrame)
   reveal()
   ready=true;(el('train') as HTMLButtonElement).disabled=false;(el('roster') as HTMLButtonElement).disabled=false;play.disabled=false;play.querySelector('span')!.textContent=bi('Jouer','Play')
@@ -713,6 +809,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       if(!lastPad&&controls.pad&&state==='home')input.confirm=false
       if(lastPad&&!controls.pad&&!duo.shared)pause()
       lastPad=controls.pad;tactile()
+      if(state==='guide'&&!el('gameSettings').contains(document.activeElement))showGuide(devices.indexOf(inputType()))
     }
     if(controls.pad&&!document.hasFocus()){
       // Un autre onglet peut être utilisé pour jouer sur le même Mac.
@@ -773,7 +870,9 @@ createScene(el('pitch') as HTMLCanvasElement,stage).then(async scene=>{
       scene.frame(take.match,age>=0&&age<.4?0:take.dt,{view,guardView:!duo.shared&&(game.spot?.team??game.series.first)!==(duo.mode==='versus'&&duo.secondSeat?1:0),speech:audio.speech,charge:power.value,partner:target,approach:duo.progress(game,approach),lesson:practice&&!practice.result?practice.step:undefined,age,take,quiet:preferences.motion})
     }else{
       if(state==='home'&&input.timeOfDay)el('dusk').click()
-      if(input.back||input.pause){
+      if(state==='guide'&&input.through&&!el('gameSettings').contains(document.activeElement)&&el('details').offsetWidth){
+        el('guideCombo').click()
+      }else if(input.back||input.pause){
         if(state==='end')home();else resume()
       }else if(input.navX||input.navY||input.confirm)nav(input.navX,input.navY,input.confirm)
       if(state==='lineup'){
