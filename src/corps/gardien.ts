@@ -372,7 +372,7 @@ export function poser(c:Corps,ctx:Contexte){
   // Poids sur la jambe arrière : le bassin recule de 6 cm et descend de 3 cm.
   pose.bassin.p.z-=.06*armer;pose.bassin.p.y-=.03*armer
   pose.bassin.q.mul(eul(-4*armer,-18*armer,0))
-  pose.colonne.mul(eul(-6*armer,-16*armer,0));pose.buste.mul(eul(-7*armer,-20*armer,4*armer))
+  pose.colonne.mul(eul(-6*armer,-20*armer,0));pose.buste.mul(eul(-7*armer,-26*armer,6*armer))
  }
  // Garde basse : le bassin descend de 5 cm, genoux pliés ; sous la menace il
  // rebondit de 3 cm sur l'avant des pieds, à 1,9 Hz.
@@ -484,7 +484,7 @@ export function finir(c:Corps,ctx:Contexte){
  if(!v&&mem.armer>0){
   const lacet=o.entite.getRotation()
   lacet.transformVector(Vec3.RIGHT,droite);lacet.transformVector(Vec3.BACK,devant)
-  p3.copy(o.corps.getPosition()).addScaled(droite,-.3).addScaled(devant,-.02).addScaled(HAUT,.24)
+  p3.copy(o.corps.getPosition()).addScaled(droite,-.34).addScaled(devant,-.12).addScaled(HAUT,.14)
   n.tenu.lerp(n.tenu,p3,mem.armer);n.cible.copy(n.tenu)
  }
  // Mains sur le ballon : la cible reste celle de keeperPose.
@@ -614,9 +614,10 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
 }
 
 // Visage dégagé. Repère de l'os Head (mesuré sur le maillage Skin) : visage
-// vers +Z, front du visage à z = 0,22, yeux et bouche entre y = 0,02 et 0,36.
+// vers +Z, front du visage à z = 0,22, menton à y = 0, haut du front à 0,36 ; la
+// boîte compte la demi-longueur du gant (9 cm) et le menton.
 // Un gant dans la boîte devant le visage le masque vu du terrain.
-const VISAGE={demiLargeur:.23,bas:.02,haut:.36,devant:.12,loin:.7}
+const VISAGE={demiLargeur:.26,bas:-.08,haut:.42,devant:-.05,loin:.7}
 const inverseTete=new Mat4(),repereTete=new Vec3()
 /** Vrai si la paume de la main k est devant le visage. */
 export function masque(c:Corps,k:number){
@@ -634,7 +635,7 @@ function visage(c:Corps,o:Outils,ballon:{x:number,y:number,z:number}|null,rayon:
   if(!masque(c,k))continue
   if(ballon&&paumeMonde(c,k,touche).distance(p0.set(ballon.x,ballon.y,ballon.z))<rayon+.08)continue
   // Sorties possibles de la boîte : sur le côté (le plus proche, puis le sien), au-dessus du front, sous le menton.
-  const l=repereTete,cote=Math.sign(l.x)||b.cote,marge=.04
+  const l=repereTete,cote=Math.sign(l.x)||b.cote,marge=.08
   essais[0].set(cote*(VISAGE.demiLargeur+marge),l.y,l.z)
   essais[1].set(l.x,VISAGE.haut+marge,l.z)
   essais[2].set(-cote*(VISAGE.demiLargeur+marge),l.y,l.z)
