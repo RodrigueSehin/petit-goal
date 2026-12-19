@@ -94,8 +94,8 @@ test('Cuir chevelu • dégradés et lisières peints selon la coupe',()=>{
     }
     // Teintures claires (Cléo, Sacha, Naomi) : crâne ramené au niveau du pigment du GLB, mèches assombries.
     for(const p of tous){
-      assert.ok(lum(teinteCalotte(p.dye))<=.0241,p.name)
-      assert.ok(lum(teinteMeches(p.dye))<=Math.max(.04,.7*lum(lineaire(p.dye))),p.name)
+      assert.ok(lum(teinteCalotte(p.dye))<=.0166,p.name)
+      assert.ok(lum(teinteMeches(p.dye))<=Math.max(.033,.7*lum(lineaire(p.dye))),p.name)
     }
     // Tous les pigments de calotte restent éclairés par le shader d'encre (luminance > 0,019).
     for(const p of tous)assert.ok(lum(teinteCuir(p)(0,.5,0))>.0195,p.name)

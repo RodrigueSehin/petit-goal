@@ -229,7 +229,7 @@ function ras(c:Coiffe,haut:boolean){
     const axe=norme(add(n,avant,.55))
     // Coupe courte : petites mèches serrées, plus fines que le dessus d'un taper.
     const taille=haut?.05+.022*h():.04+.02*h()
-    c.touffe(p,axe,taille,taille*(haut?.5:.46),{segments:haut?6:5,ton:.9+.25*h(),fonte:.38,ancre:.5,rgb:haut||k%3?sombre:null})
+    c.touffe(p,axe,taille,taille*(haut?.5:.46),{segments:haut?6:5,ton:.9+.25*h(),fonte:.38,ancre:.5,rgb:haut||k%4?sombre:null})
   }
   if(haut){
     // Dessus du taper : mèches plus longues, jetées vers l'avant et sur le côté.
@@ -260,7 +260,7 @@ function ras(c:Coiffe,haut:boolean){
  */
 /**
  * Voile du dégradé (taper) : une grille fine posée à 3 mm du crâne, des
- * tempes à la nuque, de 32 mm sous la lisière à 95 mm au-dessus. La calotte
+ * tempes à la nuque, de 15 mm sous la lisière à 95 mm au-dessus. La calotte
  * du maillage n'a qu'un rang de sommets tous les 25 à 70 mm (150 mm sur les
  * têtes de base féminines) et des rainures sculptées : peinte seule, elle
  * donnait une rampe rayée. Le voile porte le fondu sur des rangs de 6 à
@@ -268,7 +268,7 @@ function ras(c:Coiffe,haut:boolean){
  */
 function voile(c:Coiffe){
   const peindre=teinteCuir(c.m),h=c.hasard
-  const D=[-.032,-.016,-.006,.003,.012,.021,.03,.039,.048,.058,.072,.095]
+  const D=[-.015,-.006,0,.006,.013,.02,.028,.036,.045,.055,.07,.095]
   const colonnes=23,de=30,a=330
   const points:V3[][]=[],normales:V3[][]=[],couleurs:V3[][]=[]
   for(const [j,d] of D.entries()){
@@ -279,7 +279,7 @@ function voile(c:Coiffe){
       const el=Math.asin(Math.max(-.6,Math.min(.97,(y-CENTRE[1])/.262)))*180/Math.PI
       // Bords enfouis : premier et dernier rang, première et dernière colonne.
       const bord=j===0||j===D.length-1||k===0||k===colonnes-1
-      const {p,n}=surCrane(az,el,bord?-.004:.003)
+      const {p,n}=surCrane(az,el,bord?-.006:j===1?.0015:.0028)
       rp.push(p);rn.push(n)
       // Grain de cheveux ras : la densité varie d'un sommet à l'autre au milieu du fondu.
       const g=(h()-.5)*.22*Math.sin(Math.PI*clamp01((d+.004)/.06))

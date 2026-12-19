@@ -54,7 +54,7 @@ export class Coiffe{
     this.m=m
     this.teinte=teinteMeches(m.dye)
     const cal=teinteCalotte(m.dye)
-    this.calotte=this.teinte.map((v,i)=>.5*v+.5*cal[i]*1.4) as V3
+    this.calotte=this.teinte.map((v,i)=>.35*v+.65*cal[i]*1.3) as V3
     this.peau=lineaire(m.skin)
     this.hasard=suite(m.face.jaw*23+m.face.skull*7+3)
   }

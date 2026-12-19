@@ -55,12 +55,12 @@ export const lineaire=(couleur:string)=>channels(couleur).map(lin) as V3
 const lum=(c:V3)=>.299*c[0]+.587*c[1]+.114*c[2]
 /** Teinte des mèches : la teinture, assombrie si elle est claire. */
 export function teinteMeches(dye:string):V3{
-  const t=lineaire(dye),l=lum(t),k=l>.035?Math.pow(.035/l,.75):1
+  const t=lineaire(dye),l=lum(t),k=l>.028?Math.pow(.028/l,.8):1
   return t.map(v=>Math.max(.004,v*k)) as V3
 }
 /** Teinte du crâne : la teinture ramenée au niveau du pigment de la calotte. */
 export function teinteCalotte(dye:string):V3{
-  const t=lineaire(dye),l=lum(t),k=l>.024?.024/l:1
+  const t=lineaire(dye),l=lum(t),k=l>.0165?.0165/l:1
   return t.map(v=>v*k) as V3
 }
 
