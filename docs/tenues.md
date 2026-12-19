@@ -90,6 +90,32 @@ Bras levé au-dessus de 75°, la manche courte glisse vers l'épaule (60 mm à 1
 
 `tests/tenues.test.mjs` : aisance par zone ; ouvertures sur sept poses de référence (repos, bras levés, bras devant, buste penché, buste tourné, épaules levées, cuisse levée) ; ombre de chaque bord placée sur le bord ; glissement de l'ourlet (57 mm pour 15° de buste, demi-réponse 0,13 s) ; épaule du maillot qui suit la clavicule (49 mm pour 20°, retombée en 0,08 s) ; niveau léger ; plis ; 324 poses d'origine et 240 poses de gestes élargis (bras levés devant et sur le côté, buste tourné, clavicules, buste penché, bassin, frappe, garde ; maillot de gardien compris) sans traversée.
 
+### Traversées en match
+
+`scripts/traversees-match.mjs` joue quatre matchs simulés (graines 517, 73, 911 et 29), pose chaque joueur comme `scene.ts` (pose de jeu, couche corps, tissu, appuis) et croise les surfaces extérieures du maillot, du short et de la peau sur une image sur douze, soit environ 3 500 poses en 30 s. Elle donne les paires de surfaces les plus fréquentes (os dominants de chaque triangle, geste) et, par geste, les poses fautives.
+
+```sh
+node --experimental-strip-types scripts/traversees-match.mjs                     # quatre matchs
+SEED=73 IMAGES=600 node --experimental-strip-types scripts/traversees-match.mjs  # un match, plus court
+```
+
+`tests/tenues.test.mjs` la lance sur le match de graine 73 et fixe des plafonds par geste.
+
+| Geste, poses fautives / poses | 14f6483 | Après le tour « traversées » |
+|---|---:|---:|
+| Repos | 25 / 559 | 4 / 559 |
+| Course | 119 / 2 344 | 23 / 2 344 |
+| Frappe en course | 9 / 74 | 7 / 74 |
+| Garde du gardien | 4 / 453 | 0 / 453 |
+| Touche (ballon tenu) | 3 / 14 | 3 / 14 |
+| Duel et frappe, tacle glissé | 5 / 18, 7 / 12 | 5 / 18, 7 / 12 |
+
+Causes et corrections :
+- **Genoux qui se croisent** (short d'une jambe dans la cuisse de l'autre, 95 % des poses fautives en course, presque toutes au demi-tour). Le pied tourné de 70° au pivot emmenait le genou vers l'intérieur. Le genou reste maintenant à 75 mm au moins de l'axe du bassin, de son côté : la jambe tourne autour de l'axe hanche-cheville, ce qui ne déplace pas la cheville (`ecarterGenou`, `src/sole.ts`, appelé par `stride.ts` pour le pied en l'air et par `sole.ts` pour le pied posé) ; le pied garde son orientation. La cuisse ne suit la rotation du pied que jusqu'à 35° vers l'intérieur et 45° vers l'extérieur (`HANCHE`, `stride.ts`) : au-delà, short et cuisse tournaient avec le pied.
+- **Bras dans le flanc du maillot** au pivot du demi-tour : le bas du maillot tourne en retard sur le buste et le flanc sous le bras n'a que 2 mm d'aisance. Écart des bras au pivot 20° et 14° (12 et 8 avant, `VOLTE_BRAS`, `src/corps/epaules.ts`).
+
+Ce qui reste : au demi-tour, quand le pied d'appui est planté à 22 cm sur le côté et que le corps pivote de 180° sans tourner autour de lui, les pieds finissent croisés ; le genou ne peut plus rester de son côté (7 poses de course sur 2 344) et l'ourlet touche le dos du short (une dizaine). Le pied d'appui au centre ou un bassin qui se déporte au-dessus de lui supprimeraient le croisement, mais changent le geste demandé. À la touche, la manche du bras à la verticale touche la tempe à l'armé (2 poses) : l'aplatir davantage montre la doublure sombre sur les images, essai retiré. Frappes en course : l'ourlet devant la cuisse levée, inchangé ; agrandir la capsule de cuisse aggrave les tacles glissés.
+
 Limites connues : sous la manche longue, la peau du bras n'est pas croisée avec le maillot (le pli du coude enterre l'avant-bras de la manche dans le bras) ; elle se juge sur les planches. Au-delà de 135° sur le côté, la cloche de la manche courte touche l'oreille. Gardien au sprint avec 22° de buste imposés : cinq arêtes de manche frôlent la cuisse levée. L'ombre de l'ourlet ne se voit pas sur un short sombre.
 
 ## Mouvement

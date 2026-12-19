@@ -246,3 +246,16 @@ test('Plis de tension • nuls au repos, pilotés par le bras en avant, le buste
  frame(20,r=>r.body.setLocalEulerAngles(22,0,0))
  assert.ok(motion.plis[3]>.9)
 })
+test('Match simulé • traversées maillot, short et peau, couche corps et tissu actifs, plafonds par geste',async()=>{
+ // Un des quatre matchs de scripts/traversees-match.mjs (graine 73), une pose sur douze par joueur.
+ // Plafonds atteints au tour « traversées » (19 décembre 2026) ; avant lui (14f6483) : course 32/616, repos 10/117, garde 1/224.
+ const {traversees}=await import('../scripts/traversees-match.mjs')
+ const {gestes}=traversees({matchs:[[73,'timed']]})
+ const plafonds={repos:1,run:7,'kick+run':2,hold:3,'keep+guarding':0,'keep+guarding+dive':0,'caught+guarding':0,toss:0}
+ for(const [geste,max] of Object.entries(plafonds)){
+  const [fautives,poses]=gestes[geste]??[0,0]
+  assert.ok(fautives<=max,geste+' '+fautives+'/'+poses+' (plafond '+max+')')
+ }
+ const total=Object.values(gestes).reduce((n,[f])=>n+f,0)
+ assert.ok(total<=17,'total '+total)
+})
