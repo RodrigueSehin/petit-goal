@@ -2,6 +2,9 @@ import {bi} from './i18n.ts'
 // Les octets lus par fetch sont décompressés par le navigateur. Les tailles proviennent
 // des GLB livrés par Vite, et restent exactes avec Brotli, le cache ou une URL blob.
 declare const __GLB_BYTES__: Record<string,number>
+export function localAsset(path:string) {
+  return (window as Window&{__pg?:Record<string,string>}).__pg?.[path] ?? './'+path
+}
 export function modelStreams(files:string[],asset:(s:string)=>string,progress:(n:number,s:string)=>void,sizes=__GLB_BYTES__){
  const total=files.reduce((a,f)=>a+sizes[f],0)
  let bytes=0,last=-1

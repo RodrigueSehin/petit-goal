@@ -17,6 +17,7 @@ for(const name of ['motion.glb','town.glb','anims.glb']){
   const id='models/'+name
   files[id]=read(id,'base64')
 }
+for(const name of ['trophy.glb','trophy.webp','spin.webp'])files['cup/'+name]=read('cup/'+name,'base64')
 const voices=list('tribunes').filter(name=>name.endsWith('.mp3'))
 if(voices.length!==150)throw new Error('Inventaire des 150 répliques à vérifier')
 for(const name of voices)files['tribunes/'+name]=read('tribunes/'+name,'base64')
