@@ -36,7 +36,7 @@ export function sample(id){
  const get=name=>entity.findByName(name)??entity.findByName(key+'_'+name)
  const skin=gltf.skins[id],bind=read(skin.inverseBindMatrices)
  const inv=skin.joints.map((_,i)=>new Mat4().set(bind.subarray(i*16,i*16+16)))
- const matrices=inv.map(()=>new Mat4())
+ const matrices=inv.map(()=>new Mat4()),os=skin.joints.map(j=>nodes.get(j))
  // Comme dans le jeu : les poses s'écrivent en phase de jeu (repère de
  // Body), la couche corps les applique, puis les matrices sont lues.
  // `etat` complète le contexte : `libre` pour jouer la piste du buste.
@@ -49,9 +49,11 @@ export function sample(id){
  // `retouche` s'exécute entre la couche corps et la lecture des matrices :
  // un test y tourne un os que la couche laisse au repos (clavicule, bassin).
  const update=(dt,etat,retouche)=>{
-  apply(dt,etat)
+  // Comme SkinInstance : les os sont dans un tableau, pas cherchés à chaque image. La couche n'est appliquée que si
+  // le personnage est encore en phase de jeu (sinon `appliquer` ne fait rien, mais le contexte serait recopié).
+  if(corps.jeu)apply(dt,etat)
   retouche?.()
-  for(let i=0;i<matrices.length;i++)matrices[i].mul2(nodes.get(skin.joints[i]).getWorldTransform(),inv[i])
+  for(let i=0;i<matrices.length;i++)matrices[i].mul2(os[i].getWorldTransform(),inv[i])
   corps.reprendre()
  }
  const mesh=part=>{
