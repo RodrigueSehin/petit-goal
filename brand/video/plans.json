@@ -1,0 +1,1163 @@
+{
+  "fps": 60,
+  "frames": 1740,
+  "physics": 120,
+  "teamIndex": "src/squads.ts",
+  "interval": "from inclus, to exclu. Inputs en pas de simulation à 120 Hz depuis la mise en place. Offset en pas.",
+  "shots": [
+    {
+      "id": "elan",
+      "from": 0,
+      "to": 72,
+      "frames": 72,
+      "seconds": 1.2,
+      "label": "La Banane d’Aïcha",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          7.81,
+          0.32,
+          2.35
+        ],
+        "target": [
+          6.45,
+          0.87,
+          -1
+        ],
+        "verticalFov": 43,
+        "motion": "travelling au ras du sol"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          69,
+          "droite + sprint + K"
+        ],
+        [
+          69,
+          69,
+          "diagonale droite bas"
+        ],
+        [
+          70,
+          200,
+          "droite + sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "menu",
+      "from": 72,
+      "to": 192,
+      "frames": 120,
+      "seconds": 2,
+      "label": "Accueil et choix des modes",
+      "mode": "Accueil",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": null,
+        "target": null,
+        "verticalFov": 0,
+        "motion": "menu du jeu"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          0,
+          "haut ×2"
+        ],
+        [
+          44,
+          44,
+          "gauche ×2"
+        ],
+        [
+          86,
+          86,
+          "droite ×3"
+        ],
+        [
+          130,
+          130,
+          "haut ×4"
+        ],
+        [
+          140,
+          140,
+          "Entrée, droite ×3, Entrée"
+        ],
+        [
+          192,
+          192,
+          "Échap"
+        ],
+        [
+          196,
+          196,
+          "haut ×3"
+        ]
+      ],
+      "hud": true,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "match",
+      "from": 192,
+      "to": 372,
+      "frames": 180,
+      "seconds": 3,
+      "label": "Trois passes et un appel",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": null,
+        "target": null,
+        "verticalFov": 0,
+        "motion": "vue de dessus native"
+      },
+      "seed": 73,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          13,
+          "bas"
+        ],
+        [
+          12,
+          13,
+          "C + J"
+        ],
+        [
+          14,
+          359,
+          "droite"
+        ],
+        [
+          36,
+          37,
+          "J"
+        ],
+        [
+          206,
+          206,
+          "E + bas"
+        ],
+        [
+          236,
+          359,
+          "haut"
+        ],
+        [
+          260,
+          261,
+          "J"
+        ]
+      ],
+      "hud": true,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "volee",
+      "from": 372,
+      "to": 432,
+      "frames": 60,
+      "seconds": 1,
+      "label": "Volée près du poteau",
+      "mode": "La Santé",
+      "teams": [
+        2,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          20.42,
+          0.42,
+          3.25
+        ],
+        "target": [
+          15.4,
+          0.91,
+          4.41
+        ],
+        "verticalFov": 53,
+        "motion": "panoramique vers le filet"
+      },
+      "seed": 2,
+      "offset": 18,
+      "inputs": [
+        [
+          0,
+          0,
+          "O"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "geste",
+      "from": 432,
+      "to": 489,
+      "frames": 57,
+      "seconds": 0.95,
+      "label": "Grand pont de LN",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          2.8,
+          1.15,
+          4.1
+        ],
+        "target": [
+          1.36,
+          0.78,
+          0
+        ],
+        "verticalFov": 40,
+        "motion": "trois quarts sur le porteur"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          113,
+          "droite"
+        ],
+        [
+          10,
+          10,
+          "stick droit vers l’avant"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "tacle",
+      "from": 489,
+      "to": 546,
+      "frames": 57,
+      "seconds": 0.95,
+      "label": "Tacle latéral",
+      "mode": "Face-à-face",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          7.3,
+          0.75,
+          -1.2
+        ],
+        "target": [
+          2.77,
+          0.69,
+          0.84
+        ],
+        "verticalFov": 42,
+        "motion": "depuis la ligne opposée"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          113,
+          "J1 droite, J2 haut sprint"
+        ],
+        [
+          35,
+          35,
+          "J2 tir"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "triangle",
+      "from": 546,
+      "to": 603,
+      "frames": 57,
+      "seconds": 0.95,
+      "label": "Triangle du Bloc",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          7,
+          5.8,
+          11
+        ],
+        "target": [
+          11,
+          0.68,
+          3.2
+        ],
+        "verticalFov": 46,
+        "motion": "déplacement vers la cage"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          0,
+          "O"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "tonnerre",
+      "from": 603,
+      "to": 660,
+      "frames": 57,
+      "seconds": 0.95,
+      "label": "Tonnerre de LN",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          9,
+          0.32,
+          -4.35
+        ],
+        "target": [
+          10.4,
+          0.87,
+          -1
+        ],
+        "verticalFov": 43,
+        "motion": "poursuite latérale"
+      },
+      "seed": 133,
+      "offset": 20,
+      "inputs": [
+        [
+          0,
+          69,
+          "droite + sprint + K"
+        ],
+        [
+          69,
+          69,
+          "diagonale droite bas"
+        ],
+        [
+          70,
+          200,
+          "droite + sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "cour",
+      "from": 660,
+      "to": 747,
+      "frames": 87,
+      "seconds": 1.45,
+      "label": "Entraînement · Combos",
+      "mode": "Combos",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": null,
+        "target": null,
+        "verticalFov": 0,
+        "motion": "exercice du jeu"
+      },
+      "seed": 133,
+      "offset": 348,
+      "inputs": [
+        [
+          0,
+          0,
+          "leçon 9, démonstration"
+        ]
+      ],
+      "hud": true,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "wifi",
+      "from": 747,
+      "to": 840,
+      "frames": 93,
+      "seconds": 1.55,
+      "label": "Sur le même Wi-Fi",
+      "mode": "2J",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": null,
+        "target": null,
+        "verticalFov": 0,
+        "motion": "deux écrans réels"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          0,
+          "2J → Wi-Fi → Créer une partie et Rejoindre"
+        ]
+      ],
+      "hud": true,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "thierry",
+      "from": 840,
+      "to": 906,
+      "frames": 66,
+      "seconds": 1.1,
+      "label": "Sortie du Wouri",
+      "mode": "Face-à-face",
+      "teams": [
+        2,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          -15.4,
+          0.66,
+          3.7
+        ],
+        "target": [
+          -18.3,
+          0.84,
+          0
+        ],
+        "verticalFov": 42,
+        "motion": "accompagner Thierry"
+      },
+      "seed": 133,
+      "offset": 22,
+      "inputs": [
+        [
+          0,
+          69,
+          "K"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "peno",
+      "from": 906,
+      "to": 978,
+      "frames": 72,
+      "seconds": 1.2,
+      "label": "Brice arrête le penalty",
+      "mode": "?penos=1",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          8.45,
+          1.64,
+          1.43
+        ],
+        "target": [
+          19.79,
+          0.95,
+          0.21
+        ],
+        "verticalFov": 32,
+        "motion": "axe du tireur"
+      },
+      "seed": 4,
+      "offset": 938,
+      "inputs": [
+        [
+          913,
+          913,
+          "visée 0,78 / 0,68, tir placé 65 %"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "douala",
+      "from": 978,
+      "to": 1022,
+      "frames": 44,
+      "seconds": 0.7333333333333333,
+      "label": "Camp TSF",
+      "mode": "La Santé",
+      "teams": [
+        2,
+        1
+      ],
+      "stadium": "douala",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          -4,
+          3.1,
+          4.2
+        ],
+        "target": [
+          -1,
+          1.33,
+          19
+        ],
+        "verticalFov": 42,
+        "motion": "panoramique sur le quartier"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          100,
+          "droite, sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu",
+      "sceneTime": 0.6
+    },
+    {
+      "id": "paris",
+      "from": 1022,
+      "to": 1066,
+      "frames": 44,
+      "seconds": 0.7333333333333333,
+      "label": "Dupleix",
+      "mode": "La Santé",
+      "teams": [
+        5,
+        1
+      ],
+      "stadium": "paris",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          -3,
+          2.1,
+          -2
+        ],
+        "target": [
+          -1,
+          2.5,
+          -17
+        ],
+        "verticalFov": 47,
+        "motion": "panoramique sur le viaduc"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          100,
+          "droite, sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu",
+      "sceneTime": 4.6
+    },
+    {
+      "id": "rio",
+      "from": 1066,
+      "to": 1110,
+      "frames": 44,
+      "seconds": 0.7333333333333333,
+      "label": "Cantagalo",
+      "mode": "La Santé",
+      "teams": [
+        6,
+        1
+      ],
+      "stadium": "rio",
+      "light": "jour",
+      "camera": {
+        "eye": [
+          6,
+          5.9,
+          1.98
+        ],
+        "target": [
+          0,
+          1.45,
+          15
+        ],
+        "verticalFov": 48,
+        "motion": "panoramique sur les gradins"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          100,
+          "droite, sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu",
+      "sceneTime": 0.6
+    },
+    {
+      "id": "ambre",
+      "from": 1110,
+      "to": 1200,
+      "frames": 90,
+      "seconds": 1.5,
+      "label": "Dernier soleil",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "fin d’après-midi",
+      "camera": {
+        "eye": [
+          10.81,
+          1.85,
+          6
+        ],
+        "target": [
+          9.45,
+          0.87,
+          -1
+        ],
+        "verticalFov": 42,
+        "motion": "tir de côté"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          69,
+          "droite + sprint + K"
+        ],
+        [
+          69,
+          69,
+          "diagonale droite bas"
+        ],
+        [
+          70,
+          200,
+          "droite + sprint"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "soir",
+      "from": 1200,
+      "to": 1308,
+      "frames": 108,
+      "seconds": 1.8,
+      "label": "Les lumières de Chez Mado",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "eye": [
+          2.5,
+          2.75,
+          -16.6
+        ],
+        "target": [
+          2.34,
+          0.76,
+          -0.8
+        ],
+        "verticalFov": 30,
+        "motion": "derrière le public"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [
+        [
+          0,
+          158,
+          "droite + sprint"
+        ],
+        [
+          159,
+          228,
+          "droite + sprint + K"
+        ],
+        [
+          228,
+          228,
+          "diagonale droite bas"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "dos",
+      "from": 1308,
+      "to": 1337,
+      "frames": 29,
+      "seconds": 0.48333333333333334,
+      "label": "La frappe décisive",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "eye": [
+          -2.75,
+          1.49,
+          -2.54
+        ],
+        "target": [
+          1.2,
+          0.96,
+          0.28
+        ],
+        "verticalFov": 43,
+        "motion": "derrière LN",
+        "reference": "coordonnées horizontales relatives au buteur"
+      },
+      "seed": 133,
+      "offset": 216,
+      "inputs": [
+        [
+          0,
+          158,
+          "droite + sprint"
+        ],
+        [
+          159,
+          228,
+          "droite + sprint + K"
+        ],
+        [
+          228,
+          228,
+          "diagonale droite bas"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "filet",
+      "from": 1337,
+      "to": 1368,
+      "frames": 31,
+      "seconds": 0.5166666666666667,
+      "label": "Le filet se tend",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "eye": [
+          23.52,
+          1.83,
+          3.38
+        ],
+        "target": [
+          22,
+          1,
+          1.7
+        ],
+        "verticalFov": 21,
+        "motion": "gros plan suivi"
+      },
+      "seed": 133,
+      "offset": 274,
+      "inputs": [
+        [
+          0,
+          158,
+          "droite + sprint"
+        ],
+        [
+          159,
+          228,
+          "droite + sprint + K"
+        ],
+        [
+          228,
+          228,
+          "diagonale droite bas"
+        ]
+      ],
+      "hud": false,
+      "speed": 0.25,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "impact-a",
+      "from": 1368,
+      "to": 1380,
+      "frames": 12,
+      "seconds": 0.2,
+      "label": "Les rayons",
+      "mode": "Remotion",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "motion": "composition"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "montage"
+    },
+    {
+      "id": "impact-b",
+      "from": 1380,
+      "to": 1395,
+      "frames": 15,
+      "seconds": 0.25,
+      "label": "La pulsation",
+      "mode": "Remotion",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "motion": "composition"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "montage"
+    },
+    {
+      "id": "impact-c",
+      "from": 1395,
+      "to": 1410,
+      "frames": 15,
+      "seconds": 0.25,
+      "label": "L’éclat",
+      "mode": "Remotion",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "motion": "composition"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "montage"
+    },
+    {
+      "id": "but",
+      "from": 1410,
+      "to": 1488,
+      "frames": 78,
+      "seconds": 1.3,
+      "label": "BUT ! · 1–0",
+      "mode": "Remotion",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "motion": "composition"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "montage"
+    },
+    {
+      "id": "trio",
+      "from": 1488,
+      "to": 1572,
+      "frames": 84,
+      "seconds": 1.4,
+      "label": "Célébration des Mboms",
+      "mode": "La Santé",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "eye": [
+          0.87,
+          0.79,
+          4.55
+        ],
+        "target": [
+          0,
+          1.17,
+          -0.36
+        ],
+        "verticalFov": 34,
+        "motion": "passage de point entre les trois joueurs",
+        "reference": "coordonnées horizontales relatives au buteur"
+      },
+      "seed": 133,
+      "offset": 502,
+      "inputs": [
+        [
+          0,
+          158,
+          "droite + sprint"
+        ],
+        [
+          159,
+          228,
+          "droite + sprint + K"
+        ],
+        [
+          228,
+          228,
+          "diagonale droite bas"
+        ]
+      ],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "jeu"
+    },
+    {
+      "id": "logo",
+      "from": 1572,
+      "to": 1740,
+      "frames": 168,
+      "seconds": 2.8,
+      "label": "Petit Goal · signature",
+      "mode": "Remotion",
+      "teams": [
+        0,
+        1
+      ],
+      "stadium": "biyem",
+      "light": "soir",
+      "camera": {
+        "motion": "composition"
+      },
+      "seed": 133,
+      "offset": 0,
+      "inputs": [],
+      "hud": false,
+      "speed": 1,
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "source": "montage"
+    }
+  ],
+  "cameraGuide": "Positions et cibles en mètres au début de la prise paysage, focale exprimée en angle vertical. Les déplacements et adaptations portrait sont dans la fonction lens de scripts/tournage/plateau.mjs. Les angles de menu et de jeu avec interface restent ceux du jeu."
+}
