@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs'
 import {Vec3} from 'playcanvas'
 import {Match} from '../src/match.ts'
 import {keeperFrame,poseKeeper,penaltyClip} from '../src/keeperPose.ts'
-import {poserMain,paumeMonde,FLANC,LAISSE,RAYON} from '../src/corps/gardien.ts'
+import {poserMain,paumeMonde,masque,FLANC,LAISSE,RAYON} from '../src/corps/gardien.ts'
 import {bras} from '../src/corps/ik.ts'
 import {sample} from '../scripts/skin-sample.mjs'
 import {nouveau,image} from './fixtures/parite.mjs'
@@ -26,6 +26,13 @@ function gardien(id){
  return r
 }
 const v=new Vec3()
+// Gant devant le visage (boîte de src/corps/gardien.ts), hors de l'instant où il touche le ballon.
+const vb=new Vec3()
+function caches(r,b,rayon){
+ let n=0
+ for(const k of [0,1])if(masque(r.corps,k)&&paumeMonde(r.corps,k).distance(vb.set(b.x,b.y,b.z))>=rayon+.08)n++
+ return n
+}
 // Point le plus bas d'une liste de maillages, pose courante. Rend la phase de jeu.
 function plancher(r,listes){
  r.echantillon.update(0)
@@ -131,7 +138,7 @@ test('Pas chassés • l\'appui planté ne glisse pas, aucune semelle sous le so
 })
 
 test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le sol, à moins de 1,2 m de la simulation',()=>{
- const bilan={tirs:0,plongeons:0,arrets:0,gauche:0,droite:0,peau:9,tissu:9,ecart:0,duree:[9,0],pause:0,couche:9,debout:9}
+ const bilan={tirs:0,plongeons:0,arrets:0,gauche:0,droite:0,peau:9,tissu:9,ecart:0,duree:[9,0],pause:0,couche:9,debout:9,caches:0}
  const rigs={2:gardien(2),5:gardien(5)}
  for(let i=0;i<220&&bilan.plongeons<40;i++){
   const [m,p]=tir(i),r=rigs[p.id],mem=r.corps.memoire.gardien
@@ -140,6 +147,8 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
   for(let f=0;f<230;f++){
    const jeu=JSON.stringify(m)
    image(r,m,p.id,1/60,f/60,f===0)
+   // Visage dégagé, mesuré sur la pose de l'image (avant l'échantillonnage de la peau).
+   if(mem.mesure.phase)bilan.caches+=caches(r,m.ball,RAYON.jeu)
    // Le rendu ne change rien à la simulation.
    if(f%20===0)assert.equal(JSON.stringify(m),jeu)
    const vol=mem.vol
@@ -185,6 +194,7 @@ test('Plongeons • envol, réception sur le flanc et relevé sans rien sous le 
  assert.ok(bilan.gauche>=8&&bilan.droite>=8)
  assert.ok(bilan.arrets>=10)
  assert.ok(bilan.duree[0]>=.6,'plongeon le plus court '+bilan.duree[0])
+ assert.equal(bilan.caches,0,'gant devant le visage')
  assert.ok(bilan.debout>=.15,'relevé d\'un genou à debout en '+bilan.debout+' s')
 })
 
@@ -382,7 +392,7 @@ test('Décisions inchangées • les 200 penalties de référence rendent les m�
  assert.equal(attendu.length,200)
  const r=gardien(2),tenu=new Vec3()
  const compte={save:0,goal:0,miss:0}
- let poses=0
+ let poses=0,cache=0
  for(let i=0;i<200;i++){
   const seed=(1017+i*151231)>>>0
   const g=new Match({difficulty:1,control:'team',rule:'timed',seed})
@@ -413,11 +423,13 @@ test('Décisions inchangées • les 200 penalties de référence rendent les m�
    for(const [n,l] of r.limbs.entries()){l.leg.setLocalEulerAngles(-30,0,n?-14:14);l.shin.setLocalEulerAngles(45,0,0)}
    assert.equal(poseKeeper(r,g,k,s.tick/120,tenu,0),true)
    r.finir(1/60,false,{gardien:true,penalty:true})
+   cache+=caches(r,g.ball,RAYON.penalty)
    poses++
   }
   assert.equal(s.result,attendu[i],'penalty '+(i+1))
   compte[s.result]++
  }
- console.log({...compte,poses})
+ console.log({...compte,poses,cache})
+ assert.equal(cache,0,'gant devant le visage')
  assert.deepEqual(compte,{save:148,goal:46,miss:6})
 })

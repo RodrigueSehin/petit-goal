@@ -453,7 +453,7 @@ export function finir(c:Corps,ctx:Contexte){
  const o=mem.outils,v=mem.vol,{f}=n
  mem.mesure.mains[0]=mem.mesure.mains[1]=mem.mesure.prise=0
  if(mem.orphelin){
-  if(v){voler(c,ctx,mem,n,v);degager(c,o);regarder(o,ctx,v.poids,v)}
+  if(v){voler(c,ctx,mem,n,v);degager(c,o);regarder(o,ctx,v.poids,v);visage(c,o,n.m.ball,RAYON.jeu)}
   return
  }
  if(v)voler(c,ctx,mem,n,v)
@@ -485,6 +485,7 @@ export function finir(c:Corps,ctx:Contexte){
  }
  degager(c,o)
  regarder(o,ctx,v?v.poids:0,v)
+ visage(c,o,n.m.ball,RAYON.jeu)
 }
 
 // Garde : coudes bas et écartés, mains devant le corps entre la taille et
@@ -593,6 +594,47 @@ function saisir(c:Corps,o:Outils,ballon:Vec3,poids:number,f:Garde,serre:number,m
   mem.mesure.mains[k]=loin>0?0:libre
  }
  mem.mesure.prise=poids
+}
+
+// Visage dégagé. Repère de l'os Head (mesuré sur le maillage Skin) : visage
+// vers +Z, front du visage à z = 0,22, yeux et bouche entre y = 0,02 et 0,36.
+// Un gant dans la boîte devant le visage le masque vu du terrain.
+const VISAGE={demiLargeur:.23,bas:.02,haut:.36,devant:.12,loin:.7}
+const inverseTete=new Mat4(),repereTete=new Vec3()
+/** Vrai si la paume de la main k est devant le visage. */
+export function masque(c:Corps,k:number){
+ const t=c.os.Head
+ inverseTete.copy(t.getWorldTransform()).invert()
+ inverseTete.transformPoint(paumeMonde(c,k,repereTete),repereTete)
+ const l=repereTete
+ return l.z>VISAGE.devant&&l.z<VISAGE.loin&&Math.abs(l.x)<VISAGE.demiLargeur&&l.y>VISAGE.bas&&l.y<VISAGE.haut
+}
+/** Dernière passe : une main devant le visage s'écarte sur le côté (de son
+ * propre côté), orientation gardée, sauf si elle touche le ballon. */
+const essais=[new Vec3(),new Vec3(),new Vec3(),new Vec3()]
+function visage(c:Corps,o:Outils,ballon:{x:number,y:number,z:number}|null,rayon:number){
+ for(const [k,b] of o.bras.entries()){
+  if(!masque(c,k))continue
+  if(ballon&&paumeMonde(c,k,touche).distance(p0.set(ballon.x,ballon.y,ballon.z))<rayon+.08)continue
+  // Sorties possibles de la boîte : sur le côté (le plus proche, puis le sien), au-dessus du front, sous le menton.
+  const l=repereTete,cote=Math.sign(l.x)||b.cote,marge=.04
+  essais[0].set(cote*(VISAGE.demiLargeur+marge),l.y,l.z)
+  essais[1].set(l.x,VISAGE.haut+marge,l.z)
+  essais[2].set(-cote*(VISAGE.demiLargeur+marge),l.y,l.z)
+  essais[3].set(l.x,VISAGE.bas-marge,l.z)
+  const ordre=[0,1,2,3].sort((a,z)=>essais[a].distance(l)-essais[z].distance(l))
+  const monde=b.main.getRotation()
+  monde.transformVector(DOIGTS,doigts)
+  monde.transformVector(Vec3.RIGHT,normale).mulScalar(-b.cote)
+  pole.sub2(b.bas.getPosition(),b.haut.getPosition()).addScaled(HAUT,.5)
+  const depart=[b.haut.getLocalRotation().clone(),b.bas.getLocalRotation().clone(),b.main.getLocalRotation().clone()]
+  for(const e of ordre){
+   o.tete.getWorldTransform().transformPoint(essais[e],touche)
+   poserMain(c,b,touche,normale,doigts,pole,1,1.04)
+   if(!masque(c,k))break
+   b.haut.setLocalRotation(depart[0]);b.bas.setLocalRotation(depart[1]);b.main.setLocalRotation(depart[2])
+  }
+ }
 }
 
 const LIMITE_REGARD=.54
@@ -846,6 +888,7 @@ function finirPenalty(c:Corps,ctx:Contexte,o:Outils,n:Extract<Note,{genre:'penal
  bras(c,o,n)
  degager(c,o)
  regarder(o,ctx,Math.max(.6*ramp(f.t/.1),ramp(f.side/.5))*(1-f.pump)*(1-ramp(f.standUp*1.2)*.5),null)
+ visage(c,o,ctx.regard,RAYON.penalty)
 }
 // Bras du penalty. La simulation tient les mains à hauteur de menton, coudes
 // au niveau des épaules, et les lève au-dessus de la tête pendant l'appel.
