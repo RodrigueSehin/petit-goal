@@ -29,6 +29,15 @@ async function switchLanguage(page,choice,expected){
 async function checkLiveInputs(page){
   const live=page.locator('#liveInputs')
   const show=page.locator('#showInputs')
+  const engraved=async()=>{
+    const mark=live.locator('[data-engraving="LN"]')
+    assert.equal(await mark.count(),1)
+    const shell=await live.locator('svg').boundingBox()
+    const logo=await mark.boundingBox()
+    assert.ok(logo.width>0 && logo.width<shell.width*.16)
+    assert.ok(Math.abs(logo.x+logo.width/2-shell.x-shell.width/2)<shell.width*.02)
+    assert.equal(await mark.evaluate(node=>node.closest('[data-btn]')===null),true)
+  }
   assert.equal(await live.isVisible(),false)
   await page.click('#pause')
   await page.click('#matchGuide')
@@ -48,6 +57,7 @@ async function checkLiveInputs(page){
   })
   await page.waitForSelector('#liveInputs[data-device=ps] [data-btn="2"][data-down]')
   assert.equal(await live.locator('[data-btn]').count(),18)
+  await engraved()
   assert.equal(await live.locator('[data-btn="7"] .pressure').getAttribute('opacity'),'0.42')
   assert.deepEqual(await live.locator('[data-stick]').evaluateAll(ns=>ns.map(n=>n.getAttribute('transform'))),
     ['translate(5.5 0)','translate(0 -11)'])
@@ -59,6 +69,7 @@ async function checkLiveInputs(page){
     window.pad.axes.fill(0)
   })
   await page.waitForSelector('#liveInputs[data-device=xbox]')
+  await engraved()
   assert.equal(await live.locator('[data-down]').count(),0)
   assert.equal((await live.locator('[data-btn="2"]').textContent()).trim(),'X')
   await page.evaluate(()=>{navigator.getGamepads=()=>[]})
