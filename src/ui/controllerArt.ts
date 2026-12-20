@@ -70,6 +70,17 @@ function face(ps:boolean){
   `)).join('')
 }
 
+// One recessed monogram, cut into the touch surface or the dark shell.
+// The two edge highlights remain visible at recording size without fonts.
+function engraving(ps:boolean){
+  const cut='M-20-10h6V5h9v5h-15ZM-2-10h5L13 1v-11h6v20h-5L4-1v11h-6Z'
+  return `<g data-engraving="LN" transform="translate(180 ${ps?70:139}) skewX(-9)" pointer-events="none">
+    <path d="${cut}" transform="translate(0 1.6)" fill="${ps?'#ffffff':'#657083'}"/>
+    <path d="${cut}" fill="${ps?'#77859e':'#0b111c'}" stroke="${ps?'#576483':'#050911'}" stroke-width=".85"/>
+    <path d="M-19-9h4M-1-9h3l11 12M14-9h4" stroke="${ps?'#4b5672':'#020411'}" stroke-width="1.4" fill="none"/>
+  </g>`
+}
+
 function dualSense(){
   return `
     <path d="M46 55Q65 29 180 40Q295 29 314 55Q374 218 325 241L308 242Q302 240 281 187Q273 169 257 169H103Q87 169 79 187Q58 240 52 242L35 241Q-14 218 46 55Z"
@@ -81,6 +92,7 @@ function dualSense(){
       <path d="M109 42L119 93Q122 108 140 108" fill="none" stroke="url(#padLight)" stroke-width="7"/>
     `)}
     ${group(17,180,0,`<path class="padKey" d="M-67 42Q-66 36-57 36Q0 33 57 36Q66 36 67 42L58 91Q56 104 43 104H-43Q-56 104-58 91Z" fill="${white}" stroke="#8492a9" stroke-width="1.5"/>`)}
+    ${engraving(true)}
     ${[8,9].map((i,j)=>group(i,j?261:99,59,`<rect class="padKey" x="-5" y="-10" width="10" height="20" rx="5" fill="${white}" stroke="#536079" stroke-width="1.7" transform="rotate(${j?12:-12})"/>`)).join('')}
     <path d="M-14 114h28m-24 6h20" transform="translate(180)" stroke="${black}" stroke-width="3.1" stroke-dasharray=".5 5"/>
     ${group(16,180,138,`<path class="padKey" d="M0-10 3-3 11-3 5 2 7 10 0 5-7 10-5 2-11-3-3-3Z" fill="#b1bace" stroke="${black}"/>`)}
@@ -96,6 +108,7 @@ function xbox(){
     ${mirror(`<path d="M16 229Q-2 183 39 73Q56 39 112 46" stroke="#ffffff45" fill="none" stroke-width="3"/>`)}
     ${group(16,180,67,`<circle class="padKey" r="16" fill="#eaf6ff" stroke="${black}" stroke-width="3"/><path d="M-10 9Q-1-5 8-10M10 9Q1-5-8-10" stroke="#1d293a" stroke-width="4" fill="none"/>`)}
     ${[8,9].map((i,j)=>group(i,j?204:156,99,`<circle class="padKey" r="12" fill="${metal}" stroke="${black}"/><path class="padGlyph" d="${j?'M-5-4H5M-5 0H5M-5 4H5':'M-3-2h9v7h-9zM-6 2v-7h9'}" fill="none" stroke="#fff"/>`)).join('')}
+    ${engraving(false)}
     ${stick(0,69,94)}${direction(120,146,false)}${stick(1,240,144)}${face(false)}
   `
 }
