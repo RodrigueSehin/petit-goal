@@ -24,7 +24,6 @@
   color:#092c32;background:linear-gradient(160deg,#ffe476,#ffbd24);
   border-color:#fff0a0;box-shadow:0 .18em #a95625,0 .28em #06232c
 }
-#duoDesk .duoTabs button[aria-pressed=true],#duoDesk #duoSubmit{color:#082933;background:#70e6c1}
 .duoTable{
   --key:clamp(19px,1.25em,25px);display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,.94fr) minmax(0,1fr);
   align-items:center;background:#05242c91;padding:.74em .85em;border-radius:.7em;gap:.55em .25em

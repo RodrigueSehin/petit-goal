@@ -104,7 +104,6 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .result #title{font-size:3.28em}
 .lessons #title{font-size:2.03em}
 .manual #title{font-size:2.62em}
-.manual #details nav [aria-pressed=true]{background:var(--teal);color:var(--pen)}
 
 /* Le guide défile entre les sélecteurs et la commande de retour. */
 .manual .signboard{font-size:clamp(13px,min(1.16vw,2.1dvh),24px);width:37.5em}
@@ -113,7 +112,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .manual #details{display:flex;flex-direction:column;min-height:0}
 .manual #guideBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73daba99 transparent;line-height:1.3}
 .manual #details:focus-visible{outline:2px dotted var(--teal)}
-.manual #details nav{display:flex;justify-content:space-between;gap:.15em;flex:none;background:#094649;padding:.25em 0;border-bottom:2px solid #67dfbc66}
+.manual #details nav{display:flex;justify-content:space-between;gap:.15em;flex:none;background:#042631;padding:.17em;border-radius:.4em}
 .manual #details nav button{padding:.58em .48em;gap:.3em;text-transform:uppercase;font-style:italic;flex:auto}
 .manual #guideBody>p{margin:.6em 0;font-size:.94em}
 .manual #guideBody>p:first-of-type{font:700 1em/1.25 var(--hand);color:#8bedd2;margin:.8em 0}
@@ -265,8 +264,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 @media(orientation:portrait) and (max-width:699px){
   #overlay.frozen:not(.manual){padding:calc(70px + env(safe-area-inset-top)) 4.8vw max(3dvh,env(safe-area-inset-bottom))}
   #overlay.frozen:not(.manual) .pauseTabs{position:absolute;display:flex;gap:6px;top:max(12px,env(safe-area-inset-top));left:50%;translate:-50% 0}
-  .pauseTabs button{min-height:44px;min-width:104px;border-radius:.48em;background:#052933;color:white;font:700 17px var(--bold)}
-  .pauseTabs [aria-pressed=true]{background:#94ffe1;color:#052934}
+  .pauseTabs button{min-height:44px;min-width:104px;border-radius:.48em;color:var(--paper);font:700 17px var(--bold)}
   #overlay.frozen.playersOpen:not(.manual) .signboard,#overlay:not(.playersOpen) #matchPlayers{display:none}
   #matchPlayers{max-width:100%;max-height:100%;font-size:14px}
   #matchPlayers .face{width:2.83em;height:2.83em}
@@ -306,9 +304,9 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 #details .comboGuide .comboStep::first-letter{color:var(--gold)}
 #details .comboGuide .comboSteps strong{font-family:var(--bold);font-size:1.18em}
 
-#guideCombo{background:#042e38;border:1px solid #54ae96;color:var(--teal);text-transform:uppercase;
+#guideCombo{border:1px solid #54ae96;color:var(--teal);text-transform:uppercase;
   padding:.35em .62em;gap:.3em;white-space:nowrap;min-height:2.15em;line-height:1}
-#guideCombo:hover{background:#086059;color:#fff6cd}
+#guideCombo:hover{color:#fff6cd}
 #guideCombo svg{width:1em;height:1em;stroke-width:2.8}
 #guideCombo.up svg{transform:rotate(180deg)}
 @media(max-height:530px) and (orientation:landscape){#guideCombo{margin-right:2em}}
