@@ -53,6 +53,7 @@ import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
+import './ui/buttons.css'
 
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
 const el=(id:string)=>document.getElementById(id)!

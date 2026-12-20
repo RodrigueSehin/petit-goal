@@ -1,0 +1,31 @@
+/* Le même biseau pour les commandes de terrain et les sélecteurs de menu.
+   La tranche reste hors du cadre pour conserver la surface tactile. */
+:root{
+  --pg-petrol:linear-gradient(173deg,#176461,#10514f 48%,#0b4649 49%,#093a41);
+  --pg-mint:linear-gradient(173deg,#95ffda,#66f3ca 48%,#46e3b9 49%,#28d4ac);
+}
+:is(.pgPick,.pgDrillActions,.drillButtons) button{
+  --depth:clamp(2px,.14em,4px);
+  --lip:#062c35;
+  --glint:#85e6ce88;
+  background:var(--pg-petrol);
+  box-shadow:inset 0 .09em var(--glint),inset 0 -.09em #00222b38,
+    0 var(--depth) var(--lip),0 calc(var(--depth) + 2px) var(--edge);
+  transition:filter .12s,translate .09s,box-shadow .09s;
+}
+#drillPicker #startLesson,.drillButtons #skip{
+  --lip:#008675;
+  --glint:#d6ffeb;
+  color:var(--edge);
+  background:var(--pg-mint);
+}
+@media(hover:hover){
+  :is(.pgPick,.pgDrillActions,.drillButtons) button:enabled:hover{filter:brightness(1.14)}
+}
+:is(.pgPick,.pgDrillActions,.drillButtons) button:enabled:active{
+  translate:0 var(--depth);
+  box-shadow:inset 0 2px #00192045,0 2px var(--edge);
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.pgPick,.pgDrillActions,.drillButtons) button{transition:none}
+}

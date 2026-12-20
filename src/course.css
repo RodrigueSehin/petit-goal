@@ -19,9 +19,10 @@
   color:var(--ivory);
   text-align:left;
   border-radius:1em;
-  border:1px solid #7dead487;
-  background:linear-gradient(142deg,#0a4946fa,#042533fa);
-  box-shadow:0 .42em 1.3em #011a2266,inset 0 .18em #5ed2ab;
+  border:2px solid var(--edge);
+  background:linear-gradient(122deg,#ffffff05 32%,transparent 32.2% 75%,#031b241a 75.2%),
+    linear-gradient(142deg,#0c5350,#042833);
+  box-shadow:0 .23em var(--edge),0 .52em 1.3em #011a2266,inset 0 .16em #5ed2ab,inset 0 0 0 1px #7dead487;
 }
 #drillPicker label{
   display:block;
@@ -36,18 +37,20 @@
   grid-template-columns:max(44px,2.4em) 1fr max(44px,2.4em);
   min-height:max(44px,2.8em);
   margin-bottom:1.12em;
-  background:#01242c;
+  background:var(--edge);
   border-radius:.55em;
-  border:1px solid #83dfbc59;
+  border:2px solid var(--edge);
+  gap:2px;
+  box-shadow:0 .2em var(--edge),0 calc(.2em + 1px) #70e6c750;
 }
 #drillPicker .pgPick [aria-haspopup]{
+  --depth:1px;
   min-width:0;width:100%;
-  font:700 1.12em var(--bold);
-  background:#062f37;
+  background:linear-gradient(#052d37,#083a40);
+  box-shadow:inset 0 .14em .2em #0019227a,inset 0 -1px #407877;
+  border-radius:.12em;
   color:var(--ivory);
-  padding:0 .52em;
-  border:none;
-  cursor:pointer;
+  padding:0 .74em;
   justify-content:space-between;gap:.3em;
 }
 #drillPicker button{
@@ -57,11 +60,13 @@
   min-height:44px;
   padding:0 .5em;
 }
-#drillPicker .pgPick button{color:var(--gold);padding:0}
+#drillPicker .pgPick button{color:var(--gold);padding:0;transform:none}
+#drillPicker .pgPick button:first-child{border-radius:.38em .12em .12em .38em}
+#drillPicker .pgPick button:last-child{border-radius:.12em .38em .38em .12em}
 #drillPicker .pgPick span{min-width:0;overflow-wrap:anywhere;text-align:left;line-height:1.14;padding-block:.23em}
 #drillPicker svg{width:1em;height:1em;flex:none}
 #drillPicker .pgPick button:first-child svg,#drillPicker .pgPickBack svg{transform:rotate(180deg)}
-#drillPicker [aria-haspopup] svg{transform:rotate(90deg);color:var(--teal);width:.74em}
+#drillPicker [aria-haspopup] svg{transform:rotate(90deg);color:var(--teal);width:.86em}
 #drillPicker .pgFields[inert]{visibility:hidden}
 #drillPicker .pgOptions:not([hidden]){
   display:flex;flex-direction:column;position:absolute;inset:.68em .7em .98em;
@@ -85,15 +90,28 @@
 }
 #drillPicker [role=option] b{font:400 .81em var(--display);color:var(--teal);letter-spacing:.02em}
 #drillPicker [role=option] i{color:#7feaca}
-#drillPicker [aria-selected=true]{background:var(--teal);color:#032a34}
+#drillPicker [aria-selected=true]{background:var(--pg-mint);color:var(--edge);box-shadow:inset 0 2px #c7ffed,inset 0 -3px #0ba890}
 #drillPicker [aria-selected=true] :is(b,i){color:#0a5559}
 #drillPicker [aria-selected=true]:after{content:'★';margin-left:auto;font-size:.87em;color:#09535a}
-#drillPicker [role=option]:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-#drillPicker .pgPick button:hover,#drillPicker button:not([aria-selected=true]):hover{background:#12625d}
-#drillPicker .pgDrillActions{display:grid;grid-template-columns:1fr 1fr;gap:.55em;padding-top:.45em}
-#drillPicker #startLesson{background:var(--teal);color:var(--pen)}
-#drillPicker #practiceFree{border:1px solid #acedcc88}
+#drillPicker .pgOptions button:not([aria-selected=true]):hover{background:#12625d}
+#drillPicker .pgDrillActions{display:grid;grid-template-columns:1fr 1fr;gap:.65em;padding:.45em .1em .15em}
+#drillPicker .pgDrillActions button{
+  position:relative;transform:skew(-5deg);gap:.44em;
+  min-height:max(44px,2.5em);padding:0 .3em;
+  font:400 1.09em/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;
+  border:2px solid var(--edge);
+}
+#drillPicker #startLesson:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:25%;border-radius:inherit;
+  background:repeating-linear-gradient(111deg,#008c762b 0 .16em,transparent .16em .34em);
+  mask-image:linear-gradient(90deg,black,transparent);
+}
+#drillPicker #practiceFree svg{transform:skew(5deg);width:1.17em;height:1.17em;stroke-width:1.6}
 #drillPicker :is(.focused,:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+#drillPicker .pgPick :is(.focused,:focus-visible),#drillPicker [role=option]:focus-visible{outline-offset:-2px}
+@media(max-width:520px) and (orientation:landscape){
+  #drillPicker .pgDrillActions button{font-size:.95em;gap:.3em}
+}
 @media(orientation:portrait) and (max-width:699px){
   #overlay:not(.playersOpen) #drillPicker{display:none}
   #drillPicker{width:100%;font-size:clamp(15px,4.4vw,20px);padding:1.15em}

@@ -16,8 +16,7 @@
 #task{display:block;font:700 1.28em var(--bold)}
 .won .lesson{background:#8ff5ba}
 .drillButtons{display:flex;justify-content:center;gap:.4em;margin-top:.56em;pointer-events:auto}
-.drillButtons button{background:#052331f0;color:var(--paper);font:700 .9em var(--bold);text-transform:uppercase;transform:skew(-6deg);letter-spacing:.02em;padding:.5em .9em;border-radius:.33em;border-bottom:2px solid #010e20}
-.drillButtons button:hover{color:var(--sun);background:#0b554a}
+.drillButtons button{color:var(--paper);font:700 .9em var(--bold);text-transform:uppercase;transform:skew(-6deg);letter-spacing:.02em;padding:.5em .9em;border-radius:.38em;border:1px solid var(--edge)}
 .touch #practice{max-width:37vw}
 .touch #practice .drillButtons button{padding:.58em .64em}
 @media(max-aspect-ratio:1/1){

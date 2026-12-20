@@ -47,9 +47,21 @@ export function mountPicker(pane:HTMLElement,step:number,home:number,play:(step:
     updateDrills(entries(),initial())
   })
   const updateDrills=picker.add('drillPick',bi('Exercice','Drill'),entries(),exercise,i=>{exercise=i})
-  picker.form.insertAdjacentHTML('beforeend',
-    '<div class="pgDrillActions"><button id="startLesson">'+bi('Lancer','Start')+'</button>'+
-    '<button id="practiceFree">'+lessonName(freePlay)+'</button></div>')
+  picker.form.insertAdjacentHTML('beforeend',`
+    <div class="pgDrillActions">
+      <button id="startLesson">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3 21 12 5 21Z"/></svg>
+        ${bi('Lancer','Start')}
+      </button>
+      <button id="practiceFree">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.5"/>
+          <path fill="currentColor" d="m12 7 5 3.6-2 5.9H9l-2-5.9z"/>
+          <path d="M12 7V4l-3-2m3 2 3-2M7 10.6 4 9.5 1.5 12M4 9.5V5.7m13 4.9 3-1.1 2.5 2.5M20 9.5V5.7M9 16.5 7 19l1 2.5M7 19H4.2M15 16.5l2 2.5-1 2.5M17 19h2.8"/>
+        </svg>
+        ${lessonName(freePlay)}
+      </button>
+    </div>`)
   pane.querySelector<HTMLButtonElement>('#startLesson')!.onclick=()=>play(groups[current].steps[exercise])
   pane.querySelector<HTMLButtonElement>('#practiceFree')!.onclick=()=>play(freePlay)
   return picker
