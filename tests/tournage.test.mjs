@@ -31,8 +31,14 @@ test('Films, affiches et planches de chaque plan sont tous présents',async()=>{
  const dir='brand/video'
  const {shots}=JSON.parse(readFileSync(join(dir,'plans.json')))
  const files=readdirSync(dir,{recursive:true}).map(p=>p.replaceAll('\\','/'))
-   .filter(p=>!/^(rushes|reference)\//.test(p)&&/\.(mp4|jpg|png|svg)$/.test(p))
- const expected=['planches/zones-sures-9x16.jpg']
+   .filter(p=>!/^(rushes|reference|gameplay\/(master|rushes|extraits))\//.test(p)&&/\.(mp4|jpg|png|svg)$/.test(p))
+ // Only the published trailer and its boards travel with the repository.
+ // Local masters and individual capture clips stay in ignored directories.
+ const trailer='gameplay/petit-goal-trailer-1440p.mp4'
+ const chapters=['ensemble','ouverture','rue','gestes','speciales','combos','gardiens','stades','finale','signature']
+ const expected=['planches/zones-sures-9x16.jpg',trailer,'gameplay/niveaux.png','gameplay/poster.jpg',
+  ...chapters.map((chapter,i)=>'gameplay/planches/0'+i+'-'+chapter+'.jpg')]
+ assert.ok(statSync(join(dir,trailer)).size>0)
  for(const [format,w,h] of [['16x9',1920,1080],['9x16',1080,1920]]){
   const file='petit-goal-presentation-'+format+'.mp4', poster='poster-'+format+'.jpg'
   expected.push(file,poster,'planches/finale-'+format+'.jpg')
@@ -43,7 +49,7 @@ test('Films, affiches et planches de chaque plan sont tous présents',async()=>{
   for(const s of shots)expected.push('planches/'+format+'/'+s.id+'.jpg')
  }
  assert.deepEqual(files.sort(),expected.sort())
- for(const image of expected.filter(p=>p.startsWith('planches/'))){
+ for(const image of expected.filter(p=>p.includes('planches/')||p==='gameplay/poster.jpg')){
   const {width,height,format}=await sharp(join(dir,image)).metadata()
   assert.ok(format==='jpeg'&&width>0&&height>0,image)
  }
