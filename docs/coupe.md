@@ -21,6 +21,12 @@ Chaque partie suit les règles de **La Santé** avec trois joueurs de champ et u
 
 Le jeu simule les autres rencontres à la fin de ton match. Les deux équipes obtiennent des occasions selon le terrain et leurs spéciales. Si tu perds, la simulation termine le tableau jusqu’à la finale. **Mon parcours** récapitule tes propres rencontres, le nombre de buts, ton meilleur buteur et le joueur clé de ton équipe. Les tirs de la séance ne comptent pas dans les buts. Un arrêt pendant la séance compte dans la performance du gardien.
 
+## Avant le coup d’envoi
+
+Pour ton huitième de finale, les autocars des deux équipes se garent au bord du terrain. Les huit joueurs descendent, saluent le public et rejoignent le ballon au rond central. En finale, la caméra présente la coupe avant la photo des deux équipes. Les quarts et les demi-finales passent directement au décompte habituel.
+
+Pour commencer plus vite, appuie sur **✕** sur PlayStation, **X** ou **A** sur Xbox, utilise une touche du clavier comme **Espace** ou touche **Passer**. Le chronomètre attend l’engagement. Si les effets réduits sont activés dans le jeu ou sur ton appareil, une courte série de plans fixes remplace les mouvements de caméra.
+
 ## Reprise et palmarès
 
 Le tableau est sauvegardé dès le tirage et après chaque résultat. **Reprendre la coupe** indique le tour en cours. Si tu quittes une partie avant le coup de sifflet final, tu reprends cette rencontre depuis le coup d’envoi avec le même adversaire et le même stade. Pour tirer une autre coupe avant la fin, choisis **Abandonner** et confirme. La série en cours s’arrête alors. Le palmarès reste disponible.
@@ -35,6 +41,7 @@ Dans le stade de la finale, les coéquipiers rejoignent le capitaine. Il soulèv
 
 - [Le tirage et les résultats](../src/cup/competition.ts) utilisent des identifiants de clubs et de terrains. Le jeu vérifie la cohérence des équipes, des matchs et du vainqueur à la lecture de la sauvegarde. Les [statistiques de match](../src/ui/report.ts) comptabilisent tous les buts et toutes les passes décisives indépendamment des six temps forts affichés.
 - [L’écran de coupe](../src/cup/desk.ts) utilise les écussons du jeu et le [décor de quartier](../src/cup/hills.svg). Les indications de l’interface suivent la langue du navigateur ou le choix des réglages. Les cris du public gardent leur langue.
+- [L’avant-match](../src/cup/intro.ts) suit une [chronologie indépendante du match](../src/cup/entrance.ts). Les [autocars](../src/cup/coach.ts), les [joueurs](../src/cup/procession.ts) et le [podium](../src/cup/forecourt.ts) sont animés dans la scène du stade. Le décor temporaire disparaît avant le décompte, même si le joueur passe la séquence.
 - [La scène de remise](../src/cup/ceremony.ts) anime les quatre personnages et les rubans dans PlayCanvas. Les bras du capitaine suivent les prises du socle. [La photo](../src/cup/victory.ts) est capturée juste après le rendu WebGL, puis légendée localement. Aucun service externe ne reçoit la photo.
 - [Le script du trophée](../art/cup/trophy.py) utilise Blender 5.3 et les outils WebP `cwebp` et `img2webp`. Depuis la racine, `blender --background --factory-startup --python-exit-code 1 --python art/cup/trophy.py` régénère le modèle glTF et les deux images dans `public/cup`. Ajoute `-- --blend /chemin/Coupe.blend` pour générer le fichier éditable. Le menu charge l’animation à l’ouverture de la coupe. Le jeu prépare le modèle dès la finale. La version autonome embarque les trois fichiers.
 - `node --experimental-strip-types --test tests/competition.test.mjs tests/cup-match.test.mjs tests/cup-browser.test.mjs` vérifie le tirage, le stockage, les règles et le parcours dans Chromium. Le dernier test accélère les fins de rencontre via un serveur réservé au test. La variable `PG_CUP_CAPTURE` accepte un dossier pour les captures. Pour tout vérifier, exécuter `npm run portable`, `npm test` et `node scripts/controle-portable.mjs`.

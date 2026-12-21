@@ -53,6 +53,7 @@ import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
+import { CupIntro } from './cup/intro'
 import './ui/buttons.css'
 
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
@@ -211,6 +212,7 @@ function backToCup(){
   cup.open(getSquads()[0],difficulty,true)
 }
 const parade=new Victory(backToCup)
+const prelude=new CupIntro()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function buttons(){
@@ -445,10 +447,11 @@ function openMatch(rematch=false,direct=false){
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
   count=practiceKicks?0:3.1
+  previous='';mode('play');hud()
   if(practiceKicks)audio.start(game)
+  else if(ticket&&prelude.start(game,preferences.motion,inputType()))count=2.15
   else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
   else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>modes[index][2],game.stadium)
-  previous='';mode('play');hud()
 }
 function home(){
   duo.leave();endPractice();demonstration(false);audio.stop()
@@ -587,7 +590,7 @@ el('continue').onclick=resume
 el('retry').onclick=()=>{if(practice)training(practice.step);else if(!duo.restart(false))openMatch()}
 el('leave').onclick=home
 el('pause').onclick=()=>{reveal();panel('pause')}
-function pause(){if(!game.warmup&&!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
+function pause(){if(!game.warmup&&!prelude.active&&!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('resize',()=>{
@@ -780,7 +783,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
   freeze=()=>freezeFrame(scene.app,el('pitch') as HTMLCanvasElement,el('frozenMatch') as HTMLCanvasElement)
   let touched:number|undefined
   window.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='touch'||state!=='play'||(e.target as Element)?.closest('button,#stick,#duoStick'))return
+    if(prelude.active||e.pointerType!=='touch'||state!=='play'||(e.target as Element)?.closest('button,#stick,#duoStick'))return
     touched=scene.playerAt(game,e.clientX,e.clientY,duo.secondSeat?1:0)
   })
   let previousView:HTMLCanvasElement|null=null,previewTime=0,settling=false
@@ -897,6 +900,15 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     const input=controls.read(game,performance.now(),duo.secondSeat)
     input.pick=touched;touched=undefined
     if(cup.active){cup.read(input);return}
+    if(prelude.active){
+      prelude.frame(scene,game,input,dt,inputType(),audio)
+      if(!prelude.active){
+        controls.clear(true)
+        power.clear()
+        scene.frame(game,0,{view,quiet:preferences.motion})
+      }
+      return
+    }
     if(parade.active){
       parade.frame(scene,game,input,dt,preferences.motion,()=>audio.liftCup(game))
       return

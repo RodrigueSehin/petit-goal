@@ -32,7 +32,7 @@ export function animateNeighborhood(root: Entity,app?: Application,home:HomeBack
   })
   let wasGoal = false, goalStart = -10
   let reactionStart=-8
-  return (time:number,cheer:boolean,m?:Match,gallery=false) => {
+  return (time:number,cheer:boolean,m?:Match,gallery=false,accessLane=0) => {
     const id=m?.stadium??home
     const small=m?!m.hasKeepers:false
     const key=id.id+Number(small)
@@ -46,6 +46,12 @@ export function animateNeighborhood(root: Entity,app?: Application,home:HomeBack
       selected=key
       goalStart=reactionStart=-10
       wasGoal=false
+    }
+    // Le couloir des autocars s'ouvre entre la touche et les spectateurs.
+    // Les deux décors retrouvent leur position dès le retour sur la pelouse.
+    if(town&&town.root.getLocalPosition().z!==-accessLane){
+      town.root.setLocalPosition(0,0,-accessLane)
+      root.setLocalPosition(0,0,-accessLane)
     }
     const shirts=club(0).id+'/'+club(1).id
     if(app&&town&&shirts!==teams){

@@ -19,6 +19,7 @@ attribute vec3 person;
 uniform mat4 matrix_viewProjection;
 uniform vec3 view_position;
 uniform highp sampler2D pgStands;
+uniform float pgStandsZ;
 varying vec3 color;
 varying vec3 surface;
 varying vec3 toEye;
@@ -42,6 +43,7 @@ void main(){
   if(f==16.)pos.x+=.008*swing.z;
   if(f==17.)pos.z+=.116*pos.x*sin(pos.x*9.+swing.z*3.);
   vec3 world=vec3(dot(a,vec4(pos,1.)),dot(b,vec4(pos,1.)),dot(c,vec4(pos,1.)));
+  world.z+=pgStandsZ;
   toEye=view_position-world;
   surface=normalize(vec3(dot(a.xyz,normal),dot(b.xyz,normal),dot(c.xyz,normal)));
   if(person.z>.5 && f!=18.){
@@ -177,6 +179,10 @@ export function buildStands(app:pc.Application,parent:pc.Entity,venue:StadiumId,
   }
   function display(){
     if(!camera?.camera||!root.enabled)return
+    // Les os sont en coordonnées monde. Suivre le déplacement du quartier
+    // pour laisser la voie libre aux autocars pendant l’avant-match.
+    const zOffset=parent.getPosition().z
+    material.setParameter('pgStandsZ',zOffset)
     const eye=camera.getPosition(),forward=camera.forward,right=camera.right
     const zoom=device.height*.5/Math.tan(camera.camera.fov*Math.PI/360)
     if(sun?.light){
@@ -192,7 +198,7 @@ export function buildStands(app:pc.Application,parent:pc.Entity,venue:StadiumId,
     for(const p of seats){
       if(filter>=0?filter!==p.id:p.id<36&&p.id>=limit)continue
       if(p.child&&(!showChildren||last?.phase==='play'&&!last.retrieval&&blocksAction(p,eye,last)))continue
-      const dx=p.x-eye.x,dy=p.y+.92*p.tall-eye.y,dz=p.z-eye.z
+      const dx=p.x-eye.x,dy=p.y+.92*p.tall-eye.y,dz=p.z+zOffset-eye.z
       const z=forward.x*dx+forward.y*dy+forward.z*dz
       if(z<-.9||Math.abs(right.x*dx+right.y*dy+right.z*dz)>1.65+z*device.width*.5/zoom)continue
       const h=1.91*p.tall*zoom/Math.max(.2,z)

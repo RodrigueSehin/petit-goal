@@ -44,6 +44,8 @@ import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
 import { winnerCeremony } from './cup/ceremony.ts'
+import { createArrival } from './cup/arrival.ts'
+import type { Shot } from './cup/entrance.ts'
 import { resultPose } from './resultPose.ts'
 import { result } from './ui/report.ts'
 import { makePitch } from './pitch'
@@ -233,7 +235,25 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     app.renderNextFrame=true
     return podium.pose(elapsed,dt,still)
   }
+  let guests:ReturnType<typeof createArrival>|undefined
+  function arrival(m:Match,shot:Shot,cut:boolean,dt:number,still:boolean){
+    rain.hide()
+    podium.hide()
+    clock+=dt
+    animate(clock,!shot.street,m,true,shot.street?5:0)
+    updateGrass(clock,false,m.stadium.id)
+    cam.camera!.rect=full
+    frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
+    players.enabled=true
+    dress(2,5)
+    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined)
+    guests.pose(shot,cut,dt,still)
+    wasMenu=true
+    app.autoRender=false
+    app.renderNextFrame=true
+  }
   function frame(m:Match,dt:number,options:Frame) {
+    if(guests){guests.destroy();guests=undefined}
     podium.hide()
     if(m.options.cupRound===3&&m!==start)podium.prepare()
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
@@ -989,5 +1009,5 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     wasMenu=true
     app.autoRender=false;app.renderNextFrame=true
   }
-  return {app,frame,playerAt,showcase,timeOfDay,scout,fullTime,fitting,ceremony}
+  return {app,frame,playerAt,showcase,timeOfDay,scout,fullTime,fitting,ceremony,arrival}
 }

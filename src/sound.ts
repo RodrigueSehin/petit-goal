@@ -1,3 +1,4 @@
+import type {Shot} from './cup/entrance.ts'
 import {openingCall} from './cup/atmosphere.ts'
 import {streetClock,streetNoise,routesFor,locateTraffic} from './traffic.ts'
 import { steps, prints } from './sole.ts'
@@ -196,6 +197,39 @@ export class Sound {
       this.unlock()
       this.ambience()
       if(!m.series.intro){this.whistle(false);this.jingle()}
+    }
+  }
+
+  // Sons courts sur les bus de mixage habituels. stop() coupe aussi
+  // les souffles et les notes programmées si le joueur passe la scène.
+  arrival(m:Match,cue:Shot['shot']|'brakes',still:boolean){
+    if(!this.enabled||!this.context)return
+    if(cue==='convoy'){
+      this.current=m
+      this.ambience()
+      if(still)return
+      for(const side of [-.36,.36]){
+        this.tone(side,0,94,43,.092,2.35,.35)
+        this.hiss(side,0,179,.13,2.15,.55)
+      }
+    }else if(cue==='brakes'){
+      this.hiss(.18,0,1850,.077,.61,.053)
+      this.hiss(-.32,.22,2650,.055,.48)
+      this.tone(-.28,.45,149,58,.078,.1)
+    }else if(cue==='home'||cue==='away'){
+      const p=cue==='home'?-.34:.34
+      for(let i=0;i<5;i++){
+        this.tone(p,.23+i*.34,117,64,.035,.097)
+        this.hiss(p,.22+i*.34,676,.048,.078)
+      }
+    }else{
+      if(cue==='trophy')this.jingle()
+      if(cue==='teams'){
+        this.ownCrowd=true
+        this.hiss(-.35,0,840,.16,2.6,.41)
+        this.hiss(.35,.07,1350,.099,2.5,.48)
+        this.ownCrowd=false
+      }
     }
   }
 

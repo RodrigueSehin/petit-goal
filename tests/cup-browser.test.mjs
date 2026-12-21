@@ -11,7 +11,12 @@ import {createServer} from 'vite'
 // accélérées, le tirage, la navigation et la remise utilisent le vrai jeu.
 const fast={name:'cup-test',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
-    window.cupTest=()=>({ready:count<=0,teams:getSquads(),...game.options})
+    window.cupTest=()=>({
+      ready:count<=0,teams:getSquads(),...game.options,
+      arrival:!!scene.app.root.findByName('Avant-match'),
+      trophy:!!scene.app.root.findByName('Coupe des Quartiers')?.enabled,
+      waiting:game.awaitingKickoff,time:game.time,charge:power.value
+    })
     window.resultGroup=()=>game.players.filter(p=>scene.app.root.findByName('P'+p.id).enabled).map(p=>p.id)
     window.fullTime=(won)=>{
       if(game.phase!=='play')throw Error(game.phase)
@@ -22,6 +27,42 @@ const fast={name:'cup-test',enforce:'pre',transform(code,id){
     }`)
 }}
 const chrome=[process.env.CHROME_PATH,chromium.executablePath(),'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p=>p&&existsSync(p))
+
+function untouched(match){
+  assert.ok(match.waiting,'le ballon doit attendre la première commande à l’engagement')
+  assert.equal(match.time,0)
+  assert.equal(match.charge,0)
+}
+
+async function checkIntro(page,stage,label){
+  const button=page.locator('#cupIntro button#cupSkip')
+  await button.waitFor({state:'visible'})
+  assert.equal(await page.getAttribute('#cupIntro','data-stage'),stage)
+  assert.match(await button.textContent(),label)
+  assert.ok(await button.evaluate(b=>{
+    const {left,top,right,bottom}=b.getBoundingClientRect()
+    return left>=0&&top>=0&&right<=innerWidth&&bottom<=innerHeight&&
+      b.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2))
+  }),'le bouton Passer doit être entièrement accessible')
+  await page.waitForFunction(()=>window.cupTest().arrival)
+  untouched(await page.evaluate(()=>window.cupTest()))
+}
+
+async function kickoff(page){
+  // Un appui sur « Passer » doit couper la scène immédiatement, avant le décompte.
+  await page.locator('#cupIntro').waitFor({state:'hidden',timeout:2500})
+  await page.waitForFunction(()=>window.cupTest().ready||window.cupTest().arrival)
+  // Observer aussi les premières lectures des contrôles après le décompte.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  const playing=await page.evaluate(()=>window.cupTest())
+  assert.ok(playing.ready)
+  assert.equal(playing.arrival,false,'le décor de la cérémonie doit être démonté')
+  assert.equal(playing.trophy,false,'le trophée ne doit pas rester sur la pelouse')
+  assert.equal(await page.isVisible('#cupSkip'),false)
+  untouched(playing)
+  return playing
+}
+
 test('Coupe · du tirage au souvenir des champions, reprise et retour au match rapide',{timeout:180000},async t=>{
   const cacheDir=await mkdtemp(join(tmpdir(),'pg-cup-'))
   const server=await createServer({cacheDir,plugins:[fast],logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false}})
@@ -30,6 +71,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:'fr-CM'})
+  await page.addInitScript(()=>{navigator.getGamepads=()=>[]})
   page.setDefaultTimeout(30000)
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.warn(e.message)})
@@ -86,8 +128,25 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
     const n=cup.rounds[i].findIndex(g=>g.a===12||g.b===12)
     const g=cup.rounds[i][n]
     await act('play')
-    await page.waitForFunction(()=>window.cupTest().ready)
-    const playing=await page.evaluate(()=>window.cupTest())
+    if(i===0||i===3){
+      const stage=i===0?'opening':'final'
+      await checkIntro(page,stage,/Passer/i)
+      // Attendre la descente des premiers joueurs, puis la présentation
+      // du trophée en finale, sans faire avancer la simulation du match.
+      if(i===0)await page.waitForFunction(()=>{
+        const group=window.resultGroup()
+        return group.includes(0)&&group.includes(3)&&group.length<8
+      })
+      else await page.waitForFunction(()=>window.cupTest().trophy)
+      untouched(await page.evaluate(()=>window.cupTest()))
+      await shot(stage)
+      assert.deepEqual((await book()).cup,cup)
+      if(i===0)await page.keyboard.press('x')
+      else await page.click('#cupSkip')
+    }else{
+      assert.equal(await page.isVisible('#cupIntro'),false)
+    }
+    const playing=await kickoff(page)
     assert.equal(playing.stadium,first.stadiums[[0,8,12,14][i]+n])
     assert.deepEqual(playing.teams,[12,g.a===12?g.b:g.a])
     assert.equal(playing.rule,'timed')
@@ -95,6 +154,9 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
     assert.equal(playing.difficulty,2)
     await shot('match'+i)
     if(i===0){
+      await page.keyboard.down('ArrowRight')
+      await page.waitForFunction(()=>window.cupTest().time>0)
+      await page.keyboard.up('ArrowRight')
       await page.click('#pause')
       assert.equal(await page.isVisible('#retry'),false)
       await page.click('#continue')
@@ -116,6 +178,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
     }
   }
   await page.waitForSelector('#cupPhoto:visible')
+  assert.ok(await page.evaluate(()=>window.cupTest().trophy))
   await shot('victory')
   const [file]=await Promise.all([page.waitForEvent('download'),page.click('#cupPhoto')])
   assert.match(file.suggestedFilename(),/Champions\.png/)
@@ -134,11 +197,34 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   await act('new')
   await act('back')
   await page.click('#start')
-  await page.waitForFunction(()=>window.cupTest().ready)
-  const normal=await page.evaluate(()=>window.cupTest())
+  const normal=await kickoff(page)
   assert.deepEqual(normal.teams,[11,12])
   assert.equal(normal.stadium,'quartier')
   assert.equal(normal.rule,'mini')
   assert.equal(normal.cupRound,undefined)
+  await page.close()
+
+  // La croix maintenue sur « Play » ne passe pas l'ouverture par inadvertance.
+  // Le deuxième appui passe la scène sans déclencher une passe sur le terrain.
+  const pad=await browser.newPage({viewport:{width:390,height:844},locale:'en-GB',reducedMotion:'reduce'})
+  pad.on('pageerror',e=>errors.push(e.message))
+  await pad.addInitScript(()=>{
+    window.cross={pressed:false,value:0}
+    const gamepad={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',
+      axes:[0,0,0,0],buttons:[window.cross]}
+    navigator.getGamepads=()=>[gamepad]
+  })
+  await pad.goto(server.resolvedUrls.local[0])
+  await pad.click('#cup:enabled')
+  await pad.click('#cupDesk [data-act="draw"]')
+  await pad.focus('#cupDesk [data-act="play"]')
+  const cross=pressed=>pad.evaluate(down=>{window.cross.pressed=down;window.cross.value=Number(down)},pressed)
+  await cross(true)
+  await checkIntro(pad,'opening',/Skip/i)
+  await cross(false)
+  await pad.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  await cross(true)
+  await kickoff(pad)
+  await cross(false)
   assert.deepEqual(errors,[])
 })

@@ -1,0 +1,40 @@
+body:has(#cupIntro[open]) :is(#tools,#hud,#pgEnds,#pgFilm,#liveInputs){display:none!important}
+#cupIntro{
+  position:fixed;inset:0;margin:0;padding:0;border:0;overflow:hidden;
+  max-width:none;max-height:none;width:100%;height:100%;color:#fff7df;
+  background:linear-gradient(#041b2e61,transparent 18% 73%,#031524a8);
+  --inset:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  font:700 clamp(13px,min(2vw,2.65vh),26px)/1.1 var(--bold)
+}
+#cupIntro::backdrop{background:transparent}
+.arrivalCaption{
+  position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:var(--inset);
+  max-width:calc(93% - 9em);display:flex;align-items:center;gap:.64em;
+  padding:.54em 1.5em .62em .86em;border-left:.23em solid #ffce33;isolation:isolate;
+  text-shadow:.04em .06em #022131;transform:skew(-7deg)
+}
+.arrivalCaption::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,#032334 14%,#064345f7 80%,#053543df);
+  border-bottom:.1em solid #4cd5ae;border-radius:0 .35em .35em 0}
+.arrivalCaption div{min-width:0}
+.arrivalCaption strong,.arrivalCaption small{display:block;text-transform:uppercase}
+.arrivalCaption small{letter-spacing:.08em;color:#ffdf71;font-size:.9em;margin-bottom:.26em}
+.arrivalCaption strong{font:400 1.82em/1.2 var(--display);letter-spacing:.018em}
+.arrivalCaption .pgBadge{width:3.4em;height:3.4em;flex:none;transform:skew(7deg)}
+#cupIntro #cupSkip{
+  display:flex;gap:.38em;align-items:center;position:absolute;bottom:max(6%,env(safe-area-inset-bottom));
+  right:var(--inset);color:#fff9df;background:#041e2deb;border:1px solid #ffe198a6;padding:.52em .8em;
+  border-radius:.5em;box-shadow:0 .14em #001d29;min-height:44px;font:700 1em/1 var(--bold);text-transform:uppercase
+}
+#cupSkip svg:last-child{width:1.1em;height:1.1em;stroke:#ffda4c;stroke-width:3;fill:none}
+#cupIntro #cupSkip:is(:hover,:focus-visible){outline:2px solid #ffdb55;outline-offset:3px}
+@media (max-aspect-ratio:1/1){
+  #cupIntro{font-size:clamp(14px,3vw,23px)}
+  #cupIntro #cupSkip{bottom:auto;top:max(4%,env(safe-area-inset-top))}
+  .arrivalCaption{max-width:90%;bottom:max(7%,env(safe-area-inset-bottom))}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .arrivalCaption{padding:.4em 1.2em .4em .65em}
+  .arrivalCaption strong{font-size:1.45em}
+  .arrivalCaption small{font-size:.83em}
+}
