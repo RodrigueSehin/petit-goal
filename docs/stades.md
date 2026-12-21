@@ -8,7 +8,7 @@ Le changement de règle rétablit le terrain et les équipes du mode choisi. En 
 
 Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe des Quartiers](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
 
-À chaque chargement du jeu, l’accueil tire au sort la terrasse de LN ou la cour de Mado avec une chance sur deux pour chacune. Le décor reste le même quand on revient au menu. Le lieu indiqué en haut de l’accueil correspond au prochain match et peut donc différer du décor.
+À chaque chargement du jeu, l’accueil tire au sort la terrasse de DJESS ou la cour de Tantie Adjoua avec une chance sur deux pour chacune. Le décor reste le même quand on revient au menu. Le lieu indiqué en haut de l’accueil correspond au prochain match et peut donc différer du décor.
 
 En réseau, l’hôte arrête le tirage avant le match et le transmet à l’autre appareil. Le protocole utilise l’ordre du [catalogue](../src/stadiums.ts), indépendant de l’ordre d’affichage.
 
@@ -24,7 +24,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 
 | Lieu et équipe à domicile | Sol | Frein a / b | Rebond | Détail visible et mouvement |
 | --- | --- | --- | --- | --- |
-| Chez Mado, Biyem-Assi · Les Têtus du Carrefour | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, moto, poussière du sprint. |
+| Chez Tantie Adjoua, Abobo · Les Têtus d’Abobo | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, coin de grillade, moto, poussière du sprint. |
 | Camp Sicogi, Yopougon · Les Sans-Frein de Yopougon | Terre humide | 0,34 / 1,90 | 0,39 | Tour de maquis, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
 | Marché A, Dschang · Les Coupe-Brume | Herbe rase | 0,33 / 1,80 | 0,43 | Pins, marché, fort et annonceur. La brume glisse sur le lac, une moto passe, le public se balance. |
 | Chutes de la Lobé, Kribi · Les Talons de Sel | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, écume en mouvement, vagues, pirogues qui tanguent, fumée près du stand, phare. |

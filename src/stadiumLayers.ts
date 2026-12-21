@@ -167,6 +167,18 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         g.panel(x,1.21,-16.1,.083,.09,i%2?red:ivory)
       })
     }
+    // Coin de grillade : sacs de charbon et tabourets en plastique autour du foyer.
+    for(let k=0;k<3;k++)place('Sac de charbon',-7.1-.46*k,0,edge-.1*k,()=>{
+      g.box(-7.1-.46*k,.21,edge-.1*k,.4,.42,.26,k%2?0x3b3a36:0xc9b48a)
+      g.box(-7.1-.46*k,.43,edge-.1*k,.34,.05,.2,0x6a6a62)
+    })
+    for(let k=0;k<3;k++){
+      const x=-3.9+.62*k,z=edge-.3+.1*sin(k*2)
+      place('Tabouret de maquis',x,0,z,()=>{
+        g.rod([x,0,z],[x,.36,z],.2,[0xf77f00,0x009e60,ivory][k],.26,8)
+        g.rod([x,.34,z],[x,.4,z],.34,[0xf77f00,0x009e60,ivory][k],.34,8)
+      })
+    }
     g.rod([-5.06,0,edge],[-5.06,.82,edge],.27,iron,.39,10)
     lit.oval(-5.06,.81,edge,.42,.067,.41,0xff9543)
     g.rod([4,0,edge],[4,2.11,edge],.028,wood)

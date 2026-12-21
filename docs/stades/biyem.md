@@ -1,4 +1,4 @@
-# Chez Mado · Yaoundé · Biyem-Assi
+# Chez Tantie Adjoua · Abobo
 
 À 15 h 30, soleil haut filtré par les manguiers. Les scènes et horaires sont des choix de mise en scène.
 
@@ -7,7 +7,7 @@
 **Matières** — latérite râpée, bois peint, tôle et émail.
 
 ## Trois signatures
-- boutique Mado
+- boutique de Tantie Adjoua
 - jardin de manguiers
 - étal de fruits sous tonnelle
 
@@ -16,9 +16,9 @@
 - poussière au sprint
 - papillons
 - moulinet en papier
-- fumée des grillades
+- fumée du coin de grillade
 
-**Ambiance sonore visée** — roues sur la terre, conversation, oiseaux. Langue du public en jeu — français camerounais.
+**Ambiance sonore visée** — roues sur la terre, conversation, oiseaux. Langue du public en jeu — français ivoirien.
 
 [Planche photographique et maquette de masses](biyem/README.md)
 
@@ -30,6 +30,6 @@ La bordure du fond, de type jardiniere, se trouve à 7.6 m. Les vendeurs et vois
 
 | Mobile | Sens | Vitesse | Z | Niveau | Demi-largeur de sécurité | Passage | Période |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Moto vermillon de Biyem-Assi | ouest → est | 8 | 20 | 0.12 | 0.59 | 3 | 40 |
+| Moto vermillon d’Abobo | ouest → est | 8 | 20 | 0.12 | 0.59 | 3 | 40 |
 
 [Film de la desserte](../renders/passants/biyem/apres/desserte.webm) · [Vue vers la tribune](../renders/passants/biyem/apres/rue.webm).

@@ -93,7 +93,7 @@ export function makeLanterns(app:pc.Application,cam:pc.Entity){
     sparks.push({center,radius:glow,phase:-1})
   }
 
-  // Trois lampadaires du quartier, puis l'auvent de Chez Mado.
+  // Trois lampadaires du quartier, puis l'auvent de la boutique.
   const world=frame(0,0)
   for(const [x,y,h] of [[-17.92,11.81,6.95],[-3.06,12.46,6.12],[20.42,10.88,6.83]]){
     const p=world(x+.83,y-1.6,h-.645)

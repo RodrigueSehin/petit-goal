@@ -1,4 +1,4 @@
-# Chez Mado · Yaoundé · Biyem-Assi
+# Chez Tantie Adjoua · Abobo
 
 ## Photographies de référence
 
@@ -15,4 +15,4 @@ Les aperçus distants se chargent depuis Wikimedia Commons dans les lecteurs Mar
 
 Arbres à gauche et commerce à droite. Les fruits et le moulinet attirent l’œil vers la touche sans fermer la montée.
 
-Les signatures imaginées pour le jeu combinent boutique Mado, jardin de manguiers, étal de fruits sous tonnelle. Les positions et couleurs sont adaptées au cadrage du match.
+Les signatures imaginées pour le jeu combinent boutique de Tantie Adjoua, jardin de manguiers, étal de fruits sous tonnelle. Les positions et couleurs sont adaptées au cadrage du match.

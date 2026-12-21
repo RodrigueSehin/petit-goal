@@ -25,7 +25,7 @@ Les fiches présentent les choix visuels et sonores. Les planches associent troi
 
 | Fiche | Planche | Objets locaux | Accessoires partagés | Lots mobiles observés | Octets géométrie |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [Yaoundé](biyem.md) | [Biyem-Assi](biyem/) | 44 | 2 | 5 | 352 622 |
+| [Abobo](biyem.md) | [Chez Tantie Adjoua](biyem/) | 44 | 2 | 5 | 352 622 |
 | [Yopougon](douala.md) | [Camp Sicogi](douala/) | 48 | 5 | 8 | 1 086 286 |
 | [Dschang](dschang.md) | [Lac municipal](dschang/) | 48 | 4 | 5 | 1 138 288 |
 | [Kribi](kribi.md) | [Lobé](kribi/) | 45 | 1 | 5 | 1 201 016 |
