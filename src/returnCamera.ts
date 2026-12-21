@@ -34,7 +34,8 @@ export function followReturn(cam:Entity,m:Match,ratio:number){
   const lateral=m.restartKind==='throw'?fade((m.retrieval!.elapsed-.68)/.68):0
   const offset=1.6+(distance*.85-1.6)*lateral
   const along=distance*(1-.54*lateral)
-  cam.setPosition(x+offset,height-.21*lateral,z+along)
+  const facing=m.secondHalf?-1:1
+  cam.setPosition(x+facing*offset,height-.21*lateral,z+facing*along)
   cam.lookAt(x,.79,z)
   cam.setPosition(new Vec3().lerp(eye,cam.getPosition(),weight))
   cam.setRotation(new Quat().slerp(angle,cam.getRotation(),weight))

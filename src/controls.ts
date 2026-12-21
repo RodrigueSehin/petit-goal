@@ -374,13 +374,16 @@ export class Controls {
     const shootHeld=held||this.heldAttack&&now-this.shotTime<145
     if(!shootHeld)this.quick=true
     const flick=this.flick;this.flick=undefined
+    // Écran → repère de l'équipe. La navigation et les pénaltys, filmés
+    // dans l'axe du but, conservent leurs directions propres.
+    const reverse=game?.secondHalf&&!game.shootout&&!game.penaltyActive
     const priorX = this.navX
     const priorY = this.navY
     this.navigate(stick)
     return {
-      x: axis.x, z: axis.z,
+      x: reverse?-axis.x:axis.x, z: reverse?-axis.z:axis.z,
       aimPad:strength(keys)>0?undefined:activePad?.aimPad,chipKey:this.buttons.has(this.second?'ControlLeft':'ControlRight')||!this.shared&&!this.second&&this.buttons.has('ControlLeft'),
-      shootHeld,flick:shoot||pass?undefined:flick,gesture:fake?'fake':undefined,
+      shootHeld,flick:shoot||pass?undefined:reverse&&flick?{...flick,x:-flick.x,z:-flick.z}:flick,gesture:fake?'fake':undefined,
       keeper:edges.keeper||!!activePad?.keeper&&!old?.keeper,
       pass:pass&&!fake,shoot,through,lob,callRun,team,heel,
       camera: edges.camera || (!chord&&!!activePad?.camera && !old?.camera),

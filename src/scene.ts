@@ -379,9 +379,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const height=portrait?11.45+6.7*wideMix-3.7*sideMix:5.22+8.58*wideMix-1.79*sideMix+.42*pace
     const z=15.3+4.5*wideMix-1.2*sideMix
     cam.camera!.fov=portrait?follow(clamp(51/Math.sqrt(ratio/.65),54,67),clamp(69/Math.sqrt(ratio/.65),63,88),wideMix):clamp((70+3*wideMix)/ratio,42-3*sideMix,58)+1.45*pace
+    const facing=m.secondHalf?-1:1
     const shift=portrait?0:(1-sideMix-wideMix)*1.72
-    cam.setPosition(trackX*(.81+.11*sideMix)-shift,height,z+trackZ*(.66+.15*sideMix))
-    cam.lookAt(trackX,1.29*(1-wideMix)+.38*sideMix,trackZ*(.8+.1*sideMix)-.25)
+    cam.setPosition(trackX*(.81+.11*sideMix)-shift*facing,height,z*facing+trackZ*(.66+.15*sideMix))
+    cam.lookAt(trackX,1.29*(1-wideMix)+.38*sideMix,trackZ*(.8+.1*sideMix)-.25*facing)
     // La relance doit montrer le porteur et le partenaire visé jusque dans
     // les formats étroits. Un zoom progressif évite le saut au retour au jeu.
     const wantsOutlet=release&&!!m.players[partner]
@@ -399,7 +400,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       const d=Math.max(14.5,(spreadX+5)*.56/Math.max(.33,ratio)/Math.tan(cam.camera!.fov*Math.PI/360))
       const posA=cam.getPosition(),dirA=cam.getRotation().clone()
       const origin=pos.set(posA.x,posA.y,posA.z)
-      cam.setPosition(outletX,h,d+outletZ)
+      cam.setPosition(outletX,h,d*facing+outletZ)
       cam.lookAt(outletX,.65,outletZ)
       cam.setPosition(new pc.Vec3().lerp(origin,cam.getPosition(),outletMix))
       cam.setRotation(new pc.Quat().slerp(dirA,cam.getRotation(),outletMix))
@@ -412,7 +413,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(weight>0){
         const original=cam.getPosition().clone(),target=cam.getRotation().clone()
         cam.camera!.fov=follow(cam.camera!.fov,portrait?51:38,weight)
-        cam.setPosition(th.x-(portrait?1.6:2.7),2.3,th.z+(portrait?4.3:4.85))
+        cam.setPosition(th.x-facing*(portrait?1.6:2.7),2.3,th.z+facing*(portrait?4.3:4.85))
         cam.lookAt(th.x,1.33,th.z)
         cam.setPosition(new pc.Vec3().lerp(original,cam.getPosition(),weight))
         cam.setRotation(new pc.Quat().slerp(target,cam.getRotation(),weight))

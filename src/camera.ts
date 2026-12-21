@@ -25,6 +25,9 @@ const angle=47*Math.PI/180,sin=Math.sin(angle),cos=Math.cos(angle)
 // la profondeur de chaque point dans le repère incliné de la caméra.
 export function overhead(m:Match,aspect:number,previous?:{x:number;z:number;distance:number},smooth=1){
   const a=m.players[m.active],b=m.ball,duo=m.players[m.secondActive]
+  // Le moteur conserve les coordonnées relatives à chaque camp. En deuxième
+  // période, la profondeur et le champ visible se calculent sur l'autre axe.
+  const facing=m.secondHalf?-1:1
   const x0=.62*b.x+.38*a.x
   const z0=.62*b.z+.38*a.z
   const x=previous?previous.x+(x0-previous.x)*smooth:x0
@@ -35,7 +38,7 @@ export function overhead(m:Match,aspect:number,previous?:{x:number;z:number;dist
   let distance=previous?previous.distance+(base-previous.distance)*smooth:base
   distance=Math.max(distance,base)
   const contain=(p:Point,h=0)=>{
-    const y=h||p.y||0,dz=p.z-z
+    const y=h||p.y||0,dz=(p.z-z)*facing
     const width=(Math.abs(p.x-x)+.82)/aspect
     const height=Math.abs(y*cos-dz*sin)+.85
     distance=Math.max(distance,dz*cos+y*sin+Math.max(width/.87,height/.73)/tangent)
@@ -45,10 +48,10 @@ export function overhead(m:Match,aspect:number,previous?:{x:number;z:number;dist
   if(m.restartPlayer>=0&&m.players[m.restartPlayer])contain(m.players[m.restartPlayer],2.7)
   if(m.retrieval?.original)contain(m.retrieval.original)
   if(m.retrieval&&m.attendants[m.retrieval.child])contain(m.attendants[m.retrieval.child],1.75)
-  return {x,z,distance,fov,eye:distance*sin,offset:distance*cos}
+  return {x,z,distance,fov,facing,eye:distance*sin,offset:distance*cos*facing}
 }
 export function projectTop(lens:ReturnType<typeof overhead>,aspect:number,p:Point){
-  const y=p.y??0,dz=p.z-lens.z
+  const y=p.y??0,dz=(p.z-lens.z)*lens.facing
   const half=(lens.distance-dz*cos-y*sin)*Math.tan(lens.fov*Math.PI/360)
-  return {x:.5+.5*(p.x-lens.x)/(half*aspect),y:.5-.5*(y*cos-dz*sin)/half}
+  return {x:.5+.5*(p.x-lens.x)*lens.facing/(half*aspect),y:.5-.5*(y*cos-dz*sin)/half}
 }

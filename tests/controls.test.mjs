@@ -527,3 +527,21 @@ test('Entraînement · une direction et des boutons tenus à la validation ne la
     assert.equal(controls.read().x,-1)
   }
 })
+
+test('Mi-temps • chaque direction suit la caméra, menus et penalties gardent leurs axes',()=>{
+  const m={owner:-1,secondHalf:false}
+  key('ArrowRight')
+  assert.equal(controls.read(m).x,1)
+  m.secondHalf=true
+  assert.equal(controls.read(m).x,-1)
+  up('ArrowRight')
+  pads=[gamepad('DualSense')]
+  pads[0].axes[1]=-1
+  const moved=controls.read(m)
+  assert.equal(moved.z,1)
+  assert.equal(moved.navY,-1)
+  m.shootout=true
+  assert.equal(controls.read(m).z,-1)
+  m.shootout=false;m.penaltyActive=true
+  assert.equal(controls.read(m).z,-1)
+})

@@ -34,3 +34,21 @@ test('Les deux actifs, un ballon aérien et les lignes extrêmes restent dans la
     }
   }
 })
+
+test('Mi-temps • chaque équipe change de côté à l’écran, les deux joueurs restent dans le cadre',()=>{
+  for(const rule of ['timed','mini']){
+    const g=new Match({rule,control:'team',difficulty:1,duo:'versus'})
+    const a=g.players[g.active],b=g.players[g.secondActive]
+    a.x=-8;a.z=5;b.x=9;b.z=-3
+    for(const aspect of [.5,1.5,2.18]){
+      for(const second of [false,true]){
+        g.secondHalf=second
+        const lens=overhead(g,aspect)
+        const positions=[a,b].map(p=>projectTop(lens,aspect,p))
+        for(const {x,y} of positions)assert.ok(x>0&&x<1&&y>0&&y<1)
+        assert.equal(positions[0].x>positions[1].x,second)
+        assert.equal(positions[0].y<positions[1].y,second)
+      }
+    }
+  }
+})
