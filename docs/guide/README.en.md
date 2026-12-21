@@ -24,7 +24,7 @@ Select **Two players** next to **Play**.
 
 - **Same Wi-Fi** opens by default when no controller is detected. Select **Create game** on one device. On the other, select **Join** or scan the QR code. Then each player picks a team. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
 - **Online** pairs you with a stranger. Select **Find an opponent** to warm up with your teammates on an open pitch, with no score or timer. Once you connect, pick your team.
-- **On this device** lets two people play offline and opens automatically when a controller is detected. With one controller, P1 uses the keyboard and P2 uses the controller. With two controllers, each player gets one. Choose both teams on the home screen first.
+- **On this device** lets two people play offline and opens automatically when a controller is detected. With one controller, P1 uses the keyboard and P2 uses the controller. With two controllers, each player gets one. Select **Choose teams and pitch**, adjust the match setup, then select **Start match**.
 
 While searching, select **Play vs AI** (Enter, L2 or LT) to start a solo match right away. **Back** (Esc or the pause button) takes you to the **Online** tab. Both actions cancel the search. If the connection fails, select **Retry** (R, L3 or LS) to keep warming up while you search again.
 
@@ -91,10 +91,19 @@ Tap the hand icon to show or hide touch controls. In **Controls**, adjust the bu
 
 ## Match rules
 
+These are the default rules.
+
 | Mode | Pitch | Goals | How the match ends |
 | --- | --- | --- | --- |
 | La Santé | 42 × 24 m | 5.80 × 2.60 m, with keepers | Three minutes of playing time. A draw goes to penalties. |
 | Petit Goal | 36 × 20 m | 1.65 × 0.85 m, no keepers | First to three goals wins. Otherwise the score at three minutes stands, including a draw. |
+
+On the home screen, select the mode and press Enter, Cross or A, or tap the gear. Use left and right to adjust values. **Apply** saves settings per mode on this device. **Reset** restores the defaults.
+
+- Set the match length from 1:30 to 8:00 in 30-second steps. **Half-time** splits it into equal periods. The clock counts down each period. The teams switch ends at the break.
+- Set **Goals to win** from 2 to 10. First to the target wins. Tap **Match length** to turn off the timer. At least one limit stays active.
+- **Extra time** adds 30 seconds if tied. **Penalties** breaks a remaining tie. In Petit Goal, one player from each trio puts on gloves for a full-size shootout.
+- In the [Neighbourhood Cup](../coupe.md), use the gear before the draw. Tied matches always go to penalties if needed.
 
 ### Your first kick-off
 
@@ -128,7 +137,7 @@ When the ball goes out, the player taking the restart collects it if it’s with
 
 ### Penalty shootouts
 
-If **La Santé** is level after three minutes, a coin toss decides who kicks first. Drag names to change the order. Each side gets three kicks from seven metres. The shootout ends as soon as one side has an unbeatable lead.
+A coin toss decides who kicks first in a shootout. Drag names to change the order. Each side gets three kicks from seven metres. The shootout ends as soon as one side has an unbeatable lead.
 
 If the scores are still level, each side takes one kick per round until one side wins. In a regular match, a tie after ten kicks each stands as a draw. In the **Neighbourhood Cup**, the shootout continues until there’s a winner.
 

@@ -24,7 +24,10 @@ import './matchday.css'
 import './signboard.css'
 import './pauseRoster.css'
 import './course.css'
-import { matchBoard, pauseActions, remaining, type Source } from './signboard'
+import {matchRules,sameRules,type MatchRules,type Rule} from './matchRules'
+import {MatchSettings,ruleSummary,rulesIcon} from './ui/matchSettings'
+import './ui/matchSettings.css'
+import { matchBoard, pauseActions, matchClock, type Source } from './signboard'
 import { Practice, ComboPractice, drills, lessons, freePlay } from './training'
 import { DefencePractice } from './defence'
 import { course, mountPicker } from './course'
@@ -152,6 +155,24 @@ function changeCamera(next:number){view=next;keepCamera(view,store);lens()}
 el('camera').onclick=()=>changeCamera((view+1)%3)
 lens()
 let menuDirty=true, menuTime=0
+const settingsDesk=new MatchSettings()
+function storedRules(rule:Rule){
+  try{return matchRules(rule,JSON.parse(pref('rules.'+rule)??'{}'))}catch{return matchRules(rule)}
+}
+const formats={timed:storedRules('timed'),mini:storedRules('mini')}
+const descriptionFor=(mode:Rule,rules:MatchRules)=>sameRules(rules,matchRules(mode))
+  ?modes[mode==='mini'?PETIT_GOAL:DEFAULT][2]:ruleSummary(rules)
+const editRules=el('editRules')
+editRules.innerHTML=rulesIcon
+editRules.onclick=e=>{
+  e.stopPropagation()
+  const initial=modes[index][0]
+  settingsDesk.open(initial,formats[initial],false,(rule,rules)=>{
+    formats[rule]=rules
+    save('rules.'+rule,JSON.stringify(rules))
+    change(0,rule===initial?0:1)
+  },()=>{controls.clear(true);focusHome('rules')},formats)
+}
 function change(row:number,delta:number){
   if(row===0&&delta){
     index=(index+delta+modes.length)%modes.length
@@ -160,8 +181,11 @@ function change(row:number,delta:number){
     locationLabel()
   }
   if(row===1)difficulty=(difficulty+delta+3)%3
-  const [rule,title,description]=modes[index]
-  set('rule',title);set('desc',description)
+  const [rule,title]=modes[index]
+  set('rule',title);set('desc',descriptionFor(rule,formats[rule]))
+  editRules.title=bi('Règles du match','Match rules')
+  editRules.setAttribute('aria-label',editRules.title)
+  editRules.classList.toggle('custom',!sameRules(formats[rule],matchRules(rule)))
   const keepers=rule==='timed'
   displayPlayer.arrange(keepers)
   set('teamSize',keepers?bi('3 de champ + 1 gardien','3 outfield + 1 keeper'):bi('3 de champ · Sans gardien','3 outfield · No keeper'))
@@ -197,13 +221,14 @@ change(0,0)
 locationLabel()
 pitchLabel()
 el('clubs').onclick=()=>clubs.open()
-type CupTicket={squads:[number,number],stadium:Match['stadium']['id'],level:MatchOptions['difficulty'],round:number,recorded:boolean}
+type CupTicket={rule:Rule,rules:MatchRules,squads:[number,number],stadium:Match['stadium']['id'],level:MatchOptions['difficulty'],round:number,recorded:boolean}
 let ticket:CupTicket|undefined
 const cup=new CupDesk({
+  settings:(mode,rules,apply)=>settingsDesk.open(mode,rules,true,apply,()=>controls.clear(true)),
   reset(){controls.clear();menuDirty=true},
   reduced:()=>preferences.motion,
   play(run,away){
-    ticket={squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:cupStage(run),recorded:false}
+    ticket={rule:run.rule,rules:run.rules,squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:cupStage(run),recorded:false}
     setSquads(run.team,away)
     cupLight=periods[Math.max(0,ticket.round-1)]
     updateLight()
@@ -218,7 +243,7 @@ function backToCup(){
 const parade=new Victory(backToCup)
 const prelude=new CupIntro()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
-for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
+for(const b of document.querySelectorAll<HTMLButtonElement>('#rules [data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
 function homeTabOrder(active:boolean){
   // Les crédits précèdent la barre d’outils dans le DOM. En accueil, grouper
   // les actions avant les liens, puis laisser Tab sortir du jeu normalement.
@@ -264,6 +289,7 @@ el('prev').onclick=()=>showPlayer(-1)
 el('next').onclick=()=>showPlayer(1)
 function nav(x:number,y:number,confirm:boolean){
   if(state==='home'){
+    if(homeItem==='rules'&&confirm){editRules.click();return}
     const items=homeItems.filter(id=>!el(id).hidden&&!el(id).matches(':disabled'))
     const action=navigateHome(homeItem,x,y,confirm,items)
     if('focus' in action)focusHome(action.focus)
@@ -339,6 +365,7 @@ window.addEventListener('pointerdown',event=>{
   if(state==='play' && game.retrieval && !(event.target as Element)?.closest('button,[data-action],#stick,#duoStick'))skipReturn=true
 })
 window.addEventListener('keydown',e=>{
+  if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
   if(parade.active){parade.key(e);return}
   if(state==='play'&&ends.step==='results'&&!e.repeat){
@@ -486,7 +513,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyT')el('again').click()
   if(e.code==='KeyR')el('skip').click()
 })
-function openMatch(rematch=false,direct=false){
+function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   endPractice()
   if(!ready || !duo.mode&&document.body.classList.contains('boot'))return
   practiceKicks=direct||rematch&&practiceKicks
@@ -494,7 +521,8 @@ function openMatch(rematch=false,direct=false){
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
   game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
-    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?'timed':modes[index][0],
+    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?.rule??modes[index][0],
+    rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
@@ -503,7 +531,7 @@ function openMatch(rematch=false,direct=false){
   if(practiceKicks)audio.start(game)
   else if(ticket&&prelude.start(game,preferences.motion,inputType()))count=2.15
   else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
-  else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>modes[index][2],game.stadium)
+  else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
   duo.leave();endPractice();demonstration(false);audio.stop()
@@ -662,7 +690,13 @@ function hud(target=-1){
   const title=ticket?stageName(ticket.round):modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
   set('timer',shootout?bi('Pénos  ','Pens  ')+game.penaltyScore.join(' – ')+bi('   ·   Tir ','   ·   Kick ')+
     Math.min(ticket?Infinity:10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
-    title+'  ·  '+remaining(game.time))
+    title+'  ·  '+matchClock(game))
+  const interval=el('matchInterval')
+  interval.hidden=game.interval<=0
+  if(game.interval>0){
+    set('periodTitle',game.extraTime?bi('Prolongation','Extra time'):bi('Mi-temps','Half-time'))
+    set('periodNote',(game.extraTime?bi('30 secondes','30 seconds'):bi('Changement de camp','Switch ends'))+'  ·  '+Math.ceil(game.interval))
+  }
   const action=restart?restartNames()[restart]:''
   const device=inputType(),phone=device==='touch'
   const key=glyph(device,'shoot'),move=glyph(device,'move')
@@ -778,7 +812,7 @@ function device(){
 }
 device()
 const duo=new Duo(controls,{
-  choices:()=>({rule:index,level:difficulty,fixture:selectedFixture()}),
+  choices:()=>({rule:index,rules:formats[modes[index][0]],level:difficulty,fixture:selectedFixture()}),
   chooseLocal:done=>clubs.open(done),
   device:inputType,
   warmup:settings=>{
@@ -799,7 +833,7 @@ const duo=new Duo(controls,{
     applyFixture(settings.fixture)
     locationLabel()
     change(0,0)
-    openMatch()
+    openMatch(false,false,settings.rules)
     return game
   },
   pause:stop=>{
@@ -824,7 +858,9 @@ for(const id of ['rules','levels']){
     if(button.dataset.level)button.id='level-'+button.dataset.level
   }
 }
-el('rules').setAttribute('aria-describedby','rule')
+el('rules').setAttribute('aria-describedby','rule desc editRules')
+el('rules').setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Enter Space')
+el('rules').setAttribute('aria-haspopup','dialog')
 homeTabOrder(true)
 function advanceShow(){
   if(film.replay){film.skip();duo.skip(game)}
@@ -964,6 +1000,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     const dt=Math.min(.08,delta)*(game.rush&&state==='play'?RUSH_RATE:1)
     const input=controls.read(game,performance.now(),duo.primarySeat)
     input.pick=touched;touched=undefined
+    if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
     if(prelude.active){
       prelude.frame(scene,game,input,dt,inputType(),audio)

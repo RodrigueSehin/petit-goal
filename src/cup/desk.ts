@@ -4,6 +4,8 @@ import {stadiumById} from '../stadiums.ts'
 import {bi,onLanguageChange} from '../i18n.ts'
 import type {ControlsState} from '../controls.ts'
 import type {Match,MatchOptions} from '../match.ts'
+import {matchRules,type MatchRules,type Rule} from '../matchRules.ts'
+import {rulesIcon,ruleSummary} from '../ui/matchSettings.ts'
 import {advanceCup,awards,cupStage,cupStadium,currentGame,drawCup,loadCup,saveCup,type Cup,type CupGame} from './competition.ts'
 import {localAsset} from '../streams.ts'
 const trophy=localAsset('cup/trophy.webp'),spin=localAsset('cup/spin.webp')
@@ -11,7 +13,10 @@ import './desk.css'
 
 type Level=MatchOptions['difficulty']
 type Page='pick'|'tree'|'recap'|'records'|'quit'
-type Hooks={play:(run:Cup,away:number)=>void,reset:()=>void,reduced:()=>boolean}
+type Hooks={
+  play:(run:Cup,away:number)=>void,reset:()=>void,reduced:()=>boolean
+  settings?:(rule:Rule,rules:MatchRules,apply:(rule:Rule,rules:MatchRules)=>void)=>void
+}
 const title=()=>bi('Coupe des Quartiers','Neighbourhood Cup')
 const roundNames=()=>[bi('Huitièmes de finale','Round of 16'),bi('Quarts de finale','Quarter-finals'),bi('Demi-finales','Semi-finals'),bi('Finale','Final')]
 export const stageName=(round:number)=>[bi('Huitième de finale','Round of 16'),bi('Quart de finale','Quarter-final'),bi('Demi-finale','Semi-final'),bi('Finale','Final')][round]
@@ -29,6 +34,11 @@ const clubRow=(g:CupGame,id:number,i:number,me:number)=>{
     ${id<0?'<i></i>':badge(squads[id])}<span>${id<0?'—':squads[id].short}</span>
     ${mine?marker(bi('Toi','You')):''}
     ${g.pens?`<small title="${bi('Tirs au but','Penalties')}">(${g.pens[i]})</small>`:''}<b>${g.score?.[i]??''}</b></div>`
+}
+
+function formatRules(rule:Rule,rules:MatchRules){
+  const mode=rule==='mini'?'Petit Goal':'La Santé'
+  return mode+' · '+(rules.seconds?'':bi('Sans chrono · ','No timer · '))+ruleSummary(rules)
 }
 
 function venue(c:Cup,r:number,g:CupGame){
@@ -93,6 +103,8 @@ export class CupDesk{
   private from:Page='pick'
   private team=0
   private level:Level=1
+  private rule:Rule='timed'
+  private rules=matchRules(this.rule,undefined,true)
   private saved=true
   private hooks:Hooks
   constructor(hooks:Hooks){
@@ -175,6 +187,15 @@ export class CupDesk{
       this.updatePick()
       return
     }
+    if(act==='settings'&&this.page==='pick'){
+      this.hooks.settings?.(this.rule,{...this.rules},(rule,rules)=>{
+        this.rule=rule
+        this.rules=matchRules(rule,rules,true)
+        this.root.querySelector('#cupRules')!.textContent=formatRules(this.rule,this.rules)
+        btn.focus({preventScroll:true})
+      })
+      return
+    }
     if(act==='prevRound'||act==='nextRound'){
       const tree=this.root.querySelector<HTMLElement>('.cupTree')!
       const [a,b]=tree.querySelectorAll('section')
@@ -195,7 +216,7 @@ export class CupDesk{
       this.page='pick'
     }
     if(act==='draw'){
-      this.book=drawCup(this.book,this.team,this.level)
+      this.book=drawCup(this.book,this.team,this.level,Math.random,this.rule,this.rules)
       this.save()
       this.page='tree'
     }
@@ -238,7 +259,7 @@ export class CupDesk{
       <h2>${status}</h2><span>${title()} · ${levels()[c.difficulty]}</span>
       <button data-act="nextRound" aria-label="${bi('Tour suivant','Next round')}">${symbol('chevron')}</button></div>
       ${bracket(c,draw)}
-      <div class="cupNext"><div>${info}<small>${ground?ground.name+' · '+ground.city+' · '+bi('3 min · Pénos si nul','3 min · Pens if tied'):bi('Vainqueur de la coupe','Cup winners')}</small></div>
+      <div class="cupNext"><div>${info}<small>${ground?ground.name+' · '+ground.city+' <span>'+formatRules(c.rule,c.rules)+'</span>':bi('Vainqueur de la coupe','Cup winners')}</small></div>
         ${next?`<button class="cupGo" data-act="play">${bi('Jouer','Play')} ${arrow}</button>`:
         `<button class="cupGo" data-act="recap">${bi('Mon parcours','My run')} ${arrow}</button>`}
       </div></div>`
@@ -271,7 +292,10 @@ export class CupDesk{
       <p class="cupLead">${squads[c!.team].name} · ${victory?title():bi('Élimination en ','Out in the ')+stageName(cupStage(c!)).toLowerCase()}</p>
       ${recap(c!)}<button class="cupGo" data-act="new">${bi('Nouvelle coupe','New cup')} ${arrow}</button></div>`
     const other=page==='tree'?(c?.champion===null?`<button data-act="quit">${bi('Abandonner','Withdraw')}</button>`:`<button data-act="new">${bi('Nouvelle coupe','New cup')}</button>`):''
-    const top=page==='records'||page==='quit'?'':`${other}<button data-act="records">${icon} ${bi('Palmarès','Records')}</button>`
+    const label=bi('Réglages de la coupe','Cup settings')
+    const settings=page==='pick'&&this.hooks.settings?
+      `<button data-act="settings" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-describedby="cupRules">${rulesIcon}</button>`:''
+    const top=page==='records'||page==='quit'?'':`${other}${settings}<button data-act="records">${icon} ${bi('Palmarès','Records')}</button>`
     root.innerHTML=`<div class="cupWorld" aria-hidden="true"><div class="cupGlow"></div><div class="cupHills"></div></div>
       <div class="cupWrap">
        <nav><button data-act="back">${back} ${page==='pick'||page==='tree'&&c?.champion===null?bi('Accueil','Home'):bi('Retour','Back')}</button>
@@ -280,9 +304,9 @@ export class CupDesk{
        <div class="cupHero" aria-hidden="true"><div class="cupLight"></div>
         <img src="${quiet?trophy:spin}" alt="">
         <div class="cupBase"></div></div></div>
-       <div class="cupFoot">${!this.saved?bi('Stockage indisponible · Garde cet onglet ouvert','Storage unavailable · Keep this tab open'):
-       page==='pick'?bi('La Santé · 3 min · Pénos si nul · Stades aléatoires','La Santé · 3 min · Pens if tied · Random venues'):
-       page==='tree'&&c?.champion===null?bi('Sauvegarde après chaque match','Saved after each match'):title()}</div>
+       <div class="cupFoot">${page==='pick'?`<span id="cupRules" aria-live="polite">${formatRules(this.rule,this.rules)}</span> · ${bi('Stades aléatoires','Random venues')}`:
+       !this.saved?'':page==='tree'&&c?.champion===null?bi('Sauvegarde après chaque match','Saved after each match'):title()}
+       ${this.saved?'':`<div role="status">${bi('Stockage indisponible · Garde cet onglet ouvert','Storage unavailable · Keep this tab open')}</div>`}</div>
       </div>`
     const hero=root.querySelector<HTMLImageElement>('.cupHero img')!
     if(!quiet)hero.onerror=()=>{hero.onerror=null;hero.src=trophy}

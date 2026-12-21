@@ -189,6 +189,8 @@ for(const count of [11,13])test('Coupe · reprise du tableau à huit et du palma
   for(let round=0;round<3;round++)book=advanceCup(book,result(round),random)
   book=advanceCup(oldDraw(book,1),result(0),random)
   const old=structuredClone(book)
+  delete old.cup.rule
+  delete old.cup.rules
   old.records.titles.length=old.records.goals.length=count
   const text=store.value=JSON.stringify(old)
   const loaded=loadCup(store)
@@ -219,6 +221,68 @@ for(const count of [11,13])test('Coupe · reprise du tableau à huit et du palma
   assert.deepEqual(loadCup(store),fresh())
 })
 
+test('Coupe · le format choisi au tirage reste indépendant et les tirs au but sont obligatoires',()=>{
+  const store=memory(),random=seeded(17)
+  const standard=drawCup(fresh(),2,1,random).cup
+  assert.equal(standard.rule,'timed')
+  assert.deepEqual(standard.rules,{seconds:180,goals:0,halves:false,extra:false,penalties:true})
+  const mini=drawCup(fresh(),11,1,random,'mini').cup
+  assert.deepEqual(mini.rules,{...standard.rules,goals:3})
+  const choices={seconds:210,goals:4,halves:true,extra:true,penalties:false}
+  let book=drawCup(fresh(),11,2,random,'mini',choices)
+  const expected={...choices,penalties:true}
+  choices.goals=2
+  for(let round=0;round<4;round++){
+    assert.equal(book.cup.rule,'mini')
+    assert.deepEqual(book.cup.rules,expected)
+    assert.equal(advanceCup(book,result(round,[4,4],[3,2]),random),book)
+    assert.equal(advanceCup(book,result(round,[5,0]),random),book)
+    book=advanceCup(book,result(round,[1,1],[2,1]),random)
+    assert.ok(saveCup(book,store))
+    const stored=JSON.parse(store.value)
+    stored.cup.rules.penalties=false
+    store.value=JSON.stringify(stored)
+    assert.deepEqual(loadCup(store),book)
+    book=loadCup(store)
+    checkRound(book.cup,round)
+  }
+  assert.equal(book.cup.champion,11)
+  assert.equal(book.cup.gf,4)
+  assert.deepEqual(book.records.goals[11],[4,0,0,0])
+})
+
+test('Coupe · même cible pour tous les matchs simulés, avec et sans chrono',()=>{
+  for(const rule of ['mini','timed'])for(const seconds of [0,90,480]){
+    const store=memory(),book=drawCup(fresh(),0,1,seeded(45),rule,{seconds,goals:2})
+    if(!seconds){
+      assert.equal(advanceCup(book,result(0,[1,0])),book)
+      assert.equal(advanceCup(book,result(0,[0,0],[1,0])),book)
+    }
+    // Tous les tirs cadrés entrent. La première équipe à deux buts s'arrête.
+    const next=advanceCup(book,result(0,[0,2]),()=>0)
+    for(const g of next.cup.rounds.flat()){
+      assert.equal(Math.max(...g.score),2)
+      assert.ok(Math.min(...g.score)<2)
+      assert.equal(g.pens,null)
+    }
+    assert.ok(saveCup(next,store))
+    assert.deepEqual(loadCup(store),next)
+  }
+})
+
+test('Coupe · les autres matchs jouent le temps choisi puis la prolongation en cas de nul',()=>{
+  const played=(seconds,extra)=>{
+    const book=drawCup(fresh(),1,2,seeded(3),'timed',{seconds,extra})
+    return advanceCup(book,result(0),()=>0).cup.rounds[0].filter(g=>g.a!==1&&g.b!==1)
+  }
+  const short=played(90,false),normal=played(180,false),extended=played(180,true)
+  for(const [i,g] of normal.entries()){
+    assert.ok(g.pens&&extended[i].pens)
+    assert.ok(short[i].score[0]<g.score[0])
+    assert.ok(g.score[0]<extended[i].score[0])
+  }
+})
+
 test('Coupe · stockage indisponible ou corrompu, récupération du palmarès intact',()=>{
   const blocked={getItem(){throw Error()},setItem(){throw Error()}}
   const book=advanceCup(drawCup(fresh(),7,1,seeded(23)),result(0),seeded(17))
@@ -231,7 +295,7 @@ test('Coupe · stockage indisponible ou corrompu, récupération du palmarès in
     c=>c.stadiums[2]=c.stadiums[1],c=>c.stadiums[5]='?',c=>c.round=9,
     c=>c.rounds[0][2].winner=null,c=>c.rounds[1][1].b=-1,
     c=>c.rounds[2][0].score=[3,0],c=>c.goals=[0],c=>c.gf=500,
-    c=>c.rounds[0][1].score[0]=-1,c=>c.team=-1
+    c=>c.rounds[0][1].score[0]=-1,c=>c.team=-1,c=>c.rule='?'
   ]){
     const broken=structuredClone(book)
     damage(broken.cup)

@@ -24,7 +24,7 @@ Pour un face-à-face, choisis **Deux joueurs** à côté de **Jouer**.
 
 - **Même Wi-Fi** s’ouvre par défaut sans manette. Sur le premier appareil, touche **Créer une partie**. Sur le second, touche **Rejoindre** ou scanne le QR. Chacun choisit ensuite son équipe. Les invitations demandent Internet et un [service de mise en relation configuré](../reseau.md#hébergement).
 - **En ligne** te permet d’affronter un inconnu. Touche **Trouver un adversaire** et échauffe-toi avec tes coéquipiers, sans adversaire, score ni chrono. Dès que la connexion est établie, choisis ton club.
-- **Sur cet appareil** permet de jouer à deux hors connexion et s’ouvre dès que le jeu détecte une manette. Avec une manette, J1 joue au clavier et J2 à la manette. Avec deux manettes, chacun a la sienne. Choisis les équipes à l’accueil avant de lancer le match.
+- **Sur cet appareil** permet de jouer à deux hors connexion et s’ouvre dès que le jeu détecte une manette. Avec une manette, J1 joue au clavier et J2 à la manette. Avec deux manettes, chacun a la sienne. Sélectionne **Choisir les équipes et le terrain**, ajuste l’affiche proposée, puis choisis **Lancer le match**.
 
 Pendant la recherche, **Jouer contre l’IA** (Entrée, L2 ou LT) lance tout de suite une partie solo. **Retour** (Échap ou le bouton de pause) te ramène à l’onglet **En ligne**. Dans les deux cas, tu quittes la file d’attente. Si la connexion échoue, **Réessayer** (R, L3 ou LS) relance la recherche sans interrompre ton échauffement.
 
@@ -83,10 +83,19 @@ Brancher la manette en USB ou la jumeler en Bluetooth avant de jouer. Donner le 
 
 ### Les deux modes
 
+Voici les règles par défaut.
+
 | Mode | Terrain | Cages | Fin du match |
 | --- | --- | --- | --- |
 | La Santé | 42 × 24 m | 5,80 × 2,60 m, avec gardien | 3 minutes de jeu effectif, puis tirs au but en cas d’égalité. |
 | Petit Goal | 36 × 20 m | 1,65 × 0,85 m, sans gardien | La première équipe à 3 buts gagne. Sinon, le score à 3 minutes est définitif, même à égalité. |
+
+À l’accueil, sélectionne le mode et appuie sur Entrée, Croix ou A, ou touche l’engrenage. Les flèches gauche et droite changent les valeurs. **Appliquer** mémorise les règles pour ce mode sur cet appareil. **Par défaut** retrouve les réglages d’origine.
+
+- La durée totale va de 1 min 30 à 8 min, par pas de 30 s. Active **Mi-temps** pour jouer deux périodes égales. Le chrono indique le temps restant dans la période. Les équipes changent de côté à la pause.
+- Active **Buts pour gagner** et choisis de 2 à 10 buts. Le premier à atteindre la cible gagne. Pour jouer sans chrono, touche **Temps de jeu**. Le jeu conserve toujours au moins une condition de fin.
+- Si le score est nul à la fin du chrono, **Prolongation** ajoute 30 s. **Tirs au but** départage ensuite les équipes à égalité. En Petit Goal, un joueur de chaque trio enfile les gants pour la séance sur grand but.
+- En [Coupe des Quartiers](../coupe.md), utilise l’engrenage avant le tirage. Les tirs au but en cas d’égalité restent obligatoires.
 
 Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Avec les équipes de départ, Yvan et Brice gardent les cages. Le jeu choisit des couleurs distinctes pour les maillots de champ et les gardiens.
 
@@ -100,7 +109,7 @@ Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardie
 
 Chaque joueur a sa spéciale. Maintiens **Tir** pendant 0,58 s, ou 0,25 s pour le *Bico* de Zeca. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](../specials.md).
 
-**Tirs au but.** Dans La Santé, si les deux équipes sont à égalité après trois minutes, le tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, un match simple reste nul. En Coupe des Quartiers, la séance continue jusqu’à la victoire d’une équipe. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
+**Tirs au but.** Au début de la séance, un tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, un match simple reste nul. En Coupe des Quartiers, la séance continue jusqu’à la victoire d’une équipe. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
 
 **Duels et remises.** Un tacle ne provoque ni carton ni penalty. Pour récupérer le ballon, cherche l'ouverture sur le côté. Le dos du porteur protège la balle. Quand tu as le ballon, utilise Changer juste avant le contact pour sauter ou faire un crochet. À la sortie, les ramasseurs renvoient la balle. Changer accélère la remise. À la touche, vise puis utilise Passe ou Tir pour choisir la profondeur. [Voir les gestes](../regles08.md).
 

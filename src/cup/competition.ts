@@ -2,6 +2,7 @@ import {squads,techniqueClub} from '../squads.ts'
 import {catalog} from '../specials/catalog.ts'
 import {STADIUMS,stadiumById,type StadiumId} from '../stadiums.ts'
 import {verdict} from '../shootout/series.ts'
+import {EXTRA_SECONDS,matchRules,type MatchRules,type Rule} from '../matchRules.ts'
 
 type Pair=[number,number]
 type Score={score:Pair;pens?:Pair|null}
@@ -10,6 +11,7 @@ export type CupResult=Score&Stats&{round?:number}
 export type CupGame={a:number;b:number;score:Pair|null;pens:Pair|null;winner:number|null}
 export type Cup=Stats&{
   team:number;difficulty:0|1|2;round:number;champion:number|null
+  rule:Rule;rules:MatchRules
   stadiums:StadiumId[];rounds:CupGame[][];gf:number;ga:number
 }
 export type CupRecords={
@@ -43,11 +45,12 @@ const teamCount=roundSizes[0]*2
 // Les coupes à huit équipes déjà commencées reprennent en quarts (étape 1).
 export const cupStage=(cup:Cup,round=cup.round)=>roundSizes.length-cup.rounds.length+round
 
-export function drawCup(book:CupBook,team:number,difficulty:Cup['difficulty'],random=Math.random):CupBook{
-  if(!club(team)||![0,1,2].includes(difficulty))throw new RangeError('Tirage invalide')
+export function drawCup(book:CupBook,team:number,difficulty:Cup['difficulty'],random=Math.random,
+  rule:Rule='timed',rules?:Partial<MatchRules>):CupBook{
+  if(!club(team)||![0,1,2].includes(difficulty)||!['timed','mini'].includes(rule))throw new RangeError('Tirage invalide')
   const teams=draw(squads.map(s=>s.id).filter(id=>id!==team),teamCount-1,random)
   teams.splice(Math.floor(random()*teamCount),0,team)
-  const cup:Cup={team,difficulty,round:0,champion:null,
+  const cup:Cup={team,difficulty,rule,rules:matchRules(rule,rules,true),round:0,champion:null,
     stadiums:draw(STADIUMS.map(s=>s.id),teamCount-1,random),
     rounds:roundSizes.map((count,r)=>Array.from({length:count},(_,i)=>r?emptyGame():emptyGame(teams[i*2],teams[i*2+1]))),
     gf:0,ga:0,goals:zero(),assists:zero(),points:zero(),saves:0}
@@ -67,9 +70,12 @@ export function cupStadium(cup:Cup,round:number,g:CupGame):StadiumId{
   return cup.stadiums[first+cup.rounds[round].indexOf(g)]
 }
 
-function validScore({score,pens}:Score){
-  return counts(score,2)&&(score[0]===score[1]
-    ? !!pens&&counts(pens,2)&&pens[0]!==pens[1] : pens==null)
+function validScore({score,pens}:Score,{seconds,goals}:MatchRules){
+  if(!counts(score,2))return false
+  const high=Math.max(...score)
+  if((goals&&high>goals)||(!seconds&&high!==goals))return false
+  return score[0]===score[1]
+    ? (!goals||high<goals)&&!!pens&&counts(pens,2)&&pens[0]!==pens[1] : pens==null
 }
 
 function finish(game:CupGame,{score,pens}:Score):CupGame{
@@ -94,21 +100,40 @@ function shootout(random:()=>number):Pair{
 // Pas de classement fixe des clubs. Le terrain et le profil des spéciales
 // modulent les occasions de chaque camp selon les mêmes règles.
 const styles=squads.map(s=>catalog.filter(move=>move.team===techniqueClub(s.id)).map(move=>move.kind))
-function simulate(game:CupGame,id:StadiumId,random:()=>number):Score{
+function simulate(game:CupGame,id:StadiumId,{rule,rules}:Cup,random:()=>number):Score{
   const ground=stadiumById(id)
   function attack(team:number,opponent:number){
     const ours=styles[team],theirs=styles[opponent]
     const chance=.24*ground.run+(squads[team].home===id ? .02 : 0)-(theirs.includes('defence') ? .02 : 0)
-    let goals=0
-    for(let i=0;i<6;i++)if(random()<chance)goals++
-    // Une occasion spéciale. Les passes profitent des sols rapides, les
-    // dribbles des sols lents. Une parade spéciale réduit la conversion.
     const move=ground.b<1.6?'pass':'dribble'
     const bonus=ours.filter(k=>k===move||k==='shot').length*.035
-    if(random()<.36+bonus-(theirs.includes('keeper') ? .055 : 0))goals++
-    return goals
+    const special=.36+bonus-(rule==='timed'&&theirs.includes('keeper') ? .055 : 0)
+    return {chance,special}
   }
-  const score:Pair=[attack(game.a,game.b),attack(game.b,game.a)]
+  const sides=[attack(game.a,game.b),attack(game.b,game.a)],score:Pair=[0,0]
+  // Sans chrono on tire directement l'auteur de chaque but. Même avec une
+  // source aléatoire constante, une équipe atteint forcément la cible.
+  if(!rules.seconds){
+    const [a,b]=sides.map(s=>6*s.chance+s.special)
+    while(score[0]<rules.goals&&score[1]<rules.goals)score[random()*(a+b)<a?0:1]++
+    return {score}
+  }
+  // Une occasion par équipe toutes les 30 s et une spéciale par tranche de
+  // trois minutes. Le premier à atteindre la cible gagne immédiatement.
+  function period(seconds:number){
+    const special=Math.floor(random()*6)
+    for(let i=0;i<seconds/30;i++){
+      const first=random()<.5?0:1
+      for(let shot=0;shot<(i%6===special?4:2);shot++){
+        const side=(first+shot)%2,attempt=sides[side]
+        if(random()>=(shot<2?attempt.chance:attempt.special))continue
+        score[side]++
+        if(score[side]===rules.goals)return
+      }
+    }
+  }
+  period(rules.seconds)
+  if(rules.extra&&score[0]===score[1])period(EXTRA_SECONDS)
   return {score,pens:score[0]===score[1]?shootout(random):null}
 }
 
@@ -118,7 +143,7 @@ export function advanceCup(book:CupBook,result:CupResult,random=Math.random):Cup
   const old=book.cup
   if(!old||old.champion!==null||result.round!==undefined&&result.round!==old.round)return book
   const mine=currentGame(old)
-  if(!mine||!validScore(result)||!validStats(result,result.score[0]))return book
+  if(!mine||!validScore(result,old.rules)||!validStats(result,result.score[0]))return book
   const order=(pair:Pair):Pair=>mine.a===old.team?[...pair]:[pair[1],pair[0]]
   const played=finish(mine,{score:order(result.score),pens:result.pens&&order(result.pens)})
   const won=played.winner===old.team
@@ -131,7 +156,7 @@ export function advanceCup(book:CupBook,result:CupResult,random=Math.random):Cup
   // Une défaite clôt aussi les tours restants pour attribuer la coupe.
   const final=old.rounds.length-1
   for(let r=old.round;r<=final;r++){
-    const games=cup.rounds[r].map(g=>g===mine?played:finish(g,simulate(g,cupStadium(cup,r,g),random)))
+    const games=cup.rounds[r].map(g=>g===mine?played:finish(g,simulate(g,cupStadium(cup,r,g),cup,random)))
     cup.rounds[r]=games
     if(r===final){
       cup.champion=games[0].winner
@@ -196,7 +221,7 @@ function validCup(c:Cup){
         if(g.score!==null||g.pens!==null||g.winner!==null)return false
         continue
       }
-      if(!g.score||g.pens===undefined||!validScore({score:g.score,pens:g.pens})||
+      if(!g.score||g.pens===undefined||!validScore({score:g.score,pens:g.pens},c.rules)||
         g.winner!==finish(g,{score:g.score,pens:g.pens}).winner)return false
       if(ours){
         gf+=g.score[g.a===c.team?0:1]
@@ -222,7 +247,13 @@ export function loadCup(storage?:Pick<Storage,'getItem'>):CupBook{
       }
     }
     if(validRecords(data?.records)){
-      const cup=validCup(data.cup)?data.cup:null
+      // Les anciennes coupes utilisaient toutes La Santé avec un chrono de 3 min.
+      const c=data.cup
+      if(c&&typeof c==='object'){
+        if(c.rule===undefined)c.rule='timed'
+        c.rules=matchRules(c.rule,c.rules,true)
+      }
+      const cup=c&&(c.rule==='timed'||c.rule==='mini')&&validCup(c)?c:null
       return {cup,records:data.records}
     }
   }catch{/* L'accès au stockage peut être bloqué par le navigateur. */}

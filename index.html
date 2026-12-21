@@ -155,6 +155,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
           <div class="fixtureTitle"><svg><use href="#goal"/></svg><strong id="rule">La Santé</strong></div>
           <small id="teamSize">3 de champ + 1 gardien</small>
           <p id="desc">3 min au chrono. Égalité ? Pénos.</p>
+          <button id="editRules" aria-haspopup="dialog" aria-controls="matchSettings" aria-label="Règles du match"></button>
         </div>
         <button data-step="1" aria-label="Mode suivant"><svg><use href="#chevron"/></svg></button>
       </section>
@@ -216,6 +217,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
   <div id="restart"></div>
   <div class="score"><span>MBOMS <sup>TOI</sup></span><strong id="us">0</strong><strong id="them">0</strong><span>TÊTUS</span></div>
   <div id="timer"></div>
+  <div id="matchInterval" hidden role="status"><strong id="periodTitle"></strong><small id="periodNote"></small></div>
   <div id="meters" hidden><i id="combo0"></i><i id="combo1"></i></div><div id="teamAction" hidden><b></b></div><i id="offer" hidden aria-hidden="true"></i><i id="pointer"></i><i id="cyan" hidden aria-hidden="true"></i>
   <div id="tips"></div>
   <div id="liveInputs" hidden aria-hidden="true"></div>
