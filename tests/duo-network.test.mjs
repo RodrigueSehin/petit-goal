@@ -117,7 +117,7 @@ test('Petit Goal • le troisième but termine la rencontre sur les deux apparei
   }
 })
 
-for(const protocol of [5,6,7,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
+for(const protocol of [5,6,7,8,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
   const [a,b]=duo(t)
   a.pipe.attach({send:b.pipe.receive,close:noop})
   b.pipe.attach({send:a.pipe.receive,close:noop})
@@ -235,4 +235,13 @@ test('Une invitation perdue est renvoyée sans réinitialiser la sélection loca
   assert.equal(openings,1)
   assert.deepEqual(messages.map(p=>p.kind),['choose','choose'])
   assert.deepEqual(messages[0],messages[1])
+})
+
+test('Réseau • règles de l’hôte contrôlées avant d’ouvrir le match',()=>{
+  const setup={mode:'versus',rule:1,level:1,fixture:{home:11,away:12,ground:11},flipped:false}
+  const rules={seconds:480,halves:true,goals:4,extra:true,penalties:true}
+  assert.ok(validSetup({...setup,rules}))
+  for(const bad of [{seconds:89},{seconds:481},{goals:1},{goals:11},{seconds:0,goals:0},{extra:'yes'},{halves:1},{penalties:null}]){
+    assert.equal(validSetup({...setup,rules:{...rules,...bad}}),false)
+  }
 })

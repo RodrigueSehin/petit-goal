@@ -17,7 +17,7 @@ test('la charge adverse traverse la trame, même après inversion et perte de la
     const dt=host.techniques[player].charge
     charge.apply(host,holding,dt*.179,flipped)
     const bytes=packet(1)
-    assert.equal(bytes.byteLength,159)
+    assert.equal(bytes.byteLength,160)
     assert.ok(viewer.push(bytes,100))
     const draw=now=>viewer.draw(guest,now,.01,idle(),flipped?1:2)
     draw(200)
@@ -70,4 +70,20 @@ test('le tir de penalty reste masqué jusqu’à l’indice corporel',()=>{
   m.spot.committed=true
   decodePacket(g,framePacket(m,5,3))
   assert.equal(g.penaltyAim,1.5)
+})
+
+test('Réseau • seconde période, prolongation et horloge au maximum, aucune prédiction pendant la pause',()=>{
+  const host=create(),guest=create()
+  host.secondHalf=true;host.extraTime=true;host.interval=2.5
+  host.time=510
+  const view=new Playback(guest)
+  const bytes=framePacket(host,1,0)
+  assert.ok(view.push(bytes,100))
+  view.draw(guest,230,.02,{...idle(),x:1},2)
+  assert.deepEqual([guest.time,guest.interval,guest.secondHalf,guest.extraTime],[510,2.5,true,true])
+  const p=guest.players[guest.secondActive],expected=host.players[host.secondActive]
+  assert.ok(Math.abs(p.x-expected.x)<.001)
+  host.interval=0
+  assert.ok(decodePacket(guest,framePacket(host,2,0)))
+  assert.equal(guest.interval,0)
 })

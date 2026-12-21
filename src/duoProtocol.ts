@@ -1,16 +1,17 @@
 import { Match, RUSH_RATE, type MatchEvent, type Input, type RestartKind } from './match.ts'
 import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
+import { matchRules, sameRules, type MatchRules } from './matchRules.ts'
 import { modes } from './shootout/modes.ts'
 import { STADIUMS } from './stadiums.ts'
 import { squads } from './squads.ts'
 
-// Les terrains 11 à 15 et les équipes 11 à 15 sont inconnus des clients du protocole 7.
-export const PROTOCOL = 8
+// Les règles du match et la reprise après la mi-temps sont communes aux deux postes.
+export const PROTOCOL = 9
 export const GAME_VERSION = '0.9.0'
 export type Duel = 'versus'
 export type Setup = {
-  mode: Duel, rule: number, level: number, flipped: boolean,
+  mode: Duel, rule: number, level: number, flipped: boolean, rules?:MatchRules,
   fixture: { home: number, away: number, ground: number }
 }
 export type PeerInput = Input & { shootHeld: boolean }
@@ -21,6 +22,7 @@ export const validClub=(id:unknown)=>uint(id,squads.length-1)
 export function validSetup(v:unknown):v is Setup{
   const s=v as Partial<Setup> | null
   return !!(s && s.mode==='versus' && uint(s.rule,modes.length-1) && uint(s.level,2)
+    && (s.rules===undefined||s.rules&&sameRules(s.rules,matchRules(modes[s.rule!][0],s.rules)))
     && typeof s.flipped==='boolean' && s.fixture && validClub(s.fixture.home)
     && s.fixture.home!==s.fixture.away && validClub(s.fixture.away) && uint(s.fixture.ground,STADIUMS.length-1))
 }
@@ -80,7 +82,7 @@ const phases=['play','goal','end'] as const
 const restarts:(RestartKind|null)[]=[null,'throw','goalKick','corner','penalty']
 const roles=['active','secondActive','owner','receiver','scorer','goalPlayer','restartTeam','restartPlayer','thrower','keeper','boostPlayer'] as const
 const pairs=['score','penaltyScore','penaltyShots'] as const
-const header=55,playerBytes=13
+const header=56,playerBytes=13
 // Instantané complet et indépendant. Une perte ne casse jamais les suivants.
 // Vitesses du ballon en 1/3 m/s, des joueurs en 1/14 m/s, positions au millimètre.
 export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,flipped=false){
@@ -97,7 +99,7 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
   byte(PROTOCOL);wide(seq);wide(ack)
   byte(phases.indexOf(m.phase));byte(restarts.indexOf(m.restartKind))
   byte(+m.shootout|(+m.boosted<<1)|(+d.flight<<2)|(+d.caught<<3)|(+d.running<<4)|(+d.returning<<5)|(+d.pending<<6)|(m.rush?128:0))
-  view.setUint16(i,Math.round(m.time*120));i+=2
+  view.setUint16(i,Math.min(65535,Math.round(m.time*120)));i+=2
   for(const k of pairs){byte(m[k][0]);byte(m[k][1])}
   for(const k of roles)axis(m[k])
   byte(m.restartTime*40);byte(m.throwWindup*255);byte(m.throwTime*250);byte(m.missTime*100)
@@ -108,7 +110,8 @@ export function framePacket(m:Match,seq:number,ack:number,approach=0,round=0,fli
   const b=m.ball
   pos(b.x);pos(b.y);pos(b.z);axis(b.vx*3);axis(b.vy*3);axis(b.vz*3)
   byte(m.throwAim+1);byte(round%256)
-  byte(chargeByte(m,flipped)) // dernier octet réservé de l’en-tête
+  byte(chargeByte(m,flipped))
+  byte(+m.secondHalf*128+ +m.extraTime*64+Math.ceil(m.interval*20))
   i=header
   for(const p of m.players){
     pos(p.x);pos(p.z);axis(p.vx*14);axis(p.vz*14)
@@ -170,6 +173,10 @@ export function decodePacket(m:Match,bytes:ArrayBuffer){
   if(m.throwAim>=m.players.length)return null
   const round=byte()
   receiveCharge(m,byte())
+  const period=byte()
+  m.secondHalf=!!(period&128)
+  m.extraTime=!!(period&64)
+  m.interval=(period&63)/20
   i=header
   for(const p of m.players){
     p.x=pos();p.z=pos();p.vx=axis()/14;p.vz=axis()/14
@@ -238,7 +245,7 @@ export class Playback {
     // L'horloge du match reste régulière même si plusieurs paquets arrivent
     // ensemble. Elle s'arrête pendant les remises et les célébrations.
     const clock=this.preview.time*1000,prev=this.queue.at(-1),slow=packet.slow
-    const live=this.preview.phase==='play'&&!this.preview.restartKind&&!this.preview.penaltyActive
+    const live=this.preview.phase==='play'&&!this.preview.interval&&!this.preview.restartKind&&!this.preview.penaltyActive
     let stamp=now
     if(prev){
       // Le temps de jeu s'écoule à 60 % pendant une attaque d'équipe.
@@ -277,7 +284,7 @@ export class Playback {
     while(this.pending.length&&this.pending[0].seq<=packet.ack)this.pending.shift()
     const next=this.preview
     if(q.length>1&&decodePacket(next,q[1].bytes)&&game.phase===next.phase&&game.restartKind===next.restartKind&&
-       game.penaltyActive===next.penaltyActive){
+       !game.interval&&!next.interval&&game.secondHalf===next.secondHalf&&game.penaltyActive===next.penaltyActive){
       const mix=clamp((at-q[0].stamp)/Math.max(1,q[1].stamp-q[0].stamp),0,1)
       for(const p of game.players){
         const t=next.players[p.id]
@@ -300,7 +307,7 @@ export class Playback {
     // Prédiction strictement visuelle. Amortir la correction du propriétaire,
     // jamais celle du score, du tir ou d'une remise en jeu.
     const p=game.players[who===1?game.active:game.secondActive],c=this.correction
-    if(!p||game.phase!=='play'||game.restartKind||game.awaitingKickoff||game.shootout||game.penaltyActive||p.recovery>0||game.catchPose>0){
+    if(!p||game.phase!=='play'||game.interval||game.restartKind||game.awaitingKickoff||game.shootout||game.penaltyActive||p.recovery>0||game.catchPose>0){
       c.id=-1;return
     }
     const speed=(keys.sprint?5.8:4.35)*(game.owner===p.id?.9:1)
