@@ -247,10 +247,10 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
   if(f.u&&f.t>.5&&!caught){
     const incoming=!hit&&dir*b.vx>0&&dir*b.vx<15
     const lead=incoming?(sim.hip.x-b.x-dir*.055)/b.vx:0
-    if(hit&&f.t-age>.5&&volley||incoming&&lead<.22&&lead>-.18){
+    if((hit&&f.t-age>.5&&volley)||(incoming&&lead<.22&&lead>-.145)){
       const ball=hit?point:vec(b.x+b.vx*lead,b.y+b.vy*lead-4.905*lead*lead,b.z+b.vz*lead)
       const near=Math.hypot(ball.z-pose.z-dir*f.u*.43,ball.y-.45)
-      const weight=(hit?volley:ramp((.22-lead)/.18)*ramp((lead+.18)/.17))*ramp((.76-near)/.29)
+      const weight=(hit?volley:ramp((.22-lead)/.18)*ramp((lead+.145)/.14))*ramp((.76-near)/.29)
       if(weight)lateral={ball,weight}
     }
   }
