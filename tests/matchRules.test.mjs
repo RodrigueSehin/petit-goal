@@ -253,3 +253,22 @@ test('Petit Goal • les arrêts des deux gardiens de circonstance sont comptés
   assert.equal(m.pitch,SMALL_PITCH)
   assert.equal(m.hasKeepers,false)
 })
+
+test('Règles • la dernière parade compte avant la mi-temps, la prolongation et les tirs au but',()=>{
+  for(const team of [0,1])for(const speed of [12,22])for(const transition of ['halves','extra','penalties']){
+    const m=create('timed',{seconds:90,[transition]:true})
+    const id=team?5:2,keeper=m.players[id],dir=team?-1:1
+    m.owner=-1
+    m.lastKick=team?0:3
+    Object.assign(m.ball,{x:keeper.x+.28*dir,y:.8,z:0,vx:-speed*dir,vy:0,vz:0})
+    boundary(m,transition==='halves'?45:90)
+    assert.deepEqual(m.events,['save'])
+    assert.ok(transition==='penalties'?m.shootout:m.interval>0)
+    assert.equal(m.owner,-1)
+    assert.equal(m.report.data.saves[team],1)
+    assert.equal(m.report.data.points[id],1)
+    assert.equal(m.report.data.target[1-team],1)
+    m.update(.25)
+    assert.equal(result(m).stats[4][team],1)
+  }
+})

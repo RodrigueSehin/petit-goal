@@ -1,6 +1,7 @@
 import {lookBook} from '../wardrobe.ts'
 import type {Match,Side} from '../match.ts'
 import {EXTRA_SECONDS} from '../matchRules.ts'
+import {verdict} from '../shootout/series.ts'
 import {badge} from '../badges.ts'
 import {club,member,sideOf,matchShirts} from '../squads.ts'
 import {result} from './report.ts'
@@ -59,10 +60,12 @@ function score(m:Match){
 // subite et sont renseignées uniquement quand le tir est jugé.
 export function shotRows(m:Match){
   const history=m.series.history
-  const settled=history.length%2===0
-  const sudden=history.length>=6&&(!settled||m.penaltyScore[0]===m.penaltyScore[1])
-  const count=Math.min(10,Math.max(3,Math.ceil(history.length/2)+Number(sudden&&settled)))
-  const offset=Math.max(0,Math.ceil(history.length/2)+Number(sudden&&settled)-count)
+  // Un tir en vol figure déjà dans penaltyShots. Seules les paires
+  // terminées permettent de décider si une nouvelle paire sera jouée.
+  const pairs=history.length/2
+  const next=pairs>=3&&Number.isInteger(pairs)&&!verdict(m.penaltyScore,[pairs,pairs],m.options.cupRound!==undefined).over
+  const columns=Math.max(3,Math.ceil(pairs)+Number(next))
+  const count=Math.min(10,columns),offset=columns-count
   const rows=teams.map(side=>{
     const results=history.filter(s=>s.team===side)
     const dots=Array.from({length:count},(_,i)=>{

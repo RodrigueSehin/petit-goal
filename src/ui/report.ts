@@ -65,7 +65,7 @@ export class MatchReport{
     if(list.length>6)list.pop()
   }
 
-  private deadBall(){
+  deadBall(){
     this.assist=this.sender=this.special=this.shot=this.receivedBy=-1
     this.carryUntil=0
     this.intercept[0]=this.intercept[1]=-1
@@ -164,9 +164,6 @@ export class MatchReport{
         if(skill.kind==='dribble'||skill.id==='fake')this.carryUntil=m.time+.64
       }
     }
-    // Une passe interrompue par la mi-temps ne peut pas devenir décisive
-    // lors de l'engagement suivant.
-    if(m.interval)this.deadBall()
     for(let team=0;team<2;team++){
       const id=m.moves[team]?.actor
       this.intercept[team]=id!==undefined&&['keeper','defence'].includes(m.techniques[id].kind)?id:-1

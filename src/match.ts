@@ -525,8 +525,11 @@ export class Match {
     while (this.remainder + 1e-10 >= STEP) {
       this.remainder -= STEP
       const at=this.events.length,paused=this.interval>0
-      this.step(keys)
+      const settle=this.step(keys)
+      // Attribuer la parade tant que le porteur ou le dernier contact
+      // désigne encore le gardien, avant le coup de sifflet.
       if(!this.training&&!paused)this.report.record(this,at,STEP)
+      if(settle)this.settleMatch()
       for(const cmd of [keys,this.secondKeys]){
         cmd.flick=cmd.gesture=cmd.pick=undefined
         cmd.team=cmd.heel=cmd.callRun=cmd.keeper=cmd.skipEntry=false
@@ -681,7 +684,7 @@ export class Match {
     else this.freeBall()
     // Après un rebond sur un montant ou un mur, personne en face ne relance.
     if (this.warmup && !this.warmupGoalTime && this.owner < 0 && this.age > 3.5) this.restart(0)
-    if (this.phase === 'play') this.settleMatch()
+    return this.phase === 'play'
   }
 
   // Entrée directe de la séance depuis ?penos=1 ou le banc de test.
@@ -723,6 +726,7 @@ export class Match {
   }
 
   private pausePeriod(extra: boolean) {
+    this.report.deadBall()
     this.stopAction()
     this.spot = null
     this.owner = -1

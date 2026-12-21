@@ -158,6 +158,25 @@ test('Tirs au but • prolonger par paires, un arrêt compte seulement à l’is
   assert.equal((shotRows(m).match(/aria-label="Tir /g)??[]).length,8)
 })
 
+test('Tirs au but • à dix paires égales, seule la Coupe annonce une onzième paire',()=>{
+  for(const cupRound of [undefined,0]){
+    const m=match(52,{rule:'mini',rules:{penalties:true},cupRound})
+    m.startShootoutForTesting()
+    m.series.intro=false
+    for(let i=0;i<10;i++)for(const team of [0,1]){
+      m.series.history.push({team,player:team*3,keeper:team?2:5,result:'save'})
+      m.penaltyShots[team]++
+    }
+    const label=n=>'aria-label="'+endText.kick(n)+endText.split
+    const html=shotRows(m)
+    assert.equal((html.match(/class="pgDot /g)??[]).length,20)
+    assert.ok(html.includes(label(10)))
+    assert.equal(html.includes(label(1)),cupRound===undefined)
+    assert.equal(html.includes(label(11)),cupRound!==undefined)
+    assert.equal((html.match(/pgDot pending/g)??[]).length,cupRound===undefined?0:2)
+  }
+})
+
 test('Fin • le tableau reste disponible après une victoire au chrono ou au troisième but',()=>{
   for(const rule of ['timed','mini']){
     const m=match(33,{rule})
