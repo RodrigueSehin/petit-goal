@@ -164,6 +164,9 @@ export class MatchReport{
         if(skill.kind==='dribble'||skill.id==='fake')this.carryUntil=m.time+.64
       }
     }
+    // Une passe interrompue par la mi-temps ne peut pas devenir décisive
+    // lors de l'engagement suivant.
+    if(m.interval)this.deadBall()
     for(let team=0;team<2;team++){
       const id=m.moves[team]?.actor
       this.intercept[team]=id!==undefined&&['keeper','defence'].includes(m.techniques[id].kind)?id:-1

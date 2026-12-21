@@ -9,9 +9,10 @@ export function composure(id:number){
   return .6+(code%41)/100
 }
 const roster=[[0,1,6,2],[3,4,7,5]]
-function ranking(team:number){
-  const sorted=roster[team].slice().sort((a,b)=>composure(b)-composure(a))
-  return [sorted[0],sorted[2],sorted[1],sorted[3]]
+function ranking(team:number,mini:boolean){
+  // Les deux ailiers supplémentaires (6 et 7) ne jouent pas en Petit Goal.
+  const sorted=roster[team].filter(id=>!mini||id<6).sort((a,b)=>composure(b)-composure(a))
+  return [sorted[0],sorted[2],sorted[1],...sorted.slice(3)]
 }
 export function verdict([a,b]:number[],[x,y]:number[],knockout=false){
   const early=a>b+Math.max(0,3-y)||b>a+Math.max(0,3-x)
@@ -21,11 +22,14 @@ export function verdict([a,b]:number[],[x,y]:number[],knockout=false){
 }
 export class Series{
   first:Side=0
-  order:[number[],number[]]=[ranking(0),ranking(1)]
+  order:[number[],number[]]
   history:Attempt[]=[]
   early=false
   intro=false
   ticks=0
+  constructor(mini=false){
+    this.order=[ranking(0,mini),ranking(1,mini)]
+  }
   get clock(){return this.ticks/120}
   begin(coin:number){
     this.first=coin<.5?0:1
@@ -35,7 +39,8 @@ export class Series{
     this.history.length=0
   }
   arrange(side:Side,ids:number[]){
-    if(!this.intro||!Array.isArray(ids)||ids.length!==4||!roster[side]?.every(id=>ids.includes(id)))return false
+    const current=this.order[side]
+    if(!this.intro||!Array.isArray(ids)||!current||ids.length!==current.length||!current.every(id=>ids.includes(id)))return false
     this.order[side]=ids.slice()
     return true
   }

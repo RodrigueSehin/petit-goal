@@ -4,10 +4,11 @@ import {cleanDive,cleanShot,keeperAt,newSpot,type Spot} from './physics.ts'
 import type {Attempt} from './series.ts'
 
 const int=(v:number,max:number)=>Number.isInteger(v)&&v>=0&&v<=max
-const player=(id:number,side:number)=>int(id,7)&&sideOf(id)===side
 const point=(v:{x:number;y:number;z:number})=>v&&[v.x,v.y,v.z].every(n=>Number.isFinite(n)&&Math.abs(n)<40)
 export function orderChange(g:Match,team:Side,from:number,to:number){
-  if(!g.series.intro||!int(team,1)||!int(from,3)||!int(to,3))return
+  if(!g.series.intro||!int(team,1))return
+  const max=g.series.order[team].length-1
+  if(!int(from,max)||!int(to,max))return
   const a=g.series.order[team].slice()
   a.splice(to,0,a.splice(from,1)[0])
   g.series.arrange(team,a)
@@ -29,8 +30,9 @@ export function situation(g:Match,delivered?:Spot){
 }
 type Packet=ReturnType<typeof situation>
 export function applySituation(g:Match,d:Packet){
+  const player=(id:number,side:number)=>int(id,g.players.length-1)&&sideOf(id)===side
   if(!d||!int(d.first,1)||!int(d.ticks,504)||!Array.isArray(d.order)||d.order.length!==2||
-    !d.order.every((a,j)=>Array.isArray(a)&&a.length===4&&new Set(a).size===4&&a.every(id=>player(id,j)))||
+    !d.order.every((a,j)=>Array.isArray(a)&&a.length===g.series.order[j].length&&new Set(a).size===a.length&&a.every(id=>player(id,j)))||
     !Array.isArray(d.history)||d.history.length>20||
     !d.history.every(a=>Array.isArray(a)&&a.length===4&&int(+a[0],1)&&typeof a[0]==='number'&&player(+a[1],a[0])&&
       typeof a[1]==='number'&&typeof a[2]==='number'&&player(a[2],1-a[0])&&['miss','goal','save'].includes(String(a[3]))))return false

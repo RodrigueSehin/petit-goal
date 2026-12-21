@@ -59,7 +59,7 @@ export class Cinema{
     const {frames,finish,contact}=this.flight!
     const elapsed=(shot.tick-shot.strike)/120
     const contactAt=contact?(contact.tick-shot.strike)/120:finish/120
-    const decision=!!shot.result&&m.shootout&&verdict(m.penaltyScore,m.penaltyShots).over
+    const decision=!!shot.result&&m.shootout&&verdict(m.penaltyScore,m.penaltyShots,m.options.cupRound!==undefined).over
     const impact=shot.contact||shot.result
     if(!impact)return current
     if(this.elapsed<0)this.elapsed=0
@@ -83,6 +83,7 @@ export class Cinema{
     const view=this.copy!
     view.spot=frame.spot
     view.shootout=m.shootout
+    view.secondHalf=m.secondHalf;view.extraTime=m.extraTime
     view.keeper=shot.keeper;view.active=m.active;view.secondActive=m.secondActive
     view.scorer=shot.team;view.goalPlayer=shot.player
     view.owner=-1;view.phase='play'

@@ -1,4 +1,5 @@
 import {limitX} from './perimeter.ts'
+import {EXTRA_SECONDS,matchRules,type MatchRules} from './matchRules.ts'
 // Simulation autonome. Les distances sont en mètres, les durées en secondes.
 // +x va vers la cage adverse, +z vers la ligne de touche proche de la caméra.
 import {plays,type Small,type Link,type Rush} from './combos.ts'
@@ -20,6 +21,7 @@ export type MatchOptions = {
   difficulty: 0 | 1 | 2
   control: 'team' | 'solo'
   rule: 'timed' | 'mini'
+  rules?: MatchRules
   seed?: number
   stadium?: StadiumId
   duo?: 'versus' | 'coop'
@@ -113,6 +115,7 @@ function spawn(id: number, attack: Side): Player {
 
 export class Match {
   readonly options: MatchOptions
+  readonly rules: MatchRules
   readonly players: Player[]
   readonly attendants: Attendant[]
   retrieval: Retrieval | null = null
@@ -123,12 +126,14 @@ export class Match {
   readonly penaltyScore: [number, number] = [0, 0]
   readonly penaltyShots: [number, number] = [0, 0]
   readonly report = new MatchReport()
-  readonly series = new Series()
+  readonly series: Series
   shootout = false
-  readonly goalHalfWidth: number
-  readonly crossbar: number
-  readonly hasKeepers: boolean
-  readonly pitch: Pitch
+  // En Petit Goal les six mêmes joueurs passent sur le grand but pour
+  // la séance. La relecture et l'invité suivent le même indicateur.
+  get hasKeepers() { return this.options.rule === 'timed' || this.shootout }
+  get pitch(): Pitch { return this.hasKeepers ? PITCH : SMALL_PITCH }
+  get goalHalfWidth() { return this.pitch.goalHalfWidth }
+  get crossbar() { return this.pitch.crossbar }
   training = false
   warmup = false
   warmupGoalTime = 0
@@ -145,6 +150,9 @@ export class Match {
   readonly events: MatchEvent[] = []
   phase: 'play' | 'goal' | 'end' = 'play'
   time = 0
+  secondHalf = false
+  extraTime = false
+  interval = 0
   owner = 0
   active = 0
   secondActive = -1
@@ -198,7 +206,7 @@ export class Match {
   private seed: number
   // Tirage du décor, indépendant des décisions de l’IA et des frappes.
   weatherSeed: number
-  // Temps en pas entiers pour que le coup de sifflet tombe exactement à 180 s.
+  // Temps de jeu cumulé en pas entiers, hors pauses et remises en jeu.
   private elapsed = 0
   // Secondes écoulées depuis le dernier changement de possession ou la frappe.
   private age = 0
@@ -316,18 +324,17 @@ export class Match {
   }
 
   constructor(options: MatchOptions = { difficulty: 1, control: 'team', rule: 'timed' }) {
+    this.rules = matchRules(options.rule,options.rules,options.cupRound!==undefined)
     this.options = { ...options }
+    if(options.rules)this.options.rules = { ...this.rules }
     if(!options.stadium&&options.rule==='mini')this.options.stadium=MINI_STADIUM.id
     this.seed = options.seed ?? (Math.random() * 4294967296) >>> 0
     this.weatherSeed = this.seed >>> 0
-    this.hasKeepers = options.rule === 'timed'
+    this.series = new Series(options.rule === 'mini')
     const count = this.hasKeepers ? 8 : 6
     this.players = Array.from({ length: count }, (_, id) => spawn(id, 0))
     this.trainingSpeed = Array<number>(count).fill(1)
-    this.pitch = this.hasKeepers ? PITCH : SMALL_PITCH
     this.attendants = attendants(this.pitch)
-    this.goalHalfWidth = this.pitch.goalHalfWidth
-    this.crossbar = this.pitch.crossbar
     if (this.hasKeepers || options.duo) this.restart(0)
   }
 
@@ -352,6 +359,8 @@ export class Match {
     this.spot=null
     this.training = true
     this.shootout = this.penaltyFlight = this.boosted = false
+    this.interval = 0
+    this.secondHalf = this.extraTime = false
     this.score.fill(0)
     this.penaltyScore.fill(0)
     this.penaltyShots.fill(0)
@@ -515,9 +524,9 @@ export class Match {
     this.remainder += Math.min(0.25, dt)
     while (this.remainder + 1e-10 >= STEP) {
       this.remainder -= STEP
-      const at=this.events.length
+      const at=this.events.length,paused=this.interval>0
       this.step(keys)
-      if(!this.training)this.report.record(this,at,STEP)
+      if(!this.training&&!paused)this.report.record(this,at,STEP)
       for(const cmd of [keys,this.secondKeys]){
         cmd.flick=cmd.gesture=cmd.pick=undefined
         cmd.team=cmd.heel=cmd.callRun=cmd.keeper=cmd.skipEntry=false
@@ -536,6 +545,14 @@ export class Match {
   private step(keys: Input) {
     if (this.phase === 'end') return
     returnHome(this)
+    if (this.interval > 0) {
+      this.interval = Math.max(0, Math.round(this.interval / STEP) - 1) * STEP
+      if (!this.interval) {
+        // L'équipe qui n'a pas engagé la période précédente prend la balle.
+        this.restart(this.extraTime && this.secondHalf ? 0 : 1)
+      }
+      return
+    }
     if (this.warmupGoalTime > 0) {
       // Laisser voir le ballon dans le filet avant de le rendre au centre.
       this.ball.y = Math.max(R, this.ball.y - 3 * STEP)
@@ -670,10 +687,13 @@ export class Match {
   // Entrée directe de la séance depuis ?penos=1 ou le banc de test.
   // Il emprunte le même contrôle de score qu’une fin de match normale.
   startShootoutForTesting() {
-    if (this.training || !this.hasKeepers || this.phase !== 'play' || this.shootout || this.penaltyActive || this.lockedThrow || this.score[0] !== this.score[1]) return false
+    if (this.training || this.interval || !this.rules.penalties || !this.rules.seconds || this.phase !== 'play' ||
+      this.shootout || this.penaltyActive || this.lockedThrow || this.score[0] !== this.score[1]) return false
     this.events.length = 0
-    this.elapsed = Math.round(DURATION / STEP)
-    this.time = DURATION
+    this.secondHalf = this.rules.halves
+    this.extraTime = this.rules.extra
+    this.time = this.rules.seconds + (this.extraTime ? EXTRA_SECONDS : 0)
+    this.elapsed = Math.round(this.time / STEP)
     return this.settleMatch()
   }
 
@@ -702,28 +722,42 @@ export class Match {
     return true
   }
 
+  private pausePeriod(extra: boolean) {
+    this.stopAction()
+    this.spot = null
+    this.owner = -1
+    this.interval = 3
+    if (extra) this.extraTime = true
+    else this.secondHalf = true
+  }
+
   private settleMatch() {
     if (this.training) return false
     const [a, b] = this.score
-    if (this.time >= DURATION) {
-      // Une sortie au dernier instant ne doit pas relancer le jeu.
-      if (this.restartKind) this.resumePlay()
-      if (this.hasKeepers && a === b) {
-        this.shootout = true
-        if(this.options.classicPenalties)this.penalty(0)
-        else {
-          // Les positions restent visibles pendant le tirage. Couper aussi
-          // l’élan et les gestes de la dernière action dès le coup de sifflet.
-          this.stopAction()
-          this.spot=null
-          this.owner=-1
-          this.series.begin(this.rand())
-        }
-      } else this.finish()
+    const {seconds,goals,halves,extra,penalties} = this.rules
+    // Le but décisif l'emporte même sur le dernier pas d'une période.
+    if (goals && Math.max(a,b) >= goals) {
+      this.finish()
       return true
     }
-    if (this.options.rule !== 'mini' || Math.max(a, b) < 3) return false
-    this.finish()
+    if (!seconds) return false
+    const half = halves && !this.secondHalf && this.time >= seconds / 2 && this.time < seconds
+    if (!half && this.time < seconds + (this.extraTime ? EXTRA_SECONDS : 0)) return false
+    // Une sortie au coup de sifflet ne doit pas relancer le jeu.
+    if (this.restartKind) this.resumePlay()
+    if (half) this.pausePeriod(false)
+    else if (a === b && extra && !this.extraTime) this.pausePeriod(true)
+    else if (a === b && penalties) {
+      this.shootout = true
+      if(this.options.classicPenalties)this.penalty(0)
+      else {
+        // Garder les positions visibles et immobiles pendant le tirage.
+        this.stopAction()
+        this.spot = null
+        this.owner = -1
+        this.series.begin(this.rand())
+      }
+    } else this.finish()
     return true
   }
 
@@ -1196,8 +1230,8 @@ export class Match {
 
   private classicPenalty(team: Side) {
     const dir = direction(team)
-    const solo = this.options.control === 'solo'
-    const order = SHOOTERS[team]
+    const solo = this.options.control === 'solo' && !(this.shootout && this.options.rule === 'mini')
+    const order = this.options.rule === 'mini' ? this.series.order[team] : SHOOTERS[team]
     const id = team === 0 && solo ? 0 : order[this.penaltyShots[team] % order.length]
     this.prepare('penalty', team, id, team === 0 || this.versus ? 6 : 1.65 + this.rand() * 0.75)
     this.penaltyTeam = team
@@ -1375,7 +1409,7 @@ export class Match {
 
   private gain(team:Side,points:number){
     if(this.teamUsed[team]||this.shootout||this.penaltyActive)return
-    const value=points*(this.time>=DURATION*.75?2:1)
+    const value=points*(this.rules.seconds&&this.time>=this.rules.seconds*.75?2:1)
     this.meter[team]=Math.min(30,this.meter[team]+value)
   }
 

@@ -1,5 +1,6 @@
 import {lookBook} from '../wardrobe.ts'
 import type {Match,Side} from '../match.ts'
+import {EXTRA_SECONDS} from '../matchRules.ts'
 import {badge} from '../badges.ts'
 import {club,member,sideOf,matchShirts} from '../squads.ts'
 import {result} from './report.ts'
@@ -156,7 +157,8 @@ export function finalMarkup(m:Match,v:View){
 }
 
 function banner(m:Match,step:Step){
-  const isTimed=m.time>=180
+  const end=m.rules.seconds+(m.extraTime?EXTRA_SECONDS:0)
+  const isTimed=end>0&&m.time>=end&&(!m.rules.goals||Math.max(...m.score)<m.rules.goals)
   const text=step==='early'?copy.early:isTimed&&!m.series.history.length?copy.whistle:copy.finish
   return `<div role="status" class="pgFinalWhistle"><span>${text}</span>${m.shootout&&!m.series.intro?shotRows(m):''}</div>`
 }
@@ -249,10 +251,11 @@ export function endScreens(hooks:Hooks){
     const el=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-place]')
     if(!el||!['ArrowDown','ArrowUp'].includes(e.key))return
     e.preventDefault()
-    const index=Number(el.dataset.place)
-    const to=Math.max(0,Math.min(3,index+(e.key==='ArrowDown'?1:-1)))
+    if(!game)return
+    const index=Number(el.dataset.place),team=Number(el.dataset.seat) as Side
+    const to=Math.max(0,Math.min(game.series.order[team].length-1,index+(e.key==='ArrowDown'?1:-1)))
     if(index!==to){
-      nextRank={team:Number(el.dataset.seat) as Side,index:to}
+      nextRank={team,index:to}
       hooks.reorder(nextRank.team,index,to)
     }
   })

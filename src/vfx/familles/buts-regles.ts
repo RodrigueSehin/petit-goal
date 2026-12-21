@@ -2,6 +2,7 @@
 // du club et de la signature. Tout se lit dans l'état public du match,
 // identique chez l'invité du Wi-Fi (score, temps, séance, buteur).
 import type { Match } from '../../match.ts'
+import { EXTRA_SECONDS } from '../../matchRules.ts'
 import { squads } from '../../squads.ts'
 import { verdict } from '../../shootout/series.ts'
 import { tint } from '../pool.ts'
@@ -10,8 +11,9 @@ import { SPECIAL,TEAM } from '../moments.ts'
 /** Les quatre intensités d'un but, de la plus faible à la plus forte. */
 export const ORDINAIRE=0,SPECIALE=1,EQUIPE=2,DECISIF=3
 export const PALIERS=['ordinaire','sur spéciale','sur combo d’équipe','décisif'] as const
-/** Durée d'un match chronométré (DURATION de match.ts) et fenêtre finale d'un but décisif, en secondes. */
-export const DUREE=180,FINALE=30
+/** Durée par défaut et fenêtre d'un but décisif, en secondes. */
+export { DURATION as DUREE } from '../../match.ts'
+export const FINALE=30
 /** Fin de vie de tous les effets d'un but, en secondes après lui : avant la reprise du jeu (3,55 s). */
 export const FIN=3.45
 
@@ -19,15 +21,16 @@ export const FIN=3.45
  * Un but est décisif quand il pèse sur l'issue :
  * - séance de tirs au but : le tir marqué qui clôt la séance ;
  * - match chronométré, 30 dernières secondes : le but qui égalise ou donne un but d'avance ;
- * - Petit Goal : le but qui termine la partie.
+ * - cible de buts : le but qui termine la partie.
  * Jamais à l'entraînement. À lire après le but : le score est déjà compté.
  */
 export function decisif(m:Match){
   if(m.training||m.scorer<0)return false
-  if(m.shootout)return verdict(m.penaltyScore,m.penaltyShots).over
+  if(m.shootout)return verdict(m.penaltyScore,m.penaltyShots,m.options.cupRound!==undefined).over
   const mine=m.score[m.scorer],other=m.score[1-m.scorer],lead=mine-other
-  if(m.options.rule==='mini'&&mine>=3)return true
-  return m.time>=DUREE-FINALE&&m.time<DUREE+1&&(lead===0||lead===1)
+  if(m.rules.goals&&mine>=m.rules.goals)return true
+  const end=m.rules.seconds+(m.extraTime?EXTRA_SECONDS:0)
+  return end>0&&m.time>=end-FINALE&&m.time<end+1&&(lead===0||lead===1)
 }
 /** Palier d'un but d'après les drapeaux de son moment et l'état du match. */
 export function palier(m:Match,flags:number){
