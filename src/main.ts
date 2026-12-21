@@ -156,6 +156,7 @@ function change(row:number,delta:number){
   if(row===0&&delta){
     index=(index+delta+modes.length)%modes.length
     enterRule(modes[index][0])
+    menuDirty=true
     locationLabel()
   }
   if(row===1)difficulty=(difficulty+delta+3)%3
@@ -875,7 +876,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     el('gameSettings').querySelector('.pgSettingsBody')!.scrollTop=side
     if(focus)el(focus)?.focus({preventScroll:true})
   })
-  scene.frame(game,0,{menu:true})
+  scene.frame(game,0,{menu:modes[index][0]})
   stage(100,()=>bi('Le terrain est prêt','The pitch is ready'))
   await new Promise(requestAnimationFrame)
   reveal()
@@ -1095,7 +1096,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
       if(state==='home'||(state==='guide'&&guideFrom==='home')){
         menuTime+=dt
         if(menuDirty||menuTime>=1/30){
-          scene.frame(game,menuTime,{menu:true});menuTime=0;menuDirty=false
+          scene.frame(game,menuTime,{menu:modes[index][0]});menuTime=0;menuDirty=false
         }
       }
     }

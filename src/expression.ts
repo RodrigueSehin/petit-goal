@@ -1,6 +1,6 @@
 import {Vec3,Quat,type GraphNode,type MorphInstance} from 'playcanvas'
 import {orbite} from './encre/yeux.ts'
-import {modele} from './appearance.ts'
+import {modele,paintedFaces} from './appearance.ts'
 import {member} from './squads.ts'
 
 const clip=(v:number)=>Math.max(0,Math.min(1,v))
@@ -184,7 +184,8 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
  const eyes=['L','R'].map(s=>({eye:root.findByName('Eye'+s),light:root.findByName('Light'+s),socket:root.findByName('Socket'+s)}))
  const target=new Vec3(),inverse=new Quat(),sun=new Vec3(0,1,0),view=new Vec3(),half=new Vec3()
  // Maillage de la peau : il reçoit le repère des orbites pour l'ombre des paupières.
- const skin=((root.findByName(root.name+'_Skin') as unknown as {render?:{meshInstances?:Paint[]}})?.render?.meshInstances?.[0])??null
+ const face=root.findByName(root.name+'_Skin')
+ const skin=((face as unknown as {render?:{meshInstances?:Paint[]}})?.render?.meshInstances?.[0])??null
  const morph=skin?.morphInstance,keys=morph?.morph.targets.map(t=>t.name)??[]
  const lien=morph?lienDe(morph):null
  // Indices des clés de paupières lues par shade(), cherchés une fois : Blink_L, Blink_R, Blink, Lid_L, Lid_R.
@@ -284,7 +285,7 @@ export function gaze(root:GraphNode,head:GraphNode,id:number){
  // Les globes et les reflets restent des sphères rigides : leurs os suivent
  // le centre de l'orbite, pour que l'œil tourne autour de son propre centre.
  function fit(){
-  const player=member(id)
+  const player=(face&&paintedFaces.get(face))??member(id)
   if(player===who)return
   who=player
   wide=modele(.082,.186,.19,player)[0]/.082

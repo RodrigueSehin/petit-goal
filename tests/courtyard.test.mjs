@@ -1,14 +1,66 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {GraphNode,Vec3} from 'playcanvas'
+import {GraphNode,Vec3,NullGraphicsDevice,StandardMaterial,Mesh,MeshInstance} from 'playcanvas'
+import {sample,read} from '../scripts/skin-sample.mjs'
+import {getSquads,setSquads,onSquads} from '../src/squads.ts'
+import {modele,paintedFaces} from '../src/appearance.ts'
+import {gaze} from '../src/expression.ts'
+import {makeInk} from '../src/ink.ts'
 import {joueur} from './fixtures/vivant.mjs'
-import {courtyard} from '../src/courtyard.ts'
+import {courtyard,courtyardSquads} from '../src/courtyard.ts'
 import {rally} from '../src/rally.ts'
 import {HOME_STADIUM,stadiumById} from '../src/stadiums.ts'
 import {planted,roulis} from '../src/sole.ts'
 
 const ids=[0,1,3]
 const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+
+test('Accueil • les trois tenues et les regards suivent le mode sans écraser une affiche personnalisée',t=>{
+  const device=new NullGraphicsDevice(),material=new StandardMaterial(),parts=[]
+  const initial=getSquads()
+  setSquads(14,15)
+  let changes=0
+  const stop=onSquads(()=>changes++)
+  t.after(()=>{
+    stop();setSquads(...initial)
+    for(const part of parts)part.meshInstances[0].destroy()
+    material.destroy();device.destroy()
+  })
+  const actors=ids.map(id=>{
+    const r=sample(id)
+    for(const part of ['Skin','Jersey']){
+      const source=r.mesh(part),mesh=new Mesh(device),entity=r.get(part)
+      mesh.setPositions(source.points);mesh.setColors32(read(source.a.COLOR_0));mesh.update()
+      entity.render={entity,meshInstances:[new MeshInstance(mesh,material,entity)]}
+      parts.push(entity.render)
+    }
+    const eye=r.get('EyeL')
+    return {face:r.get('Skin'),eye,rest:eye.getLocalPosition().clone(),look:gaze(r.entity,r.head,id)}
+  })
+  const dress=makeInk({findComponents:()=>parts})
+  const show=mode=>{
+    dress(-1,-1,courtyardSquads[mode])
+    const players=actors.map(({face,eye,rest,look})=>{
+      const player=paintedFaces.get(face)
+      look.project(new Vec3(0,1.6,5))
+      const [x,y]=modele(.082,.186,.19,player),pos=eye.getLocalPosition()
+      assert.ok(Math.abs(pos.x-rest.x-(x-.082))<1e-6&&Math.abs(pos.y-rest.y-(y-.186))<1e-6)
+      return player.name
+    })
+    const shirts=parts.filter(p=>p.entity.name.endsWith('_Jersey')).map(p=>
+      Buffer.from(new Uint8Array(p.meshInstances[0].mesh.vertexBuffer.lock())))
+    return {players,shirts}
+  }
+  const match=show(),normal=show('timed'),street=show('mini')
+  assert.deepEqual(normal.players,['LN','Aïcha','Loïc'])
+  assert.deepEqual(street.players,['Junior','Gaëlle','Ornella'])
+  for(const [i,shirt] of street.shirts.entries())assert.ok(!shirt.equals(normal.shirts[i]))
+  assert.deepEqual(show('mini'),street)
+  assert.deepEqual(show('timed'),normal)
+  assert.deepEqual(show(),match)
+  assert.deepEqual(getSquads(),[14,15])
+  assert.equal(changes,0)
+})
 
 test('Cour • les échanges varient avec le tirage, jamais avec la fréquence de rendu',()=>{
   const run=rally(seeded(33)),skip=rally(seeded(33)),other=rally(seeded(2026))

@@ -4,7 +4,7 @@ import { digits } from './digits.ts'
 import { styleMesh } from './appearance.ts'
 import { streetLegs } from './streetLegs.ts'
 import { tankTop } from './tankTop.ts'
-import { club, sideOf, matchShirts } from './squads.ts'
+import { club, sideOf, matchShirts, paintDraft } from './squads.ts'
 import { tissu } from './encre/tissu.ts'
 import { yeux } from './encre/yeux.ts'
 import { cheveux } from './encre/cheveux.ts'
@@ -108,12 +108,7 @@ export function makeInk(root:pc.Entity){
       sleeves:part.startsWith('Jersey')?tankTop(mesh,id,part.endsWith('Low')):undefined
     }))
   })
-  let last=''
-  return (green=-1,red=-1)=>{
-    const pair=club(0).id+'/'+club(1).id
-    const key=pair+'/'+green+'/'+red
-    if(last===key)return
-    last=key
+  function paintTeam(pair:string,green:number,red:number){
     const tees=matchShirts()
     for(const p of parts){
       const {mesh,original,id,cotton,paint}=p
@@ -135,5 +130,16 @@ export function makeInk(root:pc.Entity){
       }
       mesh.material=variant(original,paint?-1:team,print,p.part==='Skin')
     }
+  }
+  let last=''
+  return (green=-1,red=-1,draft?:[number,number])=>{
+    const current=club(0).id+'/'+club(1).id
+    const pair=draft?draft[0]+'/'+draft[1]:current
+    const key=pair+'/'+green+'/'+red
+    if(last===key)return
+    // Uniquement quand la tenue change, sans valider l'affiche de l'aperçu.
+    if(draft&&pair!==current)paintDraft(draft,()=>paintTeam(pair,green,red))
+    else paintTeam(pair,green,red)
+    last=key
   }
 }

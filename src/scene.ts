@@ -24,7 +24,7 @@ const legacy=typeof location!=='undefined'&&new URLSearchParams(location.search)
 import { attention, expression,gaze } from './expression'
 import { animateNeighborhood } from './neighborhood'
 import { grip,throwPose,throwFeet } from './throw'
-import { courtyard } from './courtyard'
+import { courtyard, courtyardSquads } from './courtyard'
 import { matchCelebration } from './goalShow'
 import { celebrate, celebrationVariants, celebrationGrip } from './celebration'
 import { createEffects } from './effects'
@@ -213,7 +213,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const flare=(document.getElementById('effects') as HTMLCanvasElement).getContext('2d')!
   type Frame = {
     guardView?:boolean;take?:Take;quiet?:boolean
-    menu?:boolean; view?:number; speech?:Caption|null; charge?:number
+    menu?:keyof typeof courtyardSquads; view?:number; speech?:Caption|null; charge?:number
     partner?:number; approach?:number; preview?:number; previewVariant?:number
     runStudy?:boolean; demo?:number; lesson?:number
   }
@@ -287,7 +287,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(menu){
       rain.hide()
       metrics?.hide()
-      dress()
+      dress(-1,-1,courtyardSquads[menu])
       players.enabled=ball.enabled=true
       frames.enabled=ring.enabled=partnerRing.enabled=false
       cam.camera!.rect=ratio<=1?top:right

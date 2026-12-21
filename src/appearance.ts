@@ -122,6 +122,10 @@ function uniform(id:number,part:string,keeper:boolean){
   }
 }
 
+// L'aperçu peut montrer d'autres équipes que le match. Le regard doit alors
+// retrouver le profil de cette peau, même après la fin de la peinture.
+export const paintedFaces=new WeakMap<pc.GraphNode,Member>()
+
 export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
   const buf=mi.mesh?.vertexBuffer
   if(!buf)return
@@ -143,6 +147,7 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const it=new pc.VertexIterator(buf)
     const p=it.element[pc.SEMANTIC_POSITION],c=it.element[pc.SEMANTIC_COLOR]
     const dye=recolor(id,part,keeper,shirt),player=member(id)
+    if(mark)paintedFaces.set(mi.node,player)
     const fabric=/^(Keeper|Jersey|Shorts|Socks)/.test(part)?uniform(id,part,keeper):null
     const taper=part.startsWith('Shorts')&&kitFor(id,keeper).clothes?.bottom==='joggers'
     const glove=part==='Surface'&&keeper?linear('#fff1cd'):null

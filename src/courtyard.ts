@@ -4,6 +4,10 @@ import { planted, roulis } from './sole.ts'
 import { rally, type Touch, type Flight } from './rally.ts'
 import type { PlayerRig } from './scene.ts'
 import type { HomeBackdrop } from './stadiums.ts'
+import { defaultSquads } from './squads.ts'
+
+// Le trio de l'accueil dépend du mode, même après une affiche personnalisée.
+export const courtyardSquads={timed:defaultSquads('timed'),mini:defaultSquads('mini')}
 
 const {sin,cos,PI}=Math
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t)
