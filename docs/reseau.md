@@ -2,7 +2,7 @@
 
 À l’accueil, choisissez le stade, le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
 
-Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. **Même Wi-Fi** s’ouvre par défaut, suivi de **En ligne** et **Sur cet appareil**. Pour partager un appareil, choisissez d’abord les équipes à l’accueil. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
+Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. Si le jeu détecte une ou plusieurs manettes, **Sur cet appareil** s’ouvre automatiquement. Sans manette, **Même Wi-Fi** s’ouvre par défaut. Vous pouvez toujours choisir un autre onglet. Pour partager un appareil, choisissez d’abord les équipes à l’accueil. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
 
 ## Sur cet appareil
 

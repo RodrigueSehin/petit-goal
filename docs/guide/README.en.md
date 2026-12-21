@@ -22,9 +22,9 @@ Pick **Beginner**, **Intermediate** or **Expert**. Difficulty changes the AI’s
 
 Select **Two players** next to **Play**.
 
-- **Same Wi-Fi** opens by default. Select **Create game** on one device. On the other, select **Join** or scan the QR code. Then each player picks a team. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
+- **Same Wi-Fi** opens by default when no controller is detected. Select **Create game** on one device. On the other, select **Join** or scan the QR code. Then each player picks a team. Invitations require internet access and a [configured matchmaking service](../reseau.md#hébergement).
 - **Online** pairs you with a stranger. Select **Find an opponent** to warm up with your teammates on an open pitch, with no score or timer. Once you connect, pick your team.
-- **On this device** lets two people play offline. Choose both teams on the home screen first.
+- **On this device** lets two people play offline and opens automatically when a controller is detected. With one controller, P1 uses the keyboard and P2 uses the controller. With two controllers, each player gets one. Choose both teams on the home screen first.
 
 While searching, select **Play vs AI** (Enter, L2 or LT) to start a solo match right away. **Back** (Esc or the pause button) takes you to the **Online** tab. Both actions cancel the search. If the connection fails, select **Retry** (R, L3 or LS) to keep warming up while you search again.
 

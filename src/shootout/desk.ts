@@ -19,7 +19,17 @@ export function setPreference(key:keyof typeof keys,value:boolean){
   preferences[key]=value
   try{localStorage.setItem(keys[key],String(value))}catch{}
 }
-function help(attack:boolean,d:Device,share:boolean){
+function localBinding(device:Device,second:boolean){
+  const keyboard=device==='keyboard'
+  const aim=keyboard?(second?bi('ZQSD','WASD'):'arrows'):'stick'
+  const shot=keyboard?(second?'G':'K'):device==='ps'?'cross':'A'
+  return buttonIcon(device,aim)+' + '+buttonIcon(device,shot)
+}
+function help(attack:boolean,d:Device,share:boolean,partner:Device){
+  if(share&&d!=='touch'){
+    return bi('J1 ','P1 ')+localBinding(d,false)+bi(' · J2 ',' · P2 ')+localBinding(partner,true)+
+      bi(' · Vise ou plonge',' · Aim or dive')
+  }
   if(d==='touch'){
     if(share)return bi('Vise le but · Glisse à droite pour plonger','Aim at goal · Swipe on the right to dive')
     if(!attack)return bi('Déplace-toi à gauche · Glisse à droite pour plonger','Move on the left · Swipe on the right to dive')
@@ -30,12 +40,9 @@ function help(attack:boolean,d:Device,share:boolean){
   const keyboard=d==='keyboard'
   const aim=key(keyboard?'arrows':'stick')
   const movement=keyboard?key(bi('ZQSD','WASD')):''
-  if(share&&keyboard)return bi('J1 ','P1 ')+aim+' + '+key('K')+bi(' · J2 ',' · P2 ')+movement+' + '+key('G')+
-    bi(' · Vise ou plonge',' · Aim or dive')
   if(attack){
     const shoot=key(keyboard?'space':d==='ps'?'cross':'A')
-    const action=share?bi('Vise ou plonge','Aim or dive'):bi('Vise','Aim')
-    return aim+' '+action+bi(' · Maintiens ',' · Hold ')+shoot+bi(' puis relâche',', then release')
+    return aim+' '+bi('Vise','Aim')+bi(' · Maintiens ',' · Hold ')+shoot+bi(' puis relâche',', then release')
   }
   const move=key(keyboard?'shift':d==='ps'?'R2':'RT')
   const fake=key(keyboard?'L':d==='ps'?'square':'X')
@@ -67,6 +74,7 @@ export class PenaltyDesk {
   private attack=true
   private shared=false
   private device:Device='keyboard'
+  private partner:Device='keyboard'
   private tapAim=preferences.aim
   private readyFor=''
   private fake=false
@@ -152,7 +160,7 @@ export class PenaltyDesk {
   private updateHelp(){
     this.tapAim=preferences.aim
     // Uniquement les pictogrammes locaux et les consignes du jeu.
-    this.note.innerHTML=help(this.attack,this.device,this.shared)
+    this.note.innerHTML=help(this.attack,this.device,this.shared,this.partner)
   }
   private move(e:PointerEvent,end:boolean){
     const g=this.gesture
@@ -192,7 +200,7 @@ export class PenaltyDesk {
     this.readyFor=''
     this.reset()
   }
-  prepare(m:Match,side:Side,d:Device,shared:boolean){
+  prepare(m:Match,side:Side,d:Device,shared:boolean,partner:Device='keyboard'){
     const s=m.spot
     if(!s||m.phase!=='play'||m.series.intro||m.missTime||m.restartKind!=='penalty'&&!m.duoPose.flight){
       if(this.readyFor)this.hide()
@@ -204,10 +212,11 @@ export class PenaltyDesk {
     }
     this.tick=s.tick
     const attack=s.team===side||shared
-    if(this.root.hidden||this.attack!==attack||this.shared!==shared||this.device!==d||this.tapAim!==preferences.aim){
+    if(this.root.hidden||this.attack!==attack||this.shared!==shared||this.device!==d||this.partner!==partner||this.tapAim!==preferences.aim){
       this.attack=attack
       this.shared=shared
       this.device=d
+      this.partner=partner
       this.updateHelp()
     }
     this.projection=projection(innerWidth,innerHeight,m.goalHalfWidth,m.crossbar)

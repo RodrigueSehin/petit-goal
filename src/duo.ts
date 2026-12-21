@@ -54,7 +54,7 @@ const menu=`
   </div>
   <section id="duoShared" hidden>
     <div class="duoTable"></div>
-    <p id="duoPads"></p>
+    <p id="duoPads" role="status"></p>
     <svg class="duoPadHint" aria-hidden="true"><use href="#pad"/></svg>
     <p id="duoScreen"></p>
     <button class="duoLaunch" id="duoGo"></button>
@@ -116,6 +116,7 @@ export class Duo {
   private guard=false
   private lastRead=0
   private screenPads=0
+  private watchFirstPad=false
   private disconnected=false
   private captions=new WeakMap<Element,Caption>()
   private playing?:{game:Match,names:string[]}
@@ -238,12 +239,13 @@ export class Duo {
     const code=readInvite(location.href)
     if(!code)return
     history.replaceState(null,'',location.pathname)
-    this.open()
+    this.open(true)
     this.connect('guest',code)
   }
-  private open(){
+  private open(fromInvite=false){
     this.dialog.showModal()
-    this.resetPanel('wifi')
+    this.resetPanel(!fromInvite&&pads().length?'local':'wifi')
+    this.watchFirstPad=!fromInvite&&this.way==='wifi'
     this.dialog.querySelector<HTMLButtonElement>('.duoTabs [aria-pressed=true]')?.focus()
   }
   private resetPanel(way:Way){
@@ -258,6 +260,7 @@ export class Duo {
     this.touchPads()
   }
   private tabs(way:Way){
+    this.watchFirstPad=false
     this.way=way
     el('duoShared').hidden=way!=='local'
     el('duoLan').hidden=way!=='wifi'
@@ -299,9 +302,10 @@ export class Duo {
     const n=count??list.length
     if(this.dialog.open){
       this.showBindings(list)
-      el('duoPads').textContent=n>=2?bi('Deux manettes prêtes. La première joue en or.','Two controllers ready. The first controls Gold.'):n===1?
+      const binding=n>=2?bi('Deux manettes prêtes. La première joue en or.','Two controllers ready. The first controls Gold.'):n===1?
         bi('Manette connectée pour J2. J1 garde le clavier ou le tactile.','Controller connected for P2. P1 uses the keyboard or touch controls.'):
         bi('Appuie sur un bouton de chaque manette pour la connecter.','Press a button on each controller to connect it.')
+      if(el('duoPads').textContent!==binding)el('duoPads').textContent=binding
       el('duoScreen').textContent=navigator.maxTouchPoints?
         permitted()?bi('Sur tablette, active la main du menu pour afficher les deux sticks.','On a tablet, tap the hand icon in the menu to show both sticks.'):
         bi('Écran trop petit pour deux sticks. Utilise le Wi-Fi ou connecte une manette.','Screen too small for two sticks. Use Wi-Fi or connect a controller.'):''
@@ -602,6 +606,14 @@ export class Duo {
   }
   read(input:ControlsState,match?:Match){
     if(this.dialog.open){
+      // Certains navigateurs attendent un premier bouton pour révéler la
+      // manette. Ne déplacer le focus que si le choix initial est intact.
+      if(this.watchFirstPad&&document.activeElement!==el('duoWifi'))this.watchFirstPad=false
+      if(this.watchFirstPad&&this.main.pad){
+        this.tabs('local')
+        el('duoLocal').focus()
+        return true
+      }
       if(this.lastRead++%15===0)this.touchPads()
       if(input.back||input.pause)this.cancel()
       else if(input.navX||input.navY){

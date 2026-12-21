@@ -1042,7 +1042,9 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
           seen=true;duo.seen()
           try{sessionStorage.setItem('pg.seen.tab','1')}catch{}
         }
-        desk.prepare(game,side,inputType(),duo.shared&&duo.mode==='versus')
+        const partner=duo.secondControls
+        desk.prepare(game,side,inputType(),duo.shared&&duo.mode==='versus',
+          partner?.keyboardActive?'keyboard':partner?.pad??'keyboard')
         if(practice instanceof ComboPractice||practice instanceof DefencePractice)practice.update(dt,input,power)
         else duo.update(game,input,dt,power,approach,desk)
         impact(game)

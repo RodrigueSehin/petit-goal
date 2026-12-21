@@ -81,13 +81,14 @@ async function duoBrowser(t,plugins=[]){
   return {browser,url}
 }
 
-test('Duel local • deux DualSense, deux Xbox, duo mixte et reconnexion', {timeout:120000}, async t=>{
+test('Duel local • choix automatique, clavier et manette, deux DualSense, deux Xbox, duo mixte et reconnexion', {timeout:120000}, async t=>{
   const {browser,url}=await duoBrowser(t,[{name:'duel-local',enforce:'pre',transform(code,id){
     if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
       window.localState=()=>({
         ready:count<=0, waiting:game.awaitingKickoff, ports:[controls.physicalPad?.index,duo.secondControls?.physicalPad?.index],
         gold:game.players[game.active]?.vz, cyan:game.players[game.secondActive]?.vz
       })
+      window.localPenalty=()=>game.penalty(1)
       window.localFinish=()=>{game.score[0]=1;game.time=180;game.settleMatch()}`)
   }}])
   const page=await browser.newPage({locale:'fr-CM',viewport:{width:1120,height:740}})
@@ -125,6 +126,46 @@ test('Duel local • deux DualSense, deux Xbox, duo mixte et reconnexion', {time
     },flipped?-1:1)
     await page.evaluate(()=>window.devices.forEach(p=>{if(p)p.axes[1]=0}))
   }
+  async function checkTab(id){
+    assert.equal(await page.evaluate(()=>document.activeElement.id),id)
+    assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true')
+  }
+  // Le premier appui peut révéler la manette après l’ouverture. Un choix
+  // explicite du Wi-Fi reste prioritaire jusqu’à la prochaine ouverture.
+  await page.click('#duo')
+  await checkTab('duoWifi')
+  await page.evaluate(()=>{window.attachPad(2,true);window.press(2,0,true)})
+  await page.locator('#duoLocal:focus').waitFor()
+  await page.evaluate(()=>window.press(2,0,false))
+  await checkTab('duoLocal')
+  await page.click('#duoWifi')
+  await page.evaluate(()=>window.attachPad(1,false))
+  await page.waitForFunction(()=>document.getElementById('duoPads').textContent.includes('Deux manettes'))
+  await checkTab('duoWifi')
+  await page.click('#duoCancel')
+  await page.evaluate(()=>{window.devices[1]=null})
+  await page.click('#duo')
+  await checkTab('duoLocal')
+  assert.match(await page.textContent('#duoPads'),/Manette connectée pour J2/)
+  assert.equal(await page.locator('.duoTable [data-keycap="cross"]').count(),1)
+  await page.click('#duoGo')
+  await ports(undefined,2)
+  await page.waitForFunction(()=>window.localState().ready)
+  assert.ok(await page.evaluate(()=>window.localState().waiting))
+  await page.keyboard.down('ArrowUp')
+  await page.evaluate(()=>window.devices[2].axes[1]=1)
+  await page.waitForFunction(()=>{
+    const {gold,cyan}=window.localState()
+    return gold<-.1&&cyan>.1
+  })
+  await page.keyboard.up('ArrowUp')
+  await page.evaluate(()=>{window.devices[2].axes[1]=0;window.localPenalty()})
+  await page.locator('.spotHelp:visible').waitFor()
+  const help=await page.locator('.spotHelp [data-keycap]').evaluateAll(nodes=>nodes.map(n=>n.dataset.keycap))
+  assert.deepEqual(help,['arrows','K','stick','cross'])
+  await page.keyboard.press('Escape')
+  await paused()
+  await page.click('#leave')
   for(const [first,second] of [[true,true],[false,false],[true,false]]){
     await page.evaluate(([a,b])=>{
       window.devices=[null,null,null,null]
@@ -132,7 +173,7 @@ test('Duel local • deux DualSense, deux Xbox, duo mixte et reconnexion', {time
       window.attachPad(3,b)
     },[first,second])
     await page.click('#duo')
-    await page.click('#duoLocal')
+    await checkTab('duoLocal')
     assert.match(await page.textContent('#duoPads'),/Deux manettes/)
     const icons=await page.locator('.duoTable [data-keycap]').evaluateAll(nodes=>nodes.map(n=>n.dataset.keycap))
     assert.deepEqual(icons,['stick','stick',...(first?['cross','circle','L1']:['A','B','LB']),
@@ -168,6 +209,9 @@ test('Duel local • deux DualSense, deux Xbox, duo mixte et reconnexion', {time
     assert.equal(await page.getAttribute('body','data-view'),'pause')
     await page.click('#leave')
   }
+  await page.evaluate(()=>{window.devices=[]})
+  await page.click('#duo')
+  await checkTab('duoWifi')
   assert.deepEqual(errors,[])
 })
 
@@ -387,7 +431,8 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
     await a.waitForSelector(until)
     await a.evaluate(i=>{window.pad.buttons[i].pressed=false},index)
   }
-  await press(15,'#duoOnline:focus')
+  await a.waitForSelector('#duoLocal:focus')
+  await press(14,'#duoOnline:focus')
   await press(0,'#duoNet:visible')
   await a.evaluate(()=>{navigator.getGamepads=()=>[]})
   await waiting(a)
