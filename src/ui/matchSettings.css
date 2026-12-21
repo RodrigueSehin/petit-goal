@@ -1,0 +1,81 @@
+#rules #editRules{
+  position:absolute;right:.24em;top:.2em;width:2.35em;height:2.35em;display:grid;place-items:center;
+  border:1px solid #00564644;border-radius:50%;background:#08674b0b;color:#075a4f;transform:skew(-3deg)
+}
+#rules #editRules svg{width:1.28em;height:1.28em;transform:none}
+#rules #editRules:hover,#rules.focused #editRules,#rules #editRules.custom{background:var(--sun);border-color:var(--edge);color:var(--edge)}
+#matchSettings{
+  color:#fff5d8;background:#062e35;max-width:none;width:min(28em,95vw);max-height:94dvh;
+  margin:auto;padding:0;border:2px solid #041e25;border-radius:1em;overflow:auto;
+  font:700 clamp(16px,min(2.54vh,3.9vw),21px)/1.15 var(--bold);box-shadow:0 6px #04191e,0 15px 60px #00161880;
+  overscroll-behavior:contain
+}
+#matchSettings::backdrop{background:#011c27b5;backdrop-filter:blur(6px)}
+#matchSettings :is(.msHead,.msFoot,.msRow,.msCount,#msMode){display:flex;align-items:center;justify-content:space-between}
+#matchSettings .msHead{padding:1em 1.35em .85em;background:radial-gradient(#42f9c325 1.2px, transparent 1.5px) 0 0 / 8px 8px,linear-gradient(118deg,#06574f,#05343a)}
+#matchSettings h2{margin:.07em 0 0;font:400 1.72em/1.15 var(--display);text-transform:uppercase;transform:skew(-5deg);text-shadow:.05em .05em #06232b}
+#matchSettings .msHead small{color:var(--sun);font-size:.72em;letter-spacing:.13em;text-transform:uppercase;font-weight:800}
+#matchSettings button{border:1px solid #b6ffea55;background:#0b4446;color:inherit;border-radius:.48em;box-shadow:0 .14em #021f26;cursor:pointer}
+#matchSettings button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#matchSettings button:hover:not(:disabled){filter:brightness(1.15)}
+#matchSettings #msClose{width:1.65em;height:1.65em;font:600 1.45em/1 system-ui;border-radius:50%;display:grid;place-items:center}
+.msContent{padding:.8em 1.3em .25em}
+#msMode{background:#051f28;border-radius:.56em;gap:.2em;padding:.2em;margin-bottom:.44em}
+#msMode button{flex:1;padding:.53em .2em;font:400 1em/1.15 var(--display);text-transform:uppercase;background:transparent;border:0;box-shadow:none}
+#msMode button[aria-pressed=true]{color:#032b33;background:linear-gradient(172deg,#62f4c8,#1edbb1 57%,#16c69d 58%);box-shadow:inset 0 2px #bfffe9}
+#matchSettings .msRow{
+  text-align:left;width:100%;background:none;min-height:3.65em;padding:.55em .12em;gap:.4em;
+  font:inherit;border:0;border-radius:0;border-bottom:1px solid #c1ffdf30;box-shadow:none
+}
+#matchSettings .msRow:last-child{border-bottom:0}
+#matchSettings .msRow b{font:800 1.02em/1.05 var(--bold);display:block}
+#matchSettings .msRow small{display:block;color:#abd4ce;font:600 .81em/1.2 var(--bold);margin-top:.2em}
+.msCount{gap:.24em;flex-shrink:0}
+#matchSettings .msCount button{height:1.86em;width:1.86em;font:700 1.15em/1 system-ui}
+.msCount output{font:400 1.08em var(--display);color:var(--sun);text-align:center;width:3.05em}
+#matchSettings .msToggle i{display:block;position:relative;flex-shrink:0;width:2.84em;height:1.55em;border-radius:1em;background:#0c1f26;border:1px solid #6e9394}
+.msToggle i:after{content:"";position:absolute;inset:50% auto auto .17em;transform:translateY(-50%);width:1.08em;height:1.08em;border-radius:50%;background:#c4dad4}
+#matchSettings .msToggle[aria-checked=true] i{background:#27e4b3;border-color:#62ffc8}
+.msToggle[aria-checked=true] i:after{left:auto;right:.17em;background:#033039}
+#matchSettings .msToggle:disabled{cursor:default;opacity:.66}
+#matchSettings .msFoot{gap:.7em;padding:.7em 1.3em 1.15em}
+#matchSettings .msFoot button{padding:.77em .35em;flex:1;text-transform:uppercase;font:400 1em/1.1 var(--display);transform:skew(-5deg)}
+#matchSettings #msApply{flex:1.75;background:linear-gradient(173deg,#ffe16a,#ffc51e 54%,#ffb614 55%);color:#062a32;border-color:#ffdf55;box-shadow:0 .18em #c05818}
+#msApply svg{width:1em;height:1em;vertical-align:middle;margin-left:.4em}
+@media(max-height:565px) and (min-width:610px){
+  #matchSettings{width:min(44em,95vw);font-size:clamp(14px,4dvh,17px)}
+  #matchSettings .msHead{padding:.5em 1em}
+  #matchSettings .msHead small{display:block;margin:0 0 .1em}
+  #matchSettings h2{font-size:1.34em}
+  .msContent{display:grid;grid-template-columns:1fr 1fr;gap:0 1.6em;padding:.6em 1.1em .25em}
+  #msMode{grid-area:1/1;align-self:center;margin:0}
+  #msSeconds{grid-area:2/1}
+  #matchSettings #msGoals{grid-area:3/1;border:0}
+  #matchSettings .msRow{min-height:3.34em;padding:.35em .12em}
+  #matchSettings .msFoot{padding:.45em 1.15em .85em}
+}
+@media(max-width:400px){
+  .msContent{padding-inline:.85em}
+  #matchSettings .msHead,#matchSettings .msFoot{padding-inline:1em}
+  .msCount output{width:2.78em}
+  #matchSettings .msCount button{width:1.8em}
+}
+#matchInterval{
+  position:absolute;top:38%;left:50%;transform:translateX(-50%) skew(-5deg);text-align:center;
+  color:#fff9e0;background:linear-gradient(165deg,#0b514a,#062930 67%);
+  white-space:nowrap;border:2px solid #02212c;border-radius:.55em;padding:.7em 2.15em .9em;
+  box-shadow:0 5px #001821,0 12px 38px #00182066;font:700 clamp(15px,2.4vw,23px) var(--bold);
+  pointer-events:none;z-index:4
+}
+#matchInterval strong{font:400 1.8em var(--display);color:var(--sun);text-transform:uppercase;display:block}
+#matchInterval small{letter-spacing:.045em}
+#matchSettings .msEnable{
+  text-align:left;justify-content:flex-start;flex:1;gap:.5em;border:0;background:transparent;box-shadow:none;
+  line-height:inherit;min-height:2.2em;cursor:pointer
+}
+#matchSettings .msEnable:before{
+  content:"";flex-shrink:0;width:.84em;height:.84em;border-radius:.26em;
+  border:1px solid #84aaa6;background:#08262c;box-shadow:inset 0 0 0 .18em #08262c
+}
+#matchSettings .msEnable[aria-checked=true]:before{background:#35efb8;border-color:#35efb8}
+@media(max-width:350px){#matchSettings .msEnable{font-size:.9em;gap:.3em}}

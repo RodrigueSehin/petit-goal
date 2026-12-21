@@ -59,3 +59,17 @@ test('Enseigne • navigation en pause et accès aux sélecteurs d’entraîneme
   for(const id of normal)assert.equal(page.split('id="'+id+'"').length,2)
   assert.deepEqual(pauseActions(true),[...normal,'chapterPick','drillPick','startLesson','practiceFree'])
 })
+
+test('Enseigne • temps de la période, prolongation et cible sans chrono',()=>{
+  const g=new Match({rule:'timed',control:'team',difficulty:1,rules:{seconds:150,halves:true,extra:true}})
+  const clock=()=>matchBoard(g,false,'La Santé','Expert').clock
+  assert.equal(clock(),'1re MT · 1:15')
+  g.time=74.5
+  assert.equal(clock(),'1re MT · 0:01')
+  g.secondHalf=true;g.time=75
+  assert.equal(clock(),'2e MT · 1:15')
+  g.extraTime=true;g.time=151
+  assert.equal(clock(),'Prol. 0:29')
+  const libre=new Match({rule:'timed',control:'team',difficulty:1,rules:{seconds:0,goals:4}})
+  assert.equal(matchBoard(libre,false,'La Santé','Expert').clock,'4 buts')
+})
