@@ -221,7 +221,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     await setup('Rose · Inter','Ikebukuro')
     await page.click('#rules [data-step="1"]')
     await check('rule','La Santé','La Santé')
-    await setup('Les Mboms du Bloc · Les Têtus du Carrefour','Chez LN')
+    await setup('Les Flamboyants de Cocody · Les Têtus d’Abobo','Terrasse de la Riviera')
     await page.click('#guide')
     await check('title','Commandes','Controls')
     await check('input0','Clavier','Keyboard')

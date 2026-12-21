@@ -3,5 +3,5 @@ export default {
   tone: 0x618344,
   edge: 0xb45528,
   feature: 'banc',
-  landmark: 'Fort à deux tours du lac municipal',
+  landmark: 'Fortin du lac aux Caïmans',
 } as const

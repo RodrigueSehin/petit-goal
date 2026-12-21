@@ -80,7 +80,7 @@ const localDev=import.meta.env.DEV&&['localhost','127.0.0.1','[::1]'].includes(l
 const params=new URLSearchParams(location.search)
 const quick=params.get('penos')==='1'
 const levels=()=>english?['Beginner','Intermediate','Expert']:['Débutant','Confirmé','Expert']
-const yard=()=>bi('La cour de Mado','Mado’s yard')
+const yard=()=>bi('La cour de Tantie Adjoua','Tantie Adjoua’s yard')
 const restartNames=()=>english?{throw:'Throw-in',corner:'Corner',goalKick:'Goal kick',penalty:'Penalty'}:
   {throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:'Péno'}
 const power=new Charge()
@@ -205,7 +205,7 @@ function changePeriod(value:Period){
 const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod,()=>modes[index][0])
 function locationLabel(){
  clubs.title()
- set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de LN','LN’s terrace'):yard())
+ set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de la Riviera','The Riviera terrace'):yard())
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
  if(label){

@@ -52,8 +52,8 @@ test('Accueil • les trois tenues et les regards suivent le mode sans écraser 
     return {players,shirts}
   }
   const match=show(),normal=show('timed'),street=show('mini')
-  assert.deepEqual(normal.players,['LN','Aïcha','Loïc'])
-  assert.deepEqual(street.players,['Junior','Gaëlle','Ornella'])
+  assert.deepEqual(normal.players,['Kouadio','Aïssata','Konan'])
+  assert.deepEqual(street.players,['Seydou','Fanta','Salimata'])
   for(const [i,shirt] of street.shirts.entries())assert.ok(!shirt.equals(normal.shirts[i]))
   assert.deepEqual(show('mini'),street)
   assert.deepEqual(show('timed'),normal)

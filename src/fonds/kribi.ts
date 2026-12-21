@@ -3,5 +3,5 @@ export default {
   tone: 0xdfad74,
   edge: 0x218da2,
   feature: 'filet',
-  landmark: 'Chutes de la Lobé',
+  landmark: 'Rochers de la plage de Bassam',
 } as const

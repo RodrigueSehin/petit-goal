@@ -4,7 +4,7 @@ import {bi,english,onLanguageChange} from './i18n.ts'
 // On conserve les icônes SVG et les espaces autour des balises imbriquées.
 const labels:Record<string,string>={
   'Tourne ton téléphone pour mieux voir le terrain':'Turn your phone sideways for a better view',
-  'Cameroun':'Cameroon','3 CONTRE 3':'3 VS 3','FACE À L’IA':'AGAINST AI',
+  'Côte d’Ivoire':'Ivory Coast','3 CONTRE 3':'3 VS 3','FACE À L’IA':'AGAINST AI',
   'Choisir les équipes et le terrain':'Choose teams and pitch','Équipes et terrain':'Teams and pitch',
   'Autres modes':'Match modes','Autres modes · Précédent':'Previous mode','Mode suivant':'Next mode',
   '3 de champ + 1 gardien':'3 outfield players + 1 keeper','3 min au chrono. Égalité ? Pénos.':'3 min on the clock. Draw? Penalties.',
@@ -41,7 +41,7 @@ const original=description?.content??''
 function apply(){
   document.title=bi('Petit Goal · Le jeu de foot de quartier','Petit Goal · Street football')
   if(description)description.content=bi(original,
-    'Play street football in Cameroon. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Goal.')
+    'Play street football in Côte d’Ivoire. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Goal.')
   for(const bind of bindings)bind()
 }
 apply()

@@ -38,12 +38,14 @@ function motif(pattern:Club['pattern'],x:number,y:number){
   const x0=Math.abs(x)
   switch(pattern){
     case 'inter':case 'rose':case 'dakar':case 'abidjan':
-    case 'coton':return false
+    return false
     case 'atlas':return Math.abs(y-1.281+x0*.5)<.018||Math.abs(y-1.238+x0*.5)<.005
-    case 'revers':return x0>.235&&y<1.253
-    case 'vague':return Math.abs(y-1.239-.042*Math.sin(x*19))<.046
-    case 'sapin':return Math.abs(y-1.332+x0*.73)<.038
-    case 'horizon':return Math.abs(y-1.145)<.036||Math.abs(y-1.355)<.02
+    // Géométries inspirées du pagne : losanges, bandes tissées, pois, chevrons et zigzags.
+    case 'pagne':return Math.cos(31*x)*Math.cos(31*(y-1.25))>.5
+    case 'kita':return Math.cos(36*x)>.5&&y<1.37
+    case 'wax':return Math.cos(44*x)+Math.cos(44*(y-1.2))>1.55
+    case 'baoulé':return Math.abs(y-1.335+x0*.95)<.03||Math.abs(y-1.225+x0*.95)<.03
+    case 'korhogo':return Math.abs(y-1.22-.06*Math.abs(((x*13)%2+2)%2-1))<.026
     case 'rails':return Math.abs(x0-.111)<.026
     case 'biais':return Math.abs(y-1.227-x*.66)<.052
     case 'galon':return x0>.236||y>1.36

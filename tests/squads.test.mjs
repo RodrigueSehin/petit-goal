@@ -35,7 +35,7 @@ test('Affiche • seize clubs mixtes et 64 silhouettes',()=>{
   ids[0]=10
   assert.deepEqual(getSquads(),[0,1])
   for(const n of [-1,16,1.1,NaN,null,'4',1])assert.equal(setSquads(n,1),false)
-  assert.deepEqual(names,['LN','Aïcha','Yvan','Loïc','Mélissa','Brice','Nono','Grâce'])
+  assert.deepEqual(names,['Kouadio','Aïssata','Éloi','Konan','Amenan','Mamadou','Ange','Affoué'])
 })
 
 test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nuit',()=>{
@@ -44,7 +44,7 @@ test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nu
     const cards=STADIUMS.map(g=>postcard(g.id,period))
     assert.equal(new Set(cards).size,STADIUMS.length)
     for(const card of cards)assert.doesNotMatch(card,/undefined|NaN/)
-    assert.match(postcard('chezln',period),/CHEZ LN/)
+    assert.match(postcard('chezln',period),/RIVIERA/)
   }
   for(const g of STADIUMS)assert.equal(new Set(times.map(period=>postcard(g.id,period))).size,3)
 })
@@ -100,7 +100,7 @@ test('Affiche • chaque changement de mode rétablit ses équipes et son terrai
     enterRule(rule)
     assert.deepEqual(getSquads(),teams)
     assert.equal(selectedStadium(),field)
-    assert.deepEqual([club(0).short,club(1).short],mini?['Inter','Rose']:['Mboms','Têtus'])
+    assert.deepEqual([club(0).short,club(1).short],mini?['Inter','Roses']:['Cocody','Têtus'])
     assert.ok(setSquads(...(mini?[0,1]:[12,11])))
     assert.ok(setStadium(mini?'chezln':'quartier'))
     const draft=fixtureDraft(rule)

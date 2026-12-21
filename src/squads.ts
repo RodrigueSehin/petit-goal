@@ -8,7 +8,7 @@ type Build='vif'|'élancé'|'solide'|'compact'
 type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
 type Rule=MatchOptions['rule']
 type StreetStyle='inter'|'rose'|'dakar'|'abidjan'
-type Shirt=StreetStyle|'atlas'|'coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
+type Shirt=StreetStyle|'atlas'|'pagne'|'kita'|'wax'|'baoulé'|'korhogo'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
 const positions=['Pointe','Relais','Gardien','Appui'] as const
 // Le catalogue utilise le rôle d’origine pour identifier les gardiens.
 const roles={Pointe:'Striker',Relais:'Midfield',Gardien:'Keeper',Appui:'Support'}
@@ -42,21 +42,21 @@ function add(name:string,short:string,city:string,home:string,palette:[string,st
   squads.push({id,key,name,short,get city(){return home==='london'?bi(city,'London'):city},
     home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
 }
-add('Les Mboms du Bloc','Mboms','Yaoundé','chezln',['008b7a','ffcb40','a1ffe4'],'coton',[
-  ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],
-  ['Yvan','M',6,'vanilles','solide','302039'],['Nono','M',8,'crête','compact','21182e']])
-add('Les Têtus du Carrefour','Têtus','Yaoundé','biyem',['e54732','2c365d','ffd695'],'revers',[
-  ['Loïc','M',7,'afro','solide','271e34'],['Mélissa','F',8,'tresses','vif','241932'],
-  ['Brice','M',6,'boucles','élancé','2d1d31'],['Grâce','F',6,'couettes','compact','23172d']])
-add('Les Sans-Frein de New Bell','N. Bell','Douala','douala',['ac3631','ffefd4','49dbbc'],'vague',[
-  ['Eboa','M',8,'cornrows','compact','1e1528'],['Naomi','F',7,'tresses','élancé','692343'],
-  ['Thierry','M',9,'court','solide','281e29'],['Willy','M',6,'taper','vif','432634']])
-add('Les Coupe-Brume','Brume','Dschang','dschang',['114a31','f2c72f','dcf3af'],'sapin',[
-  ['Joël','M',9,'crête','élancé','282033'],['Prisca','F',6,'chignon','vif','342136'],
-  ['Armel','M',8,'cornrows','solide','231c27'],['Teddy','M',7,'boucles','compact','46232d']])
-add('Les Talons de Sel','Sel','Kribi','kribi',['0b629b','efc77d','66eaf2'],'horizon',[
-  ['Manou','M',7,'locks','vif','241833'],['Nadia','F',8,'couettes','compact','332132'],
-  ['Cédric','M',6,'taper','élancé','412735'],['Boris','M',9,'afro','solide','181526']])
+add('Les Flamboyants de Cocody','Cocody','Cocody','chezln',['d8341b','fff1d0','f9b233'],'pagne',[
+  ['Kouadio','M',6,'taper','vif','251a31'],['Aïssata','F',7,'chignon','élancé','241a33'],
+  ['Éloi','M',6,'vanilles','solide','302039'],['Ange','M',8,'crête','compact','21182e']])
+add('Les Têtus d’Abobo','Têtus','Abobo','biyem',['0b7d3d','ffe9b8','ff8a1f'],'kita',[
+  ['Konan','M',7,'afro','solide','271e34'],['Amenan','F',8,'tresses','vif','241932'],
+  ['Mamadou','M',6,'boucles','élancé','2d1d31'],['Affoué','F',6,'couettes','compact','23172d']])
+add('Les Sans-Frein de Yopougon','Yop.','Yopougon','douala',['ac3631','ffefd4','49dbbc'],'wax',[
+  ['Kouassi','M',8,'cornrows','compact','1e1528'],['Mariam','F',7,'tresses','élancé','692343'],
+  ['Hervé','M',9,'court','solide','281e29'],['Lassina','M',6,'taper','vif','432634']])
+add('Les Caïmans de Yamoussoukro','Caïmans','Yamoussoukro','dschang',['114a31','f2c72f','dcf3af'],'baoulé',[
+  ['Kouamé','M',9,'crête','élancé','282033'],['Akissi','F',6,'chignon','vif','342136'],
+  ['Yacouba','M',8,'cornrows','solide','231c27'],['Narcisse','M',7,'boucles','compact','46232d']])
+add('Les Cocotiers de Bassam','Bassam','Grand-Bassam','kribi',['0b629b','efc77d','66eaf2'],'korhogo',[
+  ['Désiré','M',7,'locks','vif','241833'],['Nadège','F',8,'couettes','compact','332132'],
+  ['Aristide','M',6,'taper','élancé','412735'],['Ibrahim','M',9,'afro','solide','181526']])
 add('Les Filous du Métro','Filous','Paris','paris',['a4b2ad','084839','fb753f'],'rails',[
   ['Issa','M',9,'taper','solide','241b29'],['Cléo','F',3,'queue','vif','86462e'],
   ['Ziad','M',5,'boucles','élancé','38242a'],['Sacha','M',4,'court','compact','683321']])
@@ -77,16 +77,16 @@ add('Yoru no Neko','Neko','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair'
   ['Haru','M',5,'taper','solide','261e2e'],['Rui','M',4,'crête','compact','453053']])
 // Les onze clubs historiques définissent les gestes et les exercices. Les indices restent stables.
 export const techniqueSquads=squads.slice()
-add('Inter','Inter','Yaoundé','quartier',['075989','ffefc2','48d6ef'],'inter',[
-  ['Junior','M',8,'taper','vif','241825'],['Gaëlle','F',7,'tresses','élancé','31202c'],
-  ['Maël','M',9,'cornrows','solide','2b2027'],['Achille','M',7,'crête','compact','3c2330']])
-add('Rose','Rose','Yaoundé','rose',['f3557c','411d46','ffdcb2'],'rose',[
-  ['Ornella','F',8,'boucles','élancé','321a29'],['Landry','M',9,'vanilles','vif','201727'],
-  ['Dany','M',7,'afro','compact','2d1e2b'],['Estelle','F',6,'chignon','solide','3b222c']])
+add('Inter d’Adjamé','Inter','Adjamé','quartier',['075989','ffefc2','48d6ef'],'inter',[
+  ['Seydou','M',8,'taper','vif','241825'],['Fanta','F',7,'tresses','élancé','31202c'],
+  ['Dramane','M',9,'cornrows','solide','2b2027'],['Brahima','M',7,'crête','compact','3c2330']])
+add('Les Roses de Treichville','Roses','Treichville','rose',['f3557c','411d46','ffdcb2'],'rose',[
+  ['Salimata','F',8,'boucles','élancé','321a29'],['Franck','M',9,'vanilles','vif','201727'],
+  ['Noël','M',7,'afro','compact','2d1e2b'],['Rokia','F',6,'chignon','solide','3b222c']])
 add('Les Sables de Dakar','Sables','Dakar','dakar',['f6b72c','182a45','eef7d0'],'dakar',[
   ['Moussa','M',9,'afro','vif','2b201b'],['Awa','F',8,'chignon','solide','2b1722'],
   ['Bamba','M',10,'taper','élancé','251c25'],['Fatou','F',8,'tresses','compact','462524']])
-add('Les Éclats d’Abidjan','Éclats','Abidjan','abidjan',['643098','f7e3b9','ed7095'],'abidjan',[
+add('Les Éclats de la Lagune','Éclats','Marcory','abidjan',['643098','f7e3b9','ed7095'],'abidjan',[
   ['Aya','F',7,'couettes','compact','412031'],['Koffi','M',9,'cornrows','vif','201c1e'],
   ['Serge','M',8,'vanilles','solide','241826'],['Aminata','F',9,'boucles','élancé','4c2734']])
 add('Atlas Casablanca','Atlas','Casablanca','atlas',['0e7446','fff2d7','d52c49'],'atlas',[

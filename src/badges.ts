@@ -4,19 +4,19 @@ import type { Period } from './ui/daylight.ts'
 
 // Dessins en quatre encres sur les écussons, dans un repère de 80 px.
 const symbols=[
-  '<path d="M40 13l6 16 17 1-13 11 4 18-14-10-15 10 5-18-13-11 17-1z"/>',
-  '<path d="M16 25l24 11 24-11-4 12-20 9-20-9zM23 44l17 7 17-7-3 8-14 8-14-8zM40 13l8 9-8 7-8-7z"/>',
-  '<path d="M25 29Q25 18 39 18C69 19 69 52 44 57L45 47Q59 30 30 34ZM40 49L28 40V55L37 59 36 65 44 60Z"/><circle cx="34" cy="25" r="2.5" fill="var(--badge)"/><path d="M23 31Q13 30 21 13M24 29Q16 21 12 23M46 22l-4 9M57 28l-7 6M60 40l-8-2" fill="none" stroke="currentColor" stroke-width="2.4"/>',
-  '<path d="M40 11l-16 22 9-2-13 16 8-1-9 10 19-3v11h4V53l19 3-9-10 8 1-13-16 9 2Z"/>',
-  '<path d="M18 36Q41 46 63 35L54 47H26ZM23 51h34l-7 4H30Zm10-15L49 14l3 3-14 20ZM26 26l6 4-4 5-6-5Z"/>',
+  '<g><ellipse cx="40" cy="26" rx="6.5" ry="11"/><ellipse cx="40" cy="26" rx="6.5" ry="11" transform="rotate(72 40 40)"/><ellipse cx="40" cy="26" rx="6.5" ry="11" transform="rotate(144 40 40)"/><ellipse cx="40" cy="26" rx="6.5" ry="11" transform="rotate(216 40 40)"/><ellipse cx="40" cy="26" rx="6.5" ry="11" transform="rotate(288 40 40)"/></g><circle cx="40" cy="40" r="5" fill="var(--badge)"/>',
+  '<ellipse cx="21" cy="33" rx="8" ry="12"/><ellipse cx="59" cy="33" rx="8" ry="12"/><ellipse cx="40" cy="33" rx="13" ry="15"/><path d="M35 43h10v15q0 6-5 6t-5-6z"/><path d="M31 47q-6 9-1 14M49 47q6 9 1 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="34" cy="30" r="2" fill="var(--badge)"/><circle cx="46" cy="30" r="2" fill="var(--badge)"/>',
+  '<path d="M14 44h52q-4 10-14 13H28Q18 54 14 44Z"/><path d="M38 14h3v30h-3zM43 14v28h15zM36 22v20H22z"/><path d="M24 62q5-3 9 0t9 0 9 0 5-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  '<path d="M40 10L45 13L46 24L53 25L59 30L55 35L48 34L47 44L53 48L57 54L52 56L46 51L43 58L40 66L37 58L34 51L28 56L23 54L27 48L33 44L32 34L25 35L21 30L27 25L34 24L35 13Z"/><circle cx="43" cy="20" r="1.7" fill="var(--badge)"/><circle cx="37" cy="20" r="1.7" fill="var(--badge)"/>',
+  '<path d="M38 65Q42 46 38 30l5-1Q47 48 45 65z"/><path d="M40 29Q28 16 14 26Q27 21 38 31ZM40 29Q52 16 66 26Q53 21 42 31ZM40 29Q34 12 20 12Q34 15 39 28ZM40 29Q46 12 60 12Q46 15 41 28Z"/><circle cx="36" cy="33" r="2.6"/><circle cx="45" cy="33" r="2.6"/><path d="M26 65h28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   '<path d="M24 24q0-9 16-9t16 9v20q0 5-5 5H29q-5 0-5-5ZM32 50l-8 9h6l7-9Zm17 0 8 9h-6l-7-9Z"/><path fill="var(--badge)" d="M29 23h9v12h-9Zm13 0h9v12h-9Z"/><circle cx="31" cy="42" r="2" fill="var(--badge)"/><circle cx="49" cy="42" r="2" fill="var(--badge)"/>',
   '<path d="M39 57Q29 54 34 44C38 39 19 38 24 31Q30 23 43 24C56 27 42 40 45 47Q49 60 39 57Z"/><circle cx="27" cy="22" r="5"/><circle cx="38" cy="18" r="4"/><circle cx="47" cy="19" r="3.7"/><circle cx="53" cy="24" r="3"/><circle cx="55" cy="31" r="2.4"/>',
   '<path d="M25 48q7-19 6-27C57 13 56 38 36 39Q55 32 49 25L43 23 35 52Z"/><path d="M47 36l-4 17Q53 46 58 46Q48 50 42 60L35 57Z"/><path stroke="currentColor" stroke-width="2.4" fill="none" d="M20 33Q17 12 40 16M54 29Q60 36 57 41"/>',
   '<path d="M15 19Q40 30 65 18" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 22l7 1q4 8 10 0l7-1 11 8-5 10-6-4v16H28V35l-6 4-5-9z"/>',
   '<path stroke="currentColor" stroke-width="3.9" fill="none" d="M17 17l39 37M36 16l24 23M19 36l23 22M61 17L24 54M44 16L20 39M61 36L38 58"/>',
   '<path d="M19 39h42v6H19Zm6-10h30q6 0 7 7H19zm16-17 6 14H35zM24 48h32v4H24z"/><circle cx="28" cy="42" r="2" fill="var(--badge)"/><circle cx="52" cy="42" r="2" fill="var(--badge)"/>',
-  '<path d="M23 17h37l-3 7H44l-5 26h13l-2 7H14l2-7h13l5-26H21Z"/><path d="M17 31h10l-1 5H16zm34 6h12l-1 5H50z" fill="#48d6ef"/>',
-  '<path d="M40 14Q30 11 29 23Q14 18 19 34Q11 47 27 48Q29 64 40 55Q52 64 53 48Q69 47 61 34Q66 18 51 23Q50 11 40 14Z"/><path d="M28 32Q40 45 52 31Q53 47 40 49Q27 46 28 32Zm4-4q8-10 16 0-8 11-16 0Z" fill="var(--badge)"/>',
+  '<path d="M12 52V28q0-6 6-6h34q7 0 11 9l5 9v12z"/><path fill="var(--badge)" d="M18 28h10v10H18zm14 0h10v10H32zm14 0h7q3 0 5 6v4H46z"/><path d="M20 16h26v4H20z"/><circle cx="26" cy="54" r="5.5" fill="var(--badge)" stroke="currentColor" stroke-width="2.5"/><circle cx="56" cy="54" r="5.5" fill="var(--badge)" stroke="currentColor" stroke-width="2.5"/>',
+  '<path d="M17 52h46v5H17zM26 52V20h4v32zM50 52V20h4v32z"/><path d="M28 21L17 50M28 21L44 50M52 21L36 50M52 21L63 50" fill="none" stroke="currentColor" stroke-width="2"/><path d="M24 64q5-3 8 0t8 0 8 0 4-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   '<circle cx="46" cy="27" r="11"/><path d="M16 35q14-9 27 3t20-2v7q-12 11-25 0t-21-1zM21 49q10-8 21 1t16-1l-4 8q-9 5-16-1t-12-1z"/>',
   '<path d="M40 12l6 17 15-6-11 13 13 11-17-3-6 19-5-19-18 3 12-11-9-13 15 6Z"/><path d="M40 26l6 10-6 9-6-9z" fill="#ed7095"/>',
   '<path d="M15 47 32 21l6 10 6-13 21 29H53l-9-14-5 11-7-10-7 13Z"/><path fill="#d52c49" d="M22 51h36l-18 9z"/>'
@@ -49,7 +49,7 @@ const skyline={
   tokyo:'M4 54h91M7 50V28h14V13h15v37m5 0V29h13V10h14v40m4 0V22h18v28M25 20h7m-7 9h7m-7 9h7m27-20h5m-5 7h5m-5 7h5m14-3h7m-7 7h7M61 3v7M9 62h79',
   random:'M9 24h21q11 1 18 13t17 9h20m-8-9 8 9-8 9M9 48h13l42-24h21l-8-9m8 9-8 9'
 }
-// Avant la capture 3D, l'atelier se reconnaît déjà à la lumière de sa verrière.
+// Avant la capture 3D, la maison-atelier de la Riviera se reconnaît déjà à la lumière de sa verrière.
 function studio(period:Period){
   const dusk=period==='dusk',afternoon=period==='afternoon'
   const palm='<path fill="#113a40" d="M-3 53Q3 23 0 0Q7 19 3 53ZM0 0Q-12-15-24 3Q-12-2 0 2Q-16 0-16 17Q-9 8 0 3Q9 6 13 19Q17 4 4 1Q12-2 23 2Q16-10 3-3Q8-12 13-15Q2-17 0-5Q-6-17-16-12Z"/>'
@@ -69,7 +69,7 @@ function studio(period:Period){
     <path fill="${dusk?'#ffb852':afternoon?'#ffe098':'#96eee3'}" d="M78 60h17v21H78zM98 60h19v21H98zM120 60h16v21h-16z"/>
     <path fill="#fff0c0" opacity=".52" d="M78 72l10-12h5L78 79zm22 9 16-21h-7L98 75v6z"/>
     <path stroke="#ffd467" d="M60 32q22 11 44 0q22 11 40 0"/>
-    <text fill="#ffed94" font-family="sans-serif" text-anchor="middle" font-size="15" font-weight="900" x="103" y="57">CHEZ LN</text>
+    <text fill="#ffed94" font-family="sans-serif" text-anchor="middle" font-size="15" font-weight="900" x="103" y="57">RIVIERA</text>
     <path fill="${dusk?'#087461':afternoon?'#89a84b':'#5cb15c'}" d="M0 84h240v36H0z"/>
     <path fill="#103f43" opacity=".36" d="M0 86h154l-62 16H0zM200 95h38l-37 15h-43Z"/>
     <path stroke="#fff8ce" stroke-width="1.3" d="M0 89h240M116 89l-25 31M240 101h-67l12-12"/>

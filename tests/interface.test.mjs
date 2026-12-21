@@ -214,7 +214,7 @@ test('Galerie • cartes du menu et effectifs restent synchronisés à chaque ch
         gallery.display(id)
         assert.equal(nodes.name.textContent,names[id])
         assert.equal(nodes.technique.textContent,SIGNATURES[id].name)
-        assert.match(nodes.club.textContent,expectedTeam?/TÊTUS DU CARREFOUR/:/MBOMS DU BLOC/)
+        assert.match(nodes.club.textContent,expectedTeam?/TÊTUS D’ABOBO/:/FLAMBOYANTS DE COCODY/)
         assert.equal(gallery.cycle(id,1),order[(slot+1)%n])
         assert.equal(gallery.cycle(id,-1),order[(slot+n-1)%n])
       }

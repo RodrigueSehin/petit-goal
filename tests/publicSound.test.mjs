@@ -5,7 +5,7 @@ import {Match} from '../src/match.ts'
 import {Sound} from '../src/sound.ts'
 import {STADIUMS} from '../src/stadiums.ts'
 import {recordings} from '../src/recordings.ts'
-import {CHANTS,reactions} from '../src/stadiumAudio.ts'
+import {CHANTS,reactions,recordingKey} from '../src/stadiumAudio.ts'
 import {listenFrom} from '../src/terrace.ts'
 import {steps,prints} from '../src/sole.ts'
 import {appuis,depose,oublie} from '../src/vfx/familles/jeu-appuis.ts'
@@ -68,30 +68,17 @@ function audio(t,requests=[]){
   return sound
 }
 
-test('Tribunes • Chez LN charge et joue les 15 prises de Biyem-Assi depuis le même cache',t=>{
-  const requests=[],sound=audio(t,requests),m=new Match({stadium:'chezln'})
-  assert.equal(m.stadium.id,'chezln')
-  sound.start(m)
-  const paths=[]
-  for(const cue of reactions)for(let index=0;index<3;index++){
-    const key='biyem-'+cue+'-'+index,path='tribunes/'+recordings[key]
-    assert.ok(existsSync(new URL('../public/'+path,import.meta.url)),path)
-    paths.push(path)
-    sound.buffers.set(key,sound.context.createBuffer(1,16000,16000))
+test('Tribunes • les terrains ivoiriens ne chargent aucune prise camerounaise et gardent le chœur synthétisé',t=>{
+  const requests=[],sound=audio(t,requests)
+  for(const id of ['chezln','biyem','douala','dschang','kribi','quartier','rose','abidjan']){
+    assert.equal(CHANTS[id].locale,'fr-CI')
+    for(const cue of reactions)for(let index=0;index<3;index++){
+      assert.equal(recordings[recordingKey(id,cue,index)],undefined,id+' '+cue+' '+index)
+    }
+    sound.start(new Match({stadium:id}))
+    sound.stop()
   }
-  assert.equal(paths.length,15)
-  assert.deepEqual(requests.sort(),paths.sort())
-  for(const cue of reactions)for(let index=0;index<3;index++){
-    sound.clock+=2
-    sound.variants.next=()=>({index,text:CHANTS.chezln.lines[cue][index]})
-    sound.reaction(m,{cue,team:0})
-    assert.equal(sound.caption.text,CHANTS.biyem.lines[cue][index])
-    const sample=sound.buffers.get('biyem-'+cue+'-'+index)
-    assert.equal([...sound.calls].filter(c=>c.source.buffer===sample).length,3)
-  }
-  sound.start(new Match({stadium:'biyem'}))
-  assert.equal(requests.length,15)
-  sound.stop()
+  assert.deepEqual(requests,[])
 })
 
 test('Tribunes • cinq matchs par stade, camp des buts et des arrêts, délai, aucune voix de joueur chargée',t=>{

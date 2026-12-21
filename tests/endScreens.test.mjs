@@ -259,7 +259,7 @@ test('Pastilles et libellés • icônes distinctes, noms accessibles, bandeau a
   assert.equal(stageOf(m,1.5),'results')
   m.series.history.push({team:0,player:0,keeper:5,result:'goal'},{team:1,player:3,keeper:2,result:'miss'})
   const html=shotRows(m)
-  assert.ok(html.includes('LN · But')&&html.includes('Loïc · Manqué'))
+  assert.ok(html.includes('Kouadio · But')&&html.includes('Konan · Manqué'))
   assert.match(html,/class="pgDot goal"[^<]*<svg[^>]*><path d="m4 12/)
   assert.match(html,/class="pgDot miss"[^<]*<svg[^>]*><path d="M5 5/)
   function luminance(hex){

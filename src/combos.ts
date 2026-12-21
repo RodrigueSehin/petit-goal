@@ -13,9 +13,9 @@ export type Small=keyof typeof smallNames
 export type Link={kind:Small;source:number;target:number;since:number;queued:boolean;returning:boolean;length:number}
 export type Rush={team:Side;club:number;source:number;relay:number;finisher:number;stage:number;since:number;finish?:number}
 const englishPlays={
-  'Triangle du Bloc':['Short pass, diagonal ball and power shot','Cut off the diagonal','Lightning','Three drumbeats'],
+  'Triangle de la Riviera':['Short pass, diagonal ball and power shot','Cut off the diagonal','Lightning','Three drumbeats'],
   'Bras de fer':['Lay-off, firm pass and low shot','Press the pivot','Ripples','Double impact'],
-  'Express de New Bell':['Long pass, ball across goal and first-time finish','Track the runner','Wake','Short whistle'],
+  'Express de Yopougon':['Long pass, ball across goal and first-time finish','Track the runner','Wake','Short whistle'],
   'Crête du matin':['Decoy run inside, lofted pass and volley','Cut out the second ball','Mist','Rising echo'],
   'Marée haute':['Pass out wide, cutback and chip','Block the cross','Wave','Rolling surf'],
   Correspondance:['Disguised pass, backheel and low shot','Stay tight to the last passer','Rails','Two station chimes'],
@@ -36,9 +36,9 @@ function play(name:keyof typeof englishPlays,steps:string,counter:string,motif:s
     first,second,loft,curve,finish,order,note,spread,speed,height}
 }
 export const plays=[
-  play('Triangle du Bloc','Appui court, diagonale et frappe en force','Ferme la diagonale','Éclair','Trois coups de tambour',15,21,.25,0,'drive','near',144,2.34,21.8,1.39),
+  play('Triangle de la Riviera','Appui court, diagonale et frappe en force','Ferme la diagonale','Éclair','Trois coups de tambour',15,21,.25,0,'drive','near',144,2.34,21.8,1.39),
   play('Bras de fer','Remise en retrait puis passe appuyée et tir bas','Presse le pivot','Ondes','Double choc',22,17,.28,0,'low','back',186,2.1,32,.32),
-  play('Express de New Bell','Relais lointain, ballon décroisé et reprise','Suis le coureur','Sillage','Sifflement bref',28,19,.72,-9,'volley','far',412,3.4,21.8,1.45),
+  play('Express de Yopougon','Relais lointain, ballon décroisé et reprise','Suis le coureur','Sillage','Sifflement bref',28,19,.72,-9,'volley','far',412,3.4,21.8,1.45),
   play('Crête du matin','Leurre intérieur, ballon haut et volée','Coupe le second ballon','Brume','Écho montant',17,14,1.39,1,'volley','near',312,3.4,21.8,1.39),
   play('Marée haute','Passe au large, centre en retrait et piqué','Bloque le centre','Vague','Roulis',23,15,.58,12,'chip','wing',243,5.5,14.5,1.82),
   play('Correspondance','Passe masquée, talonnade et frappe rasante','Colle au dernier relais','Rails','Deux notes de quai',19,25,.24,-6,'low','far',625,.33,40,.32),

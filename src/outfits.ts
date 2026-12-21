@@ -45,8 +45,8 @@ export function fabrics(c:Club){
   }
   const shorts=(()=>{
     switch(c.pattern){
-      case 'sapin':case 'filet':return c.primary
-      case 'horizon':case 'biais':case 'galon':case 'atlas':return c.secondary
+      case 'baoulé':case 'filet':return c.primary
+      case 'korhogo':case 'biais':case 'galon':case 'atlas':return c.secondary
       case 'rails':return '#26383e'
       default:return ivory
     }
