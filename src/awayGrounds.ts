@@ -243,6 +243,28 @@ export function buildAway(id:AwayGround,kit:Block){
         }
       })
     }
+    // Trois détails de rue ajoutés aux emplacements libres du front de lagune : alloco, eau en sachets, charbon.
+    place('Étal d’alloco',-10.68,0,-17.4,()=>{
+      const x=-10.68,z=-17.4
+      g.box(x,.78,z,1.5,.09,.8,0xd9a64a)
+      for(const s of [-1,1])g.box(x+s*.62,.39,z,.1,.78,.1,ink)
+      g.box(x,.93,z,1.12,.17,.56,0x8a4a2a)
+      for(let j=0;j<7;j++)g.oval(x-.48+.16*j,1.04,z+(j%2?.12:-.12),.085,.045,.06,0xf2b82e,4)
+      g.box(x+.2,.86,z+.6,.46,.05,.3,ivory)
+    })
+    place('Eau en sachets',10.68,0,-17.4,()=>{
+      const x=10.68,z=-17.4
+      g.box(x,.34,z,1.2,.68,.66,0x2e6f9e)
+      for(let j=0;j<8;j++)g.oval(x-.46+.13*j,.76+.02*(j%2),z+(j%3-1)*.16,.062,.04,.05,0xe8f6ff,4)
+    })
+    place('Sacs de charbon',2.3,0,-17.75,()=>{
+      const x=2.3,z=-17.75
+      for(let j=0;j<4;j++){
+        const bx=x+(j%2)*.5-.25,by=.27+.3*Math.floor(j/2)
+        g.box(bx,by,z,.46,.5,.34,0x4a403a)
+        g.box(bx,by+.27,z,.2,.07,.16,ivory)
+      }
+    })
     merchant(.59,-18.24)
     g.box(0,.68,-17.72,2.26,1.36,.67,0x9b442e)
     sign(0,.77,-17.34,2,'POISSON BRAISÉ','#264134')

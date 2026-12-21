@@ -45,7 +45,7 @@ type Wardrobe={skin:number[], hair:number[], cloth:number[], fabric:number, cold
 const wardrobe:Record<StadiumId,Wardrobe>={
   rose:{skin:[1,3,0,4,2,5],hair:[0,2,1,3],cloth:[0xf96872,0xff9a45,0x6d1958,0x08a29a,0xf7ce77],fabric:1,cold:0},
   dakar:{skin:[0,1,2,3,4],hair:[1,0,3],cloth:[0xf9bb24,0x195e7a,0xc2382b,0xf7eac7,0x00a381],fabric:4,cold:0},
-  abidjan:{skin:[0,2,3,1,4,5],hair:[2,1,0,3],cloth:[0xff8e3f,0x6946b9,0xffdf65,0x11966a,0x327a9f],fabric:2,cold:0},
+  abidjan:{skin:[0,2,3,1,4,5],hair:[2,1,0,3],cloth:[0xf77f00,0x6946b9,0xffdf65,0x009e60,0x327a9f],fabric:2,cold:0},
   atlas:{skin:[3,4,5,7,8,6],hair:[0,2,1,4],cloth:[0x137454,0xe64954,0xf6ebda,0x269b87,0x235774],fabric:5,cold:2},
   quartier:{skin:[0,2,3,1,5,4],hair:[0,1,2,3],cloth:[0xfbb635,0x13a586,0xca3862,0x3765ab,0xffe1ba],fabric:2,cold:0},
   biyem:{skin:[1,2,3,4,0,5],hair:[0,1,2,3],cloth:[0xe9a431,0x248b86,0xc0483c,0x6e4775,0xffe3ad],fabric:1,cold:0},

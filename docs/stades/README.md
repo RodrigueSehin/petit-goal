@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Yaoundé](rose/README.md) |
 | [La Cour des Sables](dakar.md) | Les Sables de Dakar | Sable tassé | [Dakar](dakar/README.md) |
-| [Le Maquis](abidjan.md) | Les Éclats d’Abidjan | Terre fauve | [Abidjan](abidjan/README.md) |
+| [Le Maquis](abidjan.md) | Les Éclats de la Lagune | Terre fauve | [Abidjan](abidjan/README.md) |
 | [Parc de l’Atlas](atlas.md) | Atlas Casablanca | Pelouse striée | [Casablanca](atlas/README.md) |
 
 Les trois premiers terrains gardent une allée derrière les supporters pour le passage d’un chien. À Casablanca, les gradins occupent le fond. Les quatre rues en contrechamp séparent les véhicules des piétons.

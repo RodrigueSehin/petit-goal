@@ -38,7 +38,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | [Le Terrain Rouge](stades/quartier.md), Yaoundé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche. |
 | [Rue des Flamboyants](stades/rose.md), Yaoundé · Rose | Terre ocre | 0,32 / 1,64 | 0,44 | Arcades et jardinières, linge au vent, pétales en suspension. |
 | [La Cour des Sables](stades/dakar.md), Dakar · Les Sables de Dakar | Sable tassé | 0,41 / 1,84 | 0,37 | Pirogues peintes, voiles et filets de pêche. |
-| [Le Maquis](stades/abidjan.md), Abidjan · Les Éclats d’Abidjan | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |
+| [Le Maquis](stades/abidjan.md), Marcory · Les Éclats de la Lagune | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |
 | [Parc de l’Atlas](stades/atlas.md), Casablanca · Atlas Casablanca | Pelouse striée | 0,275 / 1,48 | 0,49 | Gradins couverts, projecteurs, mosaïques et bandeaux mobiles. |
 
 - **Douala** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
