@@ -18,6 +18,8 @@ Les noms et les intentions viennent du cahier de LN, section 15. Les volumes, di
 
 Sous le nom de chaque équipe, le bouton avec une maison permet de choisir son terrain en une pression. Les quatre équipes de rue sont Inter, Rose, les Sables de Dakar et les Éclats d’Abidjan. Les douze autres conservent leur tenue de club et leur stade attitré. Chaque terrain accueille les deux formats de match.
 
+Sur les quatre terrains de rue, la craie suit un tracé à la main. Des passages plus effacés alternent avec des portions encore fraîches. Le dessin peut dévier de quelques centimètres et les limites de jeu restent inchangées. La chaux est claire sur les terres de Yaoundé et d’Abidjan, brune sur le sable de Dakar.
+
 La colonne « Frein » donne les paramètres a et b de la décélération au sol, en m/s², selon `a × vitesse + b`. La colonne « Rebond » donne la fraction de vitesse verticale conservée lors d’un impact franc. Ces valeurs sont des réglages de jeu. Les limites sont des lignes de sortie, sauf à Peckham.
 
 | Lieu et équipe à domicile | Sol | Frein a / b | Rebond | Détail visible et mouvement |

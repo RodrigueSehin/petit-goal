@@ -265,6 +265,10 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     oval(x,z,.12,.041,'#11203321',a)
     oval(x+.14*Math.cos(a),z+.14*Math.sin(a),.046,.036,'#11203324',a)
   }
+  // Sur terre, isoler la craie sur fond transparent pendant son usure.
+  const {width,height}=c.canvas
+  const soil=weather?c.getImageData(0,0,width,height):undefined
+  if(soil)c.clearRect(-width/px,-height/px,2*width/px,2*height/px)
   const paint=earth?.chalk??(id==='kribi'?'#a94827':id==='atlas'?'#fffef9':'#fff5dfed')
   c.strokeStyle=paint;c.lineWidth=.102;c.strokeRect(-X,-Z,2*X,2*Z)
   line([0,-Z,0,Z],paint,.087)
@@ -280,10 +284,10 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     }
   }
   // Grain d’enrobé, de terre ou de sable. Le bruit reste fixé au terrain.
-  const data=c.getImageData(0,0,c.canvas.width,c.canvas.height)
+  const marked=c.getImageData(0,0,width,height)
+  if(soil&&weather)weather(soil.data,marked.data)
+  const data=soil??marked
   for(let i=0;i<data.data.length;i+=4){
-    // La chaux s'effrite mais la limite réelle reste visible de bout en bout.
-    weather?.(data.data,i)
     const k=(rand()-.5)*(id==='kribi'?33:23)
     data.data[i]+=k;data.data[i+1]+=k;data.data[i+2]+=k
   }

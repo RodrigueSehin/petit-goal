@@ -7,6 +7,7 @@ import {STADIUMS,HOME_STADIUM,MINI_STADIUM,chooseHomeBackdrop,chooseStadium,stad
 import {buildTown} from '../src/stadiumTown.ts'
 import {animateNeighborhood} from '../src/neighborhood.ts'
 import {paintCourt} from '../src/stadiumFloor.ts'
+import {earthCourt,laterite} from '../src/laterite.ts'
 
 const game=(stadium,rule='timed')=>new Match({seed:1999,difficulty:1,control:'team',rule,stadium})
 const push={x:1,z:0,sprint:true,pass:false,shoot:false,swap:false}
@@ -177,6 +178,48 @@ test('Stades • le marquage suit la surface et les dimensions des deux terrains
       assert.equal(new Set(paint).size,1)
       const diff=brightness(paint[0])-brightness(venue.soil)
       assert.ok(venue.id==='dakar'?diff< -60:diff>60,venue.id)
+    }
+  }
+})
+
+test('Stades • la craie des quatre terrains de rue reste lisible, irrégulière et localisée',()=>{
+  const px=20,width=16,mid=width/2
+  for(const venue of STADIUMS){
+    const court=earthCourt(venue.id)
+    if(!court)continue
+    for(const rule of ['timed','mini']){
+      // Bande centrée sur la ligne médiane. Le masque est de deux pixels,
+      // soit dix centimètres. Le contraste est mesuré avant le grain final.
+      const pitch=game(venue.id,rule).pitch,height=2*px*pitch.halfWidth
+      const pixels=width*height*4,paint=new Uint8ClampedArray(pixels)
+      const ground=new Uint8ClampedArray(pixels).fill(190)
+      const c=new Proxy({canvas:{width,height},getImageData:()=>({data:new Uint8ClampedArray(pixels)})},
+        {get:(o,k)=>o[k]??(()=>{})})
+      let seed=venue.id.charCodeAt(1)*2039
+      const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+      const blend=laterite(c,pitch,px,rand,court)
+      for(let i=0;i<height;i++)for(const col of [mid-1,mid])paint[4*(width*i+col)+3]=255
+      blend(ground,paint)
+      const coverage=[],offset=[]
+      for(let i=0;i<height;i++){
+        let ink=0,centre=0
+        for(let col=0;col<width;col++){
+          const k=4*(width*i+col)
+          assert.equal(ground[k+3],190)
+          const density=(ground[k+1]-190)/(parseInt(court.chalk.slice(3,5),16)-190)
+          if(Math.abs(col-mid+.5)>1.5)assert.equal(ground[k+1],190)
+          ink+=density
+          centre+=(col-mid+.5)*density
+        }
+        if(i===0||i===height-1)continue
+        assert.ok(ink>.2&&ink<2.1)
+        coverage.push(ink)
+        offset.push(centre/ink)
+      }
+      const mean=coverage.reduce((a,b)=>a+b)/(coverage.length*2)
+      assert.ok(mean>.45&&mean<.75)
+      assert.ok(Math.max(...coverage)-Math.min(...coverage)>.55)
+      assert.ok(Math.min(...offset)<-.2&&Math.max(...offset)>.2)
     }
   }
 })

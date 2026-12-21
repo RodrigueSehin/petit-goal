@@ -146,15 +146,24 @@ export function laterite(c:CanvasRenderingContext2D,pitch:Pitch,px:number,rand:(
     }
   }
 
-  // La chaux est déposée à la main. Elle est presque intacte à certains
-  // endroits, estompée sur des tronçons entiers ou éraflée par petits éclats.
-  return (pixels:Uint8ClampedArray,i:number)=>{
-    // Ne toucher qu'aux pigments rapportés, même sur la craie brune du sable.
-    if(sand?pixels[i+1]>rgba[i+1]-28:pixels[i+2]<rgba[i+2]+36)return
-    const x=((i>>2)%w-w*.5)/px,z=(floor((i>>2)/w)-h*.5)/px
-    const weather=sat(.08+noise(x*.76+4,z*.83)*1.26+noise(x*4.46,z*5.12)*.46)
-    const chip=.61*weather+.27*rand()**3
-    for(let k=i;k<i+3;k++)pixels[k]+=(rgba[k]-pixels[k])*chip
+  // La main dévie de quelques centimètres le long du cordeau. Déplacer
+  // uniquement le masque et interpoler son opacité à moins d'un pixel.
+  const pigment=[1,3,5].map(i=>parseInt(court.chalk.slice(i,i+2),16))
+  return (ground:Uint8ClampedArray,mask:Uint8ClampedArray)=>{
+    const row=w*4
+    for(let i=row+4;i<mask.length-row-4;i+=4){
+      const a=i+3
+      if(!(mask[a]||mask[a+4]||mask[a-4]||mask[a-row]||mask[a+row]))continue
+      const x=((i>>2)%w-w*.5)/px,z=(floor((i>>2)/w)-h*.5)/px
+      const dx=px*(.032*noise(x*.74,z*.91)+.012*noise(x*3.3,z*3.9))
+      const dz=px*(.032*noise(x*.93+127,z*.73)+.012*noise(x*3.7,z*4.2+73))
+      const u=sat(abs(dx)),v=sat(abs(dz)),k=dx<0?-4:4,j=dz<0?-row:row
+      const alpha=((1-v)*((1-u)*mask[a]+u*mask[a+k])+v*((1-u)*mask[a+j]+u*mask[a+j+k]))/255
+      // Tronçons balayés par les appuis, petits éclats et grains de terre.
+      const worn=sat(.42+noise(x*.76+4,z*.83)*.88+noise(x*4.46,z*5.12)*.42)
+      const strength=alpha*(.87-.49*worn-.2*rand()**2)
+      for(let n=0;n<3;n++)ground[i+n]+=(pigment[n]-ground[i+n])*strength
+    }
   }
 }
 
