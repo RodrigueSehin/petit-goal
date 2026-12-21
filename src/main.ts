@@ -4,6 +4,7 @@ import {bi,english,onLanguageChange} from './i18n.ts'
 import {pauseMarkup,selectPlayer,freezeFrame} from './pause'
 import {wardrobe} from './wardrobe'
 import {endScreens} from './ui/endScreens'
+import {homeItems,navigateHome,type HomeItem} from './ui/homeNavigation'
 import './ui/endScreens.css'
 import './shootout/desk.css'
 import {PenaltyDesk,preferences} from './shootout/desk'
@@ -114,7 +115,8 @@ let practice:Practice|null=null, guideTab=0
 let picker:ReturnType<typeof mountPicker>|undefined
 let practiceClubs:[number,number]|undefined
 let guideFrom:Source='home'
-let lastPad:Controls['pad']=null,previous='',choice=2,showFocus=false,ready=false
+let lastPad:Controls['pad']=null,previous='',choice=0,showFocus=false,ready=false
+let homeItem:HomeItem='start'
 const detectTouch=()=>matchMedia('(any-pointer:coarse), (hover:none)').matches||navigator.maxTouchPoints>0||innerWidth<=640
 let touch=detectTouch(),forcedTouch=false
 let rightStick=pref('stick')==='right',largeTouch=pref('touchSize')==='large'
@@ -164,6 +166,7 @@ function change(row:number,delta:number){
   set('teamSize',keepers?bi('3 de champ + 1 gardien','3 outfield + 1 keeper'):bi('3 de champ · Sans gardien','3 outfield · No keeper'))
   el('rules').classList.toggle('compactGoal',rule==='mini')
   document.querySelectorAll('[data-level]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===difficulty)))
+  el('levels').setAttribute('aria-describedby','level-'+difficulty)
   save('level',difficulty)
 }
 let preferredPeriod=readPeriod(pref('light')),cupLight:Period|undefined
@@ -215,8 +218,21 @@ const parade=new Victory(backToCup)
 const prelude=new CupIntro()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
+function homeTabOrder(active:boolean){
+  // Les crédits précèdent la barre d’outils dans le DOM. En accueil, grouper
+  // les actions avant les liens, puis laisser Tab sortir du jeu normalement.
+  for(const id of homeItems)el(id).tabIndex=active?1:0
+}
+function homeTarget(target:EventTarget|null){
+  if(state!=='home'||!(target instanceof Element))return
+  const item=target.closest('#rules,#levels')??target.closest('button')
+  return homeItems.find(id=>id===item?.id)
+}
+function focusHome(id:HomeItem){
+  el(id).focus({preventScroll:true})
+  homeItem=id;showFocus=true;highlight()
+}
 function buttons(){
-  if(state==='home')return ['rules','levels','start','duo','cup','clubs','roster','train','guide','sound','dusk']
   if(state==='guide')return ['continue']
   if(state==='end')return ['continue','leave']
   return pauseActions(!!practice).filter(id=>!ticket||id!=='retry')
@@ -224,7 +240,7 @@ function buttons(){
 function highlight(){
   document.querySelectorAll('.focused').forEach(i=>i.classList.remove('focused'))
   if(showFocus&&state!=='play'&&state!=='lineup'&&state!=='guide'){
-    const selected=el(buttons()[choice])
+    const selected=el(state==='home'?homeItem:buttons()[choice])
     selected?.classList.add('focused')
     if(!modal.hidden)selected?.scrollIntoView({block:'nearest'})
   }
@@ -246,6 +262,14 @@ el('return').onclick=home
 el('prev').onclick=()=>showPlayer(-1)
 el('next').onclick=()=>showPlayer(1)
 function nav(x:number,y:number,confirm:boolean){
+  if(state==='home'){
+    const items=homeItems.filter(id=>!el(id).hidden&&!el(id).matches(':disabled'))
+    const action=navigateHome(homeItem,x,y,confirm,items)
+    if('focus' in action)focusHome(action.focus)
+    else if('row' in action){change(action.row,action.delta);focusHome(homeItem)}
+    else {focusHome(action.activate);el(action.activate).click()}
+    return
+  }
   if(state==='pause'&&practice){
     const opts=buttons()
     if(picker?.open){
@@ -287,13 +311,28 @@ function nav(x:number,y:number,confirm:boolean){
   showFocus=true
   const opts=buttons()
   if(y)choice=(choice+y+opts.length)%opts.length
-  else if(state==='home'&&((opts[choice]==='start'&&x>0)||(opts[choice]==='duo'&&x<0)))choice+=x
-  if(state==='home'&&choice<2&&(x||confirm))change(choice,x||1)
-  else if(confirm)el(opts[choice]).click()
+  if(confirm)el(opts[choice]).click()
   highlight()
 }
+document.addEventListener('focusin',event=>{
+  if(state!=='home')return
+  const item=homeTarget(event.target)
+  if(item)homeItem=item
+  showFocus=!!item&&(event.target as Element).matches(':focus-visible')
+  highlight()
+})
+document.addEventListener('close',event=>{
+  const dialog=event.target
+  if(state!=='home'||!(dialog instanceof HTMLDialogElement)||document.querySelector('dialog[open]'))return
+  // « close » est différé. Une nouvelle flèche ou un Tab a pu passer entre-temps.
+  if(showFocus&&document.activeElement===el(homeItem)||document.activeElement?.matches('a'))return
+  if(dialog.id==='pgFixture')focusHome('clubs')
+  if(dialog.id==='cupDesk')focusHome('cup')
+  if(dialog.id==='duoDesk')focusHome('duo')
+},true)
 let skipReturn=false
 window.addEventListener('pointerdown',event=>{
+  homeItem=homeTarget(event.target)??homeItem
   if(picker?.open&&!(event.target as Element).closest('#drillPicker'))picker.close(false)
   showFocus=false;highlight()
   if(state==='play' && game.retrieval && !(event.target as Element)?.closest('button,[data-action],#stick,#duoStick'))skipReturn=true
@@ -326,6 +365,13 @@ window.addEventListener('keydown',e=>{
   }
   const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
   const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
+  if(state==='home'){
+    const confirm=e.key==='Enter'||e.code==='Space'
+    if((x||y||confirm)&&!document.activeElement?.matches('a')){
+      e.preventDefault();nav(x,y,confirm)
+    }
+    return
+  }
   if(x||y||e.key==='Enter'&&(!document.activeElement?.matches('button,a')||showFocus)){
     e.preventDefault()
     if(state!=='guide'&&!picker?.open)(document.activeElement as HTMLElement)?.blur()
@@ -377,7 +423,7 @@ function mode(s:typeof state){
     rosterPane.scrollTop=0
     showPlayers(false)
   }
-  state=s;choice=s==='home'?2:0;modal.hidden=['home','play','lineup'].includes(s)
+  state=s;choice=0;modal.hidden=['home','play','lineup'].includes(s)
   pitchLabel()
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
@@ -386,8 +432,13 @@ function mode(s:typeof state){
   if(!paused&&!(s==='play'&&modal.classList.contains('resuming')))power.clear()
   modal.classList.remove('resuming')
   ;(document.activeElement as HTMLElement)?.blur()
-  if(!modal.hidden&&s!=='guide')el('continue').focus({preventScroll:true})
-  highlight();menuDirty=true
+  homeTabOrder(s==='home')
+  if(s==='home')focusHome(homeItem)
+  else {
+    if(!modal.hidden&&s!=='guide')el('continue').focus({preventScroll:true})
+    highlight()
+  }
+  menuDirty=true
 }
 function training(step:number){
   if(!ready)return
@@ -761,6 +812,18 @@ const duo=new Duo(controls,{
     game.phase='end';panel('end');set('title',bi('Fin du match','Full time'))
   },
 })
+for(const id of ['rules','levels']){
+  const row=el(id)
+  row.setAttribute('role','group')
+  row.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight')
+  row.addEventListener('click',()=>row.focus({preventScroll:true}))
+  for(const button of row.querySelectorAll('button')){
+    button.tabIndex=-1
+    if(button.dataset.level)button.id='level-'+button.dataset.level
+  }
+}
+el('rules').setAttribute('aria-describedby','rule')
+homeTabOrder(true)
 function advanceShow(){
   if(film.replay){film.skip();duo.skip(game)}
   else if(game.series.intro&&seen)duo.skip(game)
@@ -776,7 +839,7 @@ function rematch(seat=1){
 replay.onclick=advanceShow
 const ends=endScreens({
   rematch:source=>rematch(source&&duo.shared&&localVotes===1?2:1),menu:home,
-  change:()=>{home();clubs.open()},skip:advanceShow,
+  change:()=>{homeItem='clubs';home();clubs.open()},skip:advanceShow,
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
 })
 createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scene=>{
