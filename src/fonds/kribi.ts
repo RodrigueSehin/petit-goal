@@ -3,5 +3,5 @@ export default {
   tone: 0xdfad74,
   edge: 0x218da2,
   feature: 'filet',
-  landmark: 'Rochers de la plage de Bassam',
+  landmark: 'Maisons coloniales de la plage de Bassam',
 } as const

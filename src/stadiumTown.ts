@@ -325,30 +325,37 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   }
   if(id==='kribi'){
     water(-16,0x116689)
+    // Une rangée de maisons coloniales aux vérandas pastel remplace les roches.
+    // L'écume du ressac longe le sable devant elles.
     const falls=new Scenery()
-    for(let i=0;i<22;i++){
-      const x=-2.1+.69*i,h=2.27+1.16*sin(i*.22)+random()*.52
-      const rock=0x594337+(i%3)*0x070809,bank=h+.18+random()*.71
-      g.oval(x,h*.42,-24.52,1.18+random()*.75,h*.76,1.46,rock)
-      g.rod([x,0,-25.54],[x,bank,-25.55],1.51,rock,1.24,7)
-      g.oval(x,bank-.18,-25.51,1.42,.57,1.47,0x426329,6)
-      if(i===0||i===4||i===12||i===16||i===21)grove(x,bank,-25.72,1.45+random()*2.42,1.03+random()*.67)
-      if(i%3===1)g.oval(x,.41,-22.12,.54+random()*.47,.47+random()*.52,.62,0x594132,6)
-      if(i===7||i===14||i>19)continue
-      for(let j=0;j<5;j++){
-        const u=x-.39+.156*j,r=h*(1.06+.036*sin(i+j))
-        g.face([0x53b2c1,0x83cfd5,0x77c8cd,0x52abbc,0x5ababf][j],
-          [u-.08,.12,-22.14],[u+.081,.12,-22.14],[u+.161,r,-22.45],[u,r,-22.45])
-        g.face(0xd1eee2,[u,r,-22.45],[u+.16,r,-22.45],[u+.16,h*1.113,-22.58],[u,h*1.113,-22.58])
+    const walls=[0xf2d9a0,0xc9e3d6,0xf4b8a3,0xe9e2c7,0xb8d4e8]
+    for(let i=0;i<5;i++){
+      const x=.1+i*3.5,w=3.3,h=2.9+.35*(i%2),zc=-25.6,front=zc+1.6
+      g.box(x,h/2,zc,w,h,3.2,walls[i])
+      g.box(x,h*.5,front+.55,w-.2,.16,1.1,0xe7d4a3)
+      for(const u of [-1,-.33,.33,1])g.rod([x+u*(w/2-.15),0,front+1],[x+u*(w/2-.15),h-.15,front+1],.09,cream,.07,5)
+      g.box(x,h*.5+.55,front+1.02,w-.2,.07,.07,cream)
+      g.box(x,h-.1,front+1.02,w-.1,.16,.12,cream)
+      for(const s2 of [-1,1]){
+        g.panel(x+s2*w*.27,1.2,front+.03,.78,1.25,0x3b5a41)
+        g.panel(x+s2*w*.27,2.15,front+.03,.62,.5,0x3b5a41)
       }
-      g.face(0x229ab1,[x-.39,h*1.105,-22.45],[x+.39,h*1.105,-22.45],[x+.39,h*1.13,-24.37],[x-.39,h*1.13,-24.37])
-      g.oval(x,.24,-22.06,.98,.41,.96,0xdef5e8)
-      for(let k=0;k<9;k++){
-        const u=x+random()*.74-.34
-        falls.panel(u,random()*(h-.72)+.32,-22.09,.024+random()*.068,.19+random()*.61,k%3?0xe1f7ef:0xa6eae1)
-      }
+      g.panel(x,1.05,front+.03,.9,2.1,0x7a4a2f)
+      const hr=h+1.25,zf=front+1.2,zb=zc-1.9
+      g.face(0xb8553a,[x-w/2-.15,h,zf],[x+w/2+.15,h,zf],[x+w/2+.15,hr,zc],[x-w/2-.15,hr,zc])
+      g.face(0x9c4430,[x-w/2-.15,hr,zc],[x+w/2+.15,hr,zc],[x+w/2+.15,h,zb],[x-w/2-.15,h,zb])
     }
-    motion(falls,'Écume de la Lobé',(e,t)=>e.setLocalPosition(0,.37-.77*cycle(1.71*t),0),false,glow)
+    for(let k=0;k<9;k++){
+      const x=-1.6+k*2.1+.4*sin(k),z=-22.5-.3*cos(k)
+      palm(x,z,4.6+random()*2.6)
+      leaves.bush(x-.6,.07,z,.6,3)
+      if(k%2===0)g.oval(x+.5,.12,z+.4,.2+random()*.1,.12,.15,0x7a5a33,6)
+    }
+    for(let j=0;j<22;j++){
+      const x=-2.2+.78*j,u=.3+random()*.3
+      falls.oval(x,.12,-21.7,u,.025,.2+random()*.12,j%3?0xf5fcf2:0xc2ece4,5)
+    }
+    motion(falls,'Ressac de Bassam',(e,t)=>e.setLocalPosition(.3*sin(.9*t),.02+.03*cycle(1.71*t),.9*sin(1.3*t)),false,glow)
     g.rod([-14,0,-27],[-14,6.4,-27],1.03,cream,.58,10)
     g.oval(-14,.02,-27,2.63,.92,2.37,0x5e5549)
     for(let k=0;k<3;k++){
@@ -364,14 +371,9 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       palm(x,z,4.52+random()*2.71)
       leaves.bush(x-1,.07,z,.67,3)
     }
-    for(let k=0;k<17;k++){
-      const x=-3.2+k*1.08,y=.24+random()*.56,z=-22.73-.31*cos(k*.67)
-      if(k<3||k===6||k===11||k>13){
-        g.oval(x,y*.51,z,1.01,y*1.23,.96,k%2?0x403a30:0x74503b,7)
-        leaves.bush(x,1.18*y,z,.54+random()*.68,3)
-      }
-      const u=x+.77*sin(k),v=.36+random()*.22
-      leaves.bush(u,2.27+1.16*sin(k*.33)+v,-24.35,.93+random()*.39)
+    for(let k=0;k<6;k++){
+      const x=-3+k*3.4,z=-22.9-.3*cos(k*.67),y=.3+random()*.3
+      g.oval(x,y*.45,z,.8,y*1.1,.7,0xd9bd8d,7)
     }
     for(let k=0;k<76;k++){
       const x=-3.67+random()*16.44,z=-21.6+random()*1.27

@@ -27,7 +27,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Chez Tantie Adjoua, Abobo · Les Têtus d’Abobo | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, coin de grillade, moto, poussière du sprint. |
 | Camp Sicogi, Yopougon · Les Sans-Frein de Yopougon | Terre humide | 0,34 / 1,90 | 0,39 | Tour de maquis, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
 | Marché A, Dschang · Les Coupe-Brume | Herbe rase | 0,33 / 1,80 | 0,43 | Pins, marché, fort et annonceur. La brume glisse sur le lac, une moto passe, le public se balance. |
-| Chutes de la Lobé, Kribi · Les Talons de Sel | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, écume en mouvement, vagues, pirogues qui tanguent, fumée près du stand, phare. |
+| La Plage de Bassam, Grand-Bassam · Les Cocotiers de Bassam | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, ressac en mouvement, maisons coloniales et cocotiers, pirogues qui tanguent, fumée près du stand, phare. |
 | Dupleix, Paris · Les Filous du Métro | Bitume | 0,21 / 1,06 | 0,66 | Rame sur le viaduc, vélo et oiseaux, grilles et paniers au-dessus des cages. |
 | Cantagalo, Rio · Os Lisos do Morro | Béton peint | 0,22 / 1,22 | 0,63 | Maisons étagées, linge et câbles, trois cerfs-volants, moto dans la pente, mer au fond. |
 | Quartieri Spagnoli, Naples · I Lampi del Vicolo | Pavés | 0,26 / 1,45 | 0,56 ± 0,15 | Place inventée, volets, autel, scooter, voisins au balcon, linge suspendu. |

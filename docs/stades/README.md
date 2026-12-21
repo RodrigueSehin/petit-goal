@@ -28,7 +28,7 @@ Les fiches présentent les choix visuels et sonores. Les planches associent troi
 | [Abobo](biyem.md) | [Chez Tantie Adjoua](biyem/) | 44 | 2 | 5 | 352 622 |
 | [Yopougon](douala.md) | [Camp Sicogi](douala/) | 48 | 5 | 8 | 1 086 286 |
 | [Dschang](dschang.md) | [Lac municipal](dschang/) | 48 | 4 | 5 | 1 138 288 |
-| [Kribi](kribi.md) | [Lobé](kribi/) | 45 | 1 | 5 | 1 201 016 |
+| [Grand-Bassam](kribi.md) | [Plage de Bassam](kribi/) | 45 | 1 | 5 | 1 201 016 |
 | [Paris](paris.md) | [Dupleix](paris/) | 48 | 4 | 5 | 1 102 556 |
 | [Rio](rio.md) | [Cantagalo](rio/) | 42 | 4 | 6 | 882 048 |
 | [Naples](naples.md) | [Quartieri Spagnoli](naples/) | 45 | 8 | 6 | 978 042 |

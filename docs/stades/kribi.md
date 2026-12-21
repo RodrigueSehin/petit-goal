@@ -1,4 +1,4 @@
-# Chutes de la Lobé · Kribi · embouchure de la Lobé
+# La Plage de Bassam · Grand-Bassam
 
 À 17 h 40, contre-jour ambré sur l’écume. Les scènes et horaires sont des choix de mise en scène.
 
@@ -7,22 +7,22 @@
 **Matières** — sable strié, roche humide, cordage et bois.
 
 ## Trois signatures
-- rideau d’eau discontinu
+- rangée de maisons coloniales aux vérandas pastel
 - phare bicolore
 - fumoir de plage
 
 ## Cinq animations
 - reflets
-- chutes
+- ressac
 - tangage des pirogues
 - fumée du brasero
 - sable au sprint
 
-**Ambiance sonore visée** — ressac, cascade, feu. Langue du public en jeu — français camerounais.
+**Ambiance sonore visée** — ressac, palmes, feu. Langue du public en jeu — français ivoirien.
 
 [Planche photographique et maquette de masses](kribi/README.md)
 
-Le phare à gauche équilibre les rochers et les palmes à droite. Dessiner une bande libre entre le sable et les eaux vives.
+Le phare à gauche équilibre les maisons coloniales et les cocotiers à droite. Dessiner une bande libre entre le sable et l’écume.
 
 ## Trajets et dégagements · 0.9
 
