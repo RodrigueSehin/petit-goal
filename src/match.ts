@@ -712,10 +712,11 @@ export class Match {
         this.shootout = true
         if(this.options.classicPenalties)this.penalty(0)
         else {
+          // Les positions restent visibles pendant le tirage. Couper aussi
+          // l’élan et les gestes de la dernière action dès le coup de sifflet.
+          this.stopAction()
           this.spot=null
-          this.phase='play'
-          this.owner=this.receiver=-1
-          this.keeper=-1
+          this.owner=-1
           this.series.begin(this.rand())
         }
       } else this.finish()
@@ -801,16 +802,13 @@ export class Match {
   }
 
   // Arrêter le jeu sans remplacer les objets déjà suivis par le rendu.
-  private prepare(kind: RestartKind, team: Side, taker: number, delay: number) {
+  private stopAction() {
     this.resetGuards()
     this.kickoffPending = false
     this.passTarget = null
     this.phase = 'play'
     this.link=this.rush=this.trick=null
-    this.restartKind = kind
-    this.restartTeam = team
-    this.restartPlayer = this.owner = taker
-    this.restartTime = delay
+    this.contactMove=undefined
     this.lockedThrow = null
     this.throwAim = -1
     this.calls.length = 0
@@ -827,6 +825,14 @@ export class Match {
       p.think = p.dx = p.dz = p.vx = p.vz = 0
     }
     Object.assign(this.ball, { vx: 0, vz: 0, vy: 0, y: R })
+  }
+
+  private prepare(kind: RestartKind, team: Side, taker: number, delay: number) {
+    this.stopAction()
+    this.restartKind = kind
+    this.restartTeam = team
+    this.restartPlayer = this.owner = taker
+    this.restartTime = delay
   }
 
   private stopDelivery() {

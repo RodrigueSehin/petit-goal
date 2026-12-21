@@ -300,7 +300,7 @@ export class Playback {
     // Prédiction strictement visuelle. Amortir la correction du propriétaire,
     // jamais celle du score, du tir ou d'une remise en jeu.
     const p=game.players[who===1?game.active:game.secondActive],c=this.correction
-    if(!p||game.phase!=='play'||game.restartKind||game.awaitingKickoff||game.penaltyActive||p.recovery>0||game.catchPose>0){
+    if(!p||game.phase!=='play'||game.restartKind||game.awaitingKickoff||game.shootout||game.penaltyActive||p.recovery>0||game.catchPose>0){
       c.id=-1;return
     }
     const speed=(keys.sprint?5.8:4.35)*(game.owner===p.id?.9:1)
