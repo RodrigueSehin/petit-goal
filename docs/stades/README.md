@@ -8,7 +8,7 @@
 
 | Terrain | Club résident | Surface | Étude visuelle |
 |---|---|---|---|
-| [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Yaoundé](rose/README.md) |
+| [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Treichville](rose/README.md) |
 | [La Cour des Sables](dakar.md) | Les Sables de Dakar | Sable tassé | [Dakar](dakar/README.md) |
 | [Le Maquis](abidjan.md) | Les Éclats de la Lagune | Terre fauve | [Abidjan](abidjan/README.md) |
 | [Parc de l’Atlas](atlas.md) | Atlas Casablanca | Pelouse striée | [Casablanca](atlas/README.md) |

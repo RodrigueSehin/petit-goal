@@ -1,4 +1,4 @@
-# Rue des Flamboyants · Yaoundé
+# Rue des Flamboyants · Treichville
 
 À 16 h 10, les arcades dessinent une bande d’ombre au pied des balcons de Rose.
 
@@ -6,13 +6,13 @@
 
 **Matières** — Terre ocre tassée, murs enduits, lattes des balcons et pétales corail.
 
-**Ambiance sonore** — La moto et le vélo passent derrière les appels du public. **Langue** — les réactions réutilisent les prises en français de Biyem-Assi.
+**Ambiance sonore** — La moto et le vélo passent derrière les appels du public. **Langue** — les réactions sont en français ivoirien (textes de travail, prises à enregistrer).
 
 ## Trois signatures
 
 - Des flamboyants coiffent les toits de leurs bouquets corail.
 - Les galeries couvertes et les balcons prolongent la ligne de touche.
-- Un étal de fleurs marque le bord de la cour.
+- Des pagnes colorés sèchent aux balcons, près de l’étal de fleurs.
 
 ## Cinq animations
 

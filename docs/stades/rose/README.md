@@ -1,11 +1,11 @@
-# Rue des Flamboyants · Yaoundé
+# Rue des Flamboyants · Treichville
 
 ## Photographies de référence
 
-| [Quartier Essos](https://commons.wikimedia.org/wiki/File%3AQuartier_Essos_Yaound%C3%A9_Cameroun.jpg) | [Maisons de Damas](https://commons.wikimedia.org/wiki/File%3AQuartier_Damas_23.jpg) | [Floraison du flamboyant](https://commons.wikimedia.org/wiki/File%3ADelonix_regia%2C_the_flame_tree.jpg) |
+| [Rue du marché aux tissus](https://commons.wikimedia.org/wiki/File%3ARCI-Abidjan-Trecheville-March%C3%A9_aux_tissus.jpg) | [Parasols du marché](https://commons.wikimedia.org/wiki/File%3ATreichville_market_2.jpg) | [Pagnes en motifs wax](https://commons.wikimedia.org/wiki/File%3ADifferents_pagnes.jpg) |
 | --- | --- | --- |
-| ![Quartier Essos](https://commons.wikimedia.org/wiki/Special:FilePath/Quartier_Essos_Yaound%C3%A9_Cameroun.jpg?width=330) | ![Maisons de Damas](https://commons.wikimedia.org/wiki/Special:FilePath/Quartier_Damas_23.jpg?width=330) | ![Floraison du flamboyant](https://commons.wikimedia.org/wiki/Special:FilePath/Delonix_regia%2C_the_flame_tree.jpg?width=330) |
-| Amanart pictures · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Gtankam · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Alabi Bolaji · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| ![Rue du marché aux tissus](https://commons.wikimedia.org/wiki/Special:FilePath/RCI-Abidjan-Trecheville-March%C3%A9_aux_tissus.jpg?width=330) | ![Parasols du marché](https://commons.wikimedia.org/wiki/Special:FilePath/Treichville_market_2.jpg?width=330) | ![Pagnes en motifs wax](https://commons.wikimedia.org/wiki/Special:FilePath/Differents_pagnes.jpg?width=330) |
+| WILLAV-FR · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Anthere · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Oumounyvine · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 Chaque titre ouvre la fiche de la photographie sur Wikimedia Commons. Les aperçus distants restent facultatifs. Le jeu et son décor fonctionnent hors ligne.
 
@@ -13,6 +13,6 @@ Chaque titre ouvre la fiche de la photographie sur Wikimedia Commons. Les aperç
 
 ![Vue nord du terrain et palette de travail](masses.svg)
 
-Les photographies des quartiers Essos et Damas donnent des repères pour les volumes d’habitation et la profondeur de la rue. Le détail botanique guide le choix du corail. Les bouquets des arbres et de l’étal reprennent la même teinte à deux échelles.
+Les photographies de Treichville donnent des repères pour la façade commerçante, les parasols du marché et les motifs de wax. Les pagnes séchés aux balcons reprennent ces couleurs. Les bouquets des flamboyants et de l’étal gardent le corail à deux échelles.
 
 [Fiche du terrain et trajets](../rose.md)

@@ -90,6 +90,13 @@ export function buildAway(id:AwayGround,kit:Block){
         for(let i=-4;i<=4;i++)wind.oval(x+i*.247,3.91+.06*cos(i),z+1.27,.2,.152,.21,i%2?0x466527:colors[Math.abs(i)%3],4)
       })
     }
+    // Des pagnes séchent aux balcons : bandes verticales aux motifs de wax.
+    for(const j of [-3,-1,1,3]){
+      const x=j*7.15+1.5,z=-21.8-1.5*cos(j*2)+1.58
+      place('Pagnes au balcon',x,2.2,z,()=>{
+        for(let k=0;k<4;k++)g.panel(x+k*.34,2.55-.1*(k%2),z,.3,1.1+.14*(k%3),[0xf77f00,0x009e60,0x1c4f9c,0xf6c85c][(k+Math.abs(j))%4])
+      })
+    }
     for(const x of [-23,-13.2,-4.8,6.4,15.65,25]){
       const h=5.1+random()*1.62,z=-18.8+.51*cos(x)
       place('Flamboyant en fleurs',x,0,z,()=>{
@@ -116,7 +123,7 @@ export function buildAway(id:AwayGround,kit:Block){
       })
     }
     shade(-.43,-17.78,0xd92d5e)
-    sign(.3,2.69,-21.75,4.64,'LES FLAMBOYANTS','#8c2b42')
+    sign(.3,2.69,-21.75,4.64,'ATELIER COUTURE','#8c2b42')
     for(let j=0;j<6;j++){
       const petals=new Scenery()
       for(let n=0;n<4;n++)petals.oval(.19*n,.53*sin(n*3),.56*cos(n*3),.064,.026,.069,colors[n%3],3)

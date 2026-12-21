@@ -2,10 +2,10 @@
 
 ## Photographies de référence
 
-| [Volumes du camp](https://commons.wikimedia.org/wiki/File%3ABiyem-Assi.jpg) | [Rue au carrefour](https://commons.wikimedia.org/wiki/File%3AYaounde_Biyem-Assi.jpg) | [Montée Maison Blanche](https://commons.wikimedia.org/wiki/File%3ABiyem_assi_maison_blanche.jpg) |
+| [Rue de la Cité Sicogi](https://commons.wikimedia.org/wiki/File%3ACit%C3%A9_Sicogi_Concorde_Abobo_Pk18.jpg) | [Place de la mairie](https://commons.wikimedia.org/wiki/File%3AWelcome_to_ABOBO.jpg) | [Vendeuses de fruits](https://commons.wikimedia.org/wiki/File%3ADes_vendeuses_ambulante.jpg) |
 | --- | --- | --- |
-| ![Volumes du camp](https://commons.wikimedia.org/wiki/Special:FilePath/Biyem-Assi.jpg?width=330) | ![Rue au carrefour](https://commons.wikimedia.org/wiki/Special:FilePath/Yaounde_Biyem-Assi.jpg?width=330) | ![Montée Maison Blanche](https://commons.wikimedia.org/wiki/Special:FilePath/Biyem_assi_maison_blanche.jpg?width=330) |
-| Lexy_tchuileu · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Niluje · domaine public | lexy_tchuileu Gtankam · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| ![Rue de la Cité Sicogi](https://commons.wikimedia.org/wiki/Special:FilePath/Cit%C3%A9_Sicogi_Concorde_Abobo_Pk18.jpg?width=330) | ![Place de la mairie](https://commons.wikimedia.org/wiki/Special:FilePath/Welcome_to_ABOBO.jpg?width=330) | ![Vendeuses de fruits](https://commons.wikimedia.org/wiki/Special:FilePath/Des_vendeuses_ambulante.jpg?width=330) |
+| Kod B · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Georges Hermann Njiale Njiale · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | SYLLA Cheick 225 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 Les aperçus distants se chargent depuis Wikimedia Commons dans les lecteurs Markdown qui les autorisent. Chaque titre ouvre la fiche originale. Ces photographies restent hors du dépôt et du jeu.
 
