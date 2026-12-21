@@ -2,7 +2,7 @@
 
 [Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Goal. La [planche de repérage](quartier/README.md) présente son implantation.
 
-[Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
+[Chez DJESS](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente la maison-atelier de Cocody. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
 
 ## Quatre terrains de club
 

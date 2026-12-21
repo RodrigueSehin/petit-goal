@@ -34,7 +34,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Villa Fiorito, Buenos Aires · Los Pillos de Fiorito | Terre sèche | 0,31 / 1,93 | 0,40 | Muret de briques, bus peint, chien, poussière et envol des papelitos au but. |
 | Peckham, Londres · The Alley Foxes | Béton et cage | 0,22 / 1,15 | 0,64 | Commerces du quartier, bus rouge à étage, renard et pluie. La grille proche de la caméra est réduite au ras du sol pour garder le jeu visible. |
 | Ikebukuro, Tokyo · Yoru no Neko | Synthétique | 0,28 / 1,56 | 0,49 | Toit de futsal en soirée, liserés lumineux, enseignes animées, train et avion au loin. |
-| [Chez LN](stades/chezln.md), Yaoundé · Les Mboms du Bloc | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, vendeurs sous les arbres, cycliste et chiens au bord de la terrasse. |
+| [Chez DJESS](stades/chezln.md), Cocody · Les Flamboyants de Cocody | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, vendeurs sous les arbres, cycliste et chiens au bord de la terrasse. |
 | [Le Terrain Rouge](stades/quartier.md), Yaoundé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche. |
 | [Rue des Flamboyants](stades/rose.md), Yaoundé · Rose | Terre ocre | 0,32 / 1,64 | 0,44 | Arcades et jardinières, linge au vent, pétales en suspension. |
 | [La Cour des Sables](stades/dakar.md), Dakar · Les Sables de Dakar | Sable tassé | 0,41 / 1,84 | 0,37 | Pirogues peintes, voiles et filets de pêche. |

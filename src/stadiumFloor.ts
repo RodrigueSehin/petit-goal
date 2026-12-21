@@ -135,7 +135,7 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     }
   }
   if(id==='chezln'){
-    // Tonte en chevrons et monogramme ton sur ton dans le rond central.
+    // Tonte en chevrons et monogramme DJ ton sur ton dans le rond central.
     for(let i=-7;i<=7;i++){
       const x=i*X/6
       line([x-2,-Z,x,0,x-2,Z],i%2?'#eaff9c10':'#0e40310e',X/6)
@@ -155,15 +155,18 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     c.fillRect(-32,-17.7,64,1.53)
     for(let x=-30;x<31;x+=1.7)line([x,-17.7,x,-16.17],'#ffdaae4a',.025)
     // Deux lettres en réserve dans la tonte. Les biseaux laissent la médiane et le point libres.
-    const monogram=(points:number[])=>{
+    const monogram=(...rings:number[][])=>{
       c.beginPath()
-      for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-      c.closePath()
+      for(const points of rings){
+        for(let i=0;i<points.length;i+=2)if(i)c.lineTo(points[i],points[i+1]);else c.moveTo(points[i],points[i+1])
+        c.closePath()
+      }
       c.fillStyle='#10372849'
-      c.fill()
+      c.fill('evenodd')
     }
-    monogram([-1.08,-.76,-.71,-.76,-.91,.42,-.2,.42,-.36,.74,-1.34,.74])
-    monogram([.15,.74,.41,-.76,.73,-.76,1.04,.06,1.18,-.76,1.53,-.76,1.27,.74,.96,.74,.64,-.08,.5,.74])
+    // D et J, les initiales de DJESS : le D est évidé, le J garde son crochet.
+    monogram([-1.34,-.76,-.74,-.76,-.2,-.34,-.2,.34,-.74,.74,-1.34,.74],[-1.04,-.48,-.8,-.48,-.5,-.2,-.5,.2,-.8,.46,-1.04,.46])
+    monogram([.3,-.76,1.5,-.76,1.5,-.46,1.17,-.46,1.17,.3,.84,.74,.3,.74,.3,.44,.7,.44,.86,.26,.86,-.46,.3,-.46])
   }
   if(id==='dschang'||id==='chezln'){
     for(let i=0;i<8300;i++){

@@ -17,8 +17,8 @@ function scene(t){
   return app
 }
 
-test('Chez LN • quatre pancartes sur une seule texture, Shadcn Pages plus petite et en retrait',async t=>{
-  assert.deepEqual(boards.map(b=>b.name),['Travora','Travora Books','Tchope','Shadcn Pages'])
+test('Chez DJESS • quatre pancartes sur une seule texture, Coiffure Awa plus petite et en retrait',async t=>{
+  assert.deepEqual(boards.map(b=>b.name),['Garba Express','Alloco Bar','Bissap Frais','Coiffure Awa'])
   const last=boards.at(-1)
   for(const other of boards.slice(0,-1)){
     assert.ok(last.w<other.w&&Math.abs(last.x)>Math.abs(other.x))
@@ -31,8 +31,8 @@ test('Chez LN • quatre pancartes sur une seule texture, Shadcn Pages plus peti
   globalThis.Image=globalThis.HTMLImageElement=class {constructor(){image=this}}
   t.after(()=>{delete globalThis.Image;delete globalThis.HTMLImageElement;delete globalThis.window})
   const town=buildTown(app,stadiumById('chezln'),false)
-  assert.equal(image.src,'./chez-ln.webp')
-  const atlas=sharp(fileURLToPath(new URL('../public/chez-ln.webp',import.meta.url)))
+  assert.equal(image.src,'./chez-djess.webp')
+  const atlas=sharp(fileURLToPath(new URL('../public/chez-djess.webp',import.meta.url)))
   const {width,height}=await atlas.metadata()
   assert.deepEqual([width,height],[512,512])
   Object.assign(image,{width,height})
@@ -56,7 +56,7 @@ test('Chez LN • quatre pancartes sur une seule texture, Shadcn Pages plus peti
   assert.equal(image.onload,null)
 })
 
-test('Chez LN • la foule laisse libres la porte, les deux étals et la promenade',t=>{
+test('Chez DJESS • la foule laisse libres la porte, les deux étals et la promenade',t=>{
   const app=scene(t)
   const lanes=routes.chezln.filter(r=>r.path<0)
   assert.deepEqual(lanes.map(r=>r.kind).sort(),['cycle','dog'])
