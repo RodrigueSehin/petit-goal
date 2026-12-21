@@ -152,6 +152,55 @@ test('DualSense et Xbox, boutons standard, gâchette et déconnexion', () => {
   }
 })
 
+test('duel · J1 au clavier, J2 sur la seule manette, y compris après changement de port',()=>{
+  const pad=gamepad('DualSense',3,18)
+  pads=[null,null,null,pad]
+  const partner=controls.share()
+  assert.deepEqual([controls.pad,partner.pad],[null,'ps'])
+  key('ArrowLeft');key('KeyK');key('ShiftRight')
+  let a=controls.read(),b=partner.read()
+  assert.ok(a.x===-1&&a.shoot&&a.shootHeld&&a.sprint&&!a.aimPad)
+  assert.ok(!b.x&&!b.shoot&&!b.shootHeld&&!b.sprint)
+  assert.equal(partner.keyboardActive,false)
+  assert.equal(partner.keyOnScreen('ArrowLeft'),false)
+  pad.axes=[1,0,0,-1]
+  pad.buttons[0].pressed=true
+  a=controls.read();b=partner.read()
+  assert.ok(a.x===-1&&!a.pass&&!a.confirm&&a.shootHeld)
+  assert.ok(b.x===1&&b.pass&&b.confirm&&b.aimPad.down&&b.aimPad.rz===-1)
+  pads=[]
+  a=controls.read();b=partner.read()
+  assert.ok(controls.lostPad&&a.x===-1&&!b.x&&!b.aimPad)
+  const replacement=gamepad('Xbox',0)
+  replacement.buttons[9].pressed=true
+  pads=[replacement]
+  a=controls.read();b=partner.read()
+  assert.deepEqual([controls.physicalPad,partner.physicalPad],[undefined,replacement])
+  assert.ok(!a.pause&&!b.pause&&!controls.lostPad)
+  partner.dispose()
+  controls.unshare()
+})
+
+test('duel · les touches de chaque joueur ne changent que ses propres indications',()=>{
+  pads=[gamepad('DualSense',0),gamepad('Xbox',1)]
+  const partner=controls.share()
+  for(const [i,keys] of [['ArrowRight','ShiftRight','KeyC','KeyE','KeyJ'],['KeyZ','ShiftLeft','KeyX','KeyY','KeyF']].entries()){
+    for(const code of keys){
+      key(code);controls.read();partner.read()
+      assert.deepEqual([controls.keyboardActive,partner.keyboardActive],[i===0,i===1],code)
+      assert.deepEqual([controls.keyOnScreen(code),partner.keyOnScreen(code)],[i===0,i===1],code)
+      up(code)
+      pads[i].buttons[0].pressed=true
+      controls.read();partner.read()
+      assert.ok(!controls.keyboardActive&&!partner.keyboardActive)
+      pads[i].buttons[0].pressed=false
+      controls.read();partner.read()
+    }
+  }
+  partner.dispose()
+  controls.unshare()
+})
+
 test('duel · DualShock 4, DualSense, Xbox One et duos mixtes gardent leurs commandes simultanées',()=>{
   const ps='DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'
   const xbox='Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'

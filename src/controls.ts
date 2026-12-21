@@ -19,11 +19,9 @@ export const trigger: Partial<Record<string, Trigger>> = {
 export const secondTrigger: Partial<Record<string,Trigger>> = {
   KeyM:'team', KeyB:'keeper', KeyF:'pass', KeyG:'shoot', KeyH:'swap', KeyR:'lob', KeyT:'through',
 }
-const motion = new Set([
-  'KeyC','KeyX','KeyE','KeyY',
-  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-  'KeyW', 'KeyA', 'KeyZ', 'KeyQ', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight',
-])
+const firstMotion = new Set(['KeyC','KeyE','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftRight'])
+const secondMotion = new Set(['KeyX','KeyY','KeyW','KeyA','KeyZ','KeyQ','KeyS','KeyD','ShiftLeft'])
+const motion = new Set([...firstMotion,...secondMotion])
 const neutral = { x: 0, z: 0 }
 const strength = (v: Vector) => Math.hypot(v.x, v.z)
 const emptyEdges = () => ({ team:false, keeper:false, through: false, lob: false, camera: false, timeOfDay: false, pass: false, shoot: false, swap: false, pause: false })
@@ -167,13 +165,18 @@ export class Controls {
     const opt = { signal: this.listeners.signal }
     window.addEventListener('keydown', e => {
       if (e.altKey || e.metaKey || e.isComposing) return
-      if(e.code==='ControlLeft'||e.code==='ControlRight'){this.buttons.add(e.code);return}
+      if(e.code==='ControlLeft'||e.code==='ControlRight'){
+        if(!this.shared||second===(e.code==='ControlLeft'))this.buttons.add(e.code)
+        return
+      }
       if(e.ctrlKey&&e.code!=='Space'&&!e.code.startsWith('Arrow')&&
         !(document.body?.classList?.contains('spotInput')&&/^Key[GK]$/.test(e.code)))return
       if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))) return
       if (e.defaultPrevented && !second) return
       const action = (second ? secondTrigger : trigger)[e.code]
-      if (!action && !motion.has(e.code)) return
+      // Filtrer dès l’appui, avant les gestes et l’affichage du périphérique actif.
+      const moves=second?secondMotion:this.shared?firstMotion:motion
+      if (!action && !moves.has(e.code)) return
       e.preventDefault()
       if (e.repeat || this.buttons.has(e.code)) return
       if(this.pad&&e.code!=='Escape')this.keyboardActive=true
@@ -297,7 +300,7 @@ export class Controls {
   }
 
   private keyDirection(){
-    const key=(s:string)=>this.buttons.has(s)&&(this.second?s.startsWith('Key'):!this.shared||s.startsWith('Arrow'))
+    const key=(s:string)=>this.buttons.has(s)
     return vector(+!!(key('ArrowRight')||key('KeyD'))-+!!(key('ArrowLeft')||key('KeyQ')||key('KeyA')),
       +!!(key('ArrowDown')||key('KeyS'))-+!!(key('ArrowUp')||key('KeyZ')||key('KeyW')))
   }
@@ -307,15 +310,8 @@ export class Controls {
     this.frameTaps=this.taps
     this.taps=spare
     spare.clear()
-    const down = (code: string) => {
-      if (!this.buttons.has(code)) return false
-      if (!this.second && !this.shared) return true
-      return this.second === /^(Key[WAZQSDG]|ShiftLeft)$/.test(code)
-    }
-    const keys = vector(
-      Number(down('ArrowRight') || down('KeyD')) - Number(down('ArrowLeft') || down('KeyA') || down('KeyQ')),
-      Number(down('ArrowDown') || down('KeyS')) - Number(down('ArrowUp') || down('KeyW') || down('KeyZ')),
-    )
+    const down = (code: string) => this.buttons.has(code)
+    const keys = this.keyDirection()
     const pad = this.poll(game?.warmup)
     // En duel, le bouton qui réveille une manette ne valide pas le menu de pause.
     const old = pad && this.previous?.key === pad.key ? this.previous : this.pair ? pad : undefined
