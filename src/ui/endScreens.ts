@@ -1,7 +1,7 @@
 import {lookBook} from '../wardrobe.ts'
 import type {Match,Side} from '../match.ts'
 import {badge} from '../badges.ts'
-import {club,member,sideOf} from '../squads.ts'
+import {club,member,sideOf,matchShirts} from '../squads.ts'
 import {result} from './report.ts'
 import {endText as copy} from './endText.ts'
 import {bi,english} from '../i18n.ts'
@@ -83,7 +83,7 @@ function order(m:Match,v:View,side:Side){
     const attrs=edit?` data-seat="${side}" data-place="${i}" aria-label="${copy.move(player(id),i+1)}"`:''
     return `<${tag}${attrs}><b>${i===3?copy.death:copy.position(i+1)}</b>${player(id)}${edit?icon('grip'):''}</${tag}>`
   }).join('')
-  return `<div class="pgRanks" style="--team:${club(side).primary}"><div>${badge(club(side))}<strong>${club(side).name}</strong></div><div>${row}</div></div>`
+  return `<div class="pgRanks" style="--team:${matchShirts()[side]}"><div>${badge(club(side))}<strong>${club(side).name}</strong></div><div>${row}</div></div>`
 }
 
 export function intro(m:Match,v:View,step:Step){
@@ -127,20 +127,20 @@ function timeline(m:Match,r:ReturnType<typeof result>){
 }
 
 export function finalMarkup(m:Match,v:View){
-  const r=result(m)
+  const r=result(m),colors=matchShirts()
   const tone=(side:Side)=>r.winner===null?copy.drawResult:r.winner===side?copy.won:copy.lost
-  const team=(side:Side)=>`<div class="pgFinalTeam ${r.winner===side?'pgWon':''}" style="--team:${club(side).primary}"><section class="pgLook">${badge(club(side))}${lookBook(club(side),side)}</section>
+  const team=(side:Side)=>`<div class="pgFinalTeam ${r.winner===side?'pgWon':''}" style="--team:${colors[side]}"><section class="pgLook">${badge(club(side))}${lookBook(club(side),side)}</section>
     <div><span>${tone(side)}</span><strong>${club(side).name}</strong></div></div>`
   const p=member(r.best)
   const cup=m.options.cupRound!==undefined
   const message=cup?(r.winner===0?bi('Qualification !','Through!'):bi('Élimination','Knocked out')):r.winner===null?copy.draw:m.options.duo&&!v.local?(r.winner===v.side?copy.youWon:copy.youLost):copy.finish
-  return `<section class="pgFinal" role="dialog" aria-modal="true" aria-labelledby="pgResultTitle" style="--home:${club(0).primary};--away:${club(1).primary}">
+  return `<section class="pgFinal" role="dialog" aria-modal="true" aria-labelledby="pgResultTitle" style="--home:${colors[0]};--away:${colors[1]}">
     <div class="pgCap"><span>${m.stadium.name+copy.split+m.stadium.city}</span><strong id="pgResultTitle">${message}</strong><span></span></div>
     <div class="pgPodium">${team(0)}
       <div>${score(m)}${r.penalties?`<b>${copy.tabScore(...r.penalties)}</b>`:''}</div>${team(1)}
     </div>
     <div class="pgReport">
-      <div class="pgBest" style="--team:${club(sideOf(r.best)).primary}">
+      <div class="pgBest" style="--team:${colors[sideOf(r.best)]}">
         <div>${icon('star')}<strong>${p.gender==='F'?copy.femalePlayer:copy.player}</strong></div>
         <canvas width="360" height="340" aria-label="${p.name}"></canvas>
         <div>${badge(club(sideOf(r.best)))}<strong>${p.name}</strong><span>${copy.points(r.points)}</span></div>

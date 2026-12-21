@@ -82,6 +82,8 @@
   .pgDuel [data-swap]{top:61%}
 }
 
+#overlay .tally span:first-child{color:var(--pg-text-0,white)}
+#overlay .tally span:last-child{color:var(--pg-text-1,white)}
 #overlay .tally span:first-child::before{background-color:var(--pg-side-0,#008b7a);background-image:linear-gradient(110deg,#fff2,transparent)}
 #overlay .tally span:last-child::before{background-color:var(--pg-side-1,#e54732);background-image:linear-gradient(110deg,#fff2,transparent)}
 
@@ -118,4 +120,14 @@
 @media(max-aspect-ratio:1/1){
   .pgSide p{display:grid;align-content:center;min-height:2.28em;margin-inline:.53em}
   .pgSide p i{display:none}
+}
+
+.pgAutoKit{
+  display:inline-flex;align-items:center;gap:.23em;letter-spacing:.035em;font-size:.87em;
+  background:#062932e8;color:#ffe390;padding:.14em .46em;border-radius:.35em;white-space:nowrap
+}
+.pgAutoKit svg{width:1.1em;height:1.1em;fill:var(--kit);stroke:#fff6de;stroke-width:1.5}
+@media(max-aspect-ratio:1/1),(max-width:505px){
+  .pgSide h3:has(.pgAutoKit) span:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .pgAutoKit{font-size:1em;padding:.08em .32em}
 }

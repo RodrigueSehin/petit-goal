@@ -63,7 +63,7 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
   const side=sideOf(id),team=club(side),player=member(id)
   const base=squads[side].players[id>=6?3:id%3]
   const old=linear(base.skin),skin=linear(player.skin)
-  const primary=linear(keeper?(side?'#ffca25':'#8065f6'):shirt)
+  const primary=linear(keeper?kitFor(id,true).shirt:shirt)
   const stripe=linear(keeper?'#f5eed4':shirt===team.primary?team.secondary:team.primary)
   const sameTeam=team.id===side&&team.primary===shirt
   const head=part==='Head'||part==='Skin'

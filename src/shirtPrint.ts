@@ -12,7 +12,7 @@ const bottom={joggers:1,denim:2,check:3,diamond:4}
 export const printing=`
 uniform vec3 material_diffuse;
 uniform vec3 pgTrim;
-uniform vec3 pgTeam;
+uniform vec3 pgInk;
 uniform float pgId;
 uniform float pgMotif;
 uniform float pgShort;
@@ -118,22 +118,34 @@ void getAlbedo(){
    }
    if(pgMotif==7.)uv.x+=.034*sin(6.283*uv.y);
    vec4 glyph=texture2D({STD_DIFFUSE_TEXTURE_NAME},vec2((digit+clamp(uv.x,.003,.997))*.1,uv.y),-.32);
-   vec3 mark=mix(vec3(.008,.004,.023),frontPatch?pgTeam:pgTrim,smoothstep(.14,.86,glyph.r));
+   vec3 mark=mix(vec3(.008,.004,.023),pgInk,smoothstep(.14,.86,glyph.r));
    fabric=mix(fabric,mark,smoothstep(.096,.86,glyph.a));
  }
  dAlbedo=material_diffuse*max(vec3(0.),fabric);
 }`
 
+const linear=(s:string)=>{
+ const c=new pc.Color().fromString(s).linear()
+ return new Float32Array([c.r,c.g,c.b])
+}
+const dark=linear('#040209'),light=linear('#fffefa')
+const luminance=([r,g,b]:Float32Array)=>.2126*r+.7152*g+.0722*b
+// Conserver une encre du club si elle se lit à 4,5:1 sur la pièce.
+// La couleur des motifs reste indépendante de celle des chiffres.
+function numberInk(fabric:Float32Array,preferred:Float32Array[]){
+ const base=luminance(fabric)+.05
+ const ratio=(ink:Float32Array)=>{
+  const mark=luminance(ink)+.05
+  return Math.max(base,mark)/Math.min(base,mark)
+ }
+ return preferred.find(ink=>ratio(ink)>=4.5)??(ratio(dark)>ratio(light)?dark:light)
+}
+
 export function personalize(mesh:pc.MeshInstance,id:number,keep:boolean,short:boolean){
  const kit=kitFor(id,keep)
- const linear=(s:string)=>{
-  const c=new pc.Color().fromString(s).linear()
-  return new Float32Array([c.r,c.g,c.b])
- }
- mesh.setParameter('pgTrim',linear(kit.trim))
- const separation=(x:string,y:string)=>Math.abs(new pc.Color().fromString(x).linear().r-new pc.Color().fromString(y).linear().r)
- const ink=separation(kit.shirt,kit.shorts)>.12?kit.shirt:separation(kit.trim,kit.shorts)>.12?kit.trim:'#fff8e9'
- mesh.setParameter('pgTeam',linear(ink))
+ const shirt=linear(kit.shirt),trim=linear(kit.trim)
+ mesh.setParameter('pgTrim',trim)
+ mesh.setParameter('pgInk',short?numberInk(linear(kit.shorts),[shirt,trim]):numberInk(shirt,[trim]))
  const {clothes}=kit
  mesh.setParameter('pgId',clothes?0:kit.number)
  mesh.setParameter('pgMotif',clothes?(short?bottom[clothes.bottom]:top[clothes.top]):keep?-1:kit.motif)

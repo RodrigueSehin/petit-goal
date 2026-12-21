@@ -1,4 +1,5 @@
-import { member, sideOf, matchShirts, onSquads, squads, tone } from './squads.ts'
+import {kitFor} from './kits.ts'
+import { member, sideOf, onSquads, squads, tone } from './squads.ts'
 // Portraits de Petit Goal. Les tracés sont dans le repère du visage de face.
 // L’ordre des huit études suit les racines P0 à P7 du modèle Blender.
 const ink='#1a1423', hair='#271f31', sheen='#504158', gloss='#896370'
@@ -342,9 +343,9 @@ const rows=cap+Array.from({length:9},(_,j)=>line(
 const newCuts={cornrows:rows,court:cap,taper:ln,boucles:brice,vanilles:yvan,
   chignon:aicha,afro:loic,tresses:melissa,queue:cap,crête:nono,couettes:grace,
   locks:ln+sideBraid()+group(flip,sideBraid())}
-function draw(id:number) {
+function draw(id:number,keeper=false) {
   const m=member(id),side=sideOf(id)
-  const shirt=matchShirts()[side]
+  const shirt=kitFor(id,keeper).shirt
   // Lors d’un échange, conserver le même dessin pour les huit de Biyem.
   const source=[0,1,2,6,3,4,5,7].find(i=>squads[sideOf(i)].players[i>=6?3:i%3]===m)
   const base=source!==undefined
@@ -358,11 +359,24 @@ function draw(id:number) {
   // Aucun identifiant ou lien externe lors des insertions multiples.
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%;overflow:hidden;fill:none;stroke:none;stroke-width:0;stroke-linecap:round;stroke-linejoin:round">'+
     turn((back?group(poses[i],back):'')+shoulders(i)+portrait)+'</svg>'
-  if(base&&shirt===squads[sideOf(i)].primary)return svg
+  // Le changement de maillot ne doit pas recolorer le visage d'origine.
+  if(base){
+    for(const [j,color] of [shirt,tone(shirt,.57),tone(shirt,1.43)].entries())svg=svg.replaceAll(people[i][j+4],color)
+    return svg
+  }
   const palette=[m.skin,tone(m.skin,.8),tone(m.skin,.58),tone(m.skin,1.36),shirt,tone(shirt,.57),tone(shirt,1.43)]
   for(const [j,color] of people[i].entries())svg=svg.replaceAll(color,palette[j])
   return svg.replaceAll(hair,m.dye).replaceAll(sheen,tone(m.dye,1.67))
 }
 
 export const portraits: string[] = people.map((_,i)=>draw(i))
-onSquads(()=>portraits.forEach((_,i)=>portraits[i]=draw(i)))
+const keepers=new Map<number,string>()
+export function portraitFor(id:number,keeper:boolean){
+  if(!keeper||!portraits[id])return portraits[id]
+  if(!keepers.has(id))keepers.set(id,draw(id,true))
+  return keepers.get(id)!
+}
+onSquads(()=>{
+  keepers.clear()
+  portraits.forEach((_,i)=>portraits[i]=draw(i))
+})

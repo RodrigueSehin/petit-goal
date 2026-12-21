@@ -1,3 +1,5 @@
+import type {Club} from './squads.ts'
+import {fabrics} from './outfits.ts'
 import {bi} from './i18n.ts'
 // sRGB D65. Les coefficients du filtre rouge-vert sont appliqués en lumière linéaire.
 const linear=(c:string)=>[1,3,5].map(i=>{
@@ -25,7 +27,7 @@ export function deltaE([l,a,b]:number[],[m,u,v]:number[]){
   const C=(q-p)/(1+.045*c),H=2*Math.sqrt(p*q)*Math.sin(d*rad/2)/(1+.015*c*t)
   return Math.sqrt(L*L+C*C+H*H+rt*C*H)
 }
-function luminance(c:string){const [r,g,b]=linear(c);return .2126*r+.7152*g+.0722*b}
+export function luminance(c:string){const [r,g,b]=linear(c);return .2126*r+.7152*g+.0722*b}
 export function contrast(a:string,b:string){
   const x=luminance(a),y=luminance(b)
   return {ratio:Math.max(x,y)/Math.min(x,y),delta:deltaE(lab(a),lab(b)),deut:deltaE(lab(a,true),lab(b,true))}
@@ -40,18 +42,50 @@ function fits(a:string,b:string){
   return memo.get(id)!
 }
 const extra=['#ffee26','#512caf','#101b30','#f6fafc','#75ff86','#ff6496','#6ddcff','#90272b','#4361fe','#ff992f','#197643','#ac78d2','#80786d','#161019','#f1bcff','#15bbbb','#870077','#786510']
-type Team={primary:string;secondary:string;accent:string}
-const games=new Map<string,string[]>()
-export function palette(a:Team,b:Team){
-  const key=a.primary+b.primary
+
+// Mélanger chaque tissu avec du blanc ou du noir conserve sa teinte.
+// Les quatre hauts d'un club de rue gardent leurs nuances personnelles.
+export const channels=(s:string)=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))
+function shade(color:string,amount:number){
+  if(!amount)return color
+  const end=amount>0?255:0
+  return '#'+channels(color).map(x=>Math.round(x+(end-x)*Math.abs(amount)).toString(16).padStart(2,'0')).join('')
+}
+
+function changeBottom(home:string[],color:string){
+  const distinct=(test:string)=>home.every(h=>{
+    const {delta,ratio,deut}=contrast(h,test)
+    return delta>=20&&ratio>=1.5&&deut>=10
+  })
+  for(const amount of [0,.35,-.35,.56,-.56,.78,-.78]){
+    const next=shade(color,amount)
+    if(distinct(next))return next
+  }
+  return color
+}
+
+type Strip=ReturnType<typeof fabrics>
+type MatchColors={field:[Strip,Strip],keepers:[string,string]}
+const games=new Map<string,MatchColors>()
+export function palette(a:Club,b:Club):MatchColors{
+  const key=a.id+'/'+b.id
   const prev=games.get(key)
   if(prev)return prev
-  const rgb=(a:string,b:string)=>Math.hypot(...[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16)))
-  for(const away of [b.primary,b.secondary,b.accent,...extra]){
-    if(!fits(a.primary,away)||rgb(a.primary,away)<114)continue
-    const options=extra.filter(x=>fits(a.primary,x)&&fits(away,x))
+  const home=fabrics(a),visitors=fabrics(b)
+  const rgb=channels(a.primary)
+  // Une seule décision pour le sélecteur, le match, la coupe et les deux clients.
+  // Vérifier tous les joueurs avant de retenir les deux gardiens compatibles.
+  for(const amount of [0,.48,-.48,.62,-.62,.78,-.78]){
+    const tops=visitors.tops.map(c=>shade(c,amount))
+    if(Math.hypot(...channels(tops[0]).map((v,i)=>v-rgb[i]))<114)continue
+    if(!tops.every(x=>home.tops.every(y=>fits(x,y))))continue
+    const all=[...home.tops,...tops]
+    const options=extra.filter(x=>all.every(y=>fits(x,y)))
     for(const h of options)for(const v of options)if(fits(h,v)){
-      const colors=[a.primary,away,h,v];games.set(key,colors);return colors
+      const bottoms=amount?visitors.bottoms.map(x=>changeBottom(home.bottoms,x)):visitors.bottoms
+      const colors:MatchColors={field:[home,{tops,bottoms}],keepers:[h,v]}
+      games.set(key,colors)
+      return colors
     }
   }
   throw Error(bi('Aucune tenue compatible','No compatible kit found'))

@@ -1,5 +1,5 @@
 import type {MatchOptions} from './match.ts'
-import {palette} from './contrast.ts'
+import {channels,palette} from './contrast.ts'
 import {bi,english} from './i18n.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
 // Le quatrième joueur de chaque équipe entre pour les grandes cages.
@@ -15,7 +15,7 @@ const roles={Pointe:'Striker',Relais:'Midfield',Gardien:'Keeper',Appui:'Support'
 export const roleLabel=(role:typeof positions[number])=>english?roles[role]:role
 const monk=['f6ede4','f3e7db','f7ead0','eadaba','d7bd96','a07e56','825c43','604134','3a312a','292420']
 const hex=(n:number)=>Math.min(255,Math.round(n)).toString(16).padStart(2,'0')
-export function channels(value:string){return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16))}
+export {channels}
 export function tone(value:string,bias:number){return '#'+channels(value).map(x=>hex(x*bias)).join('')}
 
 // Le modelé de peau est réchauffé pour la palette du jeu. L'indice de
@@ -112,7 +112,7 @@ export function setSquads(home:number,away:number){
   return true
 }
 export function shirts(home:Club,away:Club){
-  return palette(home,away).slice(0,2)
+  return palette(home,away).field.map(s=>s.tops[0])
 }
 export const matchShirts=()=>shirts(club(0),club(1))
 

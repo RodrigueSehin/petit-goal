@@ -210,6 +210,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     assert.deepEqual(await page.locator('.pgSide strong').allTextContents(),['Inter','Rose'])
     assert.equal(await page.textContent('.pgGround strong'),'Le Terrain Rouge')
     assert.match(await page.textContent('.pgGround p'),fr?/Terre battue/:/Packed red earth/)
+    assert.equal(await page.locator('.pgAutoKit').count(),0)
     await page.click('[data-home-pitch="1"]')
     assert.equal(await page.textContent('.pgGround strong'),'Rue des Flamboyants')
     await page.click('[data-home-pitch="0"]')
@@ -242,6 +243,8 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     }
     await page.click('#clubs')
     await check('pgFixtureTitle','À l’affiche','Match setup')
+    assert.equal((await page.textContent('.pgSide:nth-child(2) .pgAutoKit')).trim(),fr?'Tenue auto':'Auto kit')
+    assert.equal(await page.locator('.pgSide:first-child .pgAutoKit').count(),0)
     await page.click('[data-save]')
     const checkResume=async()=>{
       const b=page.locator('#continue')

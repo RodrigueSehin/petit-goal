@@ -57,9 +57,13 @@ function clubPanel(team:Club,idx:number,shirt:string,rule:Rule){
   const which=idx?bi('Adversaire','Opponent'):bi('Ton équipe','Your team')
   const venue=stadiumById(team.home)
   const playHere=bi('Jouer à domicile avec ','Play at home with ')+team.name+' · '+venue.name
-  const strip=team.primary===shirt?team.secondary:team.primary
+  const changed=idx===1&&team.primary!==shirt
+  const strip=changed?team.primary:team.secondary
+  const reason=bi('Tenue extérieure adaptée automatiquement pour distinguer les équipes','Away colours adjusted automatically to tell the teams apart')
+  const tag=changed?`<span class="pgAutoKit" title="${reason}" aria-label="${reason}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3-6 3-1 6 5 1v8h12v-8l5-1-1-6-6-3q-4 6-8 0Z"/></svg>${bi('Tenue auto','Auto kit')}</span>`:''
   return `<article class="pgSide" style="--kit:${shirt};--trim:${strip}">
-    <h3>${which} <b>${String(team.id+1).padStart(2,'0')} / ${squads.length}</b></h3>
+    <h3><span>${which}</span>${tag}<b>${String(team.id+1).padStart(2,'0')} / ${squads.length}</b></h3>
     <div class="pgCarousel">${arrow(idx,-1,which)}<div class="pgLook">${badge(team)}${lookBook(team,idx)}</div>${arrow(idx,1,which)}</div>
     <strong>${team.name}</strong>
     <p>${team.city} · ${venue.country} <i title="${shirt===team.primary?bi('Maillot','Home kit'):bi('Maillot de rechange','Away kit')}"></i></p>

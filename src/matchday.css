@@ -56,10 +56,12 @@ body[data-view=play] .score :is(#us,#them) {
 }
 body[data-view=play] .score #us {
   --md-team: #008b7a;
+  color: var(--pg-text-0,#fffdf1);
   clip-path: polygon(0 0,100% 0,100% 24%,88% 50%,100% 76%,100% 100%,0 100%);
 }
 body[data-view=play] .score #them {
   --md-team: #e54732;
+  color: var(--pg-text-1,#fffdf1);
   grid-column: 2;
   clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 76%,12% 50%,0 24%);
 }

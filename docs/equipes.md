@@ -9,7 +9,11 @@ Dans le menu principal, ouvrir **Équipes et terrain** pour modifier les deux é
 
 Les deux modes proposent les seize équipes et les seize terrains. **Valider** applique l’affiche. En La Santé, elle est aussi enregistrée dans le navigateur sous `pg.fixture` pour la prochaine ouverture du jeu. Fermer sans valider conserve le choix précédent. **Surprise** tire le terrain à chaque nouveau match.
 
-Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 240 paires ordonnées sur chacun des [terrains disponibles](stades.md). Le jeu choisit les couleurs de repli et les deux tenues de gardien pour que les camps restent distincts. Le nom du terrain sous chaque équipe permet de la faire jouer à domicile. Les flèches du terrain permettent toujours de choisir un autre stade.
+Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 240 paires ordonnées sur chacun des [terrains disponibles](stades.md). Le nom du terrain sous chaque équipe permet de la faire jouer à domicile. Les flèches du terrain permettent toujours de choisir un autre stade.
+
+La première équipe garde sa tenue. Lorsque les couleurs se confondent, **Tenue auto** apparaît sur la fiche de droite. Le jeu éclaircit ou assombrit les hauts de la deuxième équipe en conservant leur teinte et leurs motifs. Les shorts ou les pantalons trop proches de ceux du premier camp suivent. Le bouton central inverse les rôles et recalcule les tenues. Le choix du terrain reste indépendant.
+
+Le calcul compare les hauts de tous les joueurs de champ, y compris les nuances personnelles des clubs de rue. Il vérifie la différence de couleur, la luminosité et le contraste sous une simulation de deutéranopie. Les deux gardiens ont des couleurs distinctes. Les chiffres des clubs professionnels gardent une encre lisible sur chaque pièce. Le match et les aperçus partagent le même calcul en solo, en coupe et en duo.
 
 Les 64 personnages comptent 43 garçons et 21 filles. Dans les petits buts, les trois premiers jouent dans le champ. Avec de grandes cages, le troisième passe dans les buts et le quatrième complète les trois joueurs de champ. La carrure et la carnation ne modifient aucune caractéristique de simulation.
 

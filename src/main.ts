@@ -677,7 +677,7 @@ function hud(target=-1){
     const bar=el('combo'+t)
     const points=game.meter[t]
     bar.style.setProperty('--meter',points/30*100+'%')
-    bar.style.setProperty('--ink',points===30?'#ffda58':club(t).primary)
+    bar.style.setProperty('--ink',points===30?'#ffda58':'var(--pg-side-'+t+')')
     set('combo'+t,game.teamUsed[t]?'✓':points+'/30')
   }
   document.querySelector<HTMLElement>('[data-action=team]')!.hidden=!!spot||game.meter[mySide]<30

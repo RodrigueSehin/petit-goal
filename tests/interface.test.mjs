@@ -9,7 +9,7 @@ import {setupFullscreen} from '../src/fullscreen.ts'
 import {Match} from '../src/match.ts'
 import {names,squadOrder,roster} from '../src/roster.ts'
 import {SIGNATURES} from '../src/signatures.ts'
-import {portraits} from '../src/portraits.ts'
+import {portraits,portraitFor} from '../src/portraits.ts'
 import {Practice} from '../src/training.ts'
 
 test('Heure • préférences existantes et cycle des trois lumières',()=>{
@@ -207,7 +207,7 @@ test('Galerie • cartes du menu et effectifs restent synchronisés à chaque ch
         assert.equal(m.isKeeper(id),m.hasKeepers && (slot+1)%(n/2)===0)
         const card=nodes.team.children[slot]
         assert.equal(card.attributes['aria-label'],names[id])
-        assert.equal(card.innerHTML,portraits[id])
+        assert.equal(card.innerHTML,portraitFor(id,m.isKeeper(id)))
         assert.doesNotMatch(card.innerHTML,/undefined|NaN/)
         card.onclick()
         assert.equal(selected,id)

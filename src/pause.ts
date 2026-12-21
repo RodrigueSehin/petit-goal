@@ -1,9 +1,9 @@
 import type {Match} from './match.ts'
 import {plays,comboKeys} from './combos.ts'
 import {badge} from './badges.ts'
-import {club,member,roleLabel} from './squads.ts'
+import {club,member,roleLabel,matchShirts} from './squads.ts'
 import {bi} from './i18n.ts'
-import {portraits} from './portraits.ts'
+import {portraitFor} from './portraits.ts'
 import type {Device} from './glyphs.ts'
 
 export function pauseRoster(m:Match,device:Device,second=false){
@@ -15,7 +15,7 @@ export function pauseRoster(m:Match,device:Device,second=false){
     const players=m.players.filter(p=>p.team===team).map(p=>{
       const info=member(p.id),s=m.techniques[p.id]
       const role=info.role==='Gardien'&&!m.hasKeepers?bi('Défense','Defender'):roleLabel(info.role)
-      return {id:p.id,role,name:info.name,number:info.number,portrait:portraits[p.id],
+      return {id:p.id,role,name:info.name,number:info.number,portrait:portraitFor(p.id,m.isKeeper(p.id)),
         active:p.id===piloted,skill:s.name,description:s.effect+' '+s.trigger+'.',
         command:bi('Maintiens ','Hold ')+button+' · '+s.charge.toLocaleString(bi('fr','en'))+' s'}
     })
@@ -26,9 +26,10 @@ export function pauseMarkup(m:Match,d:Device,second=false){
   const teams=pauseRoster(m,d,second)
   const players=teams.flatMap(t=>t.players)
   const selected=players.find(p=>p.active)??players[0]
+  const colors=matchShirts()
   const lineup=teams.map(({squad,team,players})=>{
     const combo=m.teamUsed[team]?bi('Utilisée','Used'):m.meter[team]+'/30 · '+comboKeys(d).team
-    return `<section style="--team:${squad.primary}">
+    return `<section style="--team:${colors[team]}">
       <h3 aria-label="${squad.name}">${badge(squad)}<span>${squad.name}</span><span class="clubShort">${squad.short}</span></h3>
       ${players.map(p=>`<article tabindex="0" role="button" data-pause-player="${p.id}" class="${p.active?'piloted':''}"
           aria-current="${p.active}" aria-pressed="${p===selected}" aria-controls="pauseCard${p.id}">
