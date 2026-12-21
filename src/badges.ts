@@ -49,7 +49,7 @@ const skyline={
   tokyo:'M4 54h91M7 50V28h14V13h15v37m5 0V29h13V10h14v40m4 0V22h18v28M25 20h7m-7 9h7m-7 9h7m27-20h5m-5 7h5m-5 7h5m14-3h7m-7 7h7M61 3v7M9 62h79',
   random:'M9 24h21q11 1 18 13t17 9h20m-8-9 8 9-8 9M9 48h13l42-24h21l-8-9m8 9-8 9'
 }
-// Avant la capture 3D, la maison-atelier de la Riviera se reconnaît déjà à la lumière de sa verrière.
+// Avant la capture 3D, la maison-atelier de Chez DJESS se reconnaît déjà à la lumière de sa verrière.
 function studio(period:Period){
   const dusk=period==='dusk',afternoon=period==='afternoon'
   const palm='<path fill="#113a40" d="M-3 53Q3 23 0 0Q7 19 3 53ZM0 0Q-12-15-24 3Q-12-2 0 2Q-16 0-16 17Q-9 8 0 3Q9 6 13 19Q17 4 4 1Q12-2 23 2Q16-10 3-3Q8-12 13-15Q2-17 0-5Q-6-17-16-12Z"/>'
@@ -69,7 +69,7 @@ function studio(period:Period){
     <path fill="${dusk?'#ffb852':afternoon?'#ffe098':'#96eee3'}" d="M78 60h17v21H78zM98 60h19v21H98zM120 60h16v21h-16z"/>
     <path fill="#fff0c0" opacity=".52" d="M78 72l10-12h5L78 79zm22 9 16-21h-7L98 75v6z"/>
     <path stroke="#ffd467" d="M60 32q22 11 44 0q22 11 40 0"/>
-    <text fill="#ffed94" font-family="sans-serif" text-anchor="middle" font-size="15" font-weight="900" x="103" y="57">RIVIERA</text>
+    <text fill="#ffed94" font-family="sans-serif" text-anchor="middle" font-size="15" font-weight="900" x="103" y="57">DJESS</text>
     <path fill="${dusk?'#087461':afternoon?'#89a84b':'#5cb15c'}" d="M0 84h240v36H0z"/>
     <path fill="#103f43" opacity=".36" d="M0 86h154l-62 16H0zM200 95h38l-37 15h-43Z"/>
     <path stroke="#fff8ce" stroke-width="1.3" d="M0 89h240M116 89l-25 31M240 101h-67l12-12"/>

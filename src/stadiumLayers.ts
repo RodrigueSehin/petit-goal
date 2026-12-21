@@ -43,7 +43,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         [x+dx,y+h*(tip+.29*random()),z+dz],[x+dx*.64+dz*.18,y+h*.57,z+dz*.64-dx*.18])
     }
   }
-  // La promenade de Chez LN garde ses voies même sur le petit terrain.
+  // La promenade de Chez DJESS garde ses voies même sur le petit terrain.
   const edge=id==='chezln'?-17.55:-Z-3.32
   if(id==='chezln'){
     const ink=0x143748,lagoon=0x08887f,terra=0xc75a39,sun=0xffb83f,mint=0x46e4c6

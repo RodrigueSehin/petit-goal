@@ -3,5 +3,5 @@ export default {
   tone: 0xc86239,
   edge: 0x0b736e,
   feature: 'jardiniere',
-  landmark: 'Maison-atelier et terrasse de la Riviera',
+  landmark: 'Maison-atelier et terrasse de Chez DJESS',
 } as const

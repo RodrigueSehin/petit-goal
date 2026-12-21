@@ -22,7 +22,7 @@ test('Stades • catalogue, couleur, sélection explicite et tirage avant créat
   const keys=new Set(STADIUMS.map(v=>v.id))
   assert.equal(keys.size,16)
   assert.equal(STADIUMS[0].name,'Chez Tantie Adjoua')
-  assert.equal(STADIUMS[10].name,'Terrasse de la Riviera')
+  assert.equal(STADIUMS[10].name,'Chez DJESS')
   assert.equal(STADIUMS[11].id,'quartier')
   assert.equal(stadiumById('chezln').id,'chezln')
   assert.equal(stadiumById('inconnu').id,'biyem')

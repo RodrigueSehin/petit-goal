@@ -44,7 +44,7 @@ test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nu
     const cards=STADIUMS.map(g=>postcard(g.id,period))
     assert.equal(new Set(cards).size,STADIUMS.length)
     for(const card of cards)assert.doesNotMatch(card,/undefined|NaN/)
-    assert.match(postcard('chezln',period),/RIVIERA/)
+    assert.match(postcard('chezln',period),/DJESS/)
   }
   for(const g of STADIUMS)assert.equal(new Set(times.map(period=>postcard(g.id,period))).size,3)
 })

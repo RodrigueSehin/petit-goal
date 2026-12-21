@@ -44,7 +44,7 @@ test('Édition Côte d’Ivoire • aucun libellé camerounais visible, en fran�
     for(const line of seen)assert.doesNotMatch(String(line),legacy,language+' · '+line)
   }
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  assert.doesNotMatch(html,/Cameroun|Yaoundé|CHEZ LN/)
+  assert.doesNotMatch(html,/Cameroun|Yaoundé|CHEZ LN|Développé par <b>LN/)
 })
 
 test('Édition Côte d’Ivoire • répliques en fr-CI, sans prise camerounaise sur les terrains convertis',()=>{

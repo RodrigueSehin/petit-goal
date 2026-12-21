@@ -1,18 +1,18 @@
 import {SITE_URL} from '../../src/site.ts'
 import {poster} from './posters.mjs'
 
-const name='Petit Goal'
+const name='Petit Poto'
 const description='De Biyem-Assi aux toits de Tokyo, choisis ton équipe et joue au foot sur seize terrains. Dribble, frappe et défie un ami ou l’IA dans ton navigateur.'
 const theme='#042e32'
 const image=SITE_URL+'partage.jpg'
-const alt='Petit Goal — Le quartier t’attend ! À Yaoundé, un attaquant évite un tacle sur le terrain de Chez Mado.'
+const alt='Petit Poto — Le quartier t’attend ! À Abidjan, un attaquant évite un tacle sur le terrain de Chez Djessi.'
 const game={
   '@context':'https://schema.org','@type':'VideoGame',
   name,description,url:SITE_URL,image,inLanguage:'fr',
   genre:['Sport','Football'],gamePlatform:['Navigateur web','Ordinateur','Téléphone'],
   playMode:['https://schema.org/SinglePlayer','https://schema.org/MultiPlayer'],
   numberOfPlayers:{'@type':'QuantitativeValue',minValue:1,maxValue:2},
-  publisher:{'@type':'Person',name:'LN'}
+  publisher:{'@type':'Person',name:'SGR'}
 }
 const manifest={
   id:SITE_URL,name,short_name:name,description,lang:'fr',scope:SITE_URL,start_url:SITE_URL,

@@ -38,7 +38,7 @@ export const STADIUMS = [
   {id:'tokyo',name:'Ikebukuro',city:'Tokyo',get country(){return bi('Japon','Japan')},surface:'Gazon synthétique',
    get description(){return bi('Futsal sur le toit sous les néons.','Rooftop futsal under neon lights.')},home:'Yoru no Neko',color:'#d64996',
    a:.28,b:1.56,rebound:.49,run:1,fence:0,post:'#ffedf7',net:'#ffbadd',soil:'#176c74',light:'#fdbedf',elevation:33,dusk:.68},
-  {id:'chezln',name:'Terrasse de la Riviera',city:'Cocody',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Herbe rase',
+  {id:'chezln',name:'Chez DJESS',city:'Cocody',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Herbe rase',
    get description(){return bi('Sur les hauteurs, devant la maison-atelier et sa terrasse.','On the hillside, below the studio terrace.')},
    home:'Les Flamboyants de Cocody',color:'#078b84',
    a:.29,b:1.52,rebound:.48,run:1,fence:0,post:'#54e3ce',net:'#fff3cb',soil:'#408456',light:'#ffd79b',elevation:36,dusk:.12},
@@ -66,7 +66,7 @@ export const STADIUMS = [
 export type StadiumId=typeof STADIUMS[number]['id']
 export const isStreetPitch=(id:StadiumId)=>id==='quartier'||id==='rose'||id==='dakar'||id==='abidjan'
 export type Stadium=typeof STADIUMS[number]
-// L’ordre de STADIUMS sert au réseau. L’affiche initiale reste à la terrasse de la Riviera.
+// L’ordre de STADIUMS sert au réseau. L’affiche initiale reste chez DJESS.
 export const HOME_STADIUM=STADIUMS.find(s=>s.id==='chezln')!
 export const MINI_STADIUM=STADIUMS.find(s=>s.id==='quartier')!
 export function chooseHomeBackdrop(draw:number){

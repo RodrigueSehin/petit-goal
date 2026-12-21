@@ -154,7 +154,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   if(id==='chezln'){
     // La terrasse de l'atelier donne sur le terrain. Au-delà, les toits
     // suivent la pente jusqu'à la crête, de l'autre côté du vallon.
-    shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ LN','#074d51',true)
+    shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ DJESS','#074d51',true)
     terraceMarket(app,root,g,lit)
     for(const s of [-1,1]){
       grove(s*3.05,.28,-17.65,s<0?2.63:2.39,.89)

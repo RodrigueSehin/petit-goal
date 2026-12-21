@@ -205,7 +205,7 @@ function changePeriod(value:Period){
 const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod,()=>modes[index][0])
 function locationLabel(){
  clubs.title()
- set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de la Riviera','The Riviera terrace'):yard())
+ set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de DJESS','DJESS’s terrace'):yard())
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
  if(label){

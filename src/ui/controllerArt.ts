@@ -74,7 +74,7 @@ function face(ps:boolean){
 // The two edge highlights remain visible at recording size without fonts.
 function engraving(ps:boolean){
   const cut='M-20-10h6V5h9v5h-15ZM-2-10h5L13 1v-11h6v20h-5L4-1v11h-6Z'
-  return `<g data-engraving="LN" transform="translate(180 ${ps?70:139}) skewX(-9)" pointer-events="none">
+  return `<g data-engraving="SGR" transform="translate(180 ${ps?70:139}) skewX(-9)" pointer-events="none">
     <path d="${cut}" transform="translate(0 1.6)" fill="${ps?'#ffffff':'#657083'}"/>
     <path d="${cut}" fill="${ps?'#77859e':'#0b111c'}" stroke="${ps?'#576483':'#050911'}" stroke-width=".85"/>
     <path d="M-19-9h4M-1-9h3l11 12M14-9h4" stroke="${ps?'#4b5672':'#020411'}" stroke-width="1.4" fill="none"/>
