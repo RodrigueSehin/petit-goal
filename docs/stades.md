@@ -4,7 +4,7 @@ La [version 0.8](stades/README.md) précise les sources de chaque ville, les ret
 
 ## Choix et principes
 
-Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Goal**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Yaoundé. En **La Santé**, les Mboms du Bloc affrontent les Têtus du Carrefour [Chez LN](stades/chezln.md).
+Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Goal**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Adjamé. En **La Santé**, les Flamboyants de Cocody affrontent les Têtus d’Abobo [Chez DJESS](stades/chezln.md).
 
 Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe des Quartiers](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
 
@@ -35,7 +35,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Peckham, Londres · The Alley Foxes | Béton et cage | 0,22 / 1,15 | 0,64 | Commerces du quartier, bus rouge à étage, renard et pluie. La grille proche de la caméra est réduite au ras du sol pour garder le jeu visible. |
 | Ikebukuro, Tokyo · Yoru no Neko | Synthétique | 0,28 / 1,56 | 0,49 | Toit de futsal en soirée, liserés lumineux, enseignes animées, train et avion au loin. |
 | [Chez DJESS](stades/chezln.md), Cocody · Les Flamboyants de Cocody | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, vendeurs sous les arbres, cycliste et chiens au bord de la terrasse. |
-| [Le Terrain Rouge](stades/quartier.md), Yaoundé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche. |
+| [Le Terrain Rouge](stades/quartier.md), Adjamé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche, panneau de gare routière et cageots de marché. |
 | [Rue des Flamboyants](stades/rose.md), Yaoundé · Rose | Terre ocre | 0,32 / 1,64 | 0,44 | Arcades et jardinières, linge au vent, pétales en suspension. |
 | [La Cour des Sables](stades/dakar.md), Dakar · Les Sables de Dakar | Sable tassé | 0,41 / 1,84 | 0,37 | Pirogues peintes, voiles et filets de pêche. |
 | [Le Maquis](stades/abidjan.md), Marcory · Les Éclats de la Lagune | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |

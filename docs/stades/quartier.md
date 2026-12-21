@@ -1,18 +1,18 @@
-# Le Terrain Rouge · Yaoundé
+# Le Terrain Rouge · Adjamé
 
-À 16 h 30, l'ombre des manguiers gagne la piste. Ce coin de Yaoundé est imaginaire. Inter et Rose s'y retrouvent quand on choisit Petit Goal. La Santé peut aussi y jouer avec ses grandes cages et ses gardiens.
+À 16 h 30, l'ombre des manguiers gagne la piste. Ce coin d’Adjamé est imaginaire. Inter et Rose s'y retrouvent quand on choisit Petit Goal. La Santé peut aussi y jouer avec ses grandes cages et ses gardiens.
 
 **Palette** — terre cuite `#b35d38`, vert `#088553`, rouge `#e43736` et jaune `#ffbf27`.
 
 **Matières** — latérite tassée par les appuis, craie usée, pneus à demi enterrés, bois, enduit écaillé et toitures de tôle.
 
-**Ambiance sonore** — le moteur passe sur la piste derrière la touche. **Langue** — la foule reprend les réactions de Yaoundé en français camerounais.
+**Ambiance sonore** — le moteur passe sur la piste derrière la touche. **Langue** — la foule reprend les réactions d’Abidjan en français ivoirien.
 
 ## Trois signatures
 
 - La terre nue garde les traces des crampons et des deux roues.
 - Des pneus aux flancs peints bornent le terrain. Un banc de madriers longe chaque fond de but.
-- La boutique, le mécano et la devanture de beignets encadrent les parasols de la rue.
+- L’étal d’alloco, la gare des gbakas et le mécano encadrent les parasols de la rue, avec un panneau d’arrêt orange et vert et des cageots de marché.
 
 ## Cinq animations
 
