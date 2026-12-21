@@ -216,10 +216,10 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
       })
     }
     g.box(-6,5.76,-20.24,.87,.093,.18,wood)
-    drift('Cloche de New Bell',m=>{
-      m.rod([0,0,0],[0,-.51,0],.16,0xd68b30,.36,9)
-      m.rod([0,-.47,0],[0,-.55,0],.39,0xffcc62,.41,9)
-      m.oval(0,-.57,0,.081,.085,.081,iron)
+    drift('Fanion du maquis',m=>{
+      m.rod([0,0,0],[0,-.18,0],.04,iron,.04,5)
+      m.face(0xf77f00,[-.2,-.18,0],[.2,-.18,0],[0,-.62,0])
+      m.face(0x009e60,[-.2,-.18,.01],[0,-.62,.01],[.02,-.62,.01])
     },(e,t)=>{e.setLocalPosition(-6,5.75,-20.24);e.setLocalEulerAngles(0,0,29*sin(2.9*t)*Math.max(0,sin(.5*t)))})
     drift('Gouttières',m=>{
       for(let i=0;i<34;i++)m.panel(14*random()-18,random()*3,-19.47,.028,.21,0x9ed4e2)

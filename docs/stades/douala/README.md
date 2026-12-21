@@ -1,4 +1,4 @@
-# Camp TSF · Douala · New Bell
+# Camp Sicogi · Yopougon
 
 ## Photographies de référence
 
@@ -13,6 +13,6 @@ Les aperçus distants se chargent depuis Wikimedia Commons dans les lecteurs Mar
 
 ![Étude originale, regard vers le nord et couleurs de travail](masses.svg)
 
-La voie longe le clocher. Des galeries basses en biais encadrent les deux extrémités et les flaques conduisent au bar.
+La voie longe la tour du maquis. Des galeries basses en biais encadrent les deux extrémités et les flaques conduisent au bar.
 
-Les signatures imaginées pour le jeu combinent clocher ocre, bar à frise de triangles, collecteurs pluviaux. Les positions et couleurs sont adaptées au cadrage du match.
+Les signatures imaginées pour le jeu combinent tour de maquis à enseigne orange et verte, bar à frise de triangles, collecteurs pluviaux. Les positions et couleurs sont adaptées au cadrage du match.

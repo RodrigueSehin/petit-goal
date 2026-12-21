@@ -26,7 +26,7 @@ Les fiches présentent les choix visuels et sonores. Les planches associent troi
 | Fiche | Planche | Objets locaux | Accessoires partagés | Lots mobiles observés | Octets géométrie |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [Yaoundé](biyem.md) | [Biyem-Assi](biyem/) | 44 | 2 | 5 | 352 622 |
-| [Douala](douala.md) | [New Bell](douala/) | 48 | 5 | 8 | 1 086 286 |
+| [Yopougon](douala.md) | [Camp Sicogi](douala/) | 48 | 5 | 8 | 1 086 286 |
 | [Dschang](dschang.md) | [Lac municipal](dschang/) | 48 | 4 | 5 | 1 138 288 |
 | [Kribi](kribi.md) | [Lobé](kribi/) | 45 | 1 | 5 | 1 201 016 |
 | [Paris](paris.md) | [Dupleix](paris/) | 48 | 4 | 5 | 1 102 556 |
@@ -50,6 +50,6 @@ Le code des générateurs est commun au chargement. Seule la ville sélectionné
 
 Une planche procédurale de 512 × 512 pixels porte les palmes, bouquets de feuilles, rameaux de pin et fougères. Les villes concernées chargent une seule planche à la fois. Elle occupe 1 Mio en RGBA avant les niveaux de détail de la texture. La découpe des feuilles utilise un seuil d’opacité, sans tri des transparences. Les cartes courbes des palmes partagent la même nervure entre trois segments.
 
-Les quatre flaques de New Bell gardent la zone de contact de la simulation. Les contours de limon varient autour de cette limite et les rides animées restent dans l’eau. Les contrôles parcourent les sommets des rides à six instants, vérifient la position des deux conducteurs dans leurs cabines et la répartition des cartes de feuillage sur les quatre brosses.
+Les quatre flaques de Yopougon gardent la zone de contact de la simulation. Les contours de limon varient autour de cette limite et les rides animées restent dans l’eau. Les contrôles parcourent les sommets des rides à six instants, vérifient la position des deux conducteurs dans leurs cabines et la répartition des cartes de feuillage sur les quatre brosses.
 
 Depuis la racine, lancer `node --experimental-strip-types --test tests/stadium.test.mjs tests/stades.test.mjs`. La vérification des secrets recherche les formes usuelles de clés et appels distants dans les modules des décors.

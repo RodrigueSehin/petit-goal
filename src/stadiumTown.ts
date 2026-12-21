@@ -197,12 +197,13 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       if(j%3!==1)grove(x-1.4,0,z+5.14,4.52+random()*3.63,1.53+random())
     }
     row([-27,-20,-13,1,8,15,22,29],-21,6.83,1)
-    // Petit clocher ouvert vers la rue. Les fresques restent fictives.
+    // Petite tour de maquis ouverte vers la rue, coiffée d'une enseigne en tôle. Les fresques restent fictives.
     g.box(-6,2.09,-23,6.5,4.26,4.24,0xffdf93)
     g.box(-6,3.21,-21,2.09,6.51,1.2,0xf0b655)
     g.panel(-6,5.38,-20.37,.94,1.02,iron)
-    g.rod([-6,6.46,-21],[-6,7.88,-21],1.53,0x924232,.04,4)
-    g.box(-6,7.94,-21,.092,1.13,.092,cream);g.box(-6,8.13,-21,.78,.098,.106,cream)
+    g.box(-6,6.62,-21,1.7,.2,1.35,0x924232)
+    g.box(-6,7.5,-21,2.3,1.5,.14,0xf77f00);g.box(-6,7.5,-20.92,2.05,.2,.05,0x009e60);g.box(-6,7.05,-20.92,2.05,.13,.05,cream)
+    for(const s of [-1,1])g.rod([-6+s*.9,6.7,-21],[-6+s*.9,7.4,-21],.07,iron)
     for(let i=-1;i<=1;i++)g.panel(-6+1.87*i,1.33,-20.29,1.16,i?1.71:2.67,0x724139)
     // Comptoir sous une avancée en toile. La tranche des étagères reçoit
     // la lumière des ampoules sans éclaircir le renfoncement de la boutique.
@@ -236,7 +237,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       g.panel((u+v)/2,2.64,-19.08,.563,.21,shade)
     }
     g.box(3.48,3.4,-19.14,6.33,1.26,.115,0x622919)
-    sign(3.48,3.4,-19.028,6.19,'NEW BELL   •   BAR','#962514')
+    sign(3.48,3.4,-19.028,6.19,'SICOGI   •   MAQUIS','#962514')
     for(const [x,y,z,w,j] of [[10.59,4.15,-19.7,7.3,2],[-16,3.81,-20.2,8,1]]){
       cloth(g,wind,x,y,z,w,j)
       for(const s of [-1,1])g.rod([x+s*w/2,0,z],[x+s*w/2,y+.11,z],.067,0x65392c,.048)

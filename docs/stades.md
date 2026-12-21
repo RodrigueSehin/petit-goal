@@ -25,7 +25,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | Lieu et équipe à domicile | Sol | Frein a / b | Rebond | Détail visible et mouvement |
 | --- | --- | --- | --- | --- |
 | Chez Mado, Biyem-Assi · Les Têtus du Carrefour | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, moto, poussière du sprint. |
-| Camp TSF, Douala · Les Sans-Frein de New Bell | Terre humide | 0,34 / 1,90 | 0,39 | Petit clocher, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
+| Camp Sicogi, Yopougon · Les Sans-Frein de Yopougon | Terre humide | 0,34 / 1,90 | 0,39 | Tour de maquis, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
 | Marché A, Dschang · Les Coupe-Brume | Herbe rase | 0,33 / 1,80 | 0,43 | Pins, marché, fort et annonceur. La brume glisse sur le lac, une moto passe, le public se balance. |
 | Chutes de la Lobé, Kribi · Les Talons de Sel | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, écume en mouvement, vagues, pirogues qui tanguent, fumée près du stand, phare. |
 | Dupleix, Paris · Les Filous du Métro | Bitume | 0,21 / 1,06 | 0,66 | Rame sur le viaduc, vélo et oiseaux, grilles et paniers au-dessus des cages. |
@@ -41,7 +41,7 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 | [Le Maquis](stades/abidjan.md), Marcory · Les Éclats de la Lagune | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |
 | [Parc de l’Atlas](stades/atlas.md), Casablanca · Atlas Casablanca | Pelouse striée | 0,275 / 1,48 | 0,49 | Gradins couverts, projecteurs, mosaïques et bandeaux mobiles. |
 
-- **Douala** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
+- **Yopougon** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
 - **Kribi** limite la vitesse de course à 90 % pour les deux camps.
 - **Naples** calcule le relief à partir des coordonnées d’impact. Deux impacts au même endroit donnent le même résultat. Le calcul ne consomme aucun tirage de l’IA.
 - **Londres** restitue 76 % de la composante normale du tir au contact d’un grillage, y compris dans les angles. Les ouvertures des buts restent franchissables. Les pénalties conservent leurs règles habituelles.
