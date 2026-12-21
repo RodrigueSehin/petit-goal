@@ -3,9 +3,10 @@ import { attendants, phases as childPhases } from './retrieval.ts'
 import { chargeByte, receiveCharge } from './specials/visual.ts'
 import { modes } from './shootout/modes.ts'
 import { STADIUMS } from './stadiums.ts'
+import { squads } from './squads.ts'
 
-// Le terrain d’indice 10 est inconnu des clients du protocole 6.
-export const PROTOCOL = 7
+// Les terrains 11 à 15 et les équipes 11 à 15 sont inconnus des clients du protocole 7.
+export const PROTOCOL = 8
 export const GAME_VERSION = '0.9.0'
 export type Duel = 'versus'
 export type Setup = {
@@ -16,11 +17,12 @@ export type PeerInput = Input & { shootHeld: boolean }
 export const idle = ():PeerInput => ({x:0,z:0,pass:false,shoot:false,sprint:false,swap:false,shootHeld:false})
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
 const uint=(n:unknown,max:number)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
+export const validClub=(id:unknown)=>uint(id,squads.length-1)
 export function validSetup(v:unknown):v is Setup{
   const s=v as Partial<Setup> | null
   return !!(s && s.mode==='versus' && uint(s.rule,modes.length-1) && uint(s.level,2)
-    && typeof s.flipped==='boolean' && s.fixture && uint(s.fixture.home,10)
-    && s.fixture.home!==s.fixture.away && uint(s.fixture.away,10) && uint(s.fixture.ground,STADIUMS.length-1))
+    && typeof s.flipped==='boolean' && s.fixture && validClub(s.fixture.home)
+    && s.fixture.home!==s.fixture.away && validClub(s.fixture.away) && uint(s.fixture.ground,STADIUMS.length-1))
 }
 const flags=['pass','shoot','sprint','swap','through','lob','shootHeld'] as const
 export function inputPacket(input:PeerInput,seq:number){

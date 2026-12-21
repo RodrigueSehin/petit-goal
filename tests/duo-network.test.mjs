@@ -11,10 +11,15 @@ const fixture={home:1,away:6,ground:3}
 const options=(rule=DEFAULT)=>({mode:'versus',level:1,flipped:false,rule,fixture})
 const linked='{"kind":"linked"}',lost='{"kind":"lost"}'
 const noop=()=>{}
-test('Wi-Fi • tous les terrains, y compris Chez LN, sont valides et les indices hors liste restent exclus',()=>{
-  const accepts=ground=>validSetup({...options(),fixture:{...fixture,ground}})
-  for(const [i,stadium] of STADIUMS.entries())assert.ok(accepts(i),stadium.name)
-  for(const bad of [-1,1.5,STADIUMS.length])assert.equal(accepts(bad),false)
+test('Wi-Fi • les deux règles acceptent les seize terrains et les seize clubs',()=>{
+  for(const rule of [DEFAULT,PETIT_GOAL]){
+    const accepts=(ground,home=11,away=12)=>validSetup({...options(rule),fixture:{home,away,ground}})
+    for(const [i,stadium] of STADIUMS.entries())assert.ok(accepts(i),stadium.name)
+    for(const bad of [-1,1.5,STADIUMS.length])assert.equal(accepts(bad),false)
+    for(let id=0;id<16;id++)assert.ok(accepts(11,id,(id+1)%16))
+    for(const bad of [-1,1.5,16])assert.equal(accepts(11,bad),false)
+    assert.equal(accepts(11,11,11),false)
+  }
 })
 function actor(role,rule){
   const state={events:[],status:'',paused:false,starts:0}
@@ -112,7 +117,7 @@ test('Petit Goal • le troisième but termine la rencontre sur les deux apparei
   }
 })
 
-for(const protocol of [5,6,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
+for(const protocol of [5,6,7,PROTOCOL+1])test('les deux appareils refusent le protocole incompatible '+protocol,t=>{
   const [a,b]=duo(t)
   a.pipe.attach({send:b.pipe.receive,close:noop})
   b.pipe.attach({send:a.pipe.receive,close:noop})

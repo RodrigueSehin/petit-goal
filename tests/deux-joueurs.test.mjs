@@ -51,6 +51,7 @@ test('Découverte limitée au réseau, réponse unique et confidentielle, annula
 test('Refus des requêtes tierces, des médias et des relais, limites et stockage requis',async()=>{
   const call=client(invitations(memoryStore(),'test'))
   assert.equal((await call({...create,mode:'coop'})).status,400)
+  assert.equal((await call({...create,club:16})).status,400)
   assert.equal((await call(create,undefined,'https://elsewhere.invalid')).status,403)
   assert.equal((await call({...create,sdp:sdp+'m=audio 9 RTP\r\n'})).status,400)
   assert.equal((await call({...create,sdp:sdp+'a=candidate:1 1 udp 1 203.0.113.1 5000 typ relay\r\n'})).status,400)
@@ -177,7 +178,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
         console.error(method,page===a?'hôte':'invité',await page.locator('#duoMessage').innerText(),errors)
         throw error
       }
-      assert.equal(await page.locator('#duoClubs button').count(),11)
+      assert.equal(await page.locator('#duoClubs button').count(),16)
       assert.equal(await page.textContent('#duoSide'),page===a?'Head-to-head · Player 1 · Gold':'Face à face · Joueur 2 · Cyan')
       await inspect(page)
     }))
@@ -189,10 +190,10 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     if(method==='qr')await b.click('#duoCancel')
   }
   await capture(b,'04-equipes')
-  await b.click('#duoClubs button[value="4"]')
-  await a.click('#duoClubs button[value="4"]')
-  await b.locator('#duoClubs button[value="4"]:disabled:not([aria-pressed])').waitFor()
-  await b.click('#duoClubs button[value="8"]')
+  await b.click('#duoClubs button[value="11"]')
+  await a.click('#duoClubs button[value="11"]')
+  await b.locator('#duoClubs button[value="11"]:disabled:not([aria-pressed])').waitFor()
+  await b.click('#duoClubs button[value="12"]')
   await kickoff('Petit Goal')
   assert.deepEqual(errors,[])
 })

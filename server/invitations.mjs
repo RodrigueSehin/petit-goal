@@ -51,7 +51,7 @@ export function invitations(store,secret) {
         return reply(200,{rooms:rooms.filter(room=>room.scope===scope&&room.mode==='versus').map(({code,club,mode})=>({code,club,mode}))})
       }
       if (action==='create') {
-        if (!validDescription(sdp) || !Number.isInteger(club) || club<0 || club>10 ||
+        if (!validDescription(sdp) || !Number.isInteger(club) || club<0 || club>15 ||
             mode!=='versus') return reply(400)
         if (!await store.limit('pg:create:'+scope,12)) return reply(429)
         const key=token()

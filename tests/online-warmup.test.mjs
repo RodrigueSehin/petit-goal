@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/match.ts'
-import { selectedFixture } from '../src/fixture.ts'
-import { selectedStadium, setStadium } from '../src/squadPicker.ts'
+import { applyFixture, selectedFixture } from '../src/fixture.ts'
+import { enterRule, selectedStadium, setStadium } from '../src/squadPicker.ts'
 import { STADIUMS } from '../src/stadiums.ts'
 
 test('Un échauffement ou une recherche annulée garde le choix Terrain surprise', t => {
@@ -11,6 +11,19 @@ test('Un échauffement ou une recherche annulée garde le choix Terrain surprise
   setStadium('random')
   assert.ok(STADIUMS[selectedFixture().ground])
   assert.equal(selectedStadium(), 'random')
+})
+
+test('Duel · l’affiche choisie par l’hôte remplace les valeurs par défaut du mode', t => {
+  t.after(() => enterRule('timed'))
+  enterRule('mini')
+  const setup = selectedFixture()
+  assert.deepEqual(setup, {home:11,away:12,ground:11})
+  enterRule('timed')
+  assert.deepEqual(selectedFixture(), {home:0,away:1,ground:10})
+  assert.ok(applyFixture(setup))
+  assert.equal(selectedStadium(), 'quartier')
+  assert.equal(applyFixture({...setup,away:16}), false)
+  assert.deepEqual(selectedFixture(), setup)
 })
 
 const dt = 1 / 120

@@ -1,9 +1,10 @@
 import {skills} from './gestes.ts'
+import {plays} from './combos.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 import {situation,applySituation,kickCommand,orderChange} from './shootout/link.ts'
 import type { Match, MatchEvent, Input, Side } from './match.ts'
 import type { Route } from './duoLink.ts'
-import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup,
+import { Events, framePacket, GAME_VERSION, inputPacket, PeerKeys, Playback, PROTOCOL, validSetup, validClub,
   type Setup, type PeerInput } from './duoProtocol.ts'
 
 const mismatch=()=>bi('Mettez le jeu à jour sur les deux appareils.','Update the game on both devices.')
@@ -75,7 +76,7 @@ export class Room {
     this.link?.send(JSON.stringify({kind,session:this.id,...fields}))
   }
   pick(id:number){
-    if(!this.picking||!Number.isInteger(id)||id<0||id>10)return
+    if(!this.picking||!validClub(id))return
     if(this.guest)this.send('pick',{id})
     else if(this.picks[0]===-1){
       this.picks[0]=id
@@ -155,7 +156,7 @@ export class Room {
       this.hooks.choose?.(m.setup)
       return
     }
-    if(this.picking&&m.session===this.id&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
+    if(this.picking&&m.session===this.id&&validClub(m.id)){
       if(m.kind==='pick'&&!this.guest){
         this.picks[1]=m.id
         this.confirmTeams()
@@ -242,7 +243,7 @@ export class Room {
       if(Number.isInteger(m.tick))g.playTick=m.tick
       const r=m.rush,l=m.link,c=m.contact
       if(!r)g.rush=null
-      else if([0,1].includes(r.team)&&Number.isInteger(r.club)&&r.club>=0&&r.club<11&&[r.source,r.relay,r.finisher].every(i=>Number.isInteger(i)&&g.players[i]))g.rush=r
+      else if([0,1].includes(r.team)&&Number.isInteger(r.club)&&r.club>=0&&r.club<plays.length&&[r.source,r.relay,r.finisher].every(i=>Number.isInteger(i)&&g.players[i]))g.rush=r
       if(!l)g.link=null
       else if(g.players[l.target]&&g.players[l.source]&&Number.isFinite(l.length)&&['direct','heel','depth','return'].includes(l.kind))g.link=l
       if(!c)g.contactMove=undefined
