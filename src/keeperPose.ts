@@ -4,6 +4,7 @@ import {BALL_RADIUS,diveTime,keeperAt,type Spot} from './shootout/physics.ts'
 import {handOffset} from './throw.ts'
 import {corpsDe} from './corps/index.ts'
 import {noter} from './corps/gardien.ts'
+import {LAND,RISE,recoverPosition} from './keeperRecovery.ts'
 
 type Limb={leg:GraphNode,shin:GraphNode,upper:GraphNode,lower:GraphNode}
 type Rig={entity:GraphNode,body:GraphNode,head:GraphNode,limbs:Limb[];grip?:(hand:number,w:number)=>void}
@@ -177,13 +178,15 @@ export function penaltyClip(s:Spot){
   const u=s.dive?.u??0,v=s.dive?.v??0
   const t=diveTime(s)
   const push=ramp(t/(s.human?.075:.1)),stretch=s.human?ramp((t-.075)/.21):ramp((t-.10)/.25)
-  const fall=ramp((t-.35)/.35),stand=ramp((t-.78)/.8)
+  const fall=ramp((t-.35)/.35),stand=ramp((t-LAND)/RISE)
   const loaded=push-stretch
   const dive=stretch*(1-stand),side=Math.abs(u)*dive
   const airborne=side*(1-fall),ground=side*fall
   const standUp=Math.sin(stand*Math.PI)*Math.abs(u)
   const high=Math.max(0,v),low=Math.max(0,-v)
-  const center=(1-Math.abs(u))*dive
+  // Le saut vertical s'achève avec la descente du bassin. Les jambes
+  // du gardien ne restent pas suspendues pendant le relevé d'un plongeon.
+  const center=(1-Math.abs(u))*dive*(1-ramp((t-.42)/.39))
   const roll=-u*(9*loaded+airborne*(67+14*low-26*high)+ground*83)
   const pump=!s.result||s.result!=='save'||s.contact?.kind==='catch'?0:
     ramp((s.tick-(s.contact?.tick??s.strike)-136)/32)
@@ -207,6 +210,7 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
   const thrust=f.side*(1-f.fall)
   pose.z+=dir*f.u*thrust*.215
   pose.y+=.014+hop+thrust*(.176+.11*f.high-.2*f.low)-.087*(1-f.side)*(1-f.center)-.10*f.center*f.low-.07*f.standUp
+  recoverPosition(pose,s,m.pitch,f.t)
   r.entity.setPosition(pose)
   r.entity.setRotation(yaw)
   r.body.setLocalEulerAngles(f.tilt,14*f.pump+f.u*13*f.ground,f.roll)
@@ -215,7 +219,9 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
   const point=hit&&!caught?vec(hit.x,hit.y,hit.z):vec(b.x,b.y,b.z)
   if(caught)held.copy(point)
   // Préparer les bras d'après la balle en vol, sans consulter la cible secrète.
-  const remaining=(sim.hip.x-b.x-.18*dir)/(b.vx||dir)
+  // Dans l'axe, les mains se ferment en avant du buste. Viser le plan
+  // de contact des gants dès l'approche évite un saut du bassin à l'impact.
+  const remaining=(sim.hip.x-b.x-(f.u?.18:.48)*dir)/(b.vx||dir)
   const arrive=!hit&&time>=0&&remaining>=-.04&&remaining<.13
   if(arrive){
     const lead=Math.max(0,remaining)
@@ -223,12 +229,56 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
     point.y+=b.vy*lead-4.905*lead*lead
     point.z+=b.vz*lead
   }
+  // La collision connaît seulement le milieu des deux gants. À la prise,
+  // conserver le point exact de rencontre, amortir avec les coudes puis
+  // descendre la balle devant le sternum. Aucun déplacement de la simulation.
+  const tuck=caught&&!f.u?ramp((age-.035)/.41):0
+  if(caught&&!f.u){
+    const absorb=ramp(age/.135)
+    const depth=mix((pose.x-hit.x)*dir,.485,absorb)-.055*tuck
+    const chest=pose.y+1.073
+    held.set(pose.x-dir*depth,mix(hit.y,chest,tuck),mix(hit.z,pose.z,tuck))
+    point.copy(held)
+  }
+  // Une balle piquée arrive parfois après la réception du plongeon. Le
+  // gardien ouvre les mains à son approche et recule l'épaule pour lui
+  // laisser de la place. La prévision ne lit que la vitesse du ballon.
+  let lateral
+  if(f.u&&f.t>.5&&!caught){
+    const incoming=!hit&&dir*b.vx>0&&dir*b.vx<15
+    const lead=incoming?(sim.hip.x-b.x-dir*.055)/b.vx:0
+    if(hit&&f.t-age>.5&&volley||incoming&&lead<.22&&lead>-.18){
+      const ball=hit?point:vec(b.x+b.vx*lead,b.y+b.vy*lead-4.905*lead*lead,b.z+b.vz*lead)
+      const near=Math.hypot(ball.z-pose.z-dir*f.u*.43,ball.y-.45)
+      const weight=(hit?volley:ramp((.22-lead)/.18)*ramp((lead+.18)/.17))*ramp((.76-near)/.29)
+      if(weight)lateral={ball,weight}
+    }
+  }
+  // En prise latérale, ramener le ballon de son point d'impact vers le
+  // maillot. Le tenir dans le repère du torse pendant toute la remontée.
+  if(f.u&&caught){
+    const chest=r.body.getWorldTransform().transformPoint(vec(0,.225,.34))
+    held.lerp(vec(hit.x,hit.y,hit.z),chest,ramp(age/.24))
+    point.copy(held)
+    lateral={ball:held,weight:1}
+  }
+  if(lateral){
+    const pivot=ramp((f.t-Math.max(0,age)-.51)/.15)*(1-ramp(age/.24))
+    r.body.rotate(0,42*f.u*pivot*lateral.weight,0)
+  }
   // Le bras du côté de réception passe sous celui du dessus quand la
   // ceinture scapulaire bascule. Éviter que les poignets se croisent.
   const arms=[sim.right,sim.left]
   const target=arms.map((p,i)=>vec(p.x,mix(p.y,arms[1-i].y,f.side),p.z))
   const nearest=r.limbs[0].upper.getPosition().distance(point)<r.limbs[1].upper.getPosition().distance(point)?0:1
-  const glove=hit?volley:arrive?ramp((.13-remaining)/.1)*(1-ramp((target[nearest].distance(point)-.25)/.42)):0
+  const attempt=f.u?target[nearest].distance(point):Math.hypot(target[nearest].y-point.y,target[nearest].z-point.z)
+  const glove=hit?volley:arrive?ramp((.13-remaining)/.1)*(1-ramp((attempt-.25)/.42)):0
+  // Le visage reste derrière les gants lorsque le tir arrive à hauteur du cou.
+  if(!f.u&&glove&&point.y>pose.y+.94){
+    const recoil=Math.max(0,.42-(pose.x-point.x)*dir)*ramp((point.y-pose.y-.94)/.21)
+    pose.x+=dir*glove*recoil
+    r.entity.setPosition(pose)
+  }
   const limb=r.limbs[nearest]
   // L'épaule accompagne la main sur le dernier décimètre. Les longueurs
   // osseuses restent constantes, même sur une claquette en bout de course.
@@ -242,6 +292,13 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
       r.entity.setPosition(pose)
     }
   }
+  // Pour un tir rasant, fléchir aussi les genoux afin de placer les
+  // deux paumes au niveau du ballon sans tirer sur les épaules.
+  if(!f.u&&glove){
+    const bend=ramp((.87-point.y)/.58)*glove
+    pose.y=Math.max(.245-.91,pose.y-.136*bend)
+    r.entity.setPosition(pose)
+  }
   for(const [j,l] of r.limbs.entries()){
     const side=j?-1:1,trail=side*f.u<0
     const foot=yaw.transformVector(vec(side*(.22+f.loaded*.08),0,trail?-.085:.175))
@@ -251,7 +308,7 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
       foot.z+=f.center*f.low*side*dir*.16
       foot.x-=f.center*f.low*dir*.17
     }
-    foot.y=(s.human&&f.u?0:hop)+.22*f.center*f.high+f.side*(1-f.fall)*.23+.026*f.standUp
+    foot.y=(s.human&&f.u?0:hop)+.22*f.center*f.high*(1-f.fall)+f.side*(1-f.fall)*.23+.026*f.standUp
     stance(l,foot,yaw)
     if(f.side){
       // La jambe arrière reste fléchie en l'air puis glisse sur le flanc.
@@ -280,7 +337,8 @@ function spotPose(r:Rig,m:Match,s:Spot,clock:number,held:Vec3,freeze:number){
     r.grip?.(j,f.pump)
     reachPalm(l,side,hand,yaw,{spot:true,glove:1},hand)
   }
-  noter(corpsDe(r.entity),{genre:'penalty',f,gant:glove,proche:nearest})
+  const axial=!f.u&&time>=0?{ball:point,tuck,held:caught}:undefined
+  noter(corpsDe(r.entity),{genre:'penalty',f,gant:glove,proche:nearest,axial,lateral})
   return true
 }
 

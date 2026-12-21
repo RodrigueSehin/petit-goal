@@ -5,6 +5,9 @@ type Motion={vx:number,vz:number}
 type Stance={x:number,z:number,yaw:number,planted:boolean,phase:number,braking:boolean,pivot?:boolean,suivi?:boolean}
 export type Height=(x:number,z:number)=>number
 export const planted=new WeakMap<GraphNode,Stance>()
+// Quand une pose règle déjà la cheville et son orientation dans le monde,
+// la semelle corrige sa hauteur sans déclencher un second pas automatique.
+export const guided=new WeakMap<GraphNode,{rotation:Quat,planted:boolean}>()
 export const steps=new WeakSet<object>()
 export const prints=new WeakMap<object,{x:number,z:number,yaw:number}>()
 
@@ -169,6 +172,8 @@ export class Contact extends FootLock {
  place(shin:GraphNode,foot:GraphNode,toe:GraphNode,p:Motion,dt:number,free:boolean,fixed:boolean,ground:Height){
   const pose=free?planted.get(shin):undefined
   planted.delete(shin)
+  const guide=guided.get(shin)
+  guided.delete(shin)
   const pace=Math.hypot(p.vx,p.vz)
   foot.setLocalPosition(0,-.391,0)
   foot.setLocalEulerAngles(0,0,0);toe.setLocalEulerAngles(0,0,0)
@@ -176,7 +181,7 @@ export class Contact extends FootLock {
   const floor=ground(this.ankle.x,this.ankle.z)
   const raw=bottom(this.vertices,foot,toe)-floor
   const standing=fixed||free&&pace<.03&&!pose?.pivot
-  const contact=standing||(pose?pose.planted:raw<.012&&raw>-.095)
+  const contact=!guide&&(standing||(pose?pose.planted:raw<.012&&raw>-.095))
   const kept=this.locked&&dt>=0&&dt<=.12
   const brake=pose?.braking||this.speed-pace>.12
   this.speed=pace
@@ -277,13 +282,14 @@ export class Contact extends FootLock {
     const lift=free?clamp((shin.getPosition().y-.53)/.16,0,1)*clamp(pace/5.8,0,1):0
     foot.setLocalEulerAngles(lift*12,0,0)
     const r=roulis.get(shin)
-    if(r)foot.setLocalRotation(align.mul2(r,foot.getLocalRotation()))
+    if(guide)foot.setRotation(guide.rotation)
+    else if(r)foot.setLocalRotation(align.mul2(r,foot.getLocalRotation()))
     toe.setLocalEulerAngles(-lift*5,0,0)
     foot.getRotation().transformVector(Vec3.BACK,forward)
     this.yaw=Math.atan2(forward.x,forward.z)
   }
   // Pendant le pas de rassemblement le pied est en l'air : il n'est pas compté comme un appui.
-  const pose_=contact&&leve<.002
+  const pose_=guide?guide.planted:contact&&leve<.002
   this.locked=pose_;this.state=pose_?'appui':'air'
   const level=bottom(this.vertices,foot,toe)-this.floor
   if(pose_||level<.0008){

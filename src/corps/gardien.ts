@@ -4,6 +4,8 @@ import {bras as chaineBras,jambe as chaineJambe,atteindre,type Chaine} from './i
 import {autour,separer,torsionBras,Spring} from './rotations.ts'
 import type {Match,Player} from '../match.ts'
 import type {keeperFrame,penaltyClip} from '../keeperPose.ts'
+import {LAND,recovery} from '../keeperRecovery.ts'
+import {guided} from '../sole.ts'
 import {progress} from '../specials/visual.ts'
 
 // Corps du gardien : garde, plongeon, réception, relevé, prise et relance.
@@ -21,7 +23,7 @@ type Garde=ReturnType<typeof keeperFrame>
 type Clip=ReturnType<typeof penaltyClip>
 export type Note=
  {genre:'jeu',m:Match,p:Player,f:Garde,cible:Vec3,tenu:Vec3}|
- {genre:'penalty',f:Clip,gant:number,proche:number}|
+ {genre:'penalty',f:Clip,gant:number,proche:number,lateral?:{ball:Vec3,weight:number},axial?:{ball:Vec3,tuck:number,held:boolean}}|
  {genre:'relance',type:string,t:number,m:Match}
 
 const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -898,7 +900,7 @@ function tenir(c:Corps,o:Outils,n:Extract<Note,{genre:'jeu'}>,v:Vol,mem:Memoire)
 // relectures rendent la même pose.
 function poserPenalty(c:Corps,n:Extract<Note,{genre:'penalty'}>){
  const {f}=n,pose=c.pose,s=Math.sign(f.u)
- if(!s||f.side<=0){
+ if(!s||f.side<=0&&f.t<LAND){
   // Garde et arrêts sur place : dos rond, épaules en avant.
   const calme=1-clamp(f.center*2)
   // Garde : dos rond, buste penché vers le tireur.
@@ -915,55 +917,130 @@ function poserPenalty(c:Corps,n:Extract<Note,{genre:'penalty'}>){
  pose.clavicules[kt].mul(eul(0,(kt?1:-1)*8*w,(kt?-1:1)*6*w))
  pose.suivi.bras=pose.suivi.tete=1
 }
+// Au sol les deux chevilles ont leur propre trajectoire. Le pied du
+// dessus porte le bassin pendant que l'autre se replie dessous, puis
+// le second appui se remet en ligne. Aucune pose précédente requise.
+function appuisPenalty(o:Outils,dir:Vec3,avant:Vec3,kb:number,f:Clip){
+ if(!f.fall)return
+ const {u,forward,across,under,over}=recovery(f.t)
+ // Seulement à la réception, avancer le pied pour dégager l'autre genou.
+ const place=ramp((f.fall-.62)/.38)
+ const root=o.entite.getPosition()
+ for(const [k,j] of o.jambes.entries()){
+  const bas=k===kb,etape=bas?under:over
+  const haut=Math.sin(Math.PI*etape)
+  const cote=bas?mix(-.74,-.15,etape):mix(-.2-.12*place,-.61,etape)
+  const axe=bas?mix(-.1,.105,etape)-.025*haut:mix(.38+.21*place,.14,etape)
+  const y=bas?mix(.105,.085,etape):.085
+  pied.set(root.x,y+.085*haut,root.z).addScaled(dir,cote-across).addScaled(avant,axe-forward)
+  if(bas)pole.copy(avant).addScaled(dir,.32*under).addScaled(HAUT,.19*haut+.36*under*(1-over))
+  else pole.copy(avant).addScaled(dir,.15-.63*ramp(u/.56)).addScaled(HAUT,.9*(1-etape))
+  atteindre(j.chaine,pied,pole,{poids:f.fall,portee:.995})
+  if(f.fall<1)continue
+  const s=kb===0?1:-1
+  const angle=bas?eul(29*(1-under),10*s*under,-80*s*(1-under)):eul(0,-10*s,0)
+  guided.set(j.tibia,{rotation:angle.mul2(o.entite.getRotation(),angle),planted:etape===1||!bas&&!etape})
+ }
+}
+
+// Le gardien a bloqué : garder les deux mains sur le ballon y compris
+// quand le tronc bascule. Sinon, amortir sur les paumes et repousser le sol.
+function gantsPenalty(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>,dir:Vec3,avant:Vec3,kb:number){
+ const {f,lateral}=n,{u,forward,across}=recovery(f.t)
+ const root=o.entite.getPosition(),bassin=o.corps.getPosition()
+ for(const [k,b] of o.bras.entries()){
+  const bas=k===kb,sens=bas?1:-1
+  const libre=k===n.proche?1-n.gant:1
+  const w=lateral?ramp((f.t-.4)/.18):ramp((f.t-.49)/.15)*libre
+  if(!w)continue
+  const lever=bas?ramp((u-.12)/.55):ramp((u-.19)/.53)
+  cibleMain.set(root.x,.015,root.z).addScaled(dir,(bas?.85:.38)-across).addScaled(avant,(bas?.20:.30)-forward)
+  const garde=p2.copy(bassin).addScaled(dir,sens*.36).addScaled(avant,.41).addScaled(HAUT,.16)
+  if(f.pump){
+   p1.set(root.x,k?.72:1.73+.19*Math.sin(f.pump*Math.PI),root.z).addScaled(dir,sens*(k?.36:.48)).addScaled(avant,.30)
+   garde.lerp(garde,p1,f.pump)
+  }
+  cibleMain.lerp(cibleMain,garde,lever)
+  normale.copy(avant).mulScalar(.1+.78*lever).addScaled(HAUT,lever-1).addScaled(dir,-.25*sens*lever).normalize()
+  doigts.copy(avant).addScaled(dir,(bas?.88:.35)*(1-lever)).addScaled(HAUT,.7*lever)
+  pole.copy(avant).mulScalar(-.25).addScaled(HAUT,mix(.8,-.74,lever)).addScaled(dir,sens*.8)
+  if(lateral){
+   const q=o.corps.getRotation(),a=lateral.weight
+   q.transformVector(p0.set(b.cote*.83,-.24,.5),p1).normalize()
+   cibleMain.lerp(cibleMain,p2.copy(lateral.ball).addScaled(p1,RAYON.penalty),a)
+   normale.lerp(normale,p1.mulScalar(-1),a).normalize()
+   doigts.lerp(doigts,q.transformVector(p0.set(-b.cote*.32,.2,.86),p1),a)
+   pole.lerp(pole,q.transformVector(p0.set(b.cote*.92,-.69,-.2),p1),a)
+  }
+  poserMain(c,b,cibleMain,normale,doigts,pole,w,lateral?1:1.09-.09*lever,APPUI)
+ }
+}
+// Tir axial. Les deux paumes encadrent le ballon, pouces vers l'intérieur.
+// Prise basse en corbeille, doigts vers le haut sur une frappe haute.
+// Après une parade non bloquée, les coudes retrouvent la garde en souplesse.
+function gantsAxe(c:Corps,o:Outils,n:Extract<Note,{genre:'penalty'}>){
+ const {ball,tuck,held}=n.axial!
+ const q=o.entite.getRotation(),bassin=o.corps.getPosition()
+ q.transformVector(Vec3.RIGHT,droite)
+ q.transformVector(Vec3.BACK,devant)
+ const bas=ramp((bassin.y+.32-ball.y)/.36)
+ const largeur=Math.abs(p0.sub2(ball,bassin).dot(droite))
+ const poids=1-n.f.pump
+ if(!poids)return
+ for(const [k,b] of o.bras.entries()){
+  const cote=b.cote
+  const contact=n.gant*(held||k===n.proche?1:1-ramp((largeur-.145)/.23))
+  const repos=p1.copy(bassin).addScaled(devant,.425).addScaled(droite,cote*.265).addScaled(HAUT,.16)
+  normale.copy(droite).mulScalar(cote*.88).addScaled(devant,mix(-.55,.34,tuck)).addScaled(HAUT,-.32*bas-.12*tuck).normalize()
+  // En bout de bras, poser la paume sur la face accessible de la sphère.
+  // Au sol le premier contact se fait par le dessus, puis les mains
+  // enveloppent le cuir en le soulevant, sans allonger les avant-bras.
+  const epaule=p2.sub2(b.haut.getPosition(),ball)
+  const limite=ramp((epaule.length()-.52)/.19)*.83
+  normale.lerp(normale,epaule.normalize(),limite).normalize()
+  cibleMain.copy(ball).addScaled(normale,RAYON.penalty)
+  cibleMain.lerp(repos,cibleMain,contact)
+  normale.mulScalar(-contact).addScaled(devant,1-contact).normalize()
+  doigts.copy(HAUT).mulScalar(mix(.82,mix(1,-.88,bas),contact))
+   .addScaled(devant,.38+.46*bas*contact).addScaled(droite,cote*(.31-.48*tuck))
+  pole.copy(droite).mulScalar(.76*cote).addScaled(HAUT,-.91).addScaled(devant,-.18)
+  poserMain(c,b,cibleMain,normale,doigts,pole,poids)
+ }
+}
+
 function finirPenalty(c:Corps,ctx:Contexte,o:Outils,n:Extract<Note,{genre:'penalty'}>){
  const {f}=n,s=Math.sign(f.u)
- if(s&&f.side>0){
-  const w=ramp(f.side/.8),kb=s>0?0:1,kt=1-kb
+ if(s&&(f.side>0||f.t>=LAND)){
+  const w=ramp(f.side/.8),kb=s>0?0:1
   const lacet=o.entite.getRotation()
   const dir=lacet.transformVector(p0.set(s,0,0),p0).clone(),avant=lacet.transformVector(Vec3.BACK,p1).clone()
-  const racine=o.entite.getPosition()
-  const posee=f.fall
-  // Jambes : ciseau en l'air, dessous tendue, genou du dessus monté.
-  for(const [k,j] of o.jambes.entries()){
-   const dessous=k===kb,e=ramp(f.loaded<.5?1:0)
-   const flexion=dessous?mix(-8,8,e*f.fall):mix(26,50,e),ecartement=dessous?-3:10,genou=dessous?mix(10,24,f.fall):mix(52,84,e)
-   j.cuisse.setLocalRotation(q0.slerp(j.cuisse.getLocalRotation(),eul(-flexion,0,j.cote*ecartement),w*(1-f.loaded)))
-   j.tibia.setLocalRotation(q0.slerp(j.tibia.getLocalRotation(),eul(genou,0,0),w*(1-f.loaded)))
+  if(f.fall<1){
+   // Jambes : ciseau en l'air, dessous tendue, genou du dessus monté.
+   for(const [k,j] of o.jambes.entries()){
+    const dessous=k===kb,e=ramp(f.loaded<.5?1:0)
+    const flexion=dessous?mix(-8,8,e*f.fall):mix(26,50,e),ecartement=dessous?-3:10,genou=dessous?mix(10,24,f.fall):mix(52,84,e)
+    j.cuisse.setLocalRotation(q0.slerp(j.cuisse.getLocalRotation(),eul(-flexion,0,j.cote*ecartement),w*(1-f.loaded)))
+    j.tibia.setLocalRotation(q0.slerp(j.tibia.getLocalRotation(),eul(genou,0,0),w*(1-f.loaded)))
+   }
   }
-  // Couché : jambe du dessous sur le côté, pied du dessus à plat devant le bassin.
-  if(posee>0){
-   pied.set(racine.x,.105,racine.z).addScaled(dir,-.74).addScaled(avant,-.1)
-   atteindre(o.jambes[kb].chaine,pied,pole.copy(avant),{poids:w*posee,portee:.995})
-   pied.set(racine.x,.086,racine.z).addScaled(avant,.38).addScaled(dir,-.2)
-   atteindre(o.jambes[kt].chaine,pied,pole.copy(avant).addScaled(HAUT,.9).addScaled(dir,.15),{poids:w*posee,portee:.995})
-  }
+  appuisPenalty(o,dir,avant,kb,f)
   // Ni cheville ni genou sous le sol, à l'appel comme à la réception.
-  for(const [k,j] of o.jambes.entries()){
+  if(f.fall<1)for(const [k,j] of o.jambes.entries()){
    j.tibia.getWorldTransform().transformPoint(j.chaine.bout,pied)
-   const garde=k===kb?.105:.09,bas=pied.y<garde,genou=j.tibia.getPosition().y<.095
+   const garde=k===kb?.105:.09,bas=pied.y<garde-.001,genou=j.tibia.getPosition().y<.095
    if(!bas&&!genou)continue
    pied.y=Math.max(pied.y,garde)
    pole.copy(genou?HAUT:avant).addScaled(avant,.35).addScaled(HAUT,.3)
    atteindre(j.chaine,pied,pole,{portee:.995})
   }
-  // Main du dessus : elle n'a pas touché le ballon, elle prend appui devant la poitrine.
-  const libre=n.proche===kt?1-n.gant:1
-  const appui=w*posee*libre*(1-f.pump)
-  if(appui>.01){
-   const buste=o.buste.getPosition()
-   // Le bassin simulé reste à 25 cm du sol : l'épaule du dessus est haute, le bras s'allonge de 9 % au plus pour toucher terre.
-   const epaule=o.bras[kt].haut.getPosition()
-   cibleMain.set(epaule.x,.012,epaule.z).addScaled(avant,.16).addScaled(dir,-.04)
-   normale.copy(avant).mulScalar(.1).addScaled(HAUT,-1).normalize()
-   doigts.copy(avant).addScaled(dir,.35)
-   pole.copy(avant).mulScalar(.3).addScaled(HAUT,.5).addScaled(dir,-.8)
-   poserMain(c,o.bras[kt],cibleMain,normale,doigts,pole,appui,1.09,APPUI)
-  }
+  gantsPenalty(c,o,n,dir,avant,kb)
  }
- bras(c,o,n)
+ if(n.axial)gantsAxe(c,o,n)
+ else bras(c,o,n)
  degager(c,o)
  regarder(o,ctx,Math.max(.6*ramp(f.t/.1),ramp(f.side/.5))*(1-f.pump)*(1-ramp(f.standUp*1.2)*.5),null)
- visage(c,o,ctx.regard,RAYON.penalty)
+ // Sur une prise, le regard et les mains suivent le ballon visible.
+ if(!n.lateral)visage(c,o,n.axial?.held?n.axial.ball:ctx.regard,RAYON.penalty)
 }
 // Bras du penalty. La simulation tient les mains à hauteur de menton, coudes
 // au niveau des épaules, et les lève au-dessus de la tête pendant l'appel.

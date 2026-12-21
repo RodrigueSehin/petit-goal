@@ -31,12 +31,20 @@ Les deux gants ont chacun une sphère de 10 cm. Les avant-bras, le tronc et les 
 
 Les neuf gestes sont des courbes originales dans [le système de pose des gardiens](../src/keeperPose.ts). La poussée dure 0,10 s, puis viennent 0,25 s d’extension et 0,35 s de descente. Une glissade de 43 cm accompagne la réception d’un plongeon latéral. Le relevé dure 0,80 s. Les deux chaînes de jambes reprennent le solveur d’appui du jeu et les deux bras utilisent sa cinématique inverse. La main la plus proche ferme le dernier écart au contact, avec une légère vibration pendant l’arrêt sur image. Après une parade, le gardien lève le poing. Il conserve le ballon dans le cas d’une prise.
 
+### Du coup de sifflet à la fin du geste
+
+Dans La Santé, une égalité à la fin du temps réglementaire immobilise les deux équipes et le ballon pendant le tirage. Le premier duel commence après 4,2 secondes. L’invité en ligne reste aussi à l’arrêt quand il maintient son stick incliné.
+
+Sur une prise de face, le ballon visible reste au point d’impact puis le gardien le ramène entre ses deux paumes devant le buste. Sur un tir rasant, il fléchit les genoux. En cas de plongeon latéral, il se redresse en reprenant appui au sol avant le ralenti. Les mains restent occupées si le gardien a bloqué le ballon. La position dessinée du ballon ne modifie ni la collision ni le score.
+
+Le tireur amortit la réception et se redresse entre ses appuis. Ses bras et son regard expriment ensuite la joie ou la déception. Les mouvements sont calculés à partir de l’instant de la frappe pour conserver la même gestuelle au ralenti.
+
 ## Mesures reproductibles
 
 Avec Node 22 dans le dossier du jeu, exécuter la commande suivante.
 
 ```sh
-node --experimental-strip-types --test tests/penaltyPhysics.test.mjs tests/spotRig.test.mjs
+node --experimental-strip-types --test tests/penaltyPhysics.test.mjs tests/spotRig.test.mjs tests/penaltyCatch.test.mjs tests/keeperRecovery.test.mjs tests/penaltyFollowThrough.test.mjs tests/final-whistle.test.mjs
 ```
 
 | Contrôle | Protocole | Résultat |

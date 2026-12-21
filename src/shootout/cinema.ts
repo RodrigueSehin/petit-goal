@@ -66,15 +66,19 @@ export class Cinema{
     else this.elapsed+=dt
     const age=this.elapsed
     const freeze=contact?.kind==='tip'?.06:.075
-    const start=contact?.kind==='catch'?.82:.94
+    // Montrer aussi le relevé en direct. Sur une parade latérale on
+    // resserre la reprise sur le contact, dans la même pause de 3,15 s.
     const replay=!!shot.result&&(shot.result==='save'||decision&&shot.result==='goal')
-    if(replay&&!this.skipped&&age>=start&&age<start+2){
+    const side=replay&&!!shot.dive?.u
+    const start=side?1.8:contact?.kind==='catch'?.82:.94
+    const duration=side?1.22:2
+    if(replay&&!this.skipped&&age>=start&&age<start+duration){
       this.replay=current.replay=true
     }
     current.decision=decision
     current.age=contact?age:-1
-    if(!this.replay&&(!contact||age>1.78||reduced))return current
-    const t=this.replay?Math.max(0,contactAt-.51+(age-start)*.5):Math.min(elapsed,contactAt+reactionTime(age,freeze))
+    if(!this.replay&&(!contact||age>(side?start:1.78)||reduced))return current
+    const t=this.replay?Math.max(0,contactAt-(side?.31:.51)+(age-start)*.5):Math.min(elapsed,contactAt+reactionTime(age,freeze))
     const frame=frames[Math.min(frames.length-1,Math.round(t*120))]
     const view=this.copy!
     view.spot=frame.spot

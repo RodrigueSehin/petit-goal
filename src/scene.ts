@@ -9,6 +9,7 @@ import {paintDraft} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
 import {fade,type Take} from './shootout/cinema'
+import {diveTime} from './shootout/physics.ts'
 import {emotion,plant} from './shootout/direction'
 import {signaturePose} from './specials/gesture'
 import { modelStreams, localAsset } from './streams'
@@ -348,6 +349,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     if(mesh.opacity!==opacity){mesh.opacity=opacity;mesh.update()}
     const ceremony=penaltyEntry(s?.entry??0)
     const guard=s?.keeper??m.keeper
+    const secured=!legacy&&s?.contact?.kind==='catch'
+    if(secured)heldBall.set(b.x,b.y,b.z)
     const atGoal=(id:number)=>inSpot?guard===id:m.isKeeper(id)
     const keeper=inSpot?m.players[guard]:undefined
     if(inSpot)dress(keeper?.team===0?keeper.id:-1,keeper?.team===1?keeper.id:-1)
@@ -646,7 +649,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         if(!legacy&&m.owner===-1&&m.lastKicker===i&&p.kick>.22)hit=displayContact(r,b,p.kick,dt)
       }
       const passing=m.owner===i&&strain===0&&partner>=0
-      const target=passing?m.players[partner]:b
+      const target=passing?m.players[partner]:secured&&i===guard?heldBall:b
       if(!hold&&!toss&&!entry&&target){
         const aiming=m.owner===i&&strain>0
         const dx=aiming?(p.team===0?X:-X)-p.x:target.x-p.x
@@ -657,7 +660,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
       if(!legacy&&(dueling||keep||caught||hold||penalty||toss>0)){
         for(const wrist of r.wrists)wrist?.setLocalEulerAngles(0,0,0)
       }
-      if(s&&shooting&&!s.result){
+      if(s&&shooting){
         plant(r,m)
         if(s.entry){
           const w=ceremony.bend
@@ -706,8 +709,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         r.entity.setPosition(p.x,-.13,p.z)
         for(const [j,l] of r.limbs.entries())placeShoe(r.body,l,.78,(j?-1:1)*(.18+.17*f.w),0,0)
       }
-      if(s?.result&&i===taker)emotion(r,s.result==='goal',Math.max(0,(s.tick-s.strike)/120-.42),i)
-      if(s?.result==='goal'&&i===guard)emotion(r,false,Math.max(0,(s.tick-s.strike)/120-1.1),i)
+      if(s?.result==='goal'&&i===guard){
+        const reaction=s.dive?.u?diveTime(s)-1.60:(s.tick-s.strike)/120-1.1
+        if(reaction>0)emotion(r,false,reaction,i)
+      }
       if(rally){
         const u=fade(((take?.age??0)-.1)/.78),k=m.players[guard]
         const x=follow(p.x,k.x-end*(1+i%3*.5),u),z=follow(p.z,k.z+((i%3)-1)*1.35,u)
@@ -731,6 +736,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const bx=netTime?sign*(X+ballDepth(m.goalHalfWidth,m.crossbar,by,netTime,wave)):b.x
     const bz=netTime?clamp(b.z,.26-m.goalHalfWidth,m.goalHalfWidth-.26):b.z
     if(transition)ball.setPosition(follow(b.x,end*m.pitch.spot,transition),.11,follow(b.z,0,transition))
+    else if(secured)ball.setPosition(heldBall)
     else if(s)ball.setPosition(b.x,Math.max(.11,b.y)+ceremony.ball,b.z)
     else if(holdId>=0 && (!delivery||delivery.flight>=1))ball.setPosition(heldBall)
     else if(m.catchPose)ball.setPosition(pos.set(follow(bx,heldBall.x,m.catchPose),follow(by,heldBall.y,m.catchPose),follow(bz,heldBall.z,m.catchPose)))
