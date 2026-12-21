@@ -2,6 +2,7 @@ import * as pc from 'playcanvas'
 import type { PlayerRig } from '../scene.ts'
 import type { Etat } from '../corps/index.ts'
 import { placeShoe, stridePose } from '../stride.ts'
+import { guided } from '../sole.ts'
 import { reachPalm } from '../throw.ts'
 import { victoryArm } from '../resultPose.ts'
 import {localAsset} from '../streams.ts'
@@ -95,22 +96,29 @@ function prize(app:pc.Application){
   return {root,breeze,get ready(){return ready}}
 }
 
-// Plan au ras du socle, recul pour l'arrivée des trois partenaires,
+// Plan au ras du socle, recul pour l'arrivée des partenaires,
 // contre-plongée sur l'impulsion, puis cadre commun pour la photo.
-function lens(cam:pc.Entity,t:number){
+function lens(cam:pc.Entity,t:number,mini:boolean){
   const aspect=innerWidth/innerHeight
   const wide=ease((t-.28)/2.09),rise=ease((t-2.55)/.87),settle=ease((t-3.65)/1.7)
   const sweep=-1.04+.92*wide+.18*ease((t-2.19)/1.58)-.10*settle
   const fov=aspect<1?46:35
-  const fit=Math.max(1.90,2.34/aspect)
+  const fit=Math.max(1.90,(mini?1.82:2.34)/aspect)
   const span=mix(Math.max(.68,.66/aspect),fit,wide)+.13*rise-.13*settle
   const distance=span/Math.tan(fov*PI/360)
   const eye=mix(1.43,1.36+.24*distance,wide)-(.89+.24*distance)*rise+.46*settle
   const aim=mix(1.327,1.12,wide)+.33*rise-.08*settle
-  const x=.47*wide,z=.43*(1-wide)
+  const x=mini?0:.47*wide,z=.43*(1-wide)
   cam.camera!.fov=fov
   cam.setPosition(x+distance*sin(sweep),eye,z+distance*cos(sweep))
   cam.lookAt(x,aim,z)
+}
+
+// Le passage direct à la photo fige l'horloge. Repartir des appuis de
+// cette pose, sans garder une chaussure ancrée au dernier arrêt du match.
+function photoFeet(r:PlayerRig,t:number,dt:number){
+  if(!r.cloth||dt!==0||t<photo)return
+  for(const {shin} of r.limbs)guided.set(shin,{rotation:r.entity.getRotation(),planted:true})
 }
 
 function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner){
@@ -144,6 +152,7 @@ function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner)
   // Les poignets restent sur le socle pendant que clavicules et buste bougent
   // (prise), la poitrine sort une fois la coupe au-dessus de la tête (fete).
   incarner(r,0,standing,dt,false,0,null,{prise:true,celebration:cheer>0,fete:CAPTAIN_CHEER*cheer})
+  photoFeet(r,t,dt)
   r.cloth?.(standing,dt,0,true,false,true)
 }
 
@@ -152,6 +161,9 @@ const runners=[
   {id:6,x:1.12,z:-.405,dx:.79,dz:-4.64,end:1.89},
   {id:2,x:2.16,z:-.55,dx:1.92,dz:-5.3,end:2.12}
 ]
+// À trois, le joueur de droite emprunte le trajet intérieur. Il reste
+// à la même distance du capitaine que le partenaire de gauche.
+const miniRunners=[runners[0],{...runners[1],id:2}]
 function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,incarner:Incarner){
   const {id,dx,dz,end}=path,dir=Math.sign(dx)
   const u=unit(t/end),rest=(1-u)**2
@@ -218,6 +230,7 @@ function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,inc
   // Course libre pendant l'arrivée (contre-rotation, freinage), puis
   // célébration à mesure que les bras se lèvent.
   incarner(r,id,body,dt,speed>0,0,null,{celebration:raised>0,fete:raised})
+  photoFeet(r,t,dt)
   r.cloth?.(body,dt,r.stride,true,speed>0,!jump&&u>=1)
 }
 
@@ -235,16 +248,17 @@ export function winnerCeremony(app:pc.Application,cam:pc.Entity,sun:pc.Entity,ri
     last=elapsed
     return dt
   }
-  function pose(elapsed:number,dt:number,still:boolean){
+  function pose(elapsed:number,dt:number,still:boolean,mini=false){
     const trophy=prepare()
     const t=still?photo:elapsed
-    lens(cam,t)
+    const paths=mini?miniRunners:runners
+    lens(cam,t,mini)
     trophy.root.enabled=true
     trophy.breeze.setValue(t)
     // Le squelette se présente au code de pose comme avant la 0.10.
     for(const r of rigs)r.corps.reprendre()
     for(const [i,r] of rigs.entries()){
-      const path=runners.find(p=>p.id===i)
+      const path=paths.find(p=>p.id===i)
       r.entity.enabled=shadows[i].enabled=i===0||!!path
       if(!r.entity.enabled)continue
       r.lod(false)

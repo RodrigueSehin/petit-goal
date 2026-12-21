@@ -39,14 +39,14 @@ function plateau(){
  const podium=winnerCeremony(app,cam,new GraphNode(),rigs,ombres,incarner)
  const coupe=podium.prepare().root
  // Comme scene.ts : l'horloge avance de la durée de l'image, donc pas du tout en mouvement réduit.
- const jouer=(t,fixe=false)=>{const dt=podium.advance(t,fixe);horloge.t+=dt;podium.pose(t,dt,fixe)}
+ const jouer=(t,fixe=false,mini=false)=>{const dt=podium.advance(t,fixe);horloge.t+=dt;podium.pose(t,dt,fixe,mini)}
  // Écart entre la paume du capitaine et l'angle du socle que la cérémonie vise.
  const prise=k=>{
   rigs[0].get('Hand'+'LR'[k]).getWorldTransform().transformPoint(paumes[k],v)
   coupe.getWorldTransform().transformPoint(w.set(.786*(k?-1:1),.014,.024),w)
   return v.distance(w)
  }
- return {rigs,coupe,jouer,appels,prise}
+ return {rigs,coupe,jouer,appels,prise,ombres,cam}
 }
 const tangage=n=>{n.getWorldTransform().transformVector(v.set(0,0,1),v);return -Math.asin(Math.max(-1,Math.min(1,v.y)))*deg}
 function pli(r,k){
@@ -67,6 +67,55 @@ test('Remise de la coupe • chaque personnage posé passe par la couche corps, 
  const source=readFileSync(new URL('../src/cup/ceremony.ts',import.meta.url),'utf8')
  assert.doesNotMatch(source,/\.neck\(|\.appliquer\(/)
  assert.equal(source.match(/incarner\(r,/g).length,2)
+})
+
+test('Remise Petit Goal • trois vainqueurs et leurs ombres, avec le capitaine au centre de la photo',t=>{
+ const {rigs,jouer,appels,ombres,cam,prise}=plateau()
+ const taille=[innerWidth,innerHeight]
+ t.after(()=>{[globalThis.innerWidth,globalThis.innerHeight]=taille})
+ // Un podium classique a laissé le quatrième joueur et son ombre visibles.
+ jouer(0,true)
+ for(let f=0;f<=360;f++){
+  jouer(f/60,false,true)
+  for(const [i,r] of rigs.entries()){
+   assert.equal(r.entity.enabled,i<3)
+   assert.equal(ombres[i].enabled,i<3)
+   if(i<3)assert.equal(ombres[i].getPosition().x,r.entity.getPosition().x)
+  }
+ }
+ assert.deepEqual(appels,[362,362,362,0,0,0,1,0])
+ for(const [width,height] of [[1280,720],[390,844]]){
+  globalThis.innerWidth=width;globalThis.innerHeight=height
+  jouer(0,true,true)
+  const view=new Mat4().copy(cam.getWorldTransform()).invert()
+  const horizontal=p=>{
+   const local=view.transformPoint(p,new Vec3())
+   return local.x/(-local.z*Math.tan(cam.camera.fov/2/deg)*width/height)
+  }
+  assert.ok(Math.abs(horizontal(new Vec3(0,1.37,0)))<1e-5)
+  assert.ok(Math.abs(rigs[1].entity.getPosition().x+rigs[2].entity.getPosition().x)<.01)
+  for(const r of rigs.slice(0,3))for(const node of [r.head,...r.wrists]){
+   assert.ok(Math.abs(horizontal(node.getPosition()))<.95,'joueur hors cadre')
+  }
+  for(const k of [0,1])assert.ok(prise(k)<.005)
+ }
+ jouer(0,true)
+ assert.ok(rigs[6].entity.enabled&&ombres[6].enabled)
+})
+
+test('Remise • en photo directe, les pieds quittent leur dernier appui de match',()=>{
+ const {rigs,jouer}=plateau(),r=rigs[0]
+ const place=(p,dt,cycle,playing,free,fixed)=>{
+  for(const l of r.feet)l.lock.place(l.shin,l.foot,l.toe,p,dt,free,fixed,()=>0)
+ }
+ r.entity.setPosition(.28,0,0)
+ place({vx:0,vz:0},1/60,0,true,false,true)
+ r.cloth=place
+ jouer(0,true,true)
+ for(const [i,l] of r.feet.entries()){
+  assert.ok(Math.abs(l.foot.getPosition().x-(i?-.177:.177))<.015)
+  assert.ok(Math.abs(l.lock.height)<.002)
+ }
 })
 
 test('Remise de la coupe • mains du capitaine sur le socle, coudes et clavicules dans leurs bornes, buste sans saut',()=>{

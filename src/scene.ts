@@ -225,16 +225,17 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const still=quiet||reduced.matches
     const dt=podium.advance(elapsed,still)
     clock+=dt
-    animate(clock,elapsed>=3.35||still,m)
-    updateGrass(clock,false,m.stadium.id)
+    const mini=m.options.rule==='mini'
+    animate(clock,elapsed>=3.35||still,m,false,0,mini)
+    updateGrass(clock,mini,m.stadium.id)
     cam.camera!.rect=full
     frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
-    dress(2,5)
+    if(mini)dress();else dress(2,5)
     wasMenu=true
     app.autoRender=false
     app.renderNextFrame=true
-    return podium.pose(elapsed,dt,still)
+    return podium.pose(elapsed,dt,still,mini)
   }
   let guests:ReturnType<typeof createArrival>|undefined
   function arrival(m:Match,shot:Shot,cut:boolean,dt:number,still:boolean){
@@ -242,12 +243,13 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     podium.hide()
     clock+=dt
     animate(clock,!shot.street,m,true,shot.street?5:0)
-    updateGrass(clock,false,m.stadium.id)
+    const mini=m.options.rule==='mini'
+    updateGrass(clock,mini,m.stadium.id)
     cam.camera!.rect=full
     frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
-    dress(2,5)
-    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined)
+    if(mini)dress();else dress(2,5)
+    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule)
     guests.pose(shot,cut,dt,still)
     wasMenu=true
     app.autoRender=false
@@ -989,15 +991,16 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const dt=first||still?0:Math.min(.09,pending)
     pending=0
     clock+=dt;elapsed+=dt
-    animate(clock,won,m)
-    updateGrass(clock,!m.hasKeepers,m.stadium.id)
+    const mini=m.options.rule==='mini'
+    animate(clock,won,m,false,0,mini)
+    updateGrass(clock,mini,m.stadium.id)
     cam.camera!.rect=full
     cam.camera!.fov=360/Math.PI*Math.atan(Math.max(2.65,5.45*innerHeight/innerWidth)/10)
     cam.setPosition(3.8,1.03,3.9)
     cam.lookAt(3.8,1.01,-1.1)
     frames.enabled=ring.enabled=partnerRing.enabled=lostBall.enabled=ball.enabled=ballShadow.enabled=false
     players.enabled=true
-    if(m.hasKeepers)dress(2,5);else dress()
+    if(mini)dress();else dress(2,5)
     for(const [i,r] of rigs.entries()){
       const slot=group.indexOf(i)
       r.entity.enabled=shadows[i].enabled=slot>=0

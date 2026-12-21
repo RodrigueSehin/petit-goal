@@ -32,9 +32,8 @@ export function animateNeighborhood(root: Entity,app?: Application,home:HomeBack
   })
   let wasGoal = false, goalStart = -10
   let reactionStart=-8
-  return (time:number,cheer:boolean,m?:Match,gallery=false,accessLane=0) => {
+  return (time:number,cheer:boolean,m?:Match,gallery=false,accessLane=0,small=m?!m.hasKeepers:false) => {
     const id=m?.stadium??home
-    const small=m?!m.hasKeepers:false
     const key=id.id+Number(small)
     if(app && selected!==key){
       town?.destroy()

@@ -1,3 +1,5 @@
+import type {Rule} from '../matchRules.ts'
+
 // Horloge de réalisation, indépendante du temps et du générateur du match.
 export type Prelude='opening'|'final'
 export function preludeFor(round?:number):Prelude|undefined{
@@ -32,9 +34,15 @@ export function busPath(t:number,side:number){
   return {x,travel:8.4-remaining,open:ease((t-park)/.45)}
 }
 
-const order=[[0,1,6,2],[3,4,7,5]]
-export function walkers(frame:Shot,final:boolean,side:number,rank:number){
-  const id=order[side][rank],sign=side?1:-1,t=frame.t
+// En Petit Goal, 2 et 5 descendent comme joueurs de champ. Les renforts
+// 6 et 7 de La Santé n’occupent donc aucun rang dans le cortège.
+export const entranceOrder={
+  timed:[[0,1,6,2],[3,4,7,5]],
+  mini:[[0,1,2],[3,4,5]]
+} as const
+export function walkers(frame:Shot,final:boolean,side:number,rank:number,rule:Rule='timed'){
+  const line=entranceOrder[rule][side]
+  const id=line[rank],sign=side?1:-1,t=frame.t
   if(frame.street){
     const speed=1.5,door=(t-3.03-rank*.83-side*.16)*speed
     // Premier appui droit devant la marche. Courbe de rayon constant
@@ -47,7 +55,7 @@ export function walkers(frame:Shot,final:boolean,side:number,rank:number){
     return {id,visible:door>=-.8,x,z,yaw:-sign*angle,distance:door+.8,speed,wave,door}
   }
   // Raccord sur l'entrée au rond central. Les capitaines encadrent
-  // le socle, les gardiens ferment la haie. Freinage progressif.
+  // le socle, le dernier joueur ferme la haie. Freinage progressif.
   const duration=(final?4.74:2.79)+rank*.12
   const u=clamp01((t-lineupAt)/duration),coast=.64
   const v=clamp01((1-u)/(1-coast))
@@ -57,6 +65,6 @@ export function walkers(frame:Shot,final:boolean,side:number,rank:number){
   const yaw=sign*(drift*v-.19*(1-v))
   const x=sign*(1.07+rank*1.04-remaining*Math.sin(drift))
   const z=.04-rank*.125-remaining*Math.cos(drift)
-  const wave=(rank===1||rank===3)?.9*ease((u-.59)/.25):.13
+  const wave=(rank===1||rank===line.length-1)?.9*ease((u-.59)/.25):.13
   return {id,visible:true,x,z,yaw,speed,distance:1.4*duration*(1+coast)/2-remaining,wave,door:undefined}
 }
