@@ -95,6 +95,8 @@ test('aucune sanction dans le moteur, les annonces, le réseau et les écrans',(
   const dirs=readdirSync('src',{recursive:true}).filter(f=>/\.(ts|css)$/.test(f))
   for(const file of ['index.html',...dirs.map(f=>'src/'+f)]){
     const code=readFileSync(file,'utf8').replace(/^\s*\/\/.*$/gm,'')
-    assert.doesNotMatch(code,/(?<!\p{L})(cartons?|cards?|jaunes?|rouges?|exclusions?|foul|freeKick|yellow|banned|booked|sanctions?|excluded)(?!\p{L})/iu,file)
+    // Titres du lieu. Les sanctions restent interdites dans tous les fichiers.
+    const play=code.replaceAll('Terrain Rouge','')
+    assert.doesNotMatch(play,/(?<!\p{L})(cartons?|cards?|jaunes?|rouges?|exclusions?|foul|freeKick|yellow|banned|booked|sanctions?|excluded)(?!\p{L})/iu,file)
   }
 })

@@ -1,10 +1,11 @@
+import type {AwayGround} from './awayFacades.ts'
 import type {Entity} from 'playcanvas'
 import {Scenery,type Probe,type XYZ} from './scenery.ts'
 import type {StadiumId} from './stadiums.ts'
 import {puddles} from './stadiums.ts'
 
 type Layers={
-  g:Scenery,wind:Scenery,lit:Scenery,id:StadiumId,X:number,Z:number,random:()=>number
+  g:Scenery,wind:Scenery,lit:Scenery,id:Exclude<StadiumId,'quartier'|AwayGround>,X:number,Z:number,random:()=>number
   motion:(shape:Scenery,name:string,step:(e:Entity,t:number)=>void,optional?:boolean)=>Entity
 }
 const {sin,cos,PI}=Math

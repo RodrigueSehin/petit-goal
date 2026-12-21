@@ -14,7 +14,12 @@ const symbols=[
   '<path d="M25 48q7-19 6-27C57 13 56 38 36 39Q55 32 49 25L43 23 35 52Z"/><path d="M47 36l-4 17Q53 46 58 46Q48 50 42 60L35 57Z"/><path stroke="currentColor" stroke-width="2.4" fill="none" d="M20 33Q17 12 40 16M54 29Q60 36 57 41"/>',
   '<path d="M15 19Q40 30 65 18" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 22l7 1q4 8 10 0l7-1 11 8-5 10-6-4v16H28V35l-6 4-5-9z"/>',
   '<path stroke="currentColor" stroke-width="3.9" fill="none" d="M17 17l39 37M36 16l24 23M19 36l23 22M61 17L24 54M44 16L20 39M61 36L38 58"/>',
-  '<path d="M19 39h42v6H19Zm6-10h30q6 0 7 7H19zm16-17 6 14H35zM24 48h32v4H24z"/><circle cx="28" cy="42" r="2" fill="var(--badge)"/><circle cx="52" cy="42" r="2" fill="var(--badge)"/>'
+  '<path d="M19 39h42v6H19Zm6-10h30q6 0 7 7H19zm16-17 6 14H35zM24 48h32v4H24z"/><circle cx="28" cy="42" r="2" fill="var(--badge)"/><circle cx="52" cy="42" r="2" fill="var(--badge)"/>',
+  '<path d="M23 17h37l-3 7H44l-5 26h13l-2 7H14l2-7h13l5-26H21Z"/><path d="M17 31h10l-1 5H16zm34 6h12l-1 5H50z" fill="#48d6ef"/>',
+  '<path d="M40 14Q30 11 29 23Q14 18 19 34Q11 47 27 48Q29 64 40 55Q52 64 53 48Q69 47 61 34Q66 18 51 23Q50 11 40 14Z"/><path d="M28 32Q40 45 52 31Q53 47 40 49Q27 46 28 32Zm4-4q8-10 16 0-8 11-16 0Z" fill="var(--badge)"/>',
+  '<circle cx="46" cy="27" r="11"/><path d="M16 35q14-9 27 3t20-2v7q-12 11-25 0t-21-1zM21 49q10-8 21 1t16-1l-4 8q-9 5-16-1t-12-1z"/>',
+  '<path d="M40 12l6 17 15-6-11 13 13 11-17-3-6 19-5-19-18 3 12-11-9-13 15 6Z"/><path d="M40 26l6 10-6 9-6-9z" fill="#ed7095"/>',
+  '<path d="M15 47 32 21l6 10 6-13 21 29H53l-9-14-5 11-7-10-7 13Z"/><path fill="#d52c49" d="M22 51h36l-18 9z"/>'
 ]
 export function badge(team:Club){
   const fg=team.id===9||team.id===10?team.secondary:team.id===1?team.accent:team.secondary
@@ -27,6 +32,11 @@ export function badge(team:Club){
 
 // Une ligne de toit propre à chaque lieu derrière le nom du terrain.
 const skyline={
+  rose:'M9 61V32h80v29M6 30l40-12 47 12M18 61V48a10 10 0 0 1 20 0v13m17 0V48a10 10 0 0 1 20 0v13M80 43V17M64 14Q61 3 76 9q17-9 18 4 1 14-18 10-18 4-12-9Z',
+  dakar:'M5 58q12-6 23 0t22 0t22 0t21 0M8 33q33 14 79-6L76 48H24ZM33 36l-9-19m29 15 15-20M9 11l11 16M38 21a12 12 0 0 1 24 0',
+  abidjan:'M5 59V39l15-11 18 11v20M17 59V45h10v14m14 8h50M41 37q24 12 48-4M46 35v17m36-21v21M54 32V16h9v16m4 2V7h13v24',
+  atlas:'M7 57V34l16-12h54l16 12v23M7 34h86M19 57V44h11v13m11 0V44h16v13m11 0V44h11v13M11 31V9H5v5h13V9h-7m77 22V9h-6v5h13V9h-7',
+  quartier:'M4 58h91M6 43V31l16-8 16 8v11M2 33l20-10 20 10M13 42v-7h7v7m5 0v-7h7v6M40 44h21v14M36 58V44h4M66 58a6 6 0 0 1 12 0m3 0a6 6 0 0 1 12 0M56 36V11m-6 4h12m-6 1q20 14 41 0M77 45V33Q53 30 70 19Q87 5 96 26Q96 37 77 33',
   biyem:'M18 61V35h46v26M14 35l5-12h43l6 12M21 25v9m10-9v9m10-9v9m10-9v9m10-9v9M25 49h15v12M48 61V43h10v18M12 40Q4 31 12 22C0 9 24 4 29 16Q36 4 49 18M74 61V36Q57 9 78 12V4Q103 8 84 32Z',
   douala:'M5 60V43l16-8 14 8v17M38 60V21h16v39M35 21L46 5l11 16M44 30h4v7h-4ZM60 61V42h31v19M57 41l6-11h21l10 11M65 53h21M46 3v6',
   dschang:'M3 48Q24 10 44 25Q66-2 96 45M17 58V24l-9 14h5L4 50h21l-6-12h4l-6-14M64 57V14L53 31h5L47 47h34L70 31h5L64 14M29 52h27M54 59h34M11 64h48',

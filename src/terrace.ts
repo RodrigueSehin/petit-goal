@@ -1,4 +1,4 @@
-import { CHANTS, type Reaction } from './stadiumAudio.ts'
+import { CHANTS, recordingCity, type Reaction } from './stadiumAudio.ts'
 import type { StadiumId } from './stadiums.ts'
 
 type Position={x:number,z:number}
@@ -31,7 +31,8 @@ const shape:Record<Reaction|Cry,[number,number,number,number,number,number]>={
 // Mono à la source, afin de placer le groupe entier du bon côté du terrain.
 export function yell(ctx:AudioContext,city:StadiumId,cue:Reaction|Cry,index:number){
   const [n,duration,from,to,low,high]=shape[cue]
-  let seed=CHANTS[city].chime*89+index*47+n
+  const source=cue==='effort'||cue==='joy'||cue==='strike'?city:recordingCity(city,cue,index)
+  let seed=CHANTS[source].chime*89+index*47+n
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   const rate=16000,length=Math.floor((duration*(.94+.065*index)+.04)*rate)
   const clip=ctx.createBuffer(1,length,rate), data=clip.getChannelData(0)

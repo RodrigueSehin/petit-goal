@@ -14,7 +14,20 @@ const yaounde:Chant={locale:'fr-CM',wind:340,traffic:1,chime:330,lines:{
   miss:['Oh !','Ooooh…','Oh, aïe !'],
   special:['Le show !','Quel geste !','Ça dose !']
 }}
+// Partager les prises françaises sans scander le nom d'une autre ville.
+const neutral:Chant={...yaounde,recordedAt:'paris',lines:{
+  chance:['Allez !','Vas-y !','Poussez !'],
+  score:['Buuut !','Ouiii !','Ça rentre !'],
+  save:['Quel arrêt !','Le mur !','Bien joué !'],
+  miss:['Oh !','Ooooh…','Oh, dommage !'],
+  special:['La classe !','Magique !','Quel geste !']
+}}
 export const CHANTS:Record<StadiumId,Chant>={
+  rose:{...yaounde,recordedAt:'biyem',traffic:.72,wind:297,chime:392},
+  dakar:{...neutral,locale:'fr-SN',traffic:.49,wind:489,chime:415},
+  abidjan:{...neutral,locale:'fr-CI',traffic:.92,wind:352,chime:349},
+  atlas:{...neutral,locale:'fr-MA',traffic:.3,wind:312,chime:440},
+  quartier:{...yaounde,recordedAt:'biyem',traffic:1.16,wind:375},
   biyem:yaounde,
   douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:{
     chance:['Go, mola !','Allez là !','Ça vient !'],
@@ -79,12 +92,16 @@ export const CHANTS:Record<StadiumId,Chant>={
     miss:['おおっ！','おおーっ…','ああ、惜しい！'],
     special:['うまい！','すごい！','さすが！']
   }},
-  // Les deux terrains de Yaoundé partagent les paroles et les 15 prises de Biyem-Assi.
+  // Les terrains de Yaoundé partagent les paroles et les 15 prises de Biyem-Assi.
   chezln:{...yaounde,recordedAt:'biyem'}
 }
 
+export function recordingCity(id:StadiumId,cue:Reaction,index:number):StadiumId{
+  if(CHANTS[id].lines===neutral.lines&&cue==='score'&&index===2)return 'kribi'
+  return CHANTS[id].recordedAt??id
+}
 export function recordingKey(id:StadiumId,cue:Reaction,index:number){
-  return (CHANTS[id].recordedAt??id)+'-'+cue+'-'+index
+  return recordingCity(id,cue,index)+'-'+cue+'-'+index
 }
 
 export class Variants {

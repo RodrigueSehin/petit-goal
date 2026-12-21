@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="270" viewBox="0 0 768 270">
+<title>Rue des Flamboyants · Yaoundé</title>
+<desc>Des flamboyants coiffent les toits de leurs bouquets corail. Les galeries couvertes et les balcons prolongent la ligne de touche. Un étal de fleurs marque le bord de la cour.</desc>
+<rect width="768" height="270" fill="#f7f1e1"/>
+<rect width="768" height="160" fill="#ffdeaf"/>
+<defs>
+  <g id="canopy">
+    <path fill="none" stroke="#754133" stroke-width="8" d="M0 0L-3-62M-1-35L32-72M0-33L-37-71"/>
+    <path fill="#4b6741" d="M-70-65Q-64-96-28-95Q-7-125 21-106Q60-107 66-75Q37-48 0-57Q-42-47-70-65"/>
+    <path fill="#df573d" d="M-68-76Q-68-94-32-96Q-30-110-7-111Q18-132 34-104Q64-106 69-78Q50-67 21-74Q-10-59-31-78Q-46-69-68-76"/>
+    <path fill="#ff9270" d="M-64-83Q-58-100-29-97Q-34-88-64-83M-21-99Q-4-121 13-112Q5-99-21-99M28-95Q51-110 62-89"/>
+  </g>
+  <pattern id="arc" width="41" height="52" patternUnits="userSpaceOnUse">
+    <path fill="#754145" d="M5 52V26a16 16 0 0 1 32 0v26"/>
+  </pattern>
+  <pattern id="balcony" width="42" height="39" patternUnits="userSpaceOnUse">
+    <path fill="#895152" d="M9 39V4h24v35"/>
+    <path stroke="#ffddad" stroke-width="2" d="M0 25h42M5 25v14m9-14v14m9-14v14m9-14v14m9-14v14"/>
+  </pattern>
+  <g id="gallery">
+    <path fill="#da7358" d="M0 0h252v88H0z"/>
+    <path fill="url(#balcony)" d="M0 0h252v39H0z"/>
+    <path fill="url(#arc)" d="M0 52h252v52H0z"/>
+    <path fill="#ffcf79" d="M-5-4h262v7H-5zM-2 39h256v14H-2z"/>
+    <path stroke="#b64a66" stroke-width="3" d="M0 48h252"/>
+  </g>
+</defs>
+<path fill="#d7aa89" d="M0 113L80 94L198 108L291 69L400 78L495 57L660 82L768 65V158H0"/>
+<path fill="#b1544a" d="M0 152V92H768V152Z"/>
+<use href="#gallery" x="-15" y="48"/><use href="#gallery" x="246" y="68"/><use href="#gallery" x="512" y="48"/>
+<path stroke="#614348" fill="none" stroke-width="1.5" d="M196 51 Q368 112 558 49"/>
+<path fill="#e94859" d="M212 56l17 5-13 14zM291 74l20 3-13 15zM433 76l19-3-7 18zM511 63l16-5-4 18z"/>
+<path fill="#ffcf79" d="M251 66l18 4-11 14zM337 79h19l-9 16zM390 79h19l-10 16zM468 70l17-3-5 17z"/>
+<use href="#canopy" x="80" y="158"/><use href="#canopy" x="606" y="159"/><use href="#canopy" transform="translate(717 159) scale(.76)"/>
+<path fill="#e68785" d="M159 130h83v27h-83zM148 120l22-14h59l24 14z"/>
+<path fill="#ffbe42" d="M149 120h103v6H149zM166 132h16v10h-16zM198 132h16v10h-16zM222 132h15v10h-15z"/>
+<path fill="#b4644d" d="M0 158H768V220H0Z"/>
+
+<g stroke="#fffade" stroke-width="2" fill="none">
+  <path d="M62 211L125 166H643L706 211Z M384 166V211 M104 181H171L158 195H84 M664 181H597L610 195H684"/>
+  <ellipse cx="384" cy="186.5" rx="45" ry="10.5"/>
+</g>
+<g font-family="monospace" font-size="18" fill="#1c2636">
+  <rect x="12" y="234" width="58" height="21" fill="#b4644d"/><text x="80" y="251">#b4644d</text>
+  <rect x="204" y="234" width="58" height="21" fill="#da7358"/><text x="272" y="251">#da7358</text>
+  <rect x="396" y="234" width="58" height="21" fill="#e68785"/><text x="464" y="251">#e68785</text>
+  <rect x="588" y="234" width="58" height="21" fill="#ffcf79"/><text x="656" y="251">#ffcf79</text>
+</g>
+</svg>

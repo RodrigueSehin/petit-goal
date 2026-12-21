@@ -10,6 +10,10 @@ import {localPerson} from './extras.ts'
 import {terraceDog} from './terraceDog.ts'
 import {terraceMarket} from './terraceMarket.ts'
 import {limitX,endLine} from './perimeter.ts'
+import {buildAway} from './awayGrounds.ts'
+import {isStreetPitch} from './stadiums.ts'
+import {buildQuartier} from './quartier.ts'
+import {quartierTraffic,streetDog} from './quartierTraffic.ts'
 import {placeLayers} from './stadiumLayers.ts'
 
 const {sin,cos,PI}=Math
@@ -125,7 +129,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       const top=y+height-radius*(n?.41+.36*random():.12)
       g.rod([x,y+height*.49,z],[u,top,v],.074,0x67432d,.031,4)
       const size=radius*(.53+.29*random())
-      if(n===0||n===3)wind.oval(u,top,v,size*.72,size*.61,size*.72,0x294f22,5)
+      if(!isStreetPitch(id)&&(n===0||n===3))wind.oval(u,top,v,size*.72,size*.61,size*.72,0x294f22,5)
       leaves.bush(u,top,v,size*1.11)
     }
   }
@@ -734,15 +738,18 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     }
   }
   // Une chaussée en contrechamp. Le rail conserve son propre tablier.
-  const paths=routes[id]
-  const quay=id==='kribi'
-  g.box(0,.03,22,360,.17,10.9,quay?0x966844:0x514b51)
-  g.box(0,.083,quay?22:26,360,.18,quay?7.9:3.8,quay?0xc69b68:0xb29b85)
-  for(let i=-11;i<=11;i++){
-    if(quay)g.box(i*4,.174,22,.04,.002,7.8,0x684736)
-    else g.box(i*4,.117,21.5,1.9,.004,.079,cream)
+  if(id==='quartier'){
+    quartierTraffic(app,root,solid,moves,small)
+  }else{
+    const quay=id==='kribi'
+    g.box(0,.03,22,360,.17,10.9,quay?0x966844:0x514b51)
+    g.box(0,.083,quay?22:26,360,.18,quay?7.9:3.8,quay?0xc69b68:0xb29b85)
+    for(let i=-11;i<=11;i++){
+      if(quay)g.box(i*4,.174,22,.04,.002,7.8,0x684736)
+      else g.box(i*4,.117,21.5,1.9,.004,.079,cream)
+    }
   }
-  for(const route of paths){
+  if(id!=='quartier')for(const route of routes[id]){
     const {kind,color,speed}=route
     const rail=kind==='rail',big=rail||kind==='bus'||kind==='double'
     if(kind==='walk'){
@@ -763,6 +770,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       continue
     }
     if(kind==='dog'){
+      if('promenade' in route&&id!=='chezln'){streetDog(app,root,solid,route,moves);continue}
       if(id==='chezln'){
         terraceDog(app,root,solid,route,moves)
         continue
@@ -807,8 +815,11 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       moves.push(t=>node.setLocalEulerAngles(0,0,locateTraffic(route,t).wheel*(route.reverse?-1:1)*180/PI))
     }
   }
-  const details=placeLayers({g,wind,lit,id,X,Z,random,motion})
-  if(['biyem','douala','buenos','dschang','kribi'].includes(id)){
+  const block={g,wind,lit,root,random,motion,house,grove,palm,cloth,sign,edge:limitX(id,X),Z}
+  const custom=id==='rose'||id==='dakar'||id==='abidjan'||id==='atlas'
+  const details=id==='quartier'?buildQuartier(block):custom?buildAway(id,block)
+    :placeLayers({g,wind,lit,id,X,Z,random,motion})
+  if(isStreetPitch(id)||['biyem','douala','buenos','dschang','kribi'].includes(id)){
     const dust=new Scenery()
     const col=id==='douala'?0x87babc:id==='kribi'?0xf5db95:0xd19b66
     for(let i=0;i<14;i++)dust.oval((random()-.5)*.74,random()*.14,(random()-.5)*.51,.027,.021,.041,col,4)
@@ -823,7 +834,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       e.render!.enabled=u<1
     },true)
   }
-  for(const mesh of [g,wind,lit,leaves.geometry])mesh.recess(X,Z,limitX(id,X))
+  if(!custom&&id!=='quartier')for(const mesh of [g,wind,lit,leaves.geometry])mesh.recess(X,Z,limitX(id,X))
   endLine(g,id,X,Z)
   g.illuminate(details.probes,venue.light)
   wind.illuminate(details.probes,venue.light)
@@ -833,6 +844,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   if(lit.size)lit.build(app,root,'Enseignes',glow,false)
 
   let previous=0,cost=0,frames=0,reduced=false
+  let kickoff=0,game:Match|undefined
   return {
     root,details,shared,
     update(time:number,age:number,pulse:number,m?:Match){
@@ -848,7 +860,10 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
           cost=0;frames=0
         }
       }
-      const t=reduced?Math.floor(time*24)/24:time
+      // La première moto arrive à la même seconde quel que soit le temps passé au menu.
+      if(isStreetPitch(id)&&m&&m!==game){game=m;kickoff=time}
+      const street=m?time-kickoff:time
+      const t=reduced?Math.floor(street*24)/24:street
       if(m)streetClock.set(m,t)
       breeze.setValue(t)
       if(id==='tokyo'){

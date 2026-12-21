@@ -18,6 +18,11 @@ type Sol={nom:string
 // d'encre, elle se lit de jour comme de nuit ; l'ombre vient du matériau commun.
 const SOLS:Record<string,Sol>={
   chezln:{nom:'gazon de la terrasse',nuage:0,brins:.84,grains:.16,gouttes:0,voile:'#97cf75',eclat:'#de9b60',herbe:'#96e288'},
+  rose:{nom:'terre ocre',nuage:.62,brins:0,grains:.38,gouttes:0,voile:'#f5b994',eclat:'#de8767'},
+  dakar:{nom:'sable tassé',nuage:.34,brins:0,grains:.66,gouttes:0,voile:'#fce2b1',eclat:'#efc374',trace:true},
+  abidjan:{nom:'terre fauve',nuage:.5,brins:.08,grains:.42,gouttes:0,voile:'#e6b98c',eclat:'#b77348',herbe:'#a6ae47'},
+  atlas:{nom:'pelouse striée',nuage:0,brins:.91,grains:.09,gouttes:0,voile:'#8ac783',eclat:'#d3b77f',herbe:'#7de697'},
+  quartier:{nom:'terre battue',nuage:.68,brins:0,grains:.32,gouttes:0,voile:'#f6bc87',eclat:'#d7824b'},
   biyem:{nom:'latérite et herbe',nuage:.45,brins:.3,grains:.25,gouttes:0,voile:'#f3c9a2',eclat:'#de9a68',herbe:'#a8dc68'},
   douala:{nom:'terre humide',nuage:0,brins:0,grains:.6,gouttes:.4,voile:'#ecd3b4',eclat:'#cf9a72'},
   dschang:{nom:'herbe rase',nuage:0,brins:.75,grains:.25,gouttes:0,voile:'#b4e47c',eclat:'#b89a6a',herbe:'#b4e47c'},

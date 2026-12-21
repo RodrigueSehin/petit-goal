@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="540" viewBox="0 0 920 540" role="img" aria-labelledby="title desc">
+ <title id="title">Le Terrain Rouge à Yaoundé</title>
+ <desc id="desc">Au-delà de la touche, des pneus séparent les enfants et la piste des motos. Le public se tient devant les boutiques.</desc>
+ <defs>
+  <g id="roof"><rect width="104" height="42" rx="3" fill="#eeb574"/><path fill="#8d4934" d="M-4 18 6 0h92l10 18z"/><path d="M12 25h20v17H12zm53 0h24v10H65z" fill="#382d33"/></g>
+  <g id="wheels" fill="none" stroke-width="6"><path d="M0 0a7 7 0 0 1 14 0" stroke="#136943"/><path d="M18 0a7 7 0 0 1 14 0" stroke="#cb3534"/><path d="M36 0a7 7 0 0 1 14 0" stroke="#ffc84e"/></g>
+ </defs>
+ <rect width="920" height="540" rx="18" fill="#472c29"/>
+ <g font-family="sans-serif" fill="#ffe7c0" font-size="15">
+  <text x="43" y="37" font-size="20" font-weight="bold">Le Terrain Rouge</text><text x="725" y="37">Yaoundé · Petit Goal</text>
+  <rect x="30" y="56" width="860" height="451" fill="#b15c39"/>
+  <use href="#roof" x="49" y="64"/><use href="#roof" x="202" y="59"/><use href="#roof" x="320" y="71"/>
+  <use href="#roof" x="471" y="62"/><use href="#roof" x="588" y="72"/><use href="#roof" x="751" y="64"/>
+  <g fill="#39643c"><circle cx="182" cy="91" r="30"/><circle cx="719" cy="91" r="33"/></g>
+  <path d="M60 130h800" stroke="#411e22" stroke-dasharray="8 9" stroke-width="10"/>
+  <path d="M30 169h860" stroke="#713b2d" stroke-width="48"/>
+  <text x="74" y="165">← motos-taxis</text><text x="704" y="165">motos-taxis →</text><text x="420" y="186">chiens ←</text>
+  <use href="#wheels" x="172" y="211"/><use href="#wheels" x="333" y="211"/><use href="#wheels" x="533" y="211"/><use href="#wheels" x="700" y="211"/>
+  <g stroke="#ffebce" stroke-width="2" fill="none"><path d="M155 227h610v257H155zM460 227v257M155 341h-19v30h19m610 0h19v-30h-19"/><circle cx="460" cy="356" r="44"/></g>
+  <text x="262" y="361">Inter</text><text x="624" y="361">Rose</text>
+ </g>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="270" viewBox="0 0 768 270">
+<title>La Cour des Sables · Dakar</title>
+<desc>Les couleurs des pirogues détachent le rivage du sable clair. Des filets bordent le quartier des pêcheurs. Une ouverture entre les maisons donne sur l’océan.</desc>
+<rect width="768" height="270" fill="#f7f1e1"/>
+<rect width="768" height="160" fill="#bedadb"/>
+<defs>
+  <g id="pirogue">
+    <path fill="#195e7a" d="M-73-29Q-6-12 73-32L49-3Q0 3-56-4Z"/>
+    <path fill="#f9bb24" d="M-73-29Q-6-12 73-32L65-23Q0-6-69-23Z"/>
+    <path stroke="#c2382b" stroke-width="5" fill="none" d="M-70-23Q4-4 67-27"/>
+    <path fill="#fff1c8" d="M-40-14l9 6 8-5 10 6 10-5 10 5 11-6 10 5 9-7-9 4-10-5-11 6-10-4-10 4-10-6-8 5z"/>
+  </g>
+  <pattern id="net" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0L12 12M0 12L12 0" fill="none" stroke="#7e5a44" stroke-width="1.3"/></pattern>
+</defs>
+<path fill="#388995" d="M0 95H768V154H0Z"/>
+<path stroke="#a6e5df" stroke-width="3" d="M170 107h84m9-6h45m92 9h69m5-10h99m-69 25h50m-305-3h76"/>
+<path fill="#edcb8b" d="M0 125L193 113L297 127L449 131L543 118L768 105V160H0Z"/>
+<path fill="#e9c28b" d="M0 142V60h71V35h79v43h53v64M550 135V83h50V47h105v15h63v78"/>
+<path fill="#cd9053" d="M0 142V88h114v54M656 135V80h112v60"/>
+<path fill="#195e7a" d="M10 142V97h25v45M63 125V96h30v29M82 67V44h15v23M111 67V44h15v23M130 142V89h30v53M609 75V55h17v20M636 75V55h17v20M681 140V92h27v48M725 119V92h28v27"/>
+<use href="#pirogue" transform="translate(322 112) scale(.49)"/>
+<path d="M320 99V47" stroke="#654636" stroke-width="3"/><path fill="#fffaec" d="M326 47l35 40-35 4z"/>
+<use href="#pirogue" transform="translate(440 116) scale(.31)"/>
+<path fill="url(#net)" d="M66 59Q139 109 211 64v77H66Z"/>
+<path stroke="#584337" stroke-width="5" d="M66 151V50M211 151V56"/>
+<use href="#pirogue" x="166" y="155"/><use href="#pirogue" transform="translate(582 155) scale(1.24)"/>
+<path fill="none" stroke="#195e7a" stroke-width="2.5" d="M365 40q9-6 16 2 5-11 18-9m12 27q8-6 13 0 7-9 14-7m33-11q6-7 15 1 6-10 15-8"/>
+<path fill="#cca35c" d="M0 158H768V220H0Z"/>
+
+<g stroke="#fffade" stroke-width="2" fill="none">
+  <path d="M62 211L125 166H643L706 211Z M384 166V211 M104 181H171L158 195H84 M664 181H597L610 195H684"/>
+  <ellipse cx="384" cy="186.5" rx="45" ry="10.5"/>
+</g>
+<g font-family="monospace" font-size="18" fill="#1c2636">
+  <rect x="12" y="234" width="58" height="21" fill="#cca35c"/><text x="80" y="251">#cca35c</text>
+  <rect x="204" y="234" width="58" height="21" fill="#e9c28b"/><text x="272" y="251">#e9c28b</text>
+  <rect x="396" y="234" width="58" height="21" fill="#195e7a"/><text x="464" y="251">#195e7a</text>
+  <rect x="588" y="234" width="58" height="21" fill="#c2382b"/><text x="656" y="251">#c2382b</text>
+</g>
+</svg>

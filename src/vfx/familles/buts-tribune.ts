@@ -6,6 +6,7 @@
 import type { Ctx } from '../catalogue.ts'
 import { FACE,GLOW,AMBIENT,tint } from '../pool.ts'
 import { HALO,CROIX,CONFETTI,LOSANGE,PETALE,GOUTTE,BOUFFEE,ETOILE } from '../formes.ts'
+import { streetOffset } from '../../routes/quartier.ts'
 import { STADIUMS } from '../../stadiums.ts'
 import { SON } from '../sons.ts'
 import { DRAPEAU,SERPENTIN } from './buts-formes.ts'
@@ -41,6 +42,11 @@ function ambiance(nom:string,flags:number,papers:number,paper:number,tints:Float
 }
 const table:Record<string,Ambiance>={
   chezln:ambiance('losanges de la terrasse et rubans turquoise',4,7,LOSANGE,three('#3be0bd','#ff8944','#ffedbd'),0,.65,{other:SERPENTIN,size:.22}),
+  rose:ambiance('pétales de flamboyant',3,8,PETALE,three('#ff6244','#df3657','#ffb763'),0,.48,{size:.27}),
+  dakar:ambiance('rubans de la cour',5,4,SERPENTIN,three('#f5b72e','#329a90','#ffedd1'),0,.37,{size:.16}),
+  abidjan:ambiance('papiers et fanions de la lagune',3,7,LOSANGE,three('#ff953d','#8647dc','#ffcc57'),0,.56,{other:CONFETTI}),
+  atlas:ambiance('étoiles et banderoles du virage',6,6,ETOILE,three('#27b068','#f64856','#ffebc4'),1,.94,{other:SERPENTIN}),
+  quartier:ambiance('fanions de la piste et papiers tricolores',4,5,CONFETTI,three('#28b575','#ed3f42','#ffcd39'),0,.5,{size:.22}),
   biyem:ambiance('drapeaux du quartier et feuilles de manguier',5,3,PETALE,three('#6fae4a','#e9a431','#ffe3ad'),0,.35,{size:.24}),
   douala:ambiance('losanges de pagne et un fumigène',3,7,LOSANGE,three('#eb6135','#2069a5','#f6b81d'),1,.45,{size:.22}),
   dschang:ambiance('écharpes et brume froide',4,2,PETALE,three('#ffcf62','#7c5499','#dcf3af'),2,.25,{haze:new Float32Array(tint('#eef3ea'))}),
@@ -86,7 +92,7 @@ export const dureeReaction=(seconds:number,goal:boolean)=>goal?Math.min(seconds,
  */
 export function composeTribune(ctx:Ctx,stadium:number,level:number,seconds:number,variant:number,goal:boolean){
   const m=ctx.m,p=ctx.pool,a=AMBIANCES[stadium],k=ctx.budget.crowd
-  const wide=m.pitch.halfWidth>11,space=wide?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
+  const wide=m.pitch.halfWidth>11,space=wide?1.055:.945,z=m.stadium.id==='quartier'?streetOffset(m.pitch.halfWidth<11)-16.5:-(m.pitch.halfWidth+RECUL_TRIBUNE)
   const total=dureeReaction(seconds,goal)
   let made=0
   seme(4001,variant+1,stadium+2)
@@ -191,7 +197,7 @@ export function tribune(ctx:Ctx){
   const h=it[HASH]=(it[HASH]*75+74)%65537
   if(h>=it[SEUIL]||!ctx.feel.flash())return
   st[SINCE]=0
-  const m=ctx.m,p=ctx.pool,space=m.pitch.halfWidth>11?1.055:.945,z=-(m.pitch.halfWidth+RECUL_TRIBUNE)
+  const m=ctx.m,p=ctx.pool,space=m.pitch.halfWidth>11?1.055:.945,z=m.stadium.id==='quartier'?streetOffset(m.pitch.halfWidth<11)-16.5:-(m.pitch.halfWidth+RECUL_TRIBUNE)
   const idx=h%KOP,x=(it[TEAM]?.5+idx:-.5-idx)*space
   let d=p.draft()
   d.x=x;d.y=1.58;d.z=z+.25

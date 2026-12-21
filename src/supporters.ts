@@ -1,3 +1,4 @@
+import { streetOffset } from './routes/quartier.ts'
 import { Highlights } from './stadiumAudio.ts'
 import type { LocalPerson } from './extras.ts'
 import type { Match } from './match.ts'
@@ -42,6 +43,11 @@ type Wardrobe={skin:number[], hair:number[], cloth:number[], fabric:number, cold
 // Les tons de rue se mêlent aux couleurs des deux clubs. Les profils ne changent
 // ni le camp, ni le comportement d'une personne en fonction de sa carnation.
 const wardrobe:Record<StadiumId,Wardrobe>={
+  rose:{skin:[1,3,0,4,2,5],hair:[0,2,1,3],cloth:[0xf96872,0xff9a45,0x6d1958,0x08a29a,0xf7ce77],fabric:1,cold:0},
+  dakar:{skin:[0,1,2,3,4],hair:[1,0,3],cloth:[0xf9bb24,0x195e7a,0xc2382b,0xf7eac7,0x00a381],fabric:4,cold:0},
+  abidjan:{skin:[0,2,3,1,4,5],hair:[2,1,0,3],cloth:[0xff8e3f,0x6946b9,0xffdf65,0x11966a,0x327a9f],fabric:2,cold:0},
+  atlas:{skin:[3,4,5,7,8,6],hair:[0,2,1,4],cloth:[0x137454,0xe64954,0xf6ebda,0x269b87,0x235774],fabric:5,cold:2},
+  quartier:{skin:[0,2,3,1,5,4],hair:[0,1,2,3],cloth:[0xfbb635,0x13a586,0xca3862,0x3765ab,0xffe1ba],fabric:2,cold:0},
   biyem:{skin:[1,2,3,4,0,5],hair:[0,1,2,3],cloth:[0xe9a431,0x248b86,0xc0483c,0x6e4775,0xffe3ad],fabric:1,cold:0},
   douala:{skin:[0,3,2,1,4,6],hair:[0,2,4,1],cloth:[0xeb6135,0x2069a5,0xf6b81d,0x13876c,0xc13784],fabric:2,cold:0},
   dschang:{skin:[2,3,1,0,4,5],hair:[0,2,3],cloth:[0x81403e,0xffcf62,0x7c5499,0x346c58,0x2e415e],fabric:3,cold:6},
@@ -56,6 +62,7 @@ const wardrobe:Record<StadiumId,Wardrobe>={
 }
 const numberOfFans=36
 // À la terrasse, les groupes laissent des ouvertures sur la porte et les deux étals.
+const streetSpots=[1.82,2.86,4.11,5.19,6.21,8.28,9.32,10.46,11.58,12.61,14.54,15.63,16.65,17.74,19.74,20.8,21.87,23.23]
 const terraceSpots=[2.38,3.41,4.46,7.31,8.38,9.45,10.52,12.1,13.16,14.22,15.28,16.34,18.53,19.59,20.65,22.51,23.57,24.63]
 export const peopleCount=numberOfFans+6
 export const fanSeats:Seat[]=[]
@@ -67,11 +74,11 @@ export function portraitFilter(){return focus}
 function profile(id:StadiumId,model:number):Profile{
   const child=model>=12
   const [shape,female,cut,habit]=casting[model%12]
-  const city=wardrobe[id],cameroon=['biyem','douala','kribi','dschang','chezln'].includes(id)
+  const city=wardrobe[id],headwraps=['rose','dakar','abidjan','biyem','douala','kribi','dschang','chezln','quartier'].includes(id)
   let hair:Hair=child?(['fade','puffs','cap','curls','braids','crop'] as const)[model-12]:cut
   const jacket=(model*7+1)%12<city.cold
-  if(!cameroon && hair==='headwrap')hair=jacket?'bonnet':'pony'
-  if(!city.cold && hair==='bonnet')hair=cameroon?'braids':'waves'
+  if(!headwraps && hair==='headwrap')hair=jacket?'bonnet':'pony'
+  if(!city.cold && hair==='bonnet')hair=headwraps?'braids':'waves'
   if(jacket&&hair==='sunhat')hair='cap'
   if(id==='tokyo'&&hair==='puffs')hair='bob'
   const style=child?'enfant':shape
@@ -96,9 +103,9 @@ export function audience(id:StadiumId,small:boolean){
     const k=i%12,row=Math.floor(i/12),slot=3*k+row
     const model=i>=36?i-24:(k*5+row*4+offset)%12
     const p=profile(id,model),team=slot<18?0:1
-    const terrace=id==='chezln'&&!p.child
-    const x=terrace?(team?1:-1)*terraceSpots[team?slot-18:17-slot]:(slot-17.5)*(small?.945:1.055)
-    const z=terrace?-16.36-.33*rand():-(small?10:12)-2.29-.31*rand()
+    const spots=p.child?null:id==='chezln'?terraceSpots:id==='quartier'?streetSpots:null
+    const x=spots?(team?1:-1)*spots[team?slot-18:17-slot]:(slot-17.5)*(small?.945:1.055)
+    const z=spots?-16.36-.33*rand()+(id==='quartier'?streetOffset(small):0):-(small?10:12)-2.29-.31*rand()
     const shirt=teams[team],alt=parseInt(club(team).secondary.slice(1),16)
     const contrast=shirt===alt?parseInt(club(team).accent.slice(1),16):alt
     const skin=shades[pick(city.skin)],hair=p.shape==='aîné'?pick([0xafa099,0x655962,0x77666b]):dyes[pick(city.hair)]
@@ -125,7 +132,7 @@ export function streetActor(person:LocalPerson,index:number,seats:Seat[]):Seat{
   const dye=seats[(index*7+4)%36]
   return {...template,local:person,id:peopleCount+index,model:18+index,slot:-1,skirt:false,
     hair:vehicle?'cap':wall?'crop':template.hair,habit:wall||vehicle?'sit':'talk',
-    phase:dye.phase,colors:[dye.colors[0],person.color??template.colors[1],dye.colors[5],...dye.colors.slice(3)]}
+    phase:dye.phase,colors:[dye.colors[0],template.colors[1],person.color??dye.colors[5],...dye.colors.slice(3)]}
 }
 
 // Une ligne RGBA par personne. 16 os de trois vecteurs ligne, 16 pigments,

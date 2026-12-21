@@ -13,7 +13,7 @@ import { BALL_RADIUS, ENTRY, RUNUP, autoDive, autoShot, cleanDive, cleanShot, fl
 import { composure } from './shootout/series.ts'
 import { Series, verdict } from './shootout/series.ts'
 
-import { bounce, puddleDepth, stadiumById, wet, type StadiumId } from './stadiums.ts'
+import { bounce, MINI_STADIUM, puddleDepth, stadiumById, wet, type StadiumId } from './stadiums.ts'
 
 export type Side = 0 | 1
 export type MatchOptions = {
@@ -317,6 +317,7 @@ export class Match {
 
   constructor(options: MatchOptions = { difficulty: 1, control: 'team', rule: 'timed' }) {
     this.options = { ...options }
+    if(!options.stadium&&options.rule==='mini')this.options.stadium=MINI_STADIUM.id
     this.seed = options.seed ?? (Math.random() * 4294967296) >>> 0
     this.weatherSeed = this.seed >>> 0
     this.hasKeepers = options.rule === 'timed'

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../src/match.ts'
 import {Sound} from '../src/sound.ts'
 import {STADIUMS} from '../src/stadiums.ts'
-import {CHANTS,Highlights,reactions,recordingKey,Variants} from '../src/stadiumAudio.ts'
+import {CHANTS,Highlights,reactions,recordingCity,recordingKey,Variants} from '../src/stadiumAudio.ts'
 import {Terrace,spatialPan,listenFrom} from '../src/terrace.ts'
 import {catalog} from '../src/specials/catalog.ts'
 import {createHash} from 'node:crypto'
@@ -33,6 +33,7 @@ test('Ambiance • 150 sons en cache, trois variantes sans répétition par stad
       assert.ok(samples.every(n=>Number.isFinite(n)&&Math.abs(n)<.9))
       assert.ok(samples.some(n=>Math.abs(n)>.5))
       const key=recordingKey(id,cue,i)
+      assert.equal(lines[i],CHANTS[recordingCity(id,cue,i)].lines[cue][i])
       const hash=createHash('sha256').update(samples).digest('hex')
       if(signals.has(key))assert.equal(signals.get(key),hash)
       signals.set(key,hash)

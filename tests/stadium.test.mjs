@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
 import {Match} from '../src/match.ts'
-import {STADIUMS,HOME_STADIUM,chooseHomeBackdrop,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
+import {STADIUMS,HOME_STADIUM,MINI_STADIUM,chooseHomeBackdrop,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
 import {buildTown} from '../src/stadiumTown.ts'
 import {animateNeighborhood} from '../src/neighborhood.ts'
 import {paintCourt} from '../src/stadiumFloor.ts'
@@ -19,18 +19,28 @@ const release=(id,x,z,vy=0)=>{
 }
 test('Stades • catalogue, couleur, sélection explicite et tirage avant création du match',()=>{
   const keys=new Set(STADIUMS.map(v=>v.id))
-  assert.equal(keys.size,11)
+  assert.equal(keys.size,16)
   assert.equal(STADIUMS[0].name,'Chez Mado')
   assert.equal(STADIUMS[10].name,'Chez LN')
+  assert.equal(STADIUMS[11].id,'quartier')
   assert.equal(stadiumById('chezln').id,'chezln')
   assert.equal(stadiumById('inconnu').id,'biyem')
   for(const s of STADIUMS){
     assert.match(s.color,/^#[0-9a-f]{6}$/)
     assert.equal(chooseStadium(s.id),s.id)
     assert.ok(keys.has(chooseStadium('random')))
-    assert.equal(game(s.id).stadium,s)
+    for(const rule of ['timed','mini'])assert.equal(game(s.id,rule).stadium,s)
     assert.ok(s.home&&s.surface&&s.city&&s.country)
   }
+})
+
+test('Stades • Le Terrain Rouge ouvre Petit Goal et reste disponible en La Santé et au tirage Surprise',t=>{
+  assert.equal(game(undefined,'mini').stadium,MINI_STADIUM)
+  assert.equal(game('quartier','timed').stadium,MINI_STADIUM)
+  assert.equal(game('chezln','mini').stadium,HOME_STADIUM)
+  assert.equal(MINI_STADIUM.surface,'Terre battue')
+  t.mock.method(Math,'random',()=>11.5/STADIUMS.length)
+  assert.equal(chooseStadium('random'),'quartier')
 })
 
 test('Stades • même déroulement par défaut et à Biyem-Assi, avec les constantes historiques',()=>{
@@ -150,11 +160,23 @@ test('Accueil • retour au décor initial après un match, '+home.name,()=>null
 
 test('Stades • le marquage suit la surface et les dimensions des deux terrains',()=>{
   for(const venue of STADIUMS.slice(1))for(const rule of ['timed','mini']){
-    const pitch=game(venue.id,rule).pitch,boxes=[]
+    const pitch=game(venue.id,rule).pitch,boxes=[],arcs=[],paint=[]
     const painter=new Proxy({
-      canvas:{width:1024,height:768},getImageData:()=>({data:new Uint8Array(4)}),strokeRect:(...args)=>boxes.push(args),
+      canvas:{width:1024,height:768},getImageData:()=>({data:new Uint8ClampedArray(4)}),
+      strokeRect(...args){boxes.push(args);paint.push(this.strokeStyle)},
+      arc(x,z,r){arcs.push([x,z,r])}
     },{get:(o,k)=>o[k]??(()=>{})})
     paintCourt(painter,pitch,venue,19.5)
-    assert.deepEqual(boxes[0],[-pitch.halfLength,-pitch.halfWidth,2*pitch.halfLength,2*pitch.halfWidth])
+    const {halfLength:X,halfWidth:Z,boxHalfWidth:B,boxDepth:D,spot}=pitch
+    assert.deepEqual(boxes,[[-X,-Z,2*X,2*Z],[-X,-B,D,2*B],[X,-B,-D,2*B]])
+    assert.ok(arcs.some(([x,z,r])=>!x&&!z&&r===2.9))
+    for(const side of [-1,1])assert.ok(arcs.some(([x,z])=>x===side*spot&&!z))
+    if(['quartier','rose','abidjan','dakar','atlas'].includes(venue.id)){
+      // Chaux pâle sur terre, ocre sur sable clair, blanc sur pelouse.
+      const brightness=hex=>[1,3,5].reduce((v,i,k)=>v+[.21,.72,.07][k]*parseInt(hex.slice(i,i+2),16),0)
+      assert.equal(new Set(paint).size,1)
+      const diff=brightness(paint[0])-brightness(venue.soil)
+      assert.ok(venue.id==='dakar'?diff< -60:diff>60,venue.id)
+    }
   }
 })

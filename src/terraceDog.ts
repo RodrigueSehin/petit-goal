@@ -97,4 +97,5 @@ export function terraceDog(app:pc.Application,root:pc.Entity,solid:pc.StandardMa
       }
     }
   })
+  return dog
 }

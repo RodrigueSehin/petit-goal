@@ -1,12 +1,12 @@
 # Chez LN · Yaoundé
 
-La lumière de référence évoque 16 h 45 dans ce quartier fictif. Les deux formats de terrain partagent la même terrasse. Chez LN accueille les matchs par défaut. L’entraînement reste dans la cour de Mado.
+La lumière de référence évoque 16 h 45 dans ce quartier fictif. Les deux formats de terrain partagent la même terrasse. Chez LN accueille les matchs en mode La Santé par défaut. L’entraînement reste dans la cour de Mado.
 
 **Palette** `#143748` · `#08887f` · `#c75a39` · `#ffb83f`
 
 **Matières** — herbe rase, terre cuite, verrière et aluminium peint.
 
-**Ambiance sonore** — un carillon et les bruits de la rue accompagnent les tribunes. **Langue** — les deux terrains de Yaoundé partagent les quinze répliques existantes en français camerounais.
+**Ambiance sonore** — un carillon et les bruits de la rue accompagnent les tribunes. **Langue** — les quatre terrains de Yaoundé partagent les quinze répliques existantes en français camerounais.
 
 ## Trois signatures
 

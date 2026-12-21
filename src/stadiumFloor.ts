@@ -1,4 +1,6 @@
 import type {Pitch} from './match.ts'
+import {earthCourt,laterite} from './laterite.ts'
+import {atlasTurf} from './atlasTurf.ts'
 import {puddles,wet,type Stadium} from './stadiums.ts'
 
 // Cartographie métrique commune avec la simulation, à une résolution moindre
@@ -19,7 +21,13 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   }
   c.fillStyle=stadium.soil;c.fillRect(0,0,c.canvas.width,c.canvas.height)
   c.translate(c.canvas.width/2,c.canvas.height/2);c.scale(px,px)
-  if(id==='naples'){
+  const earth=earthCourt(id)
+  let weather:ReturnType<typeof laterite>|undefined
+  if(earth){
+    weather=laterite(c,pitch,px,rand,earth)
+  }else if(id==='atlas'){
+    atlasTurf(c,pitch,px,rand)
+  }else if(id==='naples'){
     for(let j=-60;j<60;j++)for(let i=-60;i<60;i++){
       const x=(i+(j%2)*.5)*.57,z=j*.34
       c.fillStyle=['#675e5e','#74696b','#766b67','#706469','#826e64'][Math.floor(rand()*5)]
@@ -252,12 +260,12 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
       for(let u=0;u<3;u++)oval(x+s*.126,v+.047*(u-1),.017,.016,'#20162277')
     }
   }
-  for(let j=0;j<900;j++){
+  for(let j=0;j<(id==='atlas'?180:900);j++){
     const x=(rand()-.5)*2*X,z=(rand()-.5)*2*Z,a=rand()*tau
     oval(x,z,.12,.041,'#11203321',a)
     oval(x+.14*Math.cos(a),z+.14*Math.sin(a),.046,.036,'#11203324',a)
   }
-  const paint=id==='kribi'?'#a94827':'#fff5dfed'
+  const paint=earth?.chalk??(id==='kribi'?'#a94827':id==='atlas'?'#fffef9':'#fff5dfed')
   c.strokeStyle=paint;c.lineWidth=.102;c.strokeRect(-X,-Z,2*X,2*Z)
   line([0,-Z,0,Z],paint,.087)
   for(const [x,r] of [[0,2.9],[0,.095],[spot,.09],[-spot,.09]]){
@@ -274,6 +282,8 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   // Grain d’enrobé, de terre ou de sable. Le bruit reste fixé au terrain.
   const data=c.getImageData(0,0,c.canvas.width,c.canvas.height)
   for(let i=0;i<data.data.length;i+=4){
+    // La chaux s'effrite mais la limite réelle reste visible de bout en bout.
+    weather?.(data.data,i)
     const k=(rand()-.5)*(id==='kribi'?33:23)
     data.data[i]+=k;data.data[i+1]+=k;data.data[i+2]+=k
   }

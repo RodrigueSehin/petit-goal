@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="270" viewBox="0 0 768 270">
+<title>Parc de l’Atlas · Casablanca</title>
+<desc>La couverture souligne la longueur des gradins verts. Des mâts de projecteurs dépassent la toiture. Les motifs de mosaïque et les arcades habillent la tribune.</desc>
+<rect width="768" height="270" fill="#f7f1e1"/>
+<rect width="768" height="160" fill="#b1dbe2"/>
+<defs>
+  <g id="tower">
+    <path fill="#28483e" d="M0 90L4 3H9L14 90Z"/>
+    <path fill="#f6ebda" stroke="#29483c" stroke-width="3" d="M-15 0H29V17H-15Z"/>
+    <path stroke="#29483c" stroke-width="2" d="M-15 8h44M-5 0v17M5 0v17M15 0v17"/>
+  </g>
+  <pattern id="arc" width="39" height="38" patternUnits="userSpaceOnUse">
+    <path fill="#096146" d="M6 38V21Q5 11 19 5Q33 11 33 21V38"/>
+  </pattern>
+  <pattern id="mosaic" width="36" height="18" patternUnits="userSpaceOnUse">
+    <path fill="#f6ebda" d="M9 1l9 8-9 8-9-8zM27 1l9 8-9 8-9-8Z"/>
+    <path fill="#9b243b" d="M9 5l4 4-4 4-4-4zM27 5l4 4-4 4-4-4Z"/>
+  </pattern>
+</defs>
+<use href="#tower" x="89" y="13"/><use href="#tower" x="665" y="13"/>
+<path fill="#096146" d="M0 155V70L384 47L768 70V155"/>
+<path fill="#349573" d="M0 103H768V110H0ZM0 90H768V95H0ZM0 77H768V82H0Z"/>
+<path fill="#f6ebda" d="M20 115L68 57H80L40 115ZM166 115L194 57H205L186 115ZM314 115L320 57H333L334 115ZM454 115L448 57H435L434 115ZM602 115L574 57H563L582 115ZM748 115L700 57H688L728 115ZM0 114H768V155H0Z"/>
+<path fill="url(#arc)" d="M0 114H768V152H0Z"/>
+<path fill="#163e38" d="M0 43L384 31L768 43V68L384 57L0 68Z"/>
+<path fill="#f6ebda" d="M0 31L384 24L768 31V44L384 38L0 44Z"/>
+<path fill="url(#mosaic)" d="M0 102H768V118H0Z" transform="translate(0 0)"/>
+<path fill="#183535" d="M343 43H425V81H343Z"/>
+<path fill="#e4d493" d="M356 51h17v22H356zM395 51h17v22h-17Z"/>
+<path fill="#183535" d="M361 56h7v12h-7zM400 56h7v12h-7Z"/>
+<path stroke="#f6ebda" stroke-width="3" d="M382 59h4m-4 7h4"/>
+<path stroke="#274f41" stroke-width="2" d="M211 30V6m343 24V6"/>
+<path fill="#9b243b" d="M211 6l34 7-34 6zM554 6l34 7-34 6z"/>
+<path fill="#237047" d="M0 158H768V220H0Z"/>
+<path fill="#389059" d="M62 211l63-45h66l-48 45zM225 211l31-45h65l-14 45zM384 211v-45h67l15 45zM548 211l-32-45h66l47 45z"/>
+<g stroke="#fffade" stroke-width="2" fill="none">
+  <path d="M62 211L125 166H643L706 211Z M384 166V211 M104 181H171L158 195H84 M664 181H597L610 195H684"/>
+  <ellipse cx="384" cy="186.5" rx="45" ry="10.5"/>
+</g>
+<g font-family="monospace" font-size="18" fill="#1c2636">
+  <rect x="12" y="234" width="58" height="21" fill="#237047"/><text x="80" y="251">#237047</text>
+  <rect x="204" y="234" width="58" height="21" fill="#096146"/><text x="272" y="251">#096146</text>
+  <rect x="396" y="234" width="58" height="21" fill="#f6ebda"/><text x="464" y="251">#f6ebda</text>
+  <rect x="588" y="234" width="58" height="21" fill="#9b243b"/><text x="656" y="251">#9b243b</text>
+</g>
+</svg>

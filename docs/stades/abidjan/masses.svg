@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="270" viewBox="0 0 768 270">
+<title>Le Maquis · Abidjan</title>
+<desc>Le maquis ouvert laisse voir le gril et les tabourets. Les parasols et les guirlandes ponctuent le bord de la lagune. Un pont et les silhouettes des tours dessinent la rive opposée.</desc>
+<rect width="768" height="270" fill="#f7f1e1"/>
+<rect width="768" height="160" fill="#ffca96"/>
+<defs>
+  <g id="shade">
+    <path stroke="#513b38" stroke-width="4" d="M0 0V-67"/>
+    <path fill="#ea9845" d="M-49-44L0-67L49-44v9H-49Z"/>
+    <path fill="#f8d595" d="M-33-44L0-67L-14-44v9h-19ZM32-44L0-67L13-44v9h19Z"/>
+    <path fill="#6946b9" d="M-31-19h17v5h-17zm45 0h17v5H14z"/>
+    <path stroke="#513b38" stroke-width="3" d="M-28-15V0M-16-15V0M28-15V0M16-15V0"/>
+  </g>
+  <g id="palm">
+    <path stroke="#774f37" fill="none" stroke-width="6" d="M0 0Q-10-69 8-106"/>
+    <path fill="#22584e" d="M7-106Q-35-135-49-98Q-12-115 7-106Q-38-111-30-75Q-16-98 7-106Q43-104 49-79Q54-117 7-106Q39-123 58-107Q42-141 7-106Q32-150-6-130Q10-128 7-106"/>
+  </g>
+</defs>
+<path fill="#bb8980" d="M0 105V78h190V46h36v20h38V30h23v39h51V52h46v25h22V46h36v34h28V62h40V31h31V19h16v61h42V58h80v21h89v37Z"/>
+<path fill="#926972" d="M0 120V95h224V83h48V62h34v26h42V75h75v15h58V45h20v42h27V70h36v26h41V70h65v14h98v29Z"/>
+<path fill="#308272" d="M0 98H768V153H0Z"/>
+<path stroke="#f8d595" stroke-width="2" d="M345 127h61m22-10h62m75 12h69m-403 3h65m14-10h21"/>
+<path fill="none" stroke="#634353" stroke-width="6" d="M206 93L474 89L741 96M319 91v23m55-23v19m54-22v24m58-20v20m51-20v19m52-19v20"/>
+<path fill="#513b38" d="M400 124l7 5h42l9-7Z"/><path fill="#e7bd80" d="M410 123v-6h29l6 6Z"/>
+<path fill="#b66d3b" d="M0 139H768V163H0Z"/>
+<path fill="#432d34" d="M0 149V80h253v69Z"/>
+<path fill="#9a492a" d="M0 48h224l45 36H0Z"/><path fill="#ea9845" d="M0 79h269v9H0Z"/>
+<path fill="#73513c" d="M0 130h184v24H0zM27 80h9v71h-9zm206 0h9v71h-9Z"/>
+<path stroke="#ecaf8a" fill="none" stroke-width="2" d="M0 91Q130 124 272 89"/>
+<g fill="#fff2b5"><circle cx="28" cy="100" r="4"/><circle cx="75" cy="108" r="4"/><circle cx="122" cy="111" r="4"/><circle cx="171" cy="109" r="4"/><circle cx="209" cy="105" r="4"/><circle cx="252" cy="96" r="4"/></g>
+<use href="#palm" x="659" y="154"/><use href="#palm" transform="translate(731 143) scale(.76)"/>
+<use href="#shade" x="218" y="157"/><use href="#shade" x="324" y="157"/><use href="#shade" x="600" y="157"/>
+<path fill="#a96638" d="M0 158H768V220H0Z"/>
+
+<g stroke="#fffade" stroke-width="2" fill="none">
+  <path d="M62 211L125 166H643L706 211Z M384 166V211 M104 181H171L158 195H84 M664 181H597L610 195H684"/>
+  <ellipse cx="384" cy="186.5" rx="45" ry="10.5"/>
+</g>
+<g font-family="monospace" font-size="18" fill="#1c2636">
+  <rect x="12" y="234" width="58" height="21" fill="#a96638"/><text x="80" y="251">#a96638</text>
+  <rect x="204" y="234" width="58" height="21" fill="#ea9845"/><text x="272" y="251">#ea9845</text>
+  <rect x="396" y="234" width="58" height="21" fill="#308272"/><text x="464" y="251">#308272</text>
+  <rect x="588" y="234" width="58" height="21" fill="#6946b9"/><text x="656" y="251">#6946b9</text>
+</g>
+</svg>

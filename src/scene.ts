@@ -1,5 +1,5 @@
 import {bi} from './i18n.ts'
-import {gate,routes} from './traffic.ts'
+import {gate,routesFor} from './traffic.ts'
 import {pickupPose} from './pickupPose.ts'
 import {overhead,TOP} from './camera.ts'
 import {trickPose} from './trickPose'
@@ -733,13 +733,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.camera!.worldToScreen(pos,projected)
     listenFrom(cam.getPosition(),cam.right)
     if(import.meta.env.DEV&&document.body.hasAttribute('data-routes')){
+      const routes=routesFor(m.stadium.id,!m.hasKeepers)
       const overlay=flare
       if(overlay){
         overlay.save()
-        overlay.fillStyle='#08252cea';overlay.fillRect(8,83,314,30+19*routes[m.stadium.id].length)
+        overlay.fillStyle='#08252cea';overlay.fillRect(8,83,314,30+19*routes.length)
         overlay.font='bold 12px system-ui';overlay.fillStyle='#ffdd45'
         overlay.fillText('F8   •   −160 m                  0                  +160 m',17,100)
-        for(const [index,r] of routes[m.stadium.id].entries()){
+        for(const [index,r] of routes.entries()){
           const y=112+index*19
           overlay.fillStyle='#ffe66d';overlay.fillRect(23,y,280,1)
           overlay.fillRect(20,y-3,6,7);overlay.fillRect(301,y-3,6,7)
@@ -747,7 +748,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
         }
         overlay.restore()
       }
-      for(const r of routes[m.stadium.id]){
+      for(const r of routes){
         const color=new pc.Color(1,.93,.09)
         for(const side of [-1,1]){
           const z=r.path+side*r.radius
@@ -848,9 +849,14 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lostBall.enabled=players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
     for(const shadow of shadows)shadow.enabled=false
     frames.enabled=true
+    netMotion(match.goalHalfWidth,match.crossbar,0,0,0,0,0,0)
     const width=Math.min(1,2*canvas.height/canvas.width),height=canvas.width*width/(2*canvas.height)
     cam.camera!.rect=new pc.Vec4((1-width)/2,(1-height)/2,width,height)
-    if(match.stadium.id==='chezln'){
+    if(match.stadium.id==='quartier'){
+      cam.camera!.fov=40
+      cam.setPosition(5.1,3.85,6.2)
+      cam.lookAt(-1.4,1.12,-10)
+    }else if(match.stadium.id==='chezln'){
       // Depuis le rond central, garder la terrasse et les collines au-dessus de l'enseigne.
       cam.camera!.fov=34
       cam.setPosition(5.4,3.8,small?3.5:5)

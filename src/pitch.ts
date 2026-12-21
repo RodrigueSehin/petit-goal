@@ -2,16 +2,18 @@ import * as pc from 'playcanvas'
 import {footprint} from './sole'
 import type {Shadow} from './fabric'
 import { paintCourt } from './stadiumFloor'
+import { dust, earthCourt } from './laterite'
+import { blades } from './atlasTurf'
 import { stadiumById,type HomeBackdrop,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
 import { PITCH, SMALL_PITCH, type Pitch } from './match'
 
 // Toutes les textures sont dessinées localement. Même graine à chaque match.
-function painter(w: number, h = w) {
+function painter(w: number, h = w, readPixels = false) {
   const c=document.createElement('canvas')
   c.width=w; c.height=h
-  return c.getContext('2d')!
+  return c.getContext('2d',readPixels?{willReadFrequently:true}:undefined)!
 }
 function texture(app: pc.Application, ctx:CanvasRenderingContext2D) {
   const {width,height}=ctx.canvas
@@ -62,6 +64,10 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
   // Un seul emplacement GPU pour les autres revêtements.
   const coating=mat('#ffffff')
   const court=obj('plane',coating,0,0,0,2560/PX,1,1536/PX)
+  let gravel:pc.Texture|undefined,grass:pc.Texture|undefined
+  coating.diffuseDetailMapTiling.set(25,15)
+  coating.diffuseDetailMode=pc.DETAILMODE_OVERLAY
+  const wraps:pc.Entity[]=[]
   let key=''
   function updateGrass(clock:number,small=false,id:StadiumId=home.id){
     const next=id+Number(small)
@@ -70,16 +76,30 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
       key=next
       soil.diffuse.fromString(style.soil);soil.update()
       bar.diffuse.fromString(style.post)
-      bar.emissive.set(id==='douala'?.05:.31,id==='douala'?.024:.31,id==='douala'?.009:.30)
-      bar.update()
       mesh.diffuse.fromString(style.net)
-      mesh.emissive.set(id==='douala'?0:.41,.412,id==='douala'?.095:.395)
-      mesh.update()
-      bands.diffuse.fromString(id==='biyem'?'#18664e':id==='douala'?'#eee1a7':style.color)
-      bands.update()
+      // Des liens de ruban et un filet couleur ficelle dans les cours de quartier.
+      // Un changement de stade ne redimensionne pas toujours les cages.
+      const earth=earthCourt(id)
+      for(const wrap of wraps)wrap.enabled=!small||!!earth||id==='atlas'
+      if(earth){
+        bar.emissive.set(.24,.19,.13)
+        mesh.emissive.set(.18,.13,.08)
+        bands.diffuse.fromString(earth.wrap)
+      }else if(id==='atlas'){
+        bar.emissive.set(.35,.35,.35)
+        mesh.emissive.set(.43,.45,.46)
+        bands.diffuse.fromString('#0e7446')
+      }else{
+        bar.emissive.set(id==='douala'?.05:.31,id==='douala'?.024:.31,id==='douala'?.009:.30)
+        mesh.emissive.set(id==='douala'?0:.41,.412,id==='douala'?.095:.395)
+        bands.diffuse.fromString(id==='biyem'?'#18664e':id==='douala'?'#eee1a7':style.color)
+      }
+      bar.update();mesh.update();bands.update()
       court.enabled=id!=='biyem'
       const old=coating.diffuseMap
-      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1280,768),small?SMALL_PITCH:PITCH,style,PX/2)):null
+      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1280,768,!!earth||id==='atlas'),small?SMALL_PITCH:PITCH,style,PX/2)):null
+      coating.diffuseDetailMap=earth?(gravel??=texture(app,dust(painter(256)))):
+        id==='atlas'?(grass??=texture(app,blades(painter(256)))):null
       coating.update()
       old?.destroy()
     }
@@ -134,6 +154,7 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
       edge,front:tube(hinge,bar,true),back:tube(support),base:tube(support,bar,true),
       tape:[tube(hinge,bands),tube(hinge,bands)]
     }))
+    for(const p of posts)wraps.push(...p.tape)
     const frontBar=tube(hinge,bar,true),backBar=tube(support),baseBar=tube(support,bar,true)
     baseBar.setLocalEulerAngles(90,0,0)
     frontBar.setLocalEulerAngles(90,0,0)
@@ -162,7 +183,6 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
         const brace=small?.027:.043
         back.setLocalScale(brace,Math.hypot(foot-top,h),brace)
         tape.forEach((mark,i)=>{
-          mark.enabled=!small
           mark.setLocalPosition(0,h*(i?.84:.12),edge*w)
           mark.setLocalScale(diameter+.004,h*.105,diameter+.004)
         })

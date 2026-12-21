@@ -1,3 +1,4 @@
+import {gallery} from './awayFacades.ts'
 import { Scenery, type XYZ } from './scenery.ts'
 import type {Foliage} from './stadiumFoliage.ts'
 import type { StadiumId } from './stadiums.ts'
@@ -5,6 +6,11 @@ import type { StadiumId } from './stadiums.ts'
 const iron=0x26344a,cream=0xffedc8,amber=0xffbc44
 const {sin,cos,PI}=Math
 const walls:Record<StadiumId,number[]>={
+  rose:[0xda7358,0xffab86,0xe68785,0xffd581],
+  dakar:[0xe9c28b,0xcd9053,0xf4deaa,0xe6a567],
+  abidjan:[0xea9845,0x308272,0xba5c38],
+  atlas:[0x096146,0x447e6c,0x9b243b],
+  quartier:[0xe8a150,0x358d85,0xd36443,0xffd58d,0x988176,0x56a8b0],
   chezln:[0xe59559,0x60afa0,0xebb778,0xd16142,0xf4d6a1],
   biyem:[],douala:[0xc76143,0xf6c85c,0x7ab495,0xeba760],dschang:[0xb45f41,0xe5c78b,0xf3945b],
   kribi:[0xd18549],paris:[0xd4c3b1,0xf1dbaf,0xf5d5b8],rio:[0x009897,0xcb4027,0xf5a311,0xd78c39,0x9d4c88,0x2478bd,0xf27235],
@@ -23,6 +29,47 @@ export function facade(g:Scenery,lights:Scenery,id:StadiumId,j:number,w:number,l
   }
   // Les baies partagent un vitrage. Chaque typologie a son propre volume,
   // sa profondeur, sa couverture et sa distribution verticale.
+  if(id==='rose'||id==='dakar'||id==='abidjan'||id==='atlas')return gallery(g,lights,id,base,w,levels,j)
+  if(id==='quartier'){
+    const h=levels*2.86+.09*(j%3),shutter=[0x166f69,0xaf4e35,0x396283,0x395047][j%4]
+    g.box(0,h/2,-2.35,w,h,4.7,base)
+    g.panel(0,.31,.015,w,.61,j%2?0x995035:0x755248)
+    // Tôles dépareillées, faîtage en retrait et débord au-dessus du perron.
+    const roof=[0x996052,0xaa6854,0x879497,0x6d838c,0x955745,0xbb754f]
+    const pitch=(x:number,t:number):XYZ=>[x,h+.06+t*.85,1.04-t*3.34]
+    const count=Math.ceil(w/.72),width=(w+.54)/count
+    for(let i=0;i<count;i++){
+      const l=-r-.27+i*width,b=l+width,c=roof[(j+(i%4===0?1:0))%6]
+      g.face(c,pitch(l,0),pitch(b,0),pitch(b,1),pitch(l,1))
+      g.face(0xd2aa89,[l,h+.08,1.05],[l+.036,h+.08,1.05],[l+.036,h+.93,-2.3],[l,h+.93,-2.3])
+    }
+    g.face(roof[j%6],pitch(-r-.27,1),pitch(r+.27,1),[r+.27,h,-5],[-r-.27,h,-5])
+    g.box(0,h,1.03,w+.54,.115,.09,0x733e2b)
+    for(const s of [-1,1]){
+      g.face(base,[s*r,h,0],[s*r,h,-4.7],[s*r,h+.88,-2.3])
+      g.box(s*(r-.19),h/2,.83,.13,h,.13,0x895035)
+    }
+    for(let n=0;n<levels;n++){
+      const y=2.86*n
+      g.panel(0,y+1.09,.034,1.3,2.19,0x422d2b)
+      g.panel(.14,y+1.035,.04,.94,2.07,shutter)
+      for(const s of [-1,1]){
+        const x=s*.57*r
+        g.panel(x,y+1.47,.02,1.46,1.29,0xffda9e)
+        g.panel(x,y+1.47,.035,1.31,1.12,0x302b32)
+        for(let k=0;k<5;k++)g.panel(x,y+1.045+k*.208,.052,1.26,.129,shutter)
+        g.panel(x,y+1.47,.062,.059,1.11,0x533732)
+      }
+      if(n){
+        g.box(0,y,.43,w+.09,.14,1.16,0xb88663)
+        g.panel(0,y+.9,1.03,w,.11,0x503531)
+        for(let a=-r+.27;a<r;a+=.32)g.panel(a,y+.48,1.03,.063,.82,0x654138)
+      }
+    }
+    // Aérations et petits endroits où l'enduit a sauté.
+    for(let k=-2;k<=2;k++)g.panel(k*.34,h-.33,.02,.23,.15,0x684437)
+    for(let k=0;k<6;k++)g.panel((j%2?1:-1)*(r-.28-.42*(k%3)-.16*(k%2)),.7+.19*(k%2),.023,.39,.168,k%2?0xb86342:0xb45235)
+  }
   if(id==='chezln'){
     const h=levels*2.58
     g.box(0,h/2,-2,w,h,4,base)

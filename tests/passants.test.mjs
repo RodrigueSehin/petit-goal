@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
-import {gate,routes,locateTraffic} from '../src/traffic.ts'
+import {gate,routesFor,locateTraffic} from '../src/traffic.ts'
 import {STADIUMS} from '../src/stadiums.ts'
 import {buildTown} from '../src/stadiumTown.ts'
 import {localPeople} from '../src/extras.ts'
@@ -16,7 +16,7 @@ test('Tous les quartiers et deux formats, balayage sur les triangles des édific
   try{
     for(const venue of STADIUMS)for(const small of [false,true]){
       const town=buildTown(app,venue,small)
-      for(const r of routes[venue.id]){
+      for(const r of routesFor(venue.id,small)){
         assert.ok(Math.abs(r.path)-r.radius>12)
         for(const a of localPeople(town.root)){
           if(a.role==='wall'||a.role==='vendor'||a.y>2)
@@ -44,11 +44,12 @@ test('Tous les quartiers et deux formats, balayage sur les triangles des édific
   }finally{app.destroy()}
 })
 test('30 minutes par stade, 120 Hz, voies disjointes, portes au-delà du plan de coupe',()=>{
-  for(const {id} of STADIUMS){
-    for(const [i,r] of routes[id].entries()){
+  for(const {id} of STADIUMS)for(const small of [true,false]){
+    const routes=routesFor(id,small)
+    for(const [i,r] of routes.entries()){
       const minVisibleDistance=gate-r.length-40
       assert.ok(minVisibleDistance>100)
-      for(const other of routes[id].slice(0,i))assert.ok(r.y>other.y+other.height||other.y>r.y+r.height||Math.abs(r.path-other.path)>r.radius+other.radius,id+' '+r.label)
+      for(const other of routes.slice(0,i))assert.ok(r.y>other.y+other.height||other.y>r.y+r.height||Math.abs(r.path-other.path)>r.radius+other.radius,id+' '+r.label)
       const speed={walk:[1,1.5],cycle:[3,6],moto:[6,12],scooter:[6,12]}[r.kind]
       if(speed)assert.ok(r.speed>=speed[0]&&r.speed<=speed[1])
       let last=locateTraffic(r,0).x

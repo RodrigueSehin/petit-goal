@@ -1,10 +1,23 @@
-# Les onze terrains de Petit Goal
+# Les seize terrains de Petit Goal
+
+[Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Goal. La [planche de repérage](quartier/README.md) présente son implantation.
 
 [Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
 
+## Quatre terrains de club
+
+| Terrain | Club résident | Surface | Étude visuelle |
+|---|---|---|---|
+| [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Yaoundé](rose/README.md) |
+| [La Cour des Sables](dakar.md) | Les Sables de Dakar | Sable tassé | [Dakar](dakar/README.md) |
+| [Le Maquis](abidjan.md) | Les Éclats d’Abidjan | Terre fauve | [Abidjan](abidjan/README.md) |
+| [Parc de l’Atlas](atlas.md) | Atlas Casablanca | Pelouse striée | [Casablanca](atlas/README.md) |
+
+Les trois premiers terrains gardent une allée derrière les supporters pour le passage d’un chien. À Casablanca, les gradins occupent le fond. Les quatre rues en contrechamp séparent les véhicules des piétons.
+
 ## Version 0.9
 
-Les [dimensions des cages et les dégagements](../buts.md) couvrent les deux extrémités des onze terrains. Les [films de rue](../renders/passants) distinguent la vue en match et la desserte des véhicules. Les fiches par ville décrivent les trajets retenus. On retrouve aussi dans chaque quartier [les répliques du public](../sons.md) et [les remises en jeu](../ramassage.md).
+Les [dimensions des cages et les dégagements](../buts.md) couvrent les deux extrémités des seize terrains. Les [films de rue](../renders/passants) distinguent la vue en match et la desserte des véhicules. Les fiches par ville décrivent les trajets retenus. On retrouve aussi dans chaque quartier [les répliques du public](../sons.md) et [les remises en jeu](../ramassage.md).
 
 ## Inventaire de la version 0.8
 

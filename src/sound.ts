@@ -1,5 +1,5 @@
 import {openingCall} from './cup/atmosphere.ts'
-import {streetClock,streetNoise,routes,locateTraffic} from './traffic.ts'
+import {streetClock,streetNoise,routesFor,locateTraffic} from './traffic.ts'
 import { steps, prints } from './sole.ts'
 import { appuis } from './vfx/familles/jeu-appuis.ts'
 import { wet } from './stadiums.ts'
@@ -447,7 +447,7 @@ export class Sound {
     const prev=this.lastStreet
     this.lastStreet=time
     if(prev<0||time-prev>.4||!this.mix.effects)return
-    for(const r of routes[m.stadium.id]){
+    for(const r of routesFor(m.stadium.id,!m.hasKeepers)){
       const [hz,volume]=streetNoise(r.kind)
       if(!volume)continue
       const {x,z}=locateTraffic(r,time)

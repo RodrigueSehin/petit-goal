@@ -9,7 +9,7 @@ type Profile = {
 }
 export const STADIUMS = [
   {id:'biyem',name:'Chez Mado',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Latérite et herbe',
-   get description(){return bi('Au pied des manguiers de Biyem-Assi.','Under the mango trees of Biyem-Assi.')},get home(){return bi('Mboms et Têtus','Mboms and Têtus')},color:'#258974',
+   get description(){return bi('Au pied des manguiers de Biyem-Assi.','Under the mango trees of Biyem-Assi.')},home:'Les Têtus du Carrefour',color:'#258974',
    a:.30,b:1.7,rebound:.46,run:1,fence:0,post:'#fff7df',net:'#fffde9',soil:'#b57748',light:'#ffe2b6',elevation:48,dusk:0},
   {id:'douala',name:'Camp TSF',city:'Douala',get country(){return bi('Cameroun','Cameroon')},surface:'Terre humide',
    get description(){return bi('Les flaques freinent les joueurs et le ballon.','Puddles slow down players and the ball.')},home:'Les Sans-Frein de New Bell',color:'#cb543b',
@@ -40,22 +40,45 @@ export const STADIUMS = [
    a:.28,b:1.56,rebound:.49,run:1,fence:0,post:'#ffedf7',net:'#ffbadd',soil:'#176c74',light:'#fdbedf',elevation:33,dusk:.68},
   {id:'chezln',name:'Chez LN',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Herbe rase',
    get description(){return bi('Sur les hauteurs, devant l’atelier et sa terrasse.','On the hillside, below the studio terrace.')},
-   get home(){return bi('Terrain libre','Open pitch')},color:'#078b84',
-   a:.29,b:1.52,rebound:.48,run:1,fence:0,post:'#54e3ce',net:'#fff3cb',soil:'#408456',light:'#ffd79b',elevation:36,dusk:.12}
+   home:'Les Mboms du Bloc',color:'#078b84',
+   a:.29,b:1.52,rebound:.48,run:1,fence:0,post:'#54e3ce',net:'#fff3cb',soil:'#408456',light:'#ffd79b',elevation:36,dusk:.12},
+  {id:'quartier',name:'Le Terrain Rouge',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Terre battue',
+   get description(){return bi('Motos et chiens en bord de touche.','Motorcycles and dogs along the touchline.')},
+   home:'Inter',color:'#c05b30',
+   a:.30,b:1.7,rebound:.46,run:1,fence:0,post:'#f3e3bf',net:'#c7ab86',soil:'#b35d38',light:'#ffe0b8',elevation:40,dusk:.08},
+  {id:'rose',name:'Rue des Flamboyants',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Terre ocre',
+   get description(){return bi('Une cour bordée de fleurs et de galeries.','A courtyard framed by blossoms and verandas.')},
+   home:'Rose',color:'#b64a66',
+   a:.32,b:1.64,rebound:.44,run:1,fence:0,post:'#fff2d9',net:'#e0b796',soil:'#b4644d',light:'#ffdcac',elevation:43,dusk:.16},
+  {id:'dakar',name:'La Cour des Sables',city:'Dakar',get country(){return bi('Sénégal','Senegal')},surface:'Sable tassé',
+   get description(){return bi('Le vent du large entre les pirogues.','A sea breeze between the fishing boats.')},
+   home:'Les Sables de Dakar',color:'#bf812c',
+   a:.41,b:1.84,rebound:.37,run:.97,fence:0,post:'#fff9e7',net:'#a97850',soil:'#cca35c',light:'#ffe5b0',elevation:47,dusk:.07},
+  {id:'abidjan',name:'Le Maquis',city:'Abidjan',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre fauve',
+   get description(){return bi('Grillades et palmiers au bord de la lagune.','Grills and palms by the lagoon.')},
+   home:'Les Éclats d’Abidjan',color:'#825288',
+   a:.31,b:1.74,rebound:.45,run:1,fence:0,post:'#f3dfbb',net:'#c9a17a',soil:'#a96638',light:'#ffdaa9',elevation:36,dusk:.19},
+  {id:'atlas',name:'Parc de l’Atlas',city:'Casablanca',get country(){return bi('Maroc','Morocco')},surface:'Pelouse striée',
+   get description(){return bi('Tribunes couvertes et mosaïques vertes.','Covered stands and green mosaics.')},
+   home:'Atlas Casablanca',color:'#0e7446',
+   a:.275,b:1.48,rebound:.49,run:1,fence:0,post:'#ffffff',net:'#eaf9ff',soil:'#237047',light:'#fff4de',elevation:52,dusk:.04}
 ] as const satisfies readonly Profile[]
 export type StadiumId=typeof STADIUMS[number]['id']
+export const isStreetPitch=(id:StadiumId)=>id==='quartier'||id==='rose'||id==='dakar'||id==='abidjan'
 export type Stadium=typeof STADIUMS[number]
 // L’ordre de STADIUMS sert au réseau. L’affiche initiale reste chez LN.
 export const HOME_STADIUM=STADIUMS.find(s=>s.id==='chezln')!
+export const MINI_STADIUM=STADIUMS.find(s=>s.id==='quartier')!
 export function chooseHomeBackdrop(draw:number){
   return draw<.5?HOME_STADIUM:STADIUMS.find(s=>s.id==='biyem')!
 }
 export type HomeBackdrop=ReturnType<typeof chooseHomeBackdrop>
 // Les tirs au but reconnaissent encore la terre et le sable par leur nom d’origine.
 const surfaces:Record<Stadium['surface'],string>={
+  'Terre ocre':'Ochre clay','Sable tassé':'Packed sand','Terre fauve':'Tawny earth','Pelouse striée':'Striped grass',
   'Latérite et herbe':'Red earth and grass','Terre humide':'Wet dirt','Herbe rase':'Short grass',
   Sable:'Sand',Bitume:'Asphalt',Béton:'Concrete',Pavés:'Cobblestones','Terre sèche':'Dry dirt',
-  'Béton en cage':'Fenced concrete court','Gazon synthétique':'Artificial turf'
+  'Béton en cage':'Fenced concrete court','Gazon synthétique':'Artificial turf','Terre battue':'Packed red earth'
 }
 export const surfaceLabel=(surface:Stadium['surface'])=>english?surfaces[surface]:surface
 export function stadiumById(id?:string):Stadium {
