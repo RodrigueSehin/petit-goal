@@ -43,7 +43,7 @@ try {
     await page.click('#cup')
     await page.waitForFunction(()=>document.querySelector('.cupHero img')?.naturalWidth>0)
     await page.click('[data-act="draw"]')
-    assert.equal(await page.locator('.cupGame').count(),7)
+    assert.equal(await page.locator('.cupGame').count(),15)
     await page.click('#cupDesk [data-act="back"]')
     const rule=page.locator('#rule'),next=page.locator('#rules [data-step="1"]')
     assert.equal(await rule.textContent(),'La Santé')

@@ -151,7 +151,7 @@ export class Victory{
     ctx.font=`${size*.043}px Anton`;ctx.fillStyle='#fff8dc'
     ctx.fillText(squads[this.cup.team].name.toUpperCase(),w/2,h*.91,w*.92)
     ctx.fillStyle='#7bf4d8';ctx.font=`bold ${size*.032}px "Barlow Condensed"`
-    const final=this.cup.rounds[2][0]
+    const final=this.cup.rounds.at(-1)![0]
     const fromHome=(s:number[])=>final.a===this.cup.team?s.join(' – '):s[1]+' – '+s[0]
     const score=fromHome(final.score!)+(final.pens?' ('+fromHome(final.pens)+')':'')
     ctx.fillText('PETIT GOAL   ★   '+bi('COUPE DES QUARTIERS','NEIGHBOURHOOD CUP')+'   ·   '+bi('FINALE ','FINAL ')+score,w/2,h*.962,w*.96)

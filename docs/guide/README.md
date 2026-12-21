@@ -18,7 +18,7 @@ Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque éq
 
 **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
-**[Coupe des Quartiers](../coupe.md)** lance un tournoi solo à huit équipes. Choisis ton club, le jeu tire sept adversaires et sept stades différents. Trois victoires te mènent au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
+**[Coupe des Quartiers](../coupe.md)** réunit les seize équipes dans un tournoi solo. Choisis ton club, puis lance le tirage au sort. Les quinze matchs ont chacun leur terrain. Quatre victoires te mènent des huitièmes de finale au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
 
 Pour un face-à-face, choisis **Deux joueurs** à côté de **Jouer**.
 

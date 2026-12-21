@@ -38,8 +38,8 @@ function suddenDeath(round,seed){
   return m
 }
 
-test('Coupe · la 11e paire départage les trois tours, dans les deux ordres de tir',()=>{
-  for(const round of [0,1,2]){
+test('Coupe · la 11e paire départage les quatre tours, dans les deux ordres de tir',()=>{
+  for(const round of [0,1,2,3]){
     const first=new Set()
     for(const seed of [12,12345]){
       const m=suddenDeath(round,seed)
@@ -65,7 +65,7 @@ test('La Santé hors coupe · l’égalité après dix paires termine toujours l
 })
 
 test('Coupe · les buts et passes décisives au-delà des six temps forts comptent, les buts contre son camp restent collectifs',()=>{
-  const m=game(2)
+  const m=game(3)
   // Rejouer la passe et la réception, puis faire franchir la ligne au ballon.
   function goal(player,team,sender){
     m.kickoffPending=false
@@ -122,9 +122,9 @@ test('Coupe · crépuscule stable en demi-finale, nuit en finale, retour au jour
 })
 
 test('Coupe · gradins et appels du public progressent à chaque tour dans chaque stade',()=>{
-  const matches=[game(0),game(1),game(2)]
-  assert.deepEqual(matches.map(audienceSize),[18,27,36])
-  assert.deepEqual(matches.map(openingCall),['Allez le quartier !','On veut la finale !','C’est la finale hein !'])
+  const matches=[game(0),game(1),game(2),game(3)]
+  assert.deepEqual(matches.map(audienceSize),[12,18,27,36])
+  assert.deepEqual(matches.map(openingCall),['On est ensemble !','Allez le quartier !','On veut la finale !','C’est la finale hein !'])
   assert.equal(audienceSize(game()),36)
   assert.equal(openingCall(game()),'')
   for(const {id} of STADIUMS){

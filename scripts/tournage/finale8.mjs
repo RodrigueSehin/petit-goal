@@ -8,7 +8,7 @@ const lieux=[
 ]
 const score={time:177.3,elapsed:21276,score:[1,1]}
 const duel={
-  section:'final',teams:[0,2],cupRound:2,seed:311,stadium:'chezln',light:'dusk',actor:0,start:[0,-2],
+  section:'final',teams:[0,2],cupRound:3,seed:311,stadium:'chezln',light:'dusk',actor:0,start:[0,-2],
   state:score,put:{3:{x:-3,z:-6},4:{x:0,z:8},7:{x:-2,z:8}},
   keys:[[0,320,{x:1,sprint:true}],[158,159,{shoot:true}],[158,228,{shootHeld:true}],[227,228,{z:1}]]
 }

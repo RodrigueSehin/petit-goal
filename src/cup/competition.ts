@@ -1,4 +1,4 @@
-import {squads} from '../squads.ts'
+import {squads,techniqueClub} from '../squads.ts'
 import {catalog} from '../specials/catalog.ts'
 import {STADIUMS,stadiumById,type StadiumId} from '../stadiums.ts'
 import {verdict} from '../shootout/series.ts'
@@ -38,14 +38,18 @@ const validStats=(s:Stats,gf:number)=>counts(s.goals)&&counts(s.assists)&&counts
 function draw<T>(pool:T[],size:number,random:()=>number){
   return Array.from({length:size},()=>pool.splice(Math.floor(random()*pool.length),1)[0])
 }
+const roundSizes=[8,4,2,1]
+const teamCount=roundSizes[0]*2
+// Les coupes à huit équipes déjà commencées reprennent en quarts (étape 1).
+export const cupStage=(cup:Cup,round=cup.round)=>roundSizes.length-cup.rounds.length+round
+
 export function drawCup(book:CupBook,team:number,difficulty:Cup['difficulty'],random=Math.random):CupBook{
   if(!club(team)||![0,1,2].includes(difficulty))throw new RangeError('Tirage invalide')
-  const teams=draw(squads.map(s=>s.id).filter(id=>id!==team),7,random)
-  teams.splice(Math.floor(random()*8),0,team)
-  const quarters=Array.from({length:4},(_,i)=>emptyGame(teams[i*2],teams[i*2+1]))
+  const teams=draw(squads.map(s=>s.id).filter(id=>id!==team),teamCount-1,random)
+  teams.splice(Math.floor(random()*teamCount),0,team)
   const cup:Cup={team,difficulty,round:0,champion:null,
-    stadiums:draw(STADIUMS.map(s=>s.id),7,random),
-    rounds:[quarters,[emptyGame(),emptyGame()],[emptyGame()]],
+    stadiums:draw(STADIUMS.map(s=>s.id),teamCount-1,random),
+    rounds:roundSizes.map((count,r)=>Array.from({length:count},(_,i)=>r?emptyGame():emptyGame(teams[i*2],teams[i*2+1]))),
     gf:0,ga:0,goals:zero(),assists:zero(),points:zero(),saves:0}
   const records={...book.records,entries:book.records.entries+1}
   if(book.cup?.champion===null)records.streak=0
@@ -57,9 +61,10 @@ export function currentGame(cup:Cup){
   return cup.rounds[cup.round].find(g=>g.a===cup.team||g.b===cup.team)??null
 }
 
-// L’ordre des sept terrains suit les quatre quarts, les deux demies et la finale.
+// Le tableau stocke les terrains dans l’ordre des rencontres, tour par tour.
 export function cupStadium(cup:Cup,round:number,g:CupGame):StadiumId{
-  return cup.stadiums[[0,4,6][round]+cup.rounds[round].indexOf(g)]
+  const first=cup.rounds.slice(0,round).reduce((sum,games)=>sum+games.length,0)
+  return cup.stadiums[first+cup.rounds[round].indexOf(g)]
 }
 
 function validScore({score,pens}:Score){
@@ -88,7 +93,7 @@ function shootout(random:()=>number):Pair{
 
 // Pas de classement fixe des clubs. Le terrain et le profil des spéciales
 // modulent les occasions de chaque camp selon les mêmes règles.
-const styles=squads.map(s=>catalog.filter(move=>move.team===s.id).map(move=>move.kind))
+const styles=squads.map(s=>catalog.filter(move=>move.team===techniqueClub(s.id)).map(move=>move.kind))
 function simulate(game:CupGame,id:StadiumId,random:()=>number):Score{
   const ground=stadiumById(id)
   function attack(team:number,opponent:number){
@@ -124,10 +129,11 @@ export function advanceCup(book:CupBook,result:CupResult,random=Math.random):Cup
     goals:book.records.goals.map((v,i)=>i===cup.team?add(v,result.goals):v)}
   records.bestStreak=Math.max(records.streak,records.bestStreak)
   // Une défaite clôt aussi les tours restants pour attribuer la coupe.
-  for(let r=old.round;r<3;r++){
+  const final=old.rounds.length-1
+  for(let r=old.round;r<=final;r++){
     const games=cup.rounds[r].map(g=>g===mine?played:finish(g,simulate(g,cupStadium(cup,r,g),random)))
     cup.rounds[r]=games
-    if(r===2){
+    if(r===final){
       cup.champion=games[0].winner
       if(won){
         records.wins++
@@ -139,7 +145,7 @@ export function advanceCup(book:CupBook,result:CupResult,random=Math.random):Cup
     cup.rounds[r+1]=Array.from({length:games.length/2},(_,i)=>emptyGame(games[2*i].winner!,games[2*i+1].winner!))
     if(won){
       cup.round=r+1
-      if(cup.round===2)records.finals++
+      if(cup.round===final)records.finals++
       break
     }
   }
@@ -156,23 +162,25 @@ export function awards(cup:Cup){
     mvp:sum(merit)+sum(goals)+sum(assists)?best(merit,goals,assists):-1}
 }
 
-function validRecords(r:CupRecords){
+function validRecords(r:CupRecords,size=squads.length){
   return r&&[r.entries,r.finals,r.wins,r.streak,r.bestStreak].every(count)&&
-    r.entries>=r.finals&&r.finals>=r.wins&&r.streak<=r.bestStreak&&r.bestStreak<=r.entries*3&&
-    counts(r.titles,squads.length)&&sum(r.titles)===r.wins&&
-    Array.isArray(r.goals)&&r.goals.length===squads.length&&r.goals.every(v=>counts(v))
+    r.entries>=r.finals&&r.finals>=r.wins&&r.streak<=r.bestStreak&&r.bestStreak<=r.entries*roundSizes.length&&
+    counts(r.titles,size)&&sum(r.titles)===r.wins&&
+    Array.isArray(r.goals)&&r.goals.length===size&&r.goals.every(v=>counts(v))
 }
 
 function validCup(c:Cup){
-  if(!c||!club(c.team)||![0,1,2].includes(c.difficulty)||![0,1,2].includes(c.round)||
+  if(!c||!Array.isArray(c.rounds)||![3,4].includes(c.rounds.length))return false
+  const size=2**c.rounds.length
+  if(!club(c.team)||![0,1,2].includes(c.difficulty)||!count(c.round)||c.round>=c.rounds.length||
     !count(c.gf)||!count(c.ga)||!validStats(c,c.gf)||
-    !Array.isArray(c.stadiums)||c.stadiums.length!==7||new Set(c.stadiums).size!==7||
-    !c.stadiums.every(id=>STADIUMS.some(s=>s.id===id))||
-    !Array.isArray(c.rounds)||c.rounds.length!==3)return false
+    !Array.isArray(c.stadiums)||c.stadiums.length!==size-1||
+    new Set(c.stadiums).size!==size-1||
+    !c.stadiums.every(id=>STADIUMS.some(s=>s.id===id)))return false
   const teams=new Set<number>()
   let gf=0,ga=0,last=-1
   for(const [r,games] of c.rounds.entries()){
-    if(!Array.isArray(games)||games.length!==[4,2,1][r])return false
+    if(!Array.isArray(games)||games.length!==roundSizes[cupStage(c,r)])return false
     for(const [i,g] of games.entries()){
       if(!g)return false
       if(!r){
@@ -196,7 +204,7 @@ function validCup(c:Cup){
       }
     }
   }
-  return teams.size===8&&last===c.round&&gf===c.gf&&ga===c.ga&&c.champion===c.rounds[2][0].winner
+  return teams.size===size&&last===c.round&&gf===c.gf&&ga===c.ga&&c.champion===c.rounds.at(-1)![0].winner
 }
 
 // Tableau et palmarès sont sérialisés en une seule écriture. Relire le
@@ -204,7 +212,16 @@ function validCup(c:Cup){
 export function loadCup(storage?:Pick<Storage,'getItem'>):CupBook{
   try{
     const data=JSON.parse((storage??localStorage).getItem(key)??'null')
-    if(data&&validRecords(data.records)){
+    // Les formats à 11 et à 13 clubs conservent leurs indices et leur tableau.
+    // Seules les lignes des clubs ajoutés manquent dans le palmarès.
+    const previous=data?.records?.titles?.length
+    if((previous===11||previous===13)&&validRecords(data.records,previous)){
+      for(let i=previous;i<squads.length;i++){
+        data.records.titles.push(0)
+        data.records.goals.push(zero())
+      }
+    }
+    if(validRecords(data?.records)){
       const cup=validCup(data.cup)?data.cup:null
       return {cup,records:data.records}
     }

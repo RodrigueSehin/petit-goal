@@ -51,7 +51,7 @@ import { createScene } from './scene'
 import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
-import { cupStadium,currentGame } from './cup/competition'
+import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
 import './ui/buttons.css'
 
@@ -198,9 +198,9 @@ const cup=new CupDesk({
   reset(){controls.clear();menuDirty=true},
   reduced:()=>preferences.motion,
   play(run,away){
-    ticket={squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:run.round,recorded:false}
+    ticket={squads:getSquads(),stadium:cupStadium(run,run.round,currentGame(run)!),level:run.difficulty,round:cupStage(run),recorded:false}
     setSquads(run.team,away)
-    cupLight=periods[run.round]
+    cupLight=periods[Math.max(0,ticket.round-1)]
     updateLight()
     openMatch()
   }

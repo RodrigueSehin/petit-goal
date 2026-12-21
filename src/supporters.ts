@@ -148,7 +148,7 @@ export function reaction(m:Match|undefined,goal:boolean,time:number):Pulse|undef
   let observer=highlights.get(m)
   if(!observer)highlights.set(m,observer=new Highlights())
   const event=observer.reaction(m)
-  if(goal)return {cue:'score',team:m.options?.cupRound===2&&m.phase==='end'?0:m.scorer,at:time}
+  if(goal)return {cue:'score',team:m.options?.cupRound===3&&m.phase==='end'?0:m.scorer,at:time}
   if(event)return {...event,at:time}
 }
 export function paintSeat(data:Float32Array,p:Seat){

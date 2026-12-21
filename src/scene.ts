@@ -235,7 +235,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   }
   function frame(m:Match,dt:number,options:Frame) {
     podium.hide()
-    if(m.options.cupRound===2&&m!==start)podium.prepare()
+    if(m.options.cupRound===3&&m!==start)podium.prepare()
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {take,quiet=false}=options

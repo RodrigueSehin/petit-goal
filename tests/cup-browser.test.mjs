@@ -45,19 +45,36 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   await page.waitForSelector('#cup:enabled')
   await shot('home')
   await page.click('#cup')
-  assert.equal(await page.locator('#cupDesk [data-team]').count(),12)
-  await page.click('#cupDesk [data-team="2"]')
+  assert.equal(await page.locator('#cupDesk [data-team]').count(),17)
+  assert.equal(await page.textContent('#cupPicked'),'Inter')
+  await page.click('#cupDesk [data-team="12"]')
   await page.click('#cupDesk [data-cup-level="2"]')
   await shot('pick')
   await act('draw')
-  await page.waitForTimeout(1250)
+  await page.waitForTimeout(1550)
   await shot('draw')
   const first=(await book()).cup
-  assert.equal(first.team,2)
-  assert.equal(await page.locator('.cupGame').count(),7)
-  assert.equal(new Set(first.stadiums).size,7)
-  for(let i=0;i<3;i++){
-    if(i===1){
+  assert.equal(first.team,12)
+  assert.equal(await page.locator('.cupGame').count(),15)
+  assert.equal(new Set(first.stadiums).size,15)
+  assert.deepEqual(await page.locator('.cupTree h3').allTextContents(),
+    ['Huitièmes de finale','Quarts de finale','Demi-finales','Finale'])
+  for(const [width,height] of [[390,844],[844,390],[1280,800]]){
+    await page.setViewportSize({width,height})
+    const desk=page.locator('#cupDesk')
+    assert.ok(await desk.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1))
+    if(width<height){
+      await act('nextRound')
+      await page.waitForFunction(()=>document.querySelector('.cupTree').scrollLeft>5)
+      await act('prevRound')
+    }else{
+      const bounds=await page.locator('.cupTree section:last-child article').boundingBox()
+      const trophy=await page.locator('.cupHero').boundingBox()
+      assert.ok(trophy.y+trophy.height<bounds.y)
+    }
+  }
+  for(let i=0;i<4;i++){
+    if(i===2){
       await page.reload()
       await page.waitForSelector('#cup:enabled')
       assert.match(await page.innerText('#cup'),/DEMI-FINALE/i)
@@ -66,14 +83,15 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
     }
     const cup=(await book()).cup
     assert.equal(cup.round,i)
-    const n=cup.rounds[i].findIndex(g=>g.a===2||g.b===2)
+    const n=cup.rounds[i].findIndex(g=>g.a===12||g.b===12)
     const g=cup.rounds[i][n]
     await act('play')
     await page.waitForFunction(()=>window.cupTest().ready)
     const playing=await page.evaluate(()=>window.cupTest())
-    assert.equal(playing.stadium,first.stadiums[[0,4,6][i]+n])
-    assert.deepEqual(playing.teams,[2,g.a===2?g.b:g.a])
+    assert.equal(playing.stadium,first.stadiums[[0,8,12,14][i]+n])
+    assert.deepEqual(playing.teams,[12,g.a===12?g.b:g.a])
     assert.equal(playing.rule,'timed')
+    assert.equal(playing.cupRound,i)
     assert.equal(playing.difficulty,2)
     await shot('match'+i)
     if(i===0){
@@ -82,7 +100,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
       await page.click('#continue')
     }
     await page.evaluate(()=>window.fullTime(true))
-    if(i<2){
+    if(i<3){
       await page.waitForSelector('#pgAgain')
       await page.waitForSelector('.pgFinal .pgKit.shown',{state:'attached'})
       assert.equal(await page.locator('.pgFinal .pgKit.shown').count(),2)
@@ -108,16 +126,18 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   await shot('recap')
   await act('records')
   await shot('awards')
+  assert.equal(await page.locator('.cupShelf > div').count(),16)
   const {records}=await book()
-  assert.equal(records.titles[2],1)
-  assert.equal(records.goals[2][0],3)
+  assert.equal(records.titles[12],1)
+  assert.equal(records.goals[12][0],4)
   await act('back')
   await act('new')
   await act('back')
   await page.click('#start')
   await page.waitForFunction(()=>window.cupTest().ready)
   const normal=await page.evaluate(()=>window.cupTest())
-  assert.deepEqual(normal.teams,[0,1])
+  assert.deepEqual(normal.teams,[11,12])
+  assert.equal(normal.stadium,'quartier')
   assert.equal(normal.rule,'mini')
   assert.equal(normal.cupRound,undefined)
   assert.deepEqual(errors,[])

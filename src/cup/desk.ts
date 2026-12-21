@@ -4,7 +4,7 @@ import {stadiumById} from '../stadiums.ts'
 import {bi,onLanguageChange} from '../i18n.ts'
 import type {ControlsState} from '../controls.ts'
 import type {Match,MatchOptions} from '../match.ts'
-import {advanceCup,awards,cupStadium,currentGame,drawCup,loadCup,saveCup,type Cup,type CupGame} from './competition.ts'
+import {advanceCup,awards,cupStage,cupStadium,currentGame,drawCup,loadCup,saveCup,type Cup,type CupGame} from './competition.ts'
 import {localAsset} from '../streams.ts'
 const trophy=localAsset('cup/trophy.webp'),spin=localAsset('cup/spin.webp')
 import './desk.css'
@@ -13,8 +13,8 @@ type Level=MatchOptions['difficulty']
 type Page='pick'|'tree'|'recap'|'records'|'quit'
 type Hooks={play:(run:Cup,away:number)=>void,reset:()=>void,reduced:()=>boolean}
 const title=()=>bi('Coupe des Quartiers','Neighbourhood Cup')
-const roundNames=()=>[bi('Quarts de finale','Quarter-finals'),bi('Demi-finales','Semi-finals'),bi('Finale','Final')]
-export const stageName=(round:number)=>[bi('Quart de finale','Quarter-final'),bi('Demi-finale','Semi-final'),bi('Finale','Final')][round]
+const roundNames=()=>[bi('Huitièmes de finale','Round of 16'),bi('Quarts de finale','Quarter-finals'),bi('Demi-finales','Semi-finals'),bi('Finale','Final')]
+export const stageName=(round:number)=>[bi('Huitième de finale','Round of 16'),bi('Quart de finale','Quarter-final'),bi('Demi-finale','Semi-final'),bi('Finale','Final')][round]
 const levels=()=>[bi('Débutant','Beginner'),bi('Confirmé','Intermediate'),bi('Expert','Expert')]
 const symbol=(id:string)=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const arrow=symbol('arrow'),pin=symbol('pin')
@@ -36,11 +36,11 @@ function venue(c:Cup,r:number,g:CupGame){
 }
 function bracket(c:Cup,draw:boolean){
   const current=currentGame(c)
-  return `<div class="cupTree ${draw?'isDraw':''}">${c.rounds.map((round,r)=>`
-    <section><h3>${roundNames()[r]}</h3>
+  return `<div class="cupTree ${c.rounds.length===4?'cupSixteen':''} ${draw?'isDraw':''}">${c.rounds.map((round,r)=>`
+    <section><h3>${roundNames()[cupStage(c,r)]}</h3>
     <div class="cupColumn">${round.map((g,i)=>{
       const ground=venue(c,r,g)
-      return `<article class="cupGame ${current===g?'isNext':''}" style="--delay:${r?0:i*.24}s">
+      return `<article class="cupGame ${current===g?'isNext':''}" style="--delay:${r?0:i*.14}s">
       <div class="cupVenue" title="${ground.name} · ${ground.city}">${pin}<span>${ground.name}</span></div>
       ${clubRow(g,g.a,0,c.team)}${clubRow(g,g.b,1,c.team)}
       </article>`
@@ -55,7 +55,7 @@ function recap(c:Cup){
     if(!g?.score)return ''
     const i=Number(g.b===c.team),opp=squads[i?g.a:g.b]
     const score=(v:number[])=>v[i]+' – '+v[1-i]
-    return `<div class="cupLeg"><span>${stageName(r)}</span>${badge(opp)}<b>${opp.short}</b>
+    return `<div class="cupLeg"><span>${stageName(cupStage(c,r))}</span>${badge(opp)}<b>${opp.short}</b>
       <strong>${score(g.score)}${g.pens?` <small>(${score(g.pens)})</small>`:''}</strong></div>`
   }).join('')
   return `<div class="cupRoute">${route}</div>
@@ -110,7 +110,7 @@ export class CupDesk{
   }
   private refresh(){
     const c=this.book.cup
-    const label=c&&c.champion===null?bi('Reprendre la coupe','Resume cup')+' · '+stageName(c.round):title()
+    const label=c&&c.champion===null?bi('Reprendre la coupe','Resume cup')+' · '+stageName(cupStage(c)):title()
     this.button.innerHTML=`${icon}<span>${label}</span>${symbol('chevron')}`
   }
   get active(){return this.root.open}
@@ -121,11 +121,13 @@ export class CupDesk{
     this.refresh()
   }
   complete(g:Match){
+    const cup=this.run
+    if(!cup||g.options.cupRound!==cupStage(cup))return
     const ids=[0,1,2,6],read=(data:number[])=>ids.map(i=>data[i])
     const report=g.report,points=read(report.data.points)
     const shootoutSaves=g.series.history.filter(a=>a.team===1&&a.result==='save').length
     points[2]+=shootoutSaves
-    this.book=advanceCup(this.book,{round:g.options.cupRound,score:[g.score[0],g.score[1]],
+    this.book=advanceCup(this.book,{round:cup.round,score:[g.score[0],g.score[1]],
       pens:g.shootout?[g.penaltyScore[0],g.penaltyScore[1]]:null,
       goals:read(report.goals),assists:read(report.assists),points,saves:report.data.saves[0]+shootoutSaves})
     this.save()
@@ -173,6 +175,12 @@ export class CupDesk{
       this.updatePick()
       return
     }
+    if(act==='prevRound'||act==='nextRound'){
+      const tree=this.root.querySelector<HTMLElement>('.cupTree')!
+      const [a,b]=tree.querySelectorAll('section')
+      tree.scrollBy({left:(b.offsetLeft-a.offsetLeft)*(act==='prevRound'?-1:1),behavior:this.hooks.reduced()?'instant':'smooth'})
+      return
+    }
     if(act==='back')return this.back()
     if(act==='records'){this.from=this.page;this.page='records'}
     if(act==='tree')this.page='tree'
@@ -210,23 +218,25 @@ export class CupDesk{
   }
   private pick(){
     return `<div class="cupForm">${heading()}
-      <p class="cupLead">${bi('8 équipes · 3 victoires pour soulever la coupe','8 teams · 3 wins to lift the cup')}</p>
-      <div class="cupPickTitle"><span>${bi('Ton équipe','Your team')}</span><b aria-live="polite" id="cupPicked"></b></div>
-      <div class="cupClubs">${squads.map(c=>`<button data-team="${c.id}" title="${c.name} · ${c.city}" aria-label="${c.name}">${badge(c)}${c.short}</button>`).join('')}
+      <p class="cupLead">${bi('16 équipes · 4 victoires pour soulever la coupe','16 teams · 4 wins to lift the cup')}</p>
+      <div class="cupPickTitle"><span>${bi('Ton équipe','Your team')}</span><b aria-live="polite" id="cupPicked"></b>
       <button data-team="random"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" rx="5" width="26" height="26"/><path stroke-width="4" d="M10 10h.1M22 10h.1M16 16h.1M10 22h.1M22 22h.1"/></svg>${bi('Hasard','Random')}</button></div>
+      <div class="cupClubs">${squads.map(c=>`<button data-team="${c.id}" title="${c.name} · ${c.city}" aria-label="${c.name}">${badge(c)}${c.short}</button>`).join('')}</div>
       <div class="cupLevel" role="group" aria-label="${bi('Niveau','Difficulty')}">${levels().map((l,i)=>`<button data-cup-level="${i}">${l}</button>`).join('')}</div>
       <button class="cupGo" data-act="draw">${bi('Tirage au sort','Draw teams')} ${arrow}</button>
     </div>`
   }
   private tree(c:Cup,draw:boolean){
     const next=currentGame(c),champion=c.champion
-    const status=champion===null?(draw?bi('Tirage au sort','The draw'):roundNames()[c.round]):bi('Résultats','Results')
+    const status=champion===null?(draw?bi('Tirage au sort','The draw'):roundNames()[cupStage(c)]):bi('Résultats','Results')
     const info=next?`<div class="cupMeeting">${badge(squads[c.team])}<b>${squads[c.team].short}</b><i>VS</i>
       ${badge(squads[next.a===c.team?next.b:next.a])}<b>${squads[next.a===c.team?next.b:next.a].short}</b></div>`:
       `<div class="cupMeeting">${icon} ${squads[champion!].name}</div>`
     const ground=next?venue(c,c.round,next):null
-    return `<div class="cupBracket"><div class="cupHeadline"><h2>${status}</h2>
-      <span>${title()} · ${levels()[c.difficulty]}</span></div>
+    return `<div class="cupBracket"><div class="cupHeadline">
+      <button data-act="prevRound" aria-label="${bi('Tour précédent','Previous round')}">${symbol('chevron')}</button>
+      <h2>${status}</h2><span>${title()} · ${levels()[c.difficulty]}</span>
+      <button data-act="nextRound" aria-label="${bi('Tour suivant','Next round')}">${symbol('chevron')}</button></div>
       ${bracket(c,draw)}
       <div class="cupNext"><div>${info}<small>${ground?ground.name+' · '+ground.city+' · '+bi('3 min · Pénos si nul','3 min · Pens if tied'):bi('Vainqueur de la coupe','Cup winners')}</small></div>
         ${next?`<button class="cupGo" data-act="play">${bi('Jouer','Play')} ${arrow}</button>`:
@@ -242,7 +252,7 @@ export class CupDesk{
         ${item(bi('Finales','Finals'),r.finals)}${item(bi('Victoires de suite','Best win streak'),r.bestStreak)}</div>
       <h3>${bi('Mes clubs titrés','My winning teams')}</h3>
       <div class="cupShelf">${squads.map((c,i)=>`<div title="${c.name}" class="${r.titles[i]?'':'empty'}">${badge(c)}<b>${r.titles[i]||'–'}</b></div>`).join('')}</div>
-      <p>${count?bi('Meilleur buteur','Top scorer')+' · '+leader.name+' ('+count+')':bi('Gagne trois matchs pour décrocher ton premier titre.','Win three games to earn your first title.')}</p>
+      <p>${count?bi('Meilleur buteur','Top scorer')+' · '+leader.name+' ('+count+')':bi('Gagne la finale pour décrocher ton premier titre.','Win the final to earn your first title.')}</p>
       ${this.run?.champion!=null?`<button class="cupGo" data-act="tree">${bi('Dernière coupe','Last cup')} ${arrow}</button>`:''}
     </div>`
   }
@@ -258,7 +268,7 @@ export class CupDesk{
         <button class="cupGo" data-act="back">${bi('Continuer la coupe','Keep playing')}</button>
         <button class="cupLink" data-act="new">${bi('Abandonner','Withdraw')}</button></div>`:
       `<div class="cupForm"><h2>${victory?bi('Champions !','Champions!'):bi('Ton parcours','Your run')}</h2>
-      <p class="cupLead">${squads[c!.team].name} · ${victory?title():bi('Élimination en ','Out in the ')+stageName(c!.round).toLowerCase()}</p>
+      <p class="cupLead">${squads[c!.team].name} · ${victory?title():bi('Élimination en ','Out in the ')+stageName(cupStage(c!)).toLowerCase()}</p>
       ${recap(c!)}<button class="cupGo" data-act="new">${bi('Nouvelle coupe','New cup')} ${arrow}</button></div>`
     const other=page==='tree'?(c?.champion===null?`<button data-act="quit">${bi('Abandonner','Withdraw')}</button>`:`<button data-act="new">${bi('Nouvelle coupe','New cup')}</button>`):''
     const top=page==='records'||page==='quit'?'':`${other}<button data-act="records">${icon} ${bi('Palmarès','Records')}</button>`
@@ -277,6 +287,11 @@ export class CupDesk{
     const hero=root.querySelector<HTMLImageElement>('.cupHero img')!
     if(!quiet)hero.onerror=()=>{hero.onerror=null;hero.src=trophy}
     if(page==='pick')this.updatePick()
+    const tree=root.querySelector<HTMLElement>('.cupSixteen')
+    if(tree&&c&&tree.scrollWidth>tree.clientWidth){
+      const round=tree.querySelectorAll('section')[c.champion===null?c.round:c.rounds.length-1]
+      tree.scrollLeft=round.offsetLeft-tree.querySelector('section')!.offsetLeft
+    }
     root.scrollTop=0
     const target=page==='pick'?'[data-team][aria-pressed="true"]':'.cupGo'
     ;(root.querySelector<HTMLButtonElement>(target)??root.querySelector<HTMLButtonElement>('button')!)?.focus({preventScroll:true})

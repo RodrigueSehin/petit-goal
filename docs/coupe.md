@@ -4,15 +4,18 @@ Depuis l’accueil, ouvre **Coupe des Quartiers**, choisis ton club et la diffic
 
 ## Le parcours
 
-Le tirage retient sept autres clubs distincts parmi les dix restants et place ton équipe au hasard dans le tableau. Toutes les positions peuvent donc être jouées. Une victoire en quart, une en demie puis une en finale donnent le titre. Tu contrôles toujours le premier camp en match, même si ton écusson se trouve en bas d’une affiche.
+Les seize équipes participent à chaque nouvelle coupe. Le tirage au sort détermine leur position dans le tableau. Pour décrocher le titre, gagne quatre matchs de suite, des huitièmes à la finale. Tu contrôles toujours le premier camp en match, quelle que soit ta place dans le tableau.
+
+Sur un écran étroit, fais défiler le tableau horizontalement ou utilise les flèches de part et d’autre du titre pour consulter les tours suivants.
 
 | Tour | Matchs du tableau | Lumière au départ | Supporters |
 | --- | ---: | --- | ---: |
+| Huitièmes de finale | 8 | Jour | 12 |
 | Quarts de finale | 4 | Jour | 18 |
 | Demi-finales | 2 | Après-midi | 27 |
 | Finale | 1 | Nuit | 36 |
 
-**Les sept matchs ont sept terrains différents.** Le jeu tire sans remise dans la liste des [onze stades](stades.md), y compris pour les rencontres simulées. Chaque terrain reste attaché à son affiche jusqu’à la fin. La sélection du match rapide reste indépendante. Chaque lieu garde sa lumière et son sol propres. Même en coupe, tu peux changer la lumière du match en cours.
+**Les quinze matchs ont quinze terrains différents.** Le jeu tire sans remise dans la liste des [seize stades](stades.md), y compris pour les rencontres simulées. Chaque terrain reste attaché à son affiche jusqu’à la fin. La sélection du match rapide reste indépendante. Chaque lieu garde sa lumière et son sol propres. Même en coupe, tu peux changer la lumière du match en cours.
 
 Chaque partie suit les règles de **La Santé** avec trois joueurs de champ et un gardien par camp, trois minutes et des tirs au but en cas de nul. Après les trois premiers tirs par équipe ou une décision anticipée, la mort subite continue si nécessaire. En coupe, même dix paires à égalité ne mettent pas fin à la séance. Les scores entre parenthèses correspondent aux tirs au but.
 
@@ -22,7 +25,7 @@ Le jeu simule les autres rencontres à la fin de ton match. Les deux équipes ob
 
 Le tableau est sauvegardé dès le tirage et après chaque résultat. **Reprendre la coupe** indique le tour en cours. Si tu quittes une partie avant le coup de sifflet final, tu reprends cette rencontre depuis le coup d’envoi avec le même adversaire et le même stade. Pour tirer une autre coupe avant la fin, choisis **Abandonner** et confirme. La série en cours s’arrête alors. Le palmarès reste disponible.
 
-**Palmarès** suit les participations, les finales atteintes, les titres par club, la meilleure série de matchs gagnés et le meilleur buteur sur l’ensemble des coupes. Le navigateur conserve ces données et le dernier tableau dans `pg.cup.v1`, sur l’appareil et le site utilisés. Effacer les données du site efface aussi le palmarès. En cas de refus du stockage, un avertissement invite à garder la page ouverte.
+**Palmarès** suit les participations, les finales atteintes, les titres par club, la meilleure série de matchs gagnés et le meilleur buteur sur l’ensemble des coupes. Le navigateur conserve ces données et le dernier tableau dans `pg.cup.v1`, sur l’appareil et le site utilisés. Les anciennes coupes à huit équipes se terminent avec leur tableau d’origine, leurs résultats et leurs terrains. Le premier tirage suivant utilise les seize équipes. Dans les palmarès à onze ou treize clubs, seuls les compteurs des clubs supplémentaires démarrent à zéro. Effacer les données du site efface aussi le palmarès. En cas de refus du stockage, un avertissement invite à garder la page ouverte.
 
 ## Remise de la coupe
 
