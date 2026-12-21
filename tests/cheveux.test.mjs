@@ -15,7 +15,7 @@ const coupes=[...new Set(tous.map(p=>p.hair))].sort()
 const premier=coupe=>tous.find(p=>p.hair===coupe)
 const pivot={x:0,y:.35,z:-.013}
 
-test('Coupes • douze familles, 44 implantations, budgets de triangles et de nœuds',()=>{
+test('Coupes • douze familles, 64 implantations, budgets de triangles et de nœuds',()=>{
   assert.equal(coupes.length,12)
   const formes=new Set(),mesures={}
   for(const p of tous){
@@ -43,7 +43,7 @@ test('Coupes • douze familles, 44 implantations, budgets de triangles et de n�
     m.profils++;m.triangles=Math.max(m.triangles,g.triangles)
     for(let i=1;i<3*g.sommets;i+=3)m.bas=Math.min(m.bas,+(g.positions[i]+pivot.y).toFixed(3))
   }
-  assert.equal(formes.size,44)
+  assert.equal(formes.size,64)
   // Coupes immobiles : aucun nœud. Tresses, queue, locks, vanilles : des chaînes.
   for(const c of ['court','taper','crête','cornrows'])assert.equal(mesures[c].noeuds,0,c)
   for(const c of ['tresses','queue','locks','vanilles'])assert.ok(mesures[c].noeuds>=12,c)
@@ -320,7 +320,7 @@ function horsVolumes(volumes,hair,buste){
   }
 }
 
-test('Dégagement • 44 implantations : cheveux, col et épaules pendant les gestes',()=>{
+test('Dégagement • 64 implantations : cheveux, col et épaules pendant les gestes',()=>{
   const coupesVues=new Set()
   let poses=0,col=9,epaules=9,volumesMin=9,maillotDehors=-9
   const parCoupe={}
@@ -398,7 +398,7 @@ test('Dégagement • 44 implantations : cheveux, col et épaules pendant les ge
     'm ; cheveux hors des volumes de collision à',volumesMin.toFixed(4),'m près ; maillot hors des volumes d’au plus',maillotDehors.toFixed(4),'m')
   console.table(parCoupe)
   assert.equal(coupesVues.size,12)
-  assert.equal(poses,44*2*180)
+  assert.equal(poses,tous.length*2*180)
   assert.ok(col>-.03,'pointes au-dessus du col, à 3 cm près')
   assert.ok(epaules>.025,'cheveux à plus de 25 mm du maillot des épaules et du col')
   assert.ok(volumesMin>.01,'cheveux hors des volumes du buste')

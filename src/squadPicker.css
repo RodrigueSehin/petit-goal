@@ -101,3 +101,21 @@
 .pgFinalTeam .pgLook:has(.shown) .pgBadge{width:1.8em!important;height:1.8em!important;right:-.25em}
 @media(max-width:680px),(max-height:600px){.pgLook{width:5em;height:5.7em}.pgFinalTeam .pgLook{width:4.1em;height:4.7em}}
 @media(prefers-reduced-motion:reduce){.pgLook canvas.pgKit{transition:none}}
+
+#pgFixture .pgHomePitch{
+  display:inline-flex;align-items:center;justify-content:center;gap:.36em;max-width:100%;
+  font:700 .97em/1.15 var(--bold);padding:.34em .64em;margin:.02em auto .54em;
+  border:1px solid #82cdb8a3;border-radius:.47em;background:#072c39;color:#c2f5d9
+}
+#pgFixture .pgHomePitch:is(:hover,:focus-visible){border-color:#ffe085;color:#ffe085}
+#pgFixture .pgHomePitch svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+.pgSide .pgHomePitch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgSide p{margin-bottom:.23em}
+@media (orientation:landscape) and (max-height:480px){
+  .pgSide p{display:inline-block;font-size:.91em;margin-right:.53em}
+  #pgFixture .pgHomePitch{font-size:.93em;padding:.26em .39em;vertical-align:middle;margin-bottom:.31em}
+}
+@media(max-aspect-ratio:1/1){
+  .pgSide p{display:grid;align-content:center;min-height:2.28em;margin-inline:.53em}
+  .pgSide p i{display:none}
+}

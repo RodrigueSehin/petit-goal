@@ -9,6 +9,7 @@
 // tourne à chaque image sur une partition factice : elle reste compilée,
 // et rejouer ne crée plus rien. Module pur.
 import type { Ctx } from '../catalogue.ts'
+import { techniqueClub } from '../../squads.ts'
 import { createPool,F,STRIDE,PLANE,GLOW,AMBIENT,type Pool } from '../pool.ts'
 import { createFeel } from '../feel.ts'
 import { MOTIF } from './buts-formes.ts'
@@ -71,7 +72,7 @@ export function rejoue(rows:Float32Array,ox:number,oy:number,oz:number,mx:number
   const i=state[COUNT]
   if(i>=REQUESTS)return false
   const o=i*FIELDS
-  q[o+OX]=ox;q[o+OY]=oy;q[o+OZ]=oz;q[o+MX]=mx;q[o+DELAY]=delay;q[o+DRIFT]=drift;q[o+GRAND]=grand;q[o+CLUB]=club;q[o+FLASH]=flash?1:0
+  q[o+OX]=ox;q[o+OY]=oy;q[o+OZ]=oz;q[o+MX]=mx;q[o+DELAY]=delay;q[o+DRIFT]=drift;q[o+GRAND]=grand;q[o+CLUB]=techniqueClub(club);q[o+FLASH]=flash?1:0
   for(let k=0;k<TINTS*3;k++)pal[i*TINTS*3+k]=palette[k]
   parts[i]=rows
   state[COUNT]=i+1

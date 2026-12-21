@@ -34,7 +34,7 @@ export function palier(m:Match,flags:number){
   return decisif(m)?DECISIF:flags&TEAM?EQUIPE:flags&SPECIAL?SPECIALE:ORDINAIRE
 }
 
-// Teintes des onze clubs, converties une fois : primaire, secondaire, accent.
+// Teintes des clubs, converties une fois : primaire, secondaire, accent.
 const clubs=new Float32Array(squads.length*9)
 for(const c of squads){
   const p=tint(c.primary),s=tint(c.secondary),a=tint(c.accent)
@@ -44,7 +44,7 @@ for(const c of squads){
 export function clubOf(m:Match,team:number){
   // Joueurs 0 et 3 : les pointes des Verts et des Rouges.
   const t=m.techniques[team?3:0]
-  return t?t.team:team
+  return t?.club??t?.team??team
 }
 /** Copie une des trois teintes d'un club (0 primaire, 1 secondaire, 2 accent) dans `out` à partir de `o`. */
 export function teinte(club:number,which:number,out:Float32Array,o:number){

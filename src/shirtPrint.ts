@@ -1,5 +1,11 @@
 import * as pc from 'playcanvas'
 import {kitFor} from './kits.ts'
+import {club,sideOf} from './squads.ts'
+
+// Sans flocage, pgId vaut 0 et pgMotif désigne le tissu de la pièce.
+// Les vêtements gardent les plis, la lumière et les ombres du patron.
+const top={plain:0,tank:1,stripe:2,pocket:3,henley:4,batik:5}
+const bottom={joggers:1,denim:2,check:3,diamond:4}
 
 // L’UV du patron garde les coordonnées en mètres même lorsque les os
 // déforment l’ourlet. Le canal alpha sépare dos, devant et doublure.
@@ -14,11 +20,75 @@ float stripe(float x,float width){
  float aa=clamp(.7*fwidth(x),.0005,.012);
  return 1.-smoothstep(width-aa,width+aa,abs(x));
 }
+// Pas et demi-largeur en mètres. Éteindre les motifs les plus fins quand
+// un pixel couvre une répétition entière évite le moiré en vue terrain.
+float thread(float t,float period,float radius){
+ float px=fwidth(t);
+ float a=clamp(.6*px,.0005,period*.48);
+ float d=abs(fract(t/period+.5)-.5)*period;
+ return (1.-smoothstep(radius-a,radius+a,d))*(1.-smoothstep(.35*period,period,px));
+}
+vec3 casual(vec2 p,vec3 fabric,float front){
+ float x=p.x,y=p.y;
+ if(pgShort<.5){
+   if(pgMotif==1.){ // Côtes du débardeur
+     fabric*=1.02-.13*thread(x,.009,.0013);
+   }else if(pgMotif==2.){ // Rayures teintes dans le coton
+     float t=y+.007*sin(13.*x);
+     fabric=mix(fabric,vec3(.87,.78,.64),.49*thread(t,.061,.005));
+     fabric=mix(fabric,pgTrim,.87*thread(t-.012,.061,.002));
+   }else if(pgMotif==3.&&front>.5){ // Poche plaquée à ourlet replié
+     vec2 q=p-vec2(.089,1.237);
+     float d=max(abs(q.x)-.057,max(q.y-.057,-q.y-.073+.31*abs(q.x)));
+     float aa=max(.0005,fwidth(d)*.61);
+     fabric=mix(fabric,pgTrim,.62*(1.-smoothstep(-aa,aa,d)));
+     fabric*=1.-.42*stripe(d,.0024);
+     fabric*=1.+.39*stripe(d+.007,.0016)+.33*stripe(q.y-.044,.003)*step(abs(q.x),.055);
+   }else if(pgMotif==4.&&front>.5){ // Patte de boutonnage du col tunisien
+     float placket=stripe(x,.018)*smoothstep(1.216,1.223,y);
+     fabric=mix(fabric,pgTrim,.93*placket);
+     float button=length(vec2(x,mod(y-1.213,.036)-.018));
+     fabric=mix(fabric,vec3(.96,.83,.63),.88*placket*stripe(button,.007));
+   }else if(pgMotif==5.){ // Teinture à la réserve, cercles noués à la hanche
+     float d=length(p-vec2(-.152,1.02))+.008*sin(x*81.)+.006*cos(y*95.);
+     float ring=thread(d,.112,.007)+.58*thread(d+.022,.112,.004);
+     fabric=mix(fabric,vec3(.65,.48,.86),.32*ring);
+   }
+ }else if(pgMotif==1.){ // Poches de jogging en biais
+   float slit=abs(x)-.149+(y-.834)*.54;
+   float opening=front*smoothstep(.742,.756,y)*(1.-smoothstep(.88,.907,y));
+   fabric*=1.+opening*(.42*stripe(slit+.007,.003)-.57*stripe(slit,.004));
+ }else if(pgMotif==2.){ // Jean délavé, surpiqûres et poches arrière
+   float u=abs(x)-.122;
+   float seam=max(abs(u)-.063,max(y-.839,.695-y+.42*abs(u)));
+   float cuff=y-.608-.048*(1.-front);
+   fabric*=1.+.26*(1.-smoothstep(-.004,.004,cuff))-.14*thread(x+y,.009,.0018);
+   float stitch=max(stripe(cuff,.0027),stripe(seam,.002)*(1.-front));
+   fabric=mix(fabric,vec3(.8,.48,.2),.56*stitch);
+ }else if(pgMotif==3.){ // Carreaux tissés avec un fil clair entre les bandes
+   float t=y+.008*sin(19.*x);
+   fabric*=1.-.31*(thread(x,.086,.016)+thread(t,.086,.016));
+   float stitch=max(thread(x+.026,.086,.002),thread(t+.026,.086,.002));
+   fabric=mix(fabric,vec3(.89,.69,.46),.42*stitch);
+ }else{ // Losanges de coton imprimé
+   float u=x+y,v=x-y;
+   float line=max(thread(u,.152,.006),thread(v,.152,.006));
+   float inset=thread(u+.076,.152,.024)*thread(v+.076,.152,.024);
+   fabric=mix(fabric,vec3(.97,.71,.28),.7*line);
+   fabric=mix(fabric,vec3(.99,.83,.52),.76*inset);
+ }
+ return fabric;
+}
 void getAlbedo(){
  vec2 p={STD_DIFFUSE_TEXTURE_UV};
  float x=p.x,y=p.y;
  float front=1.-step(.72,vVertexColor.a);
  vec3 fabric=vVertexColor.rgb;
+ if(pgId==0.){
+   if(vVertexColor.a>.35)fabric=casual(p,fabric,front);
+   dAlbedo=material_diffuse*max(vec3(0.),fabric);
+   return;
+ }
  float pattern=0.;
  if(pgShort<.5&&front>.5&&vVertexColor.a>.35){
   if(pgMotif==2.)pattern=.35*stripe(y-1.025-.015*sin(29.*x),.004);
@@ -27,6 +97,10 @@ void getAlbedo(){
   if(pgMotif==5.)pattern=.9*stripe(y-1.238,.013);
   if(pgMotif==9.)pattern=.24*max(stripe(fract((x+y)*12.)-.5,.039),stripe(fract((x-y)*12.)-.5,.039));
   if(pgMotif==10.)pattern=.9*stripe(y-1.15+.92*x,.009);
+  if(pgMotif==15.){ // Atlas, double crête sous le col
+    float peak=y-1.281+.5*abs(x);
+    pattern=.92*max(stripe(peak,.018),stripe(peak+.043,.005));
+  }
  }
  fabric=mix(fabric,pgTrim,pattern);
  bool frontPatch=pgShort>.5&&front>.5&&vVertexColor.a>.36;
@@ -60,8 +134,9 @@ export function personalize(mesh:pc.MeshInstance,id:number,keep:boolean,short:bo
  const separation=(x:string,y:string)=>Math.abs(new pc.Color().fromString(x).linear().r-new pc.Color().fromString(y).linear().r)
  const ink=separation(kit.shirt,kit.shorts)>.12?kit.shirt:separation(kit.trim,kit.shorts)>.12?kit.trim:'#fff8e9'
  mesh.setParameter('pgTeam',linear(ink))
- mesh.setParameter('pgId',kit.number)
- mesh.setParameter('pgMotif',keep?-1:kit.motif)
+ const {clothes}=kit
+ mesh.setParameter('pgId',clothes?0:kit.number)
+ mesh.setParameter('pgMotif',clothes?(short?bottom[clothes.bottom]:top[clothes.top]):keep?-1:kit.motif)
  mesh.setParameter('pgShort',Number(short))
 }
 
@@ -82,7 +157,7 @@ export function shoulderNumbers(camera:pc.CameraComponent,rigs:{entity:pc.Entity
   context.lineJoin='round';context.lineWidth=3.5
   context.textAlign='center';context.textBaseline='middle'
   for(const [i,r] of rigs.entries()){
-   if(!points[i].active)continue
+   if(!points[i].active||club(sideOf(i)).key)continue
    const {p}=points[i]
    const matrix=r.body.getWorldTransform()
    eye.sub2(camera.entity.getPosition(),r.body.getPosition()).normalize()

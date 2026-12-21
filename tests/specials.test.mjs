@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { Charge } from '../src/charge.ts'
 import { axes } from '../src/specials/catalog.ts'
 import { CELEBRATION,Match } from '../src/match.ts'
-import { setSquads,squads } from '../src/squads.ts'
+import { setSquads,squads,techniqueSquads,techniqueClub } from '../src/squads.ts'
 import { catalog } from '../src/specials/catalog.ts'
 const shots=catalog.filter(s=>s.kind==='shot')
 const keys={x:0,z:0,pass:false,shoot:false,swap:false,sprint:false}
@@ -165,6 +165,32 @@ test('17 • 44 spéciales, une par personne, indépendantes du camp',()=>campai
     assert.equal(new Match().techniques[id===6?7:id+3],s)
     assert.equal(g.techniques[id],s,'le brouillon ne modifie pas un match en cours')
   }
+}))
+
+test('Les 64 joueurs retrouvent leur spéciale des deux côtés, y compris face au club qui partage leur geste',()=>campaign(()=>{
+  const players=new Set()
+  for(const team of squads){
+    const base=techniqueClub(team.id)
+    const opponent=team.id===base?(base+1)%techniqueSquads.length:base
+    for(const side of [0,1]){
+      setSquads(...(side?[opponent,team.id]:[team.id,opponent]))
+      const match=new Match()
+      for(const [slot,id] of (side?[3,4,5,7]:[0,1,2,6]).entries()){
+        const s=match.techniques[id],name=team.players[slot].name
+        const model=catalog.find(move=>move.player===techniqueSquads[base].players[slot].name)
+        assert.equal(s.player,name)
+        assert.equal(s.role,team.players[slot].role)
+        assert.equal(s.club,team.id)
+        assert.equal(s.team,base)
+        assert.equal(s.id,model.id)
+        assert.deepEqual(axes(s),axes(model))
+        assert.deepEqual(s.pose,model.pose)
+        assert.deepEqual(s.note,model.note)
+        players.add(s.player)
+      }
+    }
+  }
+  assert.equal(players.size,64)
 }))
 
 test('18 • trois axes au moins, dont un axe de jeu, pour les 946 paires',()=>{

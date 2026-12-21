@@ -8,6 +8,7 @@ import { ANNEAU,ANNEAU_FIN,CHEVRON,LOSANGE,ECLAIR,ONDE,TRAIT_VITESSE,BOUFFEE,GOU
 import { effet,type Ctx } from '../catalogue.ts'
 import type { Ribbon } from '../ribbons.ts'
 import { teintes } from './jeu-teintes.ts'
+import { techniqueClub } from '../../squads.ts'
 import { seme } from './jeu-sol.ts'
 import { plat,cap } from './jeu-reperes.ts'
 import { T,rang,entre } from './jeu-hasard.ts'
@@ -83,8 +84,9 @@ export const CLUBS=REGLES.length/N
 export function ruban(ctx:Ctx,key:number,club:number):Ribbon|null{
   const r=ctx.ribbons.open(key)
   if(!r)return null
-  const o=club*N,t=club*6,b=ctx.m.ball,speed=Math.sqrt(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz)
-  r.cell=RUBANS[club];r.width=REGLES[o];r.period=REGLES[o+1];r.wave=REGLES[o+2];r.lift=REGLES[o+3];r.pitch=REGLES[o+4];r.swirl=REGLES[o+5]
+  const style=techniqueClub(club)
+  const o=style*N,t=club*6,b=ctx.m.ball,speed=Math.sqrt(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz)
+  r.cell=RUBANS[style];r.width=REGLES[o];r.period=REGLES[o+1];r.wave=REGLES[o+2];r.lift=REGLES[o+3];r.pitch=REGLES[o+4];r.swirl=REGLES[o+5]
   r.r=teintes[t];r.g=teintes[t+1];r.b=teintes[t+2];r.alpha=1
   // Trois mètres au plus derrière le ballon, quelle que soit sa vitesse.
   r.spacing=.2;r.life=Math.max(.12,Math.min(.34,3/Math.max(1,speed)));r.tail=.7;r.nose=.18
@@ -97,7 +99,7 @@ export function semis(ctx:Ctx,club:number){
   const ux=b.vx/speed,uy=b.vy/speed,uz=b.vz/speed
   const side=T[rang()]*2-1,t=club*6+(T[rang()]<.5?0:3)
   const d=ctx.pool.draft()
-  d.cell=MOTIFS[club];d.mode=FACE;d.x=b.x-ux*.8-uz*side*.3;d.y=Math.max(.16,b.y-uy*.8);d.z=b.z-uz*.8+ux*side*.3
+  d.cell=MOTIFS[techniqueClub(club)];d.mode=FACE;d.x=b.x-ux*.8-uz*side*.3;d.y=Math.max(.16,b.y-uy*.8);d.z=b.z-uz*.8+ux*side*.3
   d.vx=-ux*1.4-uz*side*1.3;d.vz=-uz*1.4+ux*side*1.3;d.vy=.2+.7*T[rang()];d.drag=3
   d.size=.36;d.grow=.12;d.life=.32;d.step=24;d.fadeOut=.2;d.rot=T[rang()]*TAU;d.spin=T[rang()]*10-5;d.priority=NORMAL
   d.r=teintes[t];d.g=teintes[t+1];d.b=teintes[t+2]
@@ -111,7 +113,7 @@ export function semis(ctx:Ctx,club:number){
 export function marques(ctx:Ctx){
   const m=ctx.m,r=m.rush
   if(!r||r.club<0||r.club>=CLUBS)return
-  const o=r.club*N,t=r.club*6,time=ctx.time
+  const o=r.club*N,t=(m.techniques?.[r.source]?.club??r.club)*6,time=ctx.time
   for(let i=0;i<3;i++){
     const p=m.players[i===0?r.source:i===1?r.relay:r.finisher]
     if(!p)continue
@@ -147,7 +149,7 @@ function gerbe(ctx:Ctx,club:number,n:number,x:number,y:number,z:number,ux:number
     const c=Math.cos(a),s=Math.sin(a),v=speed*entre(.7,1.15),t=club*6+(i%2?3:0)
     const dx=ux*c-uz*s,dz=ux*s+uz*c
     const d=ctx.pool.draft()
-    d.cell=MOTIFS[club];d.mode=PLANE;d.x=x+dx*.4;d.y=Math.max(.06,y);d.z=z+dz*.4;d.vx=dx*v;d.vz=dz*v;d.drag=4
+    d.cell=MOTIFS[techniqueClub(club)];d.mode=PLANE;d.x=x+dx*.4;d.y=Math.max(.06,y);d.z=z+dz*.4;d.vx=dx*v;d.vz=dz*v;d.drag=4
     d.rot=cap(dx,dz);d.size=size;d.grow=size*.4;d.life=life*entre(.8,1);d.step=24;d.fadeOut=.25;d.priority=NORMAL
     d.r=teintes[t];d.g=teintes[t+1];d.b=teintes[t+2]
     ctx.pool.add()
@@ -193,7 +195,7 @@ effet('jeu.equipe.marque',(ctx,at)=>{
   anneau(ctx,at.x,at.z,.6,at.scale,.5,at.power,at.r,at.g,at.b)
   // Le motif du club, posé au sol au centre : sans lui, l'anneau ressemblait à celui du receveur.
   const d=ctx.pool.draft()
-  d.cell=MOTIF+at.id;d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=Math.min(1.4,at.scale*.6);d.life=.55;d.delay=at.power
+  d.cell=MOTIF+techniqueClub(at.id);d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=Math.min(1.4,at.scale*.6);d.life=.55;d.delay=at.power
   d.step=12;d.fadeOut=.15;d.priority=KEY;d.r=at.r2;d.g=at.g2;d.b=at.b2
   ctx.pool.add()
 })
@@ -208,7 +210,7 @@ effet('jeu.equipe.relais',(ctx,at)=>{
   const t=at.id*6
   anneau(ctx,at.x,at.z,.5,1.9,.4,0,teintes[t],teintes[t+1],teintes[t+2])
   const d=ctx.pool.draft()
-  d.cell=MOTIF+at.id;d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=1.3;d.life=.4;d.step=12;d.fadeOut=.15;d.priority=KEY
+  d.cell=MOTIF+techniqueClub(at.id);d.mode=PLANE;d.x=at.x;d.y=.05;d.z=at.z;d.size=.5;d.grow=1.3;d.life=.4;d.step=12;d.fadeOut=.15;d.priority=KEY
   d.r=teintes[t+3];d.g=teintes[t+4];d.b=teintes[t+5]
   ctx.pool.add()
   gerbe(ctx,at.id,ctx.n(5),at.x,.06,at.z,at.dx,at.dz,.7,5,.46,.4)

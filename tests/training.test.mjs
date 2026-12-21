@@ -227,6 +227,18 @@ test('une erreur relance le même atelier, y compris une charge trop courte',()=
   }
 })
 
+test('Jeu libre • la règle et le terrain du menu sont réservés à la séance libre',()=>{
+  const choice={rule:'mini',stadium:'quartier'}
+  const free=new Practice(freePlay,1,choice)
+  assert.equal(free.match.players.length,6)
+  assert.equal(free.match.stadium.id,'quartier')
+  assert.ok(free.match.training)
+  assert.match(free.hint({}),/sans gardien|without keepers/)
+  const basic=new Practice(0,1,choice)
+  assert.equal(basic.match.players.length,8)
+  assert.equal(basic.match.stadium.id,'biyem')
+})
+
 test('jeu libre • six joueurs de champ et deux gardiens actifs, passe, buts et reprises au-delà de la durée d’un match',()=>{
   const s=session(freePlay,1,30)
   assert.equal(s.m.players.length,8)

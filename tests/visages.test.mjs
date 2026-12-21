@@ -252,7 +252,7 @@ test('Lisibilité • en plongée et de loin les paupières s’écartent et le 
  console.log('Fente des paupières en millimètres (haut + bas, au milieu) • de face à 2 m, plongée à 2,4 m, caméra de match',JSON.stringify(fentes[0]),'…',JSON.stringify(fentes[3]))
 })
 
-test('Globes rigides • le pivot de l’œil suit le modelé des 44 profils',()=>{
+test('Globes rigides • le pivot de l’œil suit le modelé des 64 profils',()=>{
  let largest=0
  for(const [team,club] of squads.entries()){
   setSquads(team,(team+1)%squads.length)
@@ -266,6 +266,6 @@ test('Globes rigides • le pivot de l’œil suit le modelé des 44 profils',()
   }
  }
  setSquads(0,1)
- console.log('Déplacement vertical maximal du pivot de l’œil sur les 44 profils',(largest*1000).toFixed(1),'mm')
+ console.log('Déplacement vertical maximal du pivot de l’œil sur les 64 profils',(largest*1000).toFixed(1),'mm')
  assert.ok(largest>.015)
 })

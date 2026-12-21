@@ -2,6 +2,7 @@ import {AppBase,Quat,Vec3,type GraphNode,type Entity,type MorphInstance,type Mes
 import {corpsDe} from './corps/index.ts'
 import {BORDS,PARAMETRE,PLIS} from './encre/tissu.ts'
 import {drape,type Etat} from './drape.ts'
+import {tankTops} from './tankTop.ts'
 const step=1/120,deg=180/Math.PI
 const clamp=(x:number,low=0,high=1)=>Math.max(low,Math.min(high,x))
 const span=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -77,7 +78,7 @@ function contacts(root:GraphNode){
   return {os:node('Hem'+k+'Tip'),p:new Vec3(.016*Math.sin(a),-.153,.013*Math.cos(a)),w:new Vec3()}
  })
  const tronc=node('Body')
- const long=part('Keeper'),tous=new Set<MeshInstance>()
+ const long=part('Keeper'),jersey=part('Jersey')?.meshInstances[0],tous=new Set<MeshInstance>()
  let age=0
  // Tout maillage du personnage reçoit le paramètre : sans lui, il hériterait
  // des bords du maillage dessiné juste avant avec le même matériau. Les
@@ -100,9 +101,9 @@ function contacts(root:GraphNode){
  const etat={ourlet:0},plis=new Float32Array(4),sansPlis=new Float32Array(4)
  const calculer=()=>{
   if(age--<=0){distribuer();age=90}
-  // Les manches longues du gardien couvrent le bras : pas d'ombre de revers.
-  const gardien=!!long?.enabled
-  for(let i=0;i<2;i++){poser(peau,i,gardien?null:manches[i]);poser(peau,2+i,jambes[i])}
+  // Seul le maillot à manches courtes porte une ombre de revers.
+  const sansRevers=!!long?.enabled||!!jersey&&tankTops.has(jersey)
+  for(let i=0;i<2;i++){poser(peau,i,sansRevers?null:manches[i]);poser(peau,2+i,jambes[i])}
   poser(peau,4,col)
   // Ourlet : plan moyen des huit pointes, pour suivre le battement du tissu.
   pC.set(0,0,0);pN.set(0,0,0)

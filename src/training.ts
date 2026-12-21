@@ -38,10 +38,11 @@ export class Practice {
   protected outcome?:()=>string
   get result(){return this.outcome?.()??''}
   won=false
-  constructor(step:number,difficulty:MatchOptions['difficulty']){
+  constructor(step:number,difficulty:MatchOptions['difficulty'],free?:Pick<MatchOptions,'rule'|'stadium'>){
     this.step=step
     const Game=step===freePlay?Match:GuidedMatch
-    const m=this.match=new Game({rule:'timed',control:'team',difficulty,seed:1808+step})
+    const m=this.match=new Game({rule:'timed',control:'team',difficulty,seed:1808+step,
+      ...(step===freePlay&&free)})
     const [id,x,z]=[[0,-7,0],[0,-6,2],[2,-18,0],[2,-17,0],[1,11,2.4],[0,12,-1],[0,-1,0]][step]
     m.placeForTraining(id,x,z,step===2)
     if(step===freePlay)return
@@ -70,7 +71,9 @@ export class Practice {
       case 3:return bi('Franchis la ligne médiane avec Yvan','Cross the halfway line with Yvan')
       case 4:return bi('Maintiens '+k.shoot+' pour enrouler la frappe','Hold '+k.shoot+' to curl the shot')
       case 5:return bi('Avance, puis '+k.shoot+'  ·  Marque face à Brice','Move forward, then '+k.shoot+'  ·  Score past Brice')
-      default:return bi('Jeu libre  ·  3 contre 3 + gardiens','Free play  ·  3 vs 3 + keepers')
+      default:return this.match.hasKeepers?
+        bi('Jeu libre  ·  3 contre 3 + gardiens','Free play  ·  3 vs 3 + keepers'):
+        bi('Jeu libre  ·  3 contre 3 sans gardien','Free play  ·  3 vs 3 without keepers')
     }
   }
   // Toujours appeler après match.update, y compris pendant les célébrations.
@@ -110,7 +113,7 @@ export class Practice {
 import {Charge} from './charge.ts'
 import type {Device} from './glyphs.ts'
 import {comboKeys,firstAction,keeperKey,keepers,plays,smallInstruction,smallNames,teamInstruction,type Small} from './combos.ts'
-import {setSquads,squads} from './squads.ts'
+import {setSquads,techniqueSquads,techniqueClub} from './squads.ts'
 
 const first=drills.length,starters=Object.keys(smallNames) as Small[]
 export const firstTeam=first+1+starters.length,firstKeeper=firstTeam+plays.length
@@ -118,7 +121,7 @@ export const firstTeam=first+1+starters.length,firstKeeper=firstTeam+plays.lengt
 const nextBasic=(step:number)=>step+1===freePlay?first:step+1
 const basics=()=>[...drills,bi('La jauge d’équipe','Team meter'),...Object.values(smallNames)]
 export const lessons:string[]=[...basics(),
-  ...plays.map((p,i)=>squads[i].short+' · '+p.name),...keepers.map(s=>s.player+' · '+s.name)]
+  ...plays.map((p,i)=>techniqueSquads[i].short+' · '+p.name),...keepers.map(s=>s.player+' · '+s.name)]
 onLanguageChange(()=>{
   drills.splice(0,drills.length,...drillNames())
   lessons.splice(0,firstTeam,...basics())
@@ -160,7 +163,8 @@ export class ComboPractice extends Practice {
   private next:Stage='passive'
   constructor(step:number,difficulty:MatchOptions['difficulty'],device:Device='keyboard',clubs:[number,number]=[0,1]){
     const team=step>=firstKeeper?step-firstKeeper:step>=firstTeam?step-firstTeam:clubs[0]
-    setSquads(team,team===clubs[1]?clubs[0]:clubs[1])
+    const home=step>=firstTeam&&techniqueClub(clubs[0])===team?clubs[0]:team
+    setSquads(home,home===clubs[1]?clubs[0]:clubs[1])
     super(freePlay,difficulty)
     this.step=step
     this.team=team

@@ -1,6 +1,7 @@
 import {choicePanel} from './ui/choicePanel.ts'
 import {bi} from './i18n.ts'
 import {completed,drills,firstTeam,firstKeeper,freePlay,lessons} from './training.ts'
+import {techniqueClub} from './squads.ts'
 import {defenceNames} from './defence.ts'
 
 const range=(start:number,end:number)=>Array.from({length:end-start},(_,i)=>i+start)
@@ -16,7 +17,7 @@ const lessonName=(step:number)=>lessons[step]??defenceNames[step-lessons.length]
 export function course(home:number){
   // Les équipes ont des animations propres. Un exemple suffit pour enseigner
   // la commande commune. Les autres variantes restent accessibles à la carte.
-  const example=firstTeam+home
+  const example=firstTeam+techniqueClub(home)
   const path=[...chapters[0].steps,...chapters[1].steps,example,...chapters[2].steps]
   const next=(step:number)=>{
     const i=path.indexOf(step)

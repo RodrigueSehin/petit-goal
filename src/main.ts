@@ -13,7 +13,7 @@ import {DEFAULT,PETIT_GOAL,modes,initial} from './shootout/modes'
 import './style.css'
 import './horizon.css'
 import './squadPicker.css'
-import {squadPicker,selectedStadium} from './squadPicker'
+import {squadPicker,selectedStadium,enterRule} from './squadPicker'
 import {club,getSquads,setSquads} from './squads'
 import {teamInstruction,smallInstruction,plays} from './combos'
 import {chooseHomeBackdrop,chooseStadium,STADIUMS} from './stadiums'
@@ -150,7 +150,11 @@ el('camera').onclick=()=>changeCamera((view+1)%3)
 lens()
 let menuDirty=true, menuTime=0
 function change(row:number,delta:number){
-  if(row===0)index=(index+delta+modes.length)%modes.length
+  if(row===0&&delta){
+    index=(index+delta+modes.length)%modes.length
+    enterRule(modes[index][0])
+    locationLabel()
+  }
   if(row===1)difficulty=(difficulty+delta+3)%3
   const [rule,title,description]=modes[index]
   set('rule',title);set('desc',description)
@@ -161,7 +165,6 @@ function change(row:number,delta:number){
   document.querySelectorAll('[data-level]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===difficulty)))
   save('level',difficulty)
 }
-change(0,0)
 let preferredPeriod=readPeriod(pref('light')),cupLight:Period|undefined
 const currentPeriod=()=>cupLight??preferredPeriod
 let updateLight=()=>{}
@@ -170,8 +173,9 @@ function changePeriod(value:Period){
   else {preferredPeriod=value;save('light',value)}
   updateLight()
 }
-const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod)
+const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod,()=>modes[index][0])
 function locationLabel(){
+ clubs.title()
  set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de LN','LN’s terrace'):yard())
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
@@ -184,6 +188,7 @@ function pitchLabel(){
  const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?homeBackdrop:game.stadium
  el('pitch').setAttribute('aria-label','Petit Goal, '+venue.name+bi(' à ',' in ')+venue.city)
 }
+change(0,0)
 locationLabel()
 pitchLabel()
 el('clubs').onclick=()=>clubs.open()
@@ -382,25 +387,26 @@ function mode(s:typeof state){
   if(!modal.hidden&&s!=='guide')el('continue').focus({preventScroll:true})
   highlight();menuDirty=true
 }
-function training(index:number){
+function training(step:number){
   if(!ready)return
   audio.stop();audio.enable(enabled)
   practiceClubs??=getSquads()
-  const chapter=index>=drills.length&&index<lessons.length
+  const chapter=step>=drills.length&&step<lessons.length
   // Les bases mettent en scène des techniques précises d’Yvan et d’Aïcha.
   // Le reste du parcours se joue avec les équipes choisies avant la séance.
-  if(index<freePlay)setSquads(0,1)
+  if(step<freePlay)setSquads(0,1)
   else if(!chapter)setSquads(...practiceClubs)
   const level=difficulty as MatchOptions['difficulty']
-  practice=chapter?new ComboPractice(index,level,inputType(),practiceClubs):
-    index>=lessons.length?new DefencePractice(index,level,inputType()):new Practice(index,level)
+  practice=chapter?new ComboPractice(step,level,inputType(),practiceClubs):
+    step>=lessons.length?new DefencePractice(step,level,inputType()):new Practice(step,level,step===freePlay?
+      {rule:modes[index][0],stadium:chooseStadium(selectedStadium())}:undefined)
   document.body.classList.toggle('inCombos',chapter)
   game=practice.match
   count=0;previous='';mode('play');audio.start(game)
   document.body.classList.add('practising')
-  document.body.classList.toggle('freestyle',index===freePlay)
-  set('course',index===freePlay?yard():course(practiceClubs[0]).caption(index))
-  el('free').hidden=index===freePlay
+  document.body.classList.toggle('freestyle',step===freePlay)
+  set('course',step===freePlay?game.stadium.name:course(practiceClubs[0]).caption(step))
+  el('free').hidden=step===freePlay
   el('practice').hidden=false
   hud()
 }
@@ -692,7 +698,7 @@ function hud(target=-1){
       el('hud').querySelector('.skillHint')?.remove()
       const tip=document.createElement('span')
       tip.className='skillHint'
-      const caption=ready?plays[club(mySide).id].name+' · '+teamInstruction(device):smallInstruction(link!.kind,device,link)
+      const caption=ready?plays[game.techniques[mySide*3].team].name+' · '+teamInstruction(device):smallInstruction(link!.kind,device,link)
       tip.innerHTML=caption
       if(!ready)comboTip={link,node:tip,caption}
       el('hud').append(tip);setTimeout(()=>tip.remove(),3100)
@@ -733,9 +739,9 @@ const duo=new Duo(controls,{
     else mode('home')
   },
   start:settings=>{
+    index=settings.rule;difficulty=settings.level
     applyFixture(settings.fixture)
     locationLabel()
-    index=settings.rule;difficulty=settings.level
     change(0,0)
     openMatch()
     return game
@@ -791,7 +797,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     change(0,0);locationLabel();pitchLabel();sound();lens();tactile();light()
     replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
     if(ready)play.querySelector('span')!.textContent=bi('Jouer','Play')
-    if(practice)set('course',practice.step===freePlay?yard():course(practiceClubs![0]).caption(practice.step))
+    if(practice)set('course',practice.step===freePlay?game.stadium.name:course(practiceClubs![0]).caption(practice.step))
     if(state!=='guide')return
     el('hud').querySelectorAll('.skillHint').forEach(hint=>hint.remove())
     const scroll=el('guideBody').scrollTop,side=el('gameSettings').querySelector('.pgSettingsBody')!.scrollTop

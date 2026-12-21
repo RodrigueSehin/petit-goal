@@ -1,3 +1,4 @@
+import type {MatchOptions} from './match.ts'
 import {palette} from './contrast.ts'
 import {bi,english} from './i18n.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
@@ -5,7 +6,9 @@ import {bi,english} from './i18n.ts'
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
 type Build='vif'|'élancé'|'solide'|'compact'
 type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
-type Shirt='coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
+type Rule=MatchOptions['rule']
+type StreetStyle='inter'|'rose'|'dakar'|'abidjan'
+type Shirt=StreetStyle|'atlas'|'coton'|'revers'|'vague'|'sapin'|'horizon'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
 const positions=['Pointe','Relais','Gardien','Appui'] as const
 // Le catalogue utilise le rôle d’origine pour identifier les gardiens.
 const roles={Pointe:'Striker',Relais:'Midfield',Gardien:'Keeper',Appui:'Support'}
@@ -28,17 +31,18 @@ function person([name,gender,shade,hair,build,dye]:Entry,team:number,slot:number
 }
 export type Member=ReturnType<typeof person>
 export type Club={
-  id:number;name:string;short:string;city:string;home:string;primary:string;secondary:string;
+  id:number;key?:StreetStyle;name:string;short:string;city:string;home:string;primary:string;secondary:string;
   accent:string;pattern:Shirt;players:Member[]
 }
-const squads:Club[]=[]
+export const squads:Club[]=[]
 function add(name:string,short:string,city:string,home:string,palette:[string,string,string],pattern:Shirt,players:[Entry,Entry,Entry,Entry]){
   const [primary,secondary,accent]=palette.map(c=>'#'+c)
   const id=squads.length
-  squads.push({id,name,short,get city(){return home==='london'?bi(city,'London'):city},
+  const key=pattern==='inter'||pattern==='rose'||pattern==='dakar'||pattern==='abidjan'?pattern:undefined
+  squads.push({id,key,name,short,get city(){return home==='london'?bi(city,'London'):city},
     home,primary,secondary,accent,pattern,players:players.map((p,i)=>person(p,id,i))})
 }
-add('Les Mboms du Bloc','Mboms','Yaoundé','biyem',['008b7a','ffcb40','a1ffe4'],'coton',[
+add('Les Mboms du Bloc','Mboms','Yaoundé','chezln',['008b7a','ffcb40','a1ffe4'],'coton',[
   ['LN','M',6,'taper','vif','251a31'],['Aïcha','F',7,'chignon','élancé','241a33'],
   ['Yvan','M',6,'vanilles','solide','302039'],['Nono','M',8,'crête','compact','21182e']])
 add('Les Têtus du Carrefour','Têtus','Yaoundé','biyem',['e54732','2c365d','ffd695'],'revers',[
@@ -71,8 +75,28 @@ add('The Alley Foxes','Foxes','Londres','london',['242339','fe782a','ede6d5'],'f
 add('Yoru no Neko','Neko','Tokyo','tokyo',['fff4df','ff2d87','342d5c'],'éclair',[
   ['Sōta','M',4,'court','vif','231b31'],['Mio','F',3,'queue','élancé','251d37'],
   ['Haru','M',5,'taper','solide','261e2e'],['Rui','M',4,'crête','compact','453053']])
-export {squads}
-const selected:[number,number]=[0,1]
+// Les onze clubs historiques définissent les gestes et les exercices. Les indices restent stables.
+export const techniqueSquads=squads.slice()
+add('Inter','Inter','Yaoundé','quartier',['075989','ffefc2','48d6ef'],'inter',[
+  ['Junior','M',8,'taper','vif','241825'],['Gaëlle','F',7,'tresses','élancé','31202c'],
+  ['Maël','M',9,'cornrows','solide','2b2027'],['Achille','M',7,'crête','compact','3c2330']])
+add('Rose','Rose','Yaoundé','rose',['f3557c','411d46','ffdcb2'],'rose',[
+  ['Ornella','F',8,'boucles','élancé','321a29'],['Landry','M',9,'vanilles','vif','201727'],
+  ['Dany','M',7,'afro','compact','2d1e2b'],['Estelle','F',6,'chignon','solide','3b222c']])
+add('Les Sables de Dakar','Sables','Dakar','dakar',['f6b72c','182a45','eef7d0'],'dakar',[
+  ['Moussa','M',9,'afro','vif','2b201b'],['Awa','F',8,'chignon','solide','2b1722'],
+  ['Bamba','M',10,'taper','élancé','251c25'],['Fatou','F',8,'tresses','compact','462524']])
+add('Les Éclats d’Abidjan','Éclats','Abidjan','abidjan',['643098','f7e3b9','ed7095'],'abidjan',[
+  ['Aya','F',7,'couettes','compact','412031'],['Koffi','M',9,'cornrows','vif','201c1e'],
+  ['Serge','M',8,'vanilles','solide','241826'],['Aminata','F',9,'boucles','élancé','4c2734']])
+add('Atlas Casablanca','Atlas','Casablanca','atlas',['0e7446','fff2d7','d52c49'],'atlas',[
+  ['Yassine','M',5,'taper','élancé','2a1a24'],['Salma','F',6,'queue','vif','432521'],
+  ['Amine','M',4,'boucles','solide','382127'],['Nora','F',5,'chignon','compact','382331']])
+// Les cinq nouvelles équipes empruntent un répertoire de gestes existant.
+const guestSkills=[0,1,2,4,8]
+export const techniqueClub=(id:number)=>guestSkills[id-techniqueSquads.length]??id
+export const defaultSquads=(rule:Rule):[number,number]=>rule==='mini'?[techniqueSquads.length,techniqueSquads.length+1]:[0,1]
+const selected=defaultSquads('timed')
 export const getSquads=():[number,number]=>[...selected]
 export const club=(side:number)=>squads[selected[side]]
 export const sideOf=(i:number)=>i<3||i===6?0:1

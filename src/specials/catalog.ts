@@ -1,4 +1,4 @@
-import { squads,member } from '../squads.ts'
+import { squads,techniqueSquads,member,techniqueClub } from '../squads.ts'
 import { bi } from '../i18n.ts'
 import { englishMoves } from './english.ts'
 
@@ -6,7 +6,7 @@ export type Kind='shot'|'pass'|'dribble'|'defence'|'keeper'
 type Pose=[pitch:number,yaw:number,roll:number,arm:number,leg:number]
 type Tone=[from:number,to:number,noise:number,pulses:number]
 type Tuning={spread?:number,charge?:number,duration?:number,bend?:number,lift?:number,legacy?:number,trigger?:'air'|'bounce'|'line'|'rush'}
-const people=new Map(squads.flatMap(team=>team.players.map(player=>[player.name,{team:team.id,role:player.role}] as const)))
+const people=new Map(techniqueSquads.flatMap(team=>team.players.map(player=>[player.name,{team:team.id,role:player.role}] as const)))
 
 // Les clés courtes désignent des gestes de simulation. Les textes publics,
 // les timbres et les poses sont définis ensemble, sans dépendre du camp.
@@ -17,7 +17,7 @@ function art<K extends keyof typeof englishMoves>(id:K,player:string,name:string
   const person=people.get(player)
   if(!person)throw Error('Joueur absent du catalogue '+player)
   const [enEffect,enProfile,enTrigger,enCounter,enGesture,enMotif,enSound]=englishMoves[id]
-  return {id,player,...person,name,kind,
+  return {id,player,...person,club:person.team,name,kind,
     get effect(){return bi(effect,enEffect)},get profile(){return bi(profile,enProfile)},speed,
     get trigger(){return bi(trigger,enTrigger)},get counter(){return bi(counter,enCounter)},
     get gesture(){return bi(gesture,enGesture)},get motif(){return bi(motif,enMotif)},color:'#'+hex,
@@ -127,5 +127,18 @@ export const catalog=[
 
 export type Signature=typeof catalog[number]
 const byPlayer=new Map(catalog.map(skill=>[skill.player,skill]))
-export const signature=(id:number)=>byPlayer.get(member(id).name)!
+// team sélectionne le répertoire de gestes et le combo. club identifie
+// le maillot et la palette du match, même si le menu affiche un autre duo.
+// Hériter du geste conserve les textes dynamiques au changement de langue.
+const assignments=new Map(squads.flatMap(team=>{
+  const base=techniqueSquads[techniqueClub(team.id)]
+  return team.players.map((player,i)=>{
+    const move=byPlayer.get(base.players[i].name)!
+    const skill:Signature=team===base?move:Object.create(move,{
+      player:{value:player.name,enumerable:true},club:{value:team.id,enumerable:true}
+    })
+    return [player,skill] as const
+  })
+}))
+export const signature=(id:number)=>assignments.get(member(id))!
 export const axes=(s:Signature)=>[s.effect,s.profile,s.trigger+' / '+s.counter,s.gesture,s.motif+s.color,s.sound]

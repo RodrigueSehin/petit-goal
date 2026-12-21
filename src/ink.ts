@@ -2,6 +2,8 @@ import * as pc from 'playcanvas'
 import { printing,personalize } from './shirtPrint.ts'
 import { digits } from './digits.ts'
 import { styleMesh } from './appearance.ts'
+import { streetLegs } from './streetLegs.ts'
+import { tankTop } from './tankTop.ts'
 import { club, sideOf, matchShirts } from './squads.ts'
 import { tissu } from './encre/tissu.ts'
 import { yeux } from './encre/yeux.ts'
@@ -101,7 +103,9 @@ export function makeInk(root:pc.Entity){
     const cotton=/^(Body|Arm[LR]|Surface|(?:Jersey|Keeper|Shorts|Socks)(?:Low)?)$/.test(part)
     return render.meshInstances.map(mesh=>({
       mesh,render,part,original:mesh.material as pc.StandardMaterial,id,cotton,previous:'',
-      paint:id<0?undefined:styleMesh(mesh,id,part)
+      legs:part.startsWith('Socks')?streetLegs(mesh,id,part.endsWith('Low')):undefined,
+      paint:id<0?undefined:styleMesh(mesh,id,part),
+      sleeves:part.startsWith('Jersey')?tankTop(mesh,id,part.endsWith('Low')):undefined
     }))
   })
   let last=''
@@ -120,6 +124,8 @@ export function makeInk(root:pc.Entity){
       // Le tampon de sommets distingue les plis du coton et les pigments de peau.
       // Sans accès au tampon, garder la variante classique du matériau.
       if(paint)paint(team!==-1,tees[sideOf(id)])
+      p.sleeves?.(team!==-1)
+      p.legs?.(team!==-1)
       const print=/^(Keeper|Jersey|Shorts)/.test(p.part)&&typeof document!=='undefined'
       if(p.part.startsWith('Jersey'))p.render.enabled=team===-1
       if(p.part.startsWith('Keeper'))p.render.enabled=team!==-1

@@ -1,14 +1,19 @@
-# Les onze équipes
+# Les seize équipes
 
 Dans le menu principal, ouvrir **Équipes et terrain** pour modifier les deux équipes et le terrain. Les flèches gauche et droite font défiler les choix. Haut et bas changent de rangée. Le bouton central inverse les deux camps. L’aperçu du stade vient de la caméra du jeu et tient compte de la taille des cages.
 
-**Par défaut** rétablit les Mboms du Bloc et les Têtus du Carrefour sur le terrain [Chez LN](stades/chezln.md). **Valider** enregistre le choix dans le navigateur sous `pg.fixture`. Fermer sans valider conserve le choix précédent. **Surprise** tire le terrain à chaque nouveau match et le garde secret jusqu’au coup d’envoi.
+À chaque changement de mode, le jeu rétablit les équipes et le terrain de départ. **Par défaut** permet aussi de les retrouver dans le sélecteur.
 
-Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 110 paires ordonnées sur chacun des onze terrains. Quand les deux maillots se ressemblent, le visiteur porte sa couleur secondaire ou son accent, selon la couleur qui contraste le mieux en distance RVB. Le liseré à côté de la ville annonce la tenue du jour. Les deux gardiens se distinguent par un haut indigo et un haut jaune.
+- **La Santé** oppose les Mboms du Bloc aux Têtus du Carrefour [Chez LN](stades/chezln.md).
+- **Petit Goal** oppose Inter à Rose sur [Le Terrain Rouge](stades.md).
 
-Les 44 personnages comptent 32 garçons et 12 filles. Dans les petits buts, les trois premiers jouent dans le champ. Avec de grandes cages, le troisième passe dans les buts et le quatrième complète les trois joueurs de champ. La carrure et la carnation ne modifient aucune caractéristique de simulation.
+Les deux modes proposent les seize équipes et les seize terrains. **Valider** applique l’affiche. En La Santé, elle est aussi enregistrée dans le navigateur sous `pg.fixture` pour la prochaine ouverture du jeu. Fermer sans valider conserve le choix précédent. **Surprise** tire le terrain à chaque nouveau match.
 
-Les onze équipes portent des surnoms choisis pour la version 0.6.0. Les prénoms des joueurs restent identiques. La première recherche par nom entier et activité ne constitue pas une vérification de marque. Les écussons, les motifs et les vignettes de terrain sont dessinés pour Petit Goal, sans sponsor.
+Chaque quartier a son écusson et ses couleurs. Tous les déplacements sont possibles, soit 240 paires ordonnées sur chacun des [terrains disponibles](stades.md). Le jeu choisit les couleurs de repli et les deux tenues de gardien pour que les camps restent distincts. Le nom du terrain sous chaque équipe permet de la faire jouer à domicile. Les flèches du terrain permettent toujours de choisir un autre stade.
+
+Les 64 personnages comptent 43 garçons et 21 filles. Dans les petits buts, les trois premiers jouent dans le champ. Avec de grandes cages, le troisième passe dans les buts et le quatrième complète les trois joueurs de champ. La carrure et la carnation ne modifient aucune caractéristique de simulation.
+
+Les onze premières équipes portent des surnoms choisis pour la version 0.6.0. Les prénoms des joueurs restent identiques. La première recherche par nom entier et activité ne constitue pas une vérification de marque. Les écussons, les motifs et les vignettes de terrain sont dessinés pour Petit Goal, sans sponsor.
 
 Les valeurs de peau sont les tons de base utilisés par le jeu avant éclairage. L’indice correspond à la référence de la gamme Monk. Les trois couleurs des clubs sont données dans l’ordre principale, secondaire et accent.
 
@@ -132,6 +137,61 @@ Ligne de train sur l’écusson. Motif « éclair ». Couleurs `#fff4df`, `#ff2d
 | Mio | F | Relais | 3 | `#ffd29d` | queue | élancé |
 | Haru | M | Gardien | 5 | `#eb9c75` | taper | solide |
 | Rui | M | Appui | 4 | `#ffb68f` | crête | compact |
+
+## Inter · Yaoundé
+
+Lettre I sur l’écusson. Tenues de quartier dans les tons bleus. Couleurs `#075989`, `#ffefc2`, `#48d6ef`. Les joueurs reprennent les gestes et le combo des Mboms du Bloc.
+
+| Prénom | Profil | Rôle en grande cage | Indice | Peau | Coiffure | Carrure |
+|---|---|---|---|---|---|---|
+| Junior | M | Pointe | 8 | `#6b3a2b` | taper | vif |
+| Gaëlle | F | Relais | 7 | `#914e34` | tresses | élancé |
+| Maël | M | Gardien | 9 | `#4b2a22` | cornrows | solide |
+| Achille | M | Appui | 7 | `#8e5038` | crête | compact |
+
+## Rose · Yaoundé
+
+Fleur sur l’écusson. Tenues de quartier dans les tons rose corail. Couleurs `#f3557c`, `#411d46`, `#ffdcb2`. Les joueurs reprennent les gestes et le combo des Têtus du Carrefour.
+
+| Prénom | Profil | Rôle en grande cage | Indice | Peau | Coiffure | Carrure |
+|---|---|---|---|---|---|---|
+| Ornella | F | Pointe | 8 | `#6d3829` | boucles | élancé |
+| Landry | M | Relais | 9 | `#4a2b21` | vanilles | vif |
+| Dany | M | Gardien | 7 | `#914e38` | afro | compact |
+| Estelle | F | Appui | 6 | `#ae6a44` | chignon | solide |
+
+## Les Sables de Dakar · Sénégal
+
+Soleil sur les vagues. Les tenues de quartier mêlent safran, indigo et sable. Couleurs `#f6b72c`, `#182a45`, `#eef7d0`.
+
+| Prénom | Profil | Rôle en grande cage | Indice | Peau | Coiffure | Carrure |
+|---|---|---|---|---|---|---|
+| Moussa | M | Pointe | 9 | `#482d21` | afro | vif |
+| Awa | F | Relais | 8 | `#6f372c` | chignon | solide |
+| Bamba | M | Gardien | 10 | `#371e1c` | taper | élancé |
+| Fatou | F | Appui | 8 | `#6d3b29` | tresses | compact |
+
+## Les Éclats d’Abidjan · Côte d’Ivoire
+
+Éclat rose et crème sur fond violet. Les joueurs portent des vêtements de quartier. Couleurs `#643098`, `#f7e3b9`, `#ed7095`.
+
+| Prénom | Profil | Rôle en grande cage | Indice | Peau | Coiffure | Carrure |
+|---|---|---|---|---|---|---|
+| Aya | F | Pointe | 7 | `#8f4f36` | couettes | compact |
+| Koffi | M | Relais | 9 | `#4b2823` | cornrows | vif |
+| Serge | M | Gardien | 8 | `#6e3a2a` | vanilles | solide |
+| Aminata | F | Appui | 9 | `#462b23` | boucles | élancé |
+
+## Atlas Casablanca · Maroc
+
+Montagnes et chevron sur fond vert. Les joueurs portent une tenue professionnelle numérotée. Couleurs `#0e7446`, `#fff2d7`, `#d52c49`.
+
+| Prénom | Profil | Rôle en grande cage | Indice | Peau | Coiffure | Carrure |
+|---|---|---|---|---|---|---|
+| Yassine | M | Pointe | 5 | `#f29c71` | taper | élancé |
+| Salma | F | Relais | 6 | `#b16d46` | queue | vif |
+| Amine | M | Gardien | 4 | `#f2bb92` | boucles | solide |
+| Nora | F | Appui | 5 | `#eea26d` | chignon | compact |
 
 ## Mise à jour et contrôles
 

@@ -7,6 +7,18 @@
 - Avec Luz, préparer la reprise sur la passe puis attaquer un ballon à plus de 1,2 m près du but. Avec Darcy, viser le premier rebond. Une tentative hors de la fenêtre de contact ne dépense pas la recharge spéciale.
 - Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les parades nécessitent un gardien en poste dans La Santé. Pendant les tirs au but, les spéciales des deux équipes sont bloquées.
 
+## Les gestes des cinq nouveaux clubs
+
+Les 16 équipes se partagent 11 répertoires. Chaque joueur conserve son prénom et les effets collectifs reprennent les couleurs de son club. Les commandes et les contres de chaque geste sont détaillés plus bas.
+
+| Club | Attaque à trois | Premier joueur | Deuxième joueur | Gardien | Appui |
+|---|---|---|---|---|---|
+| Inter | Triangle du Bloc | Junior · Tonnerre | Gaëlle · Banane | Maël · Flèche | Achille · Relance fusée |
+| Rose | Bras de fer | Ornella · Canon | Landry · Feuille morte | Dany · Cloche | Estelle · Six mètres |
+| Les Sables de Dakar | Express de New Bell | Moussa · Nzolo | Awa · Boulè | Bamba · Sortie du Wouri | Fatou · Wash |
+| Les Éclats d’Abidjan | Marée haute | Aya · Chute de la Lobé | Koffi · Pagaie | Serge · Filet de pêcheur | Aminata · Marée |
+| Atlas Casablanca | Vesuvio | Yassine · Tiraggiro | Salma · Cucchiaio | Amine · Rinvio a giro | Nora · Vicolo |
+
 ### Les deux équipes de Biyem-Assi
 
 Dans La Santé, Yvan et Brice gardent les cages. Dans Petit Goal, ils jouent dans le champ à la place de Nono et Grâce. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.

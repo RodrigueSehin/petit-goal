@@ -7,6 +7,7 @@
 // au palier 4. Module pur, sans allocation pendant le jeu.
 import type { Match } from '../../match.ts'
 import { puddleDepth } from '../../stadiums.ts'
+import { techniqueClub } from '../../squads.ts'
 import { skills } from '../../gestes.ts'
 import { famille,type Ctx,type At } from '../catalogue.ts'
 import { kindIndex,SPECIAL,TEAM,type Moment } from '../moments.ts'
@@ -195,8 +196,8 @@ function on(ctx:Ctx,mo:Moment){
       sens(at,mo.vx,mo.vz)
       // L'invité ne reçoit pas `comboResult` : le combo d'équipe se lit sur `rush`.
       if(m.rush||mo.flags&TEAM){
-        at.id=m.rush?m.rush.club:rangDuClub(mo.team)
-        if(at.id>=0&&at.id<CLUBS)ctx.play('jeu.equipe.frappe',at)
+        at.id=m.rush?m.techniques?.[m.rush.source]?.club??m.rush.club:rangDuClub(mo.team)
+        if(at.id>=0&&techniqueClub(at.id)<CLUBS)ctx.play('jeu.equipe.frappe',at)
         break
       }
       const k=tireur(m,mo),team=k>=0?m.players[k].team:mo.team
@@ -321,20 +322,23 @@ function equipe(ctx:Ctx,play:boolean){
     return
   }
   const at=ctx.at()
+  // La séquence jouée appartient au répertoire r.club, les teintes à
+  // l'équipe qui l'a déclenchée, y compris quand les deux camps la partagent.
+  const club=m.techniques?.[r.source]?.club??r.club
   if(!S[RUSH]){
     // Départ : marques sous les trois joueurs, ronde du motif, resserrement fort.
     S[RUSH]=1;I[RUSH_KEY]=CLE_EQUIPE+(I[RUSH_N]++&7);S[STAGE]=r.stage;S[SEMIS]=0
     tire(r.since,r.club,7)
-    auClub(at,r.club)
+    auClub(at,club)
     for(let i=0;i<3;i++){
       const p=m.players[i===0?r.source:i===1?r.relay:r.finisher]
       if(!p)continue
-      at.x=p.x;at.z=p.z;at.scale=i?1.9:2.4;at.power=i*.1;at.id=r.club
+      at.x=p.x;at.z=p.z;at.scale=i?1.9:2.4;at.power=i*.1;at.id=club
       ctx.play('jeu.equipe.marque',at)
     }
     const p=m.players[r.source],q=m.players[r.relay]
     if(p&&q){
-      at.x=p.x;at.z=p.z;at.id=r.club;at.scale=sol
+      at.x=p.x;at.z=p.z;at.id=club;at.scale=sol
       sens(at,q.x-p.x,q.z-p.z)
       ctx.play('jeu.equipe.depart',at)
       ctx.cue(SON.equipe,p.x,.6)
@@ -345,7 +349,7 @@ function equipe(ctx:Ctx,play:boolean){
       const p=m.players[r.relay],q=m.players[r.finisher]
       if(p&&q){
         tire(r.since,r.club,11)
-        at.x=p.x;at.z=p.z;at.id=r.club
+        at.x=p.x;at.z=p.z;at.id=club
         sens(at,q.x-p.x,q.z-p.z)
         ctx.play('jeu.equipe.relais',at)
       }
@@ -358,13 +362,13 @@ function equipe(ctx:Ctx,play:boolean){
   const b=m.ball,speed=Math.sqrt(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz)
   if(speed<1.5)return
   const ux=b.vx/speed,uy=b.vy/speed,uz=b.vz/speed
-  const rb=ruban(ctx,I[RUSH_KEY],r.club)
+  const rb=ruban(ctx,I[RUSH_KEY],club)
   if(rb)ctx.ribbons.feed(rb,b.x-ux*.46,b.y-uy*.46,b.z-uz*.46)
   S[SEMIS]+=ctx.dt
   if(speed>4&&S[SEMIS]>=.05/ctx.budget.density){
     S[SEMIS]=0
     tire(m.playTick,r.club,I[SERIE]++&1023)
-    semis(ctx,r.club)
+    semis(ctx,club)
   }
 }
 

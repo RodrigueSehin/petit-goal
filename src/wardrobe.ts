@@ -1,7 +1,9 @@
 import {bi} from './i18n.ts'
 import type {Club} from './squads.ts'
 export function lookBook(team:Club,side:number){
-  return `<canvas class="pgKit" width="264" height="320" data-team="${side}" aria-label="${team.name}${bi(', maillots de face et de dos, numéro ', ', front and back of kit, number ')}${team.players[1].number}"></canvas>`
+  const label=team.key?bi(', vêtements de face et de dos',', front and back of outfit'):
+    bi(', maillots de face et de dos, numéro ', ', front and back of kit, number ')+team.players[1].number
+  return `<canvas class="pgKit" width="264" height="320" data-team="${side}" aria-label="${team.name}${label}"></canvas>`
 }
 // Les deux équipes partagent le contexte graphique du match. Une vue à la fois.
 export function wardrobe(paint:(side:number,destination:HTMLCanvasElement,draft?:[number,number])=>void){

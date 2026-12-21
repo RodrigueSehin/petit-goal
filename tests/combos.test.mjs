@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Mat4,Vec3} from 'playcanvas'
 import {Match,DURATION,CELEBRATION} from '../src/match.ts'
-import {setSquads} from '../src/squads.ts'
+import {setSquads,squads,techniqueClub} from '../src/squads.ts'
 import {plays,smallNames,keepers,comboKeys,lessonGuide,smallInstruction,teamInstruction,keeperKey} from '../src/combos.ts'
 import {setLanguage} from '../src/i18n.ts'
 import {Charge} from '../src/charge.ts'
@@ -369,7 +369,7 @@ test('500 essais par zone et par combo, contrôle suivi du tir et interception e
     assert.ok(cuts>=tries*.5,kind+' '+cuts)
   }
 })
-test('11 équipes · 300 séquences chacune face à une défense normale',()=>{
+test('11 combos · 300 séquences chacune face à une défense normale',()=>{
   const rates=[]
   for(let k=0;k<plays.length;k++){
     let goals=0,cuts=0
@@ -543,8 +543,8 @@ if(process.env.PETIT_GOAL_SOAK!=='0')test('180 matchs · disponibilité de la co
 
 test('Pause · les deux combos, les deux jauges et les spéciales des gardiens suivent les clubs',async()=>{
   const {pauseMarkup}=await import('../src/pause.ts')
-  for(let i=0;i<11;i++){
-    const j=(i+1)%11
+  for(let i=0;i<squads.length;i++){
+    const j=(i+1)%squads.length
     setSquads(i,j)
     const m=make(3)
     m.meter=[17,30]
@@ -554,14 +554,14 @@ test('Pause · les deux combos, les deux jauges et les spéciales des gardiens s
       assert.equal(footers.length,2)
       for(const [team,club] of [i,j].entries()){
         assert.equal(+footers[team][1],team)
-        assert.ok(footers[team][2].includes(plays[club].name))
+        assert.ok(footers[team][2].includes(plays[techniqueClub(club)].name))
         assert.ok(footers[team][2].includes(comboKeys(device).team))
         assert.ok(footers[team][2].includes(m.meter[team]+'/30'))
-        assert.ok(html.includes('<strong>'+keepers[club].name+'</strong>'))
+        assert.ok(html.includes('<strong>'+keepers[techniqueClub(club)].name+'</strong>'))
       }
     }
     m.teamUsed[0]=true
-    assert.ok(pauseMarkup(m,'keyboard').includes(plays[i].name+' · Utilisée'))
+    assert.ok(pauseMarkup(m,'keyboard').includes(plays[techniqueClub(i)].name+' · Utilisée'))
   }
   setSquads(0,1)
 })

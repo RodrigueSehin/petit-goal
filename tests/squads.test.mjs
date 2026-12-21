@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {MeshoptDecoder} from 'meshoptimizer'
 import * as pc from 'playcanvas'
+import {Match} from '../src/match.ts'
+import {pauseMarkup} from '../src/pause.ts'
 import {squads,club,member,getSquads,setSquads,channels,shirts} from '../src/squads.ts'
 import {badge,postcard} from '../src/badges.ts'
-import {STADIUMS} from '../src/stadiums.ts'
-import {fixtureDraft,setStadium,selectedStadium} from '../src/squadPicker.ts'
+import {STADIUMS,isStreetPitch} from '../src/stadiums.ts'
+import {enterRule,fixtureDraft,setStadium,selectedStadium} from '../src/squadPicker.ts'
 import {matchBoard} from '../src/signboard.ts'
 import {names} from '../src/roster.ts'
 import {portraits} from '../src/portraits.ts'
@@ -14,11 +16,11 @@ import {makeInk} from '../src/ink.ts'
 import {hairGeometry,hairSwing} from '../src/haircuts.ts'
 import {sculpt} from '../src/appearance.ts'
 
-test('Affiche • onze clubs mixtes, 44 silhouettes et neuf clubs visiteurs originaux',()=>{
-  assert.equal(squads.length,11)
+test('Affiche • seize clubs mixtes et 64 silhouettes',()=>{
+  assert.equal(squads.length,16)
   const people=squads.flatMap(c=>c.players)
-  assert.equal(people.length,44)
-  for(const key of ['name','skin','face'])assert.equal(new Set(people.map(p=>JSON.stringify(p[key]))).size,44,key)
+  assert.equal(people.length,64)
+  for(const key of ['name','skin','face'])assert.equal(new Set(people.map(p=>JSON.stringify(p[key]))).size,64,key)
   for(const club of squads){
     assert.ok(STADIUMS.some(g=>g.id===club.home))
     assert.equal(club.players[2].role,'Gardien')
@@ -27,12 +29,12 @@ test('Affiche • onze clubs mixtes, 44 silhouettes et neuf clubs visiteurs orig
     assert.match(badge(club),/^<svg/)
     assert.doesNotMatch(badge(club),/undefined|NaN|href=/)
   }
-  assert.equal(new Set(squads.map(badge)).size,11)
-  assert.equal(new Set(squads.map(t=>t.pattern)).size,11)
+  assert.equal(new Set(squads.map(badge)).size,16)
+  assert.equal(new Set(squads.map(t=>t.pattern)).size,16)
   const ids=getSquads()
   ids[0]=10
   assert.deepEqual(getSquads(),[0,1])
-  for(const n of [-1,11,1.1,NaN,null,'4',1])assert.equal(setSquads(n,1),false)
+  for(const n of [-1,16,1.1,NaN,null,'4',1])assert.equal(setSquads(n,1),false)
   assert.deepEqual(names,['LN','Aïcha','Yvan','Loïc','Mélissa','Brice','Nono','Grâce'])
 })
 
@@ -45,6 +47,32 @@ test('Affiche • chaque terrain a sa vignette de jour, d’après-midi et de nu
     assert.match(postcard('chezln',period),/CHEZ LN/)
   }
   for(const g of STADIUMS)assert.equal(new Set(times.map(period=>postcard(g.id,period))).size,3)
+})
+
+test('Domicile • chaque club a son propre stade, librement sélectionnable depuis chaque camp',t=>{
+  t.after(()=>enterRule('timed'))
+  assert.equal(new Set(squads.map(t=>t.home)).size,16)
+  assert.equal(STADIUMS.filter(g=>isStreetPitch(g.id)).length,4)
+  for(const rule of ['mini','timed']){
+    enterRule(rule)
+    const original=selectedStadium()
+    for(const [i,team] of squads.entries()){
+      const pitch=STADIUMS.find(g=>g.id===team.home)
+      assert.equal(pitch.home,team.name)
+      assert.equal(!!team.key,isStreetPitch(pitch.id))
+      for(const side of [0,1]){
+        const pair=[i,(i+1)%squads.length]
+        if(side)pair.reverse()
+        setSquads(...pair)
+        const draft=fixtureDraft(rule)
+        draft.atHome(side)
+        assert.equal(draft.ground.id,team.home)
+        assert.equal(selectedStadium(),original)
+        draft.move(2,1)
+        assert.notEqual(draft.ground.id,team.home)
+      }
+    }
+  }
 })
 
 test('Affiche • Chez LN ouvre le sélecteur et le retour aux valeurs par défaut attend la validation',()=>{
@@ -64,7 +92,47 @@ test('Affiche • Chez LN ouvre le sélecteur et le retour aux valeurs par défa
   assert.deepEqual(getSquads(),[0,1])
 })
 
-test('Affiche • brouillon, permutation, validation et changement de terrain sur les 110 paires',()=>{
+test('Affiche • chaque changement de mode rétablit ses équipes et son terrain, puis les choix restent libres',t=>{
+  t.after(()=>enterRule('timed'))
+  for(const rule of ['mini','timed','mini']){
+    const mini=rule==='mini'
+    const teams=mini?[11,12]:[0,1],field=mini?'quartier':'chezln'
+    enterRule(rule)
+    assert.deepEqual(getSquads(),teams)
+    assert.equal(selectedStadium(),field)
+    assert.deepEqual([club(0).short,club(1).short],mini?['Inter','Rose']:['Mboms','Têtus'])
+    assert.ok(setSquads(...(mini?[0,1]:[12,11])))
+    assert.ok(setStadium(mini?'chezln':'quartier'))
+    const draft=fixtureDraft(rule)
+    draft.reset()
+    assert.deepEqual(draft.sides,teams)
+    assert.equal(draft.ground.id,field)
+    assert.notEqual(selectedStadium(),field)
+    assert.ok(draft.commit())
+    assert.deepEqual(getSquads(),teams)
+    assert.equal(selectedStadium(),field)
+    assert.ok(setStadium('random'))
+    assert.ok(setSquads(8,6))
+  }
+})
+
+test('Inter et Rose • six ou huit joueurs, gestes, noms, écussons et fiche de pause',t=>{
+  t.after(()=>enterRule('timed'))
+  for(const rule of ['mini','timed']){
+    assert.ok(setSquads(11,12))
+    const match=new Match({rule,stadium:'quartier',control:'team',difficulty:1})
+    const page=pauseMarkup(match,'keyboard')
+    assert.doesNotMatch(page,/undefined|NaN/)
+    assert.equal(match.players.length,rule==='mini'?6:8)
+    for(const p of match.players){
+      assert.equal(match.techniques[p.id].player,member(p.id).name)
+      assert.ok(page.includes(member(p.id).name))
+    }
+    assert.ok(page.includes('Inter')&&page.includes('Rose'))
+  }
+})
+
+test('Affiche • brouillon, permutation, validation et changement de terrain sur les 240 paires',()=>{
   const original=[...portraits]
   try{
     for(const h of squads)for(const a of squads)if(h!==a){
@@ -82,12 +150,12 @@ test('Affiche • brouillon, permutation, validation et changement de terrain su
       const draft=fixtureDraft()
       for(const row of [0,1]){
         const seen=new Set()
-        for(let i=0;i<10;i++){
+        for(let i=0;i<squads.length-1;i++){
           draft.move(row,1)
           assert.notEqual(draft.sides[0],draft.sides[1])
           seen.add(draft.sides[row])
         }
-        assert.equal(seen.size,10)
+        assert.equal(seen.size,squads.length-1)
       }
       draft.swap()
       const grounds=new Set()
@@ -122,7 +190,7 @@ test('Silhouettes • profils de visage, boucles, tresses et pointes restent dan
     assert.ok(g.colors.length===g.positions.length/3*4&&g.colors.every(v=>v>=0&&v<=1))
     shapes.push(sculpt(.019,.132,.212,player).join(','))
   }
-  assert.equal(new Set(shapes).size,44)
+  assert.equal(new Set(shapes).size,64)
   assert.ok(hairSwing(1)>hairSwing(0))
 })
 

@@ -18,6 +18,10 @@ import { STADIUMS,puddles } from '../src/stadiums.ts'
 import { plays } from '../src/combos.ts'
 import { skills } from '../src/gestes.ts'
 import { Match } from '../src/match.ts'
+import { squads,techniqueSquads,techniqueClub,setSquads } from '../src/squads.ts'
+import { teintes } from '../src/vfx/familles/jeu-teintes.ts'
+import { clubOf } from '../src/vfx/familles/buts-regles.ts'
+import { MOTIF } from '../src/vfx/familles/buts-formes.ts'
 import { nomDuSol,SEMELLE } from '../src/vfx/familles/jeu-sol.ts'
 import { RUBANS,MOTIFS,CLUBS } from '../src/vfx/familles/jeu-combos.ts'
 import { IMPACT,GESTES } from '../src/vfx/familles/jeu-contacts.ts'
@@ -149,7 +153,27 @@ test('une frappe puissante n’ouvre qu’un sillage court et sans motif',()=>{
   assert.equal(rubans(b).length,0)
 })
 
-test('chaque club a sa mise en scène : ruban, motif et ronde distincts, sans compter la couleur',()=>{
+test('Les clubs qui partagent une attaque utilisent chacun leur palette pour le ruban et le but',t=>{
+  t.after(()=>setSquads(0,1))
+  for(const {id} of squads.slice(techniqueSquads.length)){
+    const style=techniqueClub(id)
+    setSquads(id,style)
+    const {b,m}=pret()
+    m.techniques=new Match().techniques
+    assert.equal(clubOf(m,0),id)
+    assert.equal(clubOf(m,1),style)
+    m.rush={team:0,club:style,source:0,relay:1,finisher:6,stage:0,since:m.playTick}
+    frappe(m,plays[style].first,['rush','pass'])
+    const {cells}=mesure(b,m)
+    assert.ok(cells.has(MOTIF+style))
+    const [r]=rubans(b)
+    assert.equal(r.cell,RUBANS[style])
+    assert.deepEqual([r.r,r.g,r.b],Array.from(teintes.slice(id*6,id*6+3)))
+    assert.ok(vivantes(b.pool).every(q=>[q.r,q.g,q.b].every(Number.isFinite)))
+  }
+})
+
+test('Chaque attaque a son ruban, son motif et sa ronde, sans compter la couleur',()=>{
   assert.equal(CLUBS,plays.length)
   const signatures=new Set(),couleurs=new Set()
   for(let club=0;club<plays.length;club++){

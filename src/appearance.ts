@@ -37,7 +37,9 @@ export function modele(x:number,y:number,z:number,m:Member){
 function motif(pattern:Club['pattern'],x:number,y:number){
   const x0=Math.abs(x)
   switch(pattern){
+    case 'inter':case 'rose':case 'dakar':case 'abidjan':
     case 'coton':return false
+    case 'atlas':return Math.abs(y-1.281+x0*.5)<.018||Math.abs(y-1.238+x0*.5)<.005
     case 'revers':return x0>.235&&y<1.253
     case 'vague':return Math.abs(y-1.239-.042*Math.sin(x*19))<.046
     case 'sapin':return Math.abs(y-1.332+x0*.73)<.038
@@ -103,10 +105,16 @@ function uniform(id:number,part:string,keeper:boolean){
   const edge=linear(kit.trim)
   const base=linear(short?kit.shorts:socks?kit.socks:kit.shirt)
   const ink=linear('#22142e')
+  const joggers=short&&kit.clothes?.bottom==='joggers'
   return (shade:number,channel:number,row:number)=>{
     const tag=Math.round(channel*255)
+    // Le molleton continue sous le genou. Effacer la tranche sombre du short
+    // mais préserver les plis des cuisses et le trait de silhouette du bassin.
+    if(joggers&&Math.round(row*255)>=5)return base
     if(tag===6)return ink
     if(tag===5)return base.map(v=>.245*v+.012)
+    // Les coutures des pantalons, culottes et socquettes restent ton sur ton.
+    if(kit.clothes&&(short||socks))return base.map(v=>v*shade)
     const trim=tag===1||tag===2||tag===4
     const contrast=short&&kit.shirt!==kit.shorts||socks&&kit.trim===kit.socks?main:edge
     const color=socks&&Math.round(255*row)===7&&kit.stripe===2?base:trim?contrast:base
@@ -136,6 +144,7 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
     const p=it.element[pc.SEMANTIC_POSITION],c=it.element[pc.SEMANTIC_COLOR]
     const dye=recolor(id,part,keeper,shirt),player=member(id)
     const fabric=/^(Keeper|Jersey|Shorts|Socks)/.test(part)?uniform(id,part,keeper):null
+    const taper=part.startsWith('Shorts')&&kitFor(id,keeper).clothes?.bottom==='joggers'
     const glove=part==='Surface'&&keeper?linear('#fff1cd'):null
     const grip=glove?linear(kitFor(id,true).shirt):null
     const [wide,tall]=builds[player.build]
@@ -162,6 +171,14 @@ export function styleMesh(mi:pc.MeshInstance,id:number,part:string){
         const [a,b,d]=sculpt(x,y,z,player)
         p.set(a,b+(tall-1)*.39*zone(y,.23,.42),d)
       }else if(part==='Surface'||part==='Skin'||fabric){
+        if(taper&&y<.736){
+          // L'ouverture de la cuisse rentre sous le panneau du genou.
+          // Le poids de l'os et les plis du bassin restent ceux du patron.
+          const u=clamp((.736-y)/.108)
+          const axis=Math.sign(x)*.121
+          x=axis+(x-axis)*(1-.196*u)
+          z=z*(1-.21*u)+.009*u
+        }
         const w=(wide-1)*zone(y,1.22,.36)
         p.set(x*(1+w),y+(tall-1)*.28*zone(y,1.315,.321),z*(1+w))
       }

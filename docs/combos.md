@@ -33,6 +33,8 @@ Les deux relais sont de vrais ballons en jeu. Le ralenti à 60 % dure au maximum
 | The Alley Foxes · Londres | **Underpass** | Relance tendue, rebond et demi-volée | O · L1 + R1 / LB + RB · Combo | Attaque le rebond | Chevrons · impact métallique | 136 |
 | Yoru no Neko · Tokyo | **Néon** | Deux relais éclair inversés, extérieur du pied | O · L1 + R1 / LB + RB · Combo | Ferme le côté ouvert | Zigzag · impulsion double | 133 |
 
+Inter joue le Triangle du Bloc, Rose le Bras de fer, Dakar l’Express de New Bell, Abidjan la Marée haute et Casablanca le Vesuvio. Retrouve les [gestes de chacun des quatre joueurs](specials.md#les-gestes-des-cinq-nouveaux-clubs) de ces équipes.
+
 Ces mesures portent sur une attaque placée autour de dix mètres du but avec une première passe ouverte. Elles ne prédisent pas le score d’un match. La série défensive place ensuite un adversaire sur la ligne du premier relais. Les 11 enchaînements peuvent être coupés.
 
 ## Travailler les combos

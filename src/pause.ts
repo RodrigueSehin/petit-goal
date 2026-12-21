@@ -34,7 +34,7 @@ export function pauseMarkup(m:Match,d:Device,second=false){
           aria-current="${p.active}" aria-pressed="${p===selected}" aria-controls="pauseCard${p.id}">
         <div class="face">${p.portrait}</div><div class="bio"><b>${p.name}</b><strong>${p.skill}</strong></div>
       </article>`).join('')}
-      <footer data-team="${team}">${plays[squad.id].name} · ${combo}</footer>
+      <footer data-team="${team}">${plays[m.techniques[players[0].id].team].name} · ${combo}</footer>
     </section>`
   }).join('')
   const details=teams.map(({players,cooldown})=>{
