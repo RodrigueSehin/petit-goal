@@ -36,8 +36,13 @@ function vector(x: number, z: number, dead = 0): Vector {
 }
 
 function nameOfPad(id: string): Pad | undefined {
-  if (/xbox|xinput|045e/i.test(id)) return 'xbox'
-  if (/dualsense|dualshock|playstation|sony|054c/i.test(id)) return 'ps'
+  if (/x[ -]?box|xinput|045e/i.test(id)) return 'xbox'
+  if (/dual[ -]?(sense|shock)|playstation|sony|054c|\b(?:ps[45]|ds4)\b/i.test(id)) return 'ps'
+}
+
+// Même jeu de pictogrammes dans la fiche du duel et en match.
+export function padLabel(id:string,known=nameOfPad(id)):Pad{
+  return known??(/^wireless controller/i.test(id)?'ps':'xbox')
 }
 
 export function pads() {
@@ -45,7 +50,7 @@ export function pads() {
   try {
     const list = navigator.getGamepads?.() ?? []
     return Array.from(list).filter((p): p is Gamepad =>
-      !!p && p.connected !== false && p.mapping === 'standard')
+      !!p && p.connected !== false && p.mapping === 'standard').sort((a,b)=>a.index-b.index)
   } catch {
     return []
   }
@@ -56,10 +61,10 @@ function sample(g: Gamepad) {
     !!g.buttons[index]?.pressed || g.buttons[index]?.value > threshold
   const horizontal = Number(button(15)) - Number(button(14))
   const vertical = Number(button(13)) - Number(button(12))
-  const stick = horizontal || vertical
-    ? vector(horizontal, vertical)
-    : vector(g.axes[0] ?? 0, g.axes[1] ?? 0, 0.18)
-  const aimPad:PadAim={x:horizontal||g.axes[0]||0,z:vertical||g.axes[1]||0,rx:g.axes[2]||0,rz:g.axes[3]||0,
+  const dpad=horizontal!==0 || vertical!==0
+  const x=dpad?horizontal:g.axes[0]||0, z=dpad?vertical:g.axes[1]||0
+  const stick=vector(x,z,dpad?0:.18)
+  const aimPad:PadAim={x,z,rx:g.axes[2]||0,rz:g.axes[3]||0,
     down:button(0),power:button(5),chip:button(4),fake:button(2)}
   const pass = button(0)
   const shoot = button(1)
@@ -73,14 +78,41 @@ function sample(g: Gamepad) {
   const keeper=button(11)
   const pad = nameOfPad(g.id)
   // Une icône de secours ne garantit pas la fonction des boutons supplémentaires.
-  const label: Pad = pad ?? (/^wireless controller/i.test(g.id) ? 'ps' : 'xbox')
-  // Sur DualSense, 8 est Créer. Certains navigateurs omettent le clic tactile (17).
+  const label=padLabel(g.id,pad)
+  // Sur DualShock 4 et DualSense, 8 sert au partage. Le clic tactile (17) est optionnel.
   const timeOfDay = pad === 'ps' ? button(17) : pad === 'xbox' && button(8)
   const pause = button(9)
   return {
     source:g, key: g.index + '/' + g.id, label, keeper,watchDemo,stick, aimPad, pass, shoot, through, lob, camera, timeOfDay, swap, sprint, pause,
     leftStickClick,
     engaged: !!(pass || shoot || through || lob || camera || timeOfDay || swap || sprint || pause || strength(stick) > 0),
+  }
+}
+
+// Les deux joueurs lisent la même image, même en cas de branchement entre les
+// lectures. Le port distingue deux modèles identiques, le nom seul ne suffit pas.
+class LocalPads {
+  first?:ReturnType<typeof sample>
+  second?:ReturnType<typeof sample>
+  private firstKey?:string
+  private secondKey?:string
+  count=0
+  lost=false
+  poll(){
+    const list=pads().map(sample)
+    this.count=list.length
+    let a=list.find(p=>p.key===this.firstKey)
+    let b=list.find(p=>p.key===this.secondKey)
+    this.lost=!!(this.first&&!a||this.second&&!b)
+    // Une seule manette au départ est pour J2. Ensuite, seul le siège libre
+    // est réattribué, même si le navigateur réutilise un port plus petit.
+    if(!a&&!b&&list.length===1)b=list[0]
+    a??=list.find(p=>p!==b)
+    b??=list.find(p=>p!==a)
+    this.first=a
+    this.second=b
+    if(a)this.firstKey=a.key
+    if(b)this.secondKey=b.key
   }
 }
 
@@ -107,7 +139,18 @@ export class Controls {
   private get skillKey(){return this.second?'KeyY':'KeyE'}
   private nub: HTMLElement | null
   private second: boolean
-  shared = false
+  private pair?:LocalPads
+  private get shared(){return !!this.pair}
+  get lostPad(){return this.pair?.lost??false}
+  get padCount(){return this.pair?.count??0}
+  share(){
+    const partner=new Controls(true)
+    partner.pair=this.pair=new LocalPads()
+    this.clear()
+    partner.clear()
+    return partner
+  }
+  unshare(){this.pair=undefined;this.clear()}
   private previous?: ReturnType<typeof sample>
   // Même port et même lecture que le jeu, avant les seuils, gestes et combinaisons.
   get physicalPad(){return this.previous?.source}
@@ -228,14 +271,13 @@ export class Controls {
   }
 
   private poll(warmup=false) {
-    const list = pads().map(sample)
-    // Une manette seule revient à J2. Deux manettes sont classées par numéro
-    // de port. Un débranchement est détecté à la lecture suivante.
-    if (this.shared || this.second) {
-      const chosen = this.second ? list[list.length > 1 ? 1 : 0] : list.length > 1 ? list[0] : undefined
+    if (this.pair) {
+      if (!this.second) this.pair.poll()
+      const chosen = this.second ? this.pair.second : this.pair.first
       this.pad = chosen?.label ?? null
       return chosen
     }
+    const list = pads().map(sample)
     const current = list.find(p => p.key === this.previous?.key)
     const chosen = current?.engaged ? current : list.find(p => p.engaged || warmup && (p.leftStickClick || p.watchDemo)) ?? current ?? list[0]
     this.pad = chosen?.label ?? null
@@ -275,7 +317,8 @@ export class Controls {
       Number(down('ArrowDown') || down('KeyS')) - Number(down('ArrowUp') || down('KeyW') || down('KeyZ')),
     )
     const pad = this.poll(game?.warmup)
-    const old = pad && this.previous?.key === pad.key ? this.previous : undefined
+    // En duel, le bouton qui réveille une manette ne valide pas le menu de pause.
+    const old = pad && this.previous?.key === pad.key ? this.previous : this.pair ? pad : undefined
     if (!old) this.navX = this.navY = 0
     this.previous = pad
     const activePad=document.hasFocus?.()===false ? undefined : pad

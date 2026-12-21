@@ -897,7 +897,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     mobileTime=0
     benchmark(game,state==='play'&&count<=0)
     const dt=Math.min(.08,delta)*(game.rush&&state==='play'?RUSH_RATE:1)
-    const input=controls.read(game,performance.now(),duo.secondSeat)
+    const input=controls.read(game,performance.now(),duo.primarySeat)
     input.pick=touched;touched=undefined
     if(cup.active){cup.read(input);return}
     if(prelude.active){
@@ -945,7 +945,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         if(input.pause||input.back)home()
         else if(input.navX||input.navY)ends.navigate(input.navX||input.navY)
         else if(input.confirm)ends.confirm()
-        else if(duo.partnerConfirm)rematch(2)
+        // Les deux votes de revanche peuvent arriver sur la même image.
+        if(duo.partnerConfirm&&state==='play'&&game.phase==='end')rematch(2)
         if(state==='play'&&game.phase==='end')displayEnd(dt)
         return
       }
@@ -1000,7 +1001,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
           return
         }
       }
-      const target=game.passPreview(input.x,input.z,duo.secondSeat)
+      const target=duo.passPreview(game,input)
       hud(target)
       if(showInputs&&game.phase==='play'&&!film.replay&&!game.series.intro&&count<=0){
         const pad=duo.secondControls

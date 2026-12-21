@@ -69,16 +69,110 @@ const chrome=[process.env.CHROME_PATH,'/Applications/Google Chrome.app/Contents/
   '/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',chromium.executablePath()].find(p=>p&&existsSync(p))
 
-test('Deux navigateurs • invitations et coups d’envoi en anglais et en français dans les deux modes', {timeout:120000}, async t=>{
+async function duoBrowser(t,plugins=[]){
   assert.ok(chrome,'Installer Chrome sur la machine de test ou définir CHROME_PATH.')
   const cacheDir=await mkdtemp(join(tmpdir(),'pg-duo-'))
-  t.after(()=>rm(cacheDir,{recursive:true,force:true}))
-  const server=await createServer({cacheDir,logLevel:'error',server:{fs:{allow:[process.cwd(),realpathSync('node_modules')]},host:'127.0.0.1',port:0,open:false}})
-  t.after(()=>server.close())
+  const server=await createServer({cacheDir,plugins,logLevel:'error',server:{fs:{allow:[process.cwd(),realpathSync('node_modules')]},host:'127.0.0.1',port:0,open:false,hmr:false}})
+  t.after(async()=>{await server.close();await rm(cacheDir,{recursive:true,force:true})})
   await server.listen()
   const url=server.resolvedUrls.local[0]
   const browser=await chromium.launch({executablePath:chrome,headless:true,args:[...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())
+  return {browser,url}
+}
+
+test('Duel local • deux DualSense, deux Xbox, duo mixte et reconnexion', {timeout:120000}, async t=>{
+  const {browser,url}=await duoBrowser(t,[{name:'duel-local',enforce:'pre',transform(code,id){
+    if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
+      window.localState=()=>({
+        ready:count<=0, waiting:game.awaitingKickoff, ports:[controls.physicalPad?.index,duo.secondControls?.physicalPad?.index],
+        gold:game.players[game.active]?.vz, cyan:game.players[game.secondActive]?.vz
+      })
+      window.localFinish=()=>{game.score[0]=1;game.time=180;game.settleMatch()}`)
+  }}])
+  const page=await browser.newPage({locale:'fr-CM',viewport:{width:1120,height:740}})
+  page.setDefaultTimeout(30000)
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.warn(e.message)})
+  await page.addInitScript(()=>{
+    window.devices=[]
+    window.attachPad=(index,ps)=>{
+      const id=ps?'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)':'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'
+      window.devices[index]={index,id,mapping:'standard',connected:true,axes:[0,0,0,0],
+        buttons:Array.from({length:ps?18:17},()=>({pressed:false,touched:false,value:0}))}
+    }
+    window.press=(port,button,on)=>{window.devices[port].buttons[button]={pressed:on,touched:on,value:+on}}
+    navigator.getGamepads=()=>window.devices
+  })
+  await page.goto(url)
+  await page.locator('#start:enabled').waitFor()
+  const paused=()=>page.locator('body[data-view=pause]').waitFor({state:'attached'})
+  const ports=(first,second)=>page.waitForFunction(([a,b])=>{
+    const [one,two]=window.localState().ports
+    return one===a&&two===b
+  },[first,second])
+  const run=async(flipped=false)=>{
+    await page.waitForFunction(()=>window.localState().ready)
+    assert.ok(await page.evaluate(()=>window.localState().waiting),'aucune passe déclenchée par la validation du menu')
+    await page.evaluate(()=>{
+      const [a,b]=window.localState().ports
+      window.devices[a].axes[1]=-1
+      window.devices[b].axes[1]=1
+    })
+    await page.waitForFunction(sign=>{
+      const {gold,cyan}=window.localState()
+      return gold*sign<-.1&&cyan*sign>.1
+    },flipped?-1:1)
+    await page.evaluate(()=>window.devices.forEach(p=>{if(p)p.axes[1]=0}))
+  }
+  for(const [first,second] of [[true,true],[false,false],[true,false]]){
+    await page.evaluate(([a,b])=>{
+      window.devices=[null,null,null,null]
+      window.attachPad(1,a)
+      window.attachPad(3,b)
+    },[first,second])
+    await page.click('#duo')
+    await page.click('#duoLocal')
+    assert.match(await page.textContent('#duoPads'),/Deux manettes/)
+    const icons=await page.locator('.duoTable [data-keycap]').evaluateAll(nodes=>nodes.map(n=>n.dataset.keycap))
+    assert.deepEqual(icons,['stick','stick',...(first?['cross','circle','L1']:['A','B','LB']),
+      ...(second?['cross','circle','L1']:['A','B','LB']),...(first?['square','triangle']:['X','Y']),
+      ...(second?['square','triangle']:['X','Y']),first?'R2':'RT',second?'R2':'RT'])
+    await page.click('#duoGo')
+    await ports(1,3)
+    await run()
+    if(first!==second){
+      await page.evaluate(()=>{window.devices[3]=null})
+      await paused()
+      await ports(1,undefined)
+      await page.evaluate(()=>{window.attachPad(0,false);window.press(0,9,true)})
+      await ports(1,0)
+      assert.equal(await page.getAttribute('body','data-view'),'pause')
+      await page.evaluate(()=>window.press(0,9,false))
+      await page.click('#continue')
+      await page.evaluate(()=>window.localFinish())
+      const rematch=page.locator('#pgAgain')
+      await rematch.waitFor()
+      // Croix et A sur la même image doivent compter comme deux votes.
+      await page.evaluate(()=>{window.press(1,0,true);window.press(0,0,true)})
+      await rematch.waitFor({state:'hidden',timeout:5000})
+      await page.evaluate(()=>{window.press(1,0,false);window.press(0,0,false)})
+      await ports(1,0)
+      await run(true)
+      assert.match(await page.textContent('#duoBadge'),/^J1/)
+    }
+    await page.evaluate(()=>window.press(window.localState().ports[1],9,true))
+    await paused()
+    await page.evaluate(()=>{window.devices[1]=null})
+    await ports(undefined,first===second?3:0)
+    assert.equal(await page.getAttribute('body','data-view'),'pause')
+    await page.click('#leave')
+  }
+  assert.deepEqual(errors,[])
+})
+
+test('Deux navigateurs • invitations et coups d’envoi en anglais et en français dans les deux modes', {timeout:120000}, async t=>{
+  const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'en-GB',viewport:{width:1120,height:740}})
   const b=await browser.newPage({locale:'fr-CM',viewport:{width:850,height:390},hasTouch:true})
   const capture=async(page,stage)=>{
@@ -89,6 +183,9 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   }
   const errors=[]
   for(const page of [a,b]){
+    // Les sessions réseau démarrent au clavier et au tactile, même quand
+    // les deux manettes du duel local sont branchées sur la machine de test.
+    await page.addInitScript(()=>{navigator.getGamepads=()=>[]})
     page.setDefaultTimeout(25000)
     page.on('pageerror',e=>errors.push(e.message))
   }
@@ -199,13 +296,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
 })
 
 test('Face à face • terrain pendant la recherche, retour, IA et adversaire trouvé', {timeout:120000}, async t=>{
-  const cacheDir=await mkdtemp(join(tmpdir(),'pg-en-ligne-'))
-  t.after(()=>rm(cacheDir,{recursive:true,force:true}))
-  const server=await createServer({cacheDir,logLevel:'error',server:{host:'127.0.0.1',port:0,open:false}})
-  t.after(()=>server.close())
-  await server.listen()
-  const browser=await chromium.launch({executablePath:chrome,headless:true,args:[...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-unsafe-swiftshader']})
-  t.after(()=>browser.close())
+  const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'fr-CM',viewport:{width:1280,height:800}})
   const b=await browser.newPage({locale:'en-GB',viewport:{width:844,height:390},hasTouch:true})
   const capture=async(page,name)=>{
@@ -218,6 +309,9 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
   const api=quick(memoryQuickStore(),'test',{url:'https://relay.invalid',secret:'test'})
   let offline=false
   for(const page of [a,b]){
+    // Les sessions réseau démarrent au clavier et au tactile, même quand
+    // les deux manettes du duel local sont branchées sur la machine de test.
+    await page.addInitScript(()=>{navigator.getGamepads=()=>[]})
     page.setDefaultTimeout(25000)
     page.on('pageerror',e=>errors.push(e.message))
     await page.route('**/api/quick',async route=>{
@@ -241,7 +335,7 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
     })
   }
   const open=async page=>{
-    await page.goto(server.resolvedUrls.local[0])
+    await page.goto(url)
     await page.locator('#start:enabled').waitFor()
     await page.locator('.launch #duo').waitFor()
     await page.locator('#tools #train').waitFor()

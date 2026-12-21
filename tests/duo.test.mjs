@@ -109,8 +109,7 @@ test('commandes partagées et renumérotation des manettes',()=>{
   globalThis.document=Object.assign(new EventTarget(),{querySelector:()=>null,querySelectorAll:()=>[]})
   let list=[]
   navigator.getGamepads=()=>list
-  const one=new Controls(),two=new Controls(true)
-  one.shared=true
+  const one=new Controls(),two=one.share()
   for(const code of ['KeyZ','ArrowRight','KeyF','KeyK','ShiftLeft'])
     window.dispatchEvent(Object.assign(new Event('keydown',{cancelable:true}),{code}))
   const a=one.read(),b=two.read()

@@ -2,8 +2,8 @@ import './duo.css'
 import QR from 'qrcode'
 import { Approach } from './approach'
 import { Charge } from './charge'
-import { Controls, pads, type ControlsState } from './controls'
-import { buttonIcon, touchLabels, type Device } from './glyphs.ts'
+import { Controls, pads, padLabel, type ControlsState } from './controls'
+import { buttonIcon, glyph, touchLabels, type Action, type Device } from './glyphs.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 import type {PenaltyDesk} from './shootout/desk'
 import {orderChange} from './shootout/link'
@@ -113,7 +113,6 @@ export class Duo {
   private joining=0
   private badge=document.createElement('aside')
   private status=document.createElement('aside')
-  private lastPad=''
   private guard=false
   private lastRead=0
   private screenPads=0
@@ -155,8 +154,8 @@ export class Duo {
     el('duoFind').onclick=()=>this.online()
     el('duoGo').onclick=()=>{
       if(this.preventTouch())return
-      this.local=true;this.main.shared=true
-      this.second=new Controls(true)
+      this.local=true
+      this.second=this.main.share()
       this.play(this.settings())
     }
     el('duoOffer').onclick=()=>this.connect('host')
@@ -194,12 +193,6 @@ export class Duo {
     el('duoWifi').querySelector('span')!.textContent=bi('Même Wi-Fi','Same Wi-Fi')
     el('duoOnline').querySelector('span')!.textContent=bi('En ligne','Online')
     el('duoFind').textContent=bi('Trouver un adversaire','Find an opponent')
-    this.dialog.querySelector('.duoTable')!.innerHTML=`
-      <span></span><b class="one">${bi('J1 · Or','P1 · Gold')}</b><b class="two">${bi('J2 · Cyan','P2 · Cyan')}</b>
-      <span>${bi('Déplacement','Move')}</span><b>${keys('arrows')}</b><b>${keys(bi('ZQSD','WASD'))} / ${keys(bi('WASD','ZQSD'))}</b>
-      <span>${bi('Passe / Tir / Changer','Pass / Shoot / Switch')}</span><b>${keys('J','K','L')}</b><b>${keys('F','G','H')}</b>
-      <span>Lob / ${touchLabels.through}</span><b>${keys('U','I')}</b><b>${keys('R','T')}</b>
-      <span>Sprint</span><b>${keys('ShiftRight')} <span aria-hidden="true">${bi('droite','right')}</span></b><b>${keys('ShiftLeft')} <span aria-hidden="true">${bi('gauche','left')}</span></b>`
     el('duoGo').textContent=bi('Lancer le match','Start match')+' \u00a0 →'
     el('duoHint').textContent=(el('duoOffer') as HTMLButtonElement).disabled?needInternet:wifiHint()
     el('duoNetHint').textContent=(el('duoFind') as HTMLButtonElement).disabled?needInternet:onlineHint()
@@ -228,6 +221,12 @@ export class Duo {
   get secondControls(){return this.second}
   get guest(){return !!this.room?.guest}
   get secondSeat(){return !!this.active&&!this.local&&(this.guest!==this.active.flipped)}
+  // L'écran partagé suit l'or. À la revanche, J1 pilote le cyan et J2 l'or.
+  get primarySeat(){return this.local?!!this.active?.flipped:this.secondSeat}
+  passPreview(game:Match,input:ControlsState){
+    const aim=this.local&&this.primarySeat&&this.keys?this.keys:input
+    return game.passPreview(aim.x,aim.z,this.secondSeat)
+  }
   get charge(){return this.power.value}
   get stopped(){return this.disconnected}
   get stepIn(){return this.guest?this.room!.stepIn:undefined}
@@ -276,9 +275,30 @@ export class Duo {
   private preventTouch(){
     return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!permitted()&&pads().length===0
   }
-  private touchPads(){
-    const n=pads().length
+  private showBindings(list:Gamepad[]){
+    const table=this.dialog.querySelector<HTMLElement>('.duoTable')!
+    const devices=list.slice(0,2).map(p=>padLabel(p.id))
+    const key=document.documentElement.lang+'/'+devices.join('/')
+    if(table.dataset.devices===key)return
+    table.dataset.devices=key
+    // À une manette, seule la colonne de J2 remplace le clavier.
+    const first=devices.length===2?devices[0]:undefined,second=devices.at(-1)
+    const row=(label:string,a:string,b:string,...moves:Action[])=>{
+      const cell=(keys:string,device?:Device)=>device?moves.map(action=>glyph(device,action)).join(' '):keys
+      return `<span>${label}</span><b>${cell(a,first)}</b><b>${cell(b,second)}</b>`
+    }
+    table.innerHTML=`
+      <span></span><b class="one">${bi('J1 · Or','P1 · Gold')}</b><b class="two">${bi('J2 · Cyan','P2 · Cyan')}</b>
+      ${row(bi('Déplacement','Move'),keys('arrows'),keys(bi('ZQSD','WASD'))+' / '+keys(bi('WASD','ZQSD')),'move')}
+      ${row(bi('Passe / Tir / Changer','Pass / Shoot / Switch'),keys('J','K','L'),keys('F','G','H'),'pass','shoot','swap')}
+      ${row('Lob / '+touchLabels.through,keys('U','I'),keys('R','T'),'lob','through')}
+      ${row('Sprint',keys('ShiftRight')+' '+bi('droite','right'),keys('ShiftLeft')+' '+bi('gauche','left'),'sprint')}`
+  }
+  private touchPads(count?:number){
+    const list=count===undefined?pads():[]
+    const n=count??list.length
     if(this.dialog.open){
+      this.showBindings(list)
       el('duoPads').textContent=n>=2?bi('Deux manettes prêtes. La première joue en or.','Two controllers ready. The first controls Gold.'):n===1?
         bi('Manette connectée pour J2. J1 garde le clavier ou le tactile.','Controller connected for P2. P1 uses the keyboard or touch controls.'):
         bi('Appuie sur un bouton de chaque manette pour la connecter.','Press a button on each controller to connect it.')
@@ -541,7 +561,6 @@ export class Duo {
     this.disconnected=false
     this.active=setup;this.playing=undefined;this.message()
     this.power.clear();this.second?.clear()
-    this.lastPad=''
     this.scoreLabel()
     this.badge.hidden=false
     document.body.classList.add('duoPlay')
@@ -556,7 +575,7 @@ export class Duo {
     this.room?.close()
     this.room=undefined
     this.active=undefined;this.local=false;this.disconnected=false
-    this.main.shared=false;this.main.clear()
+    this.main.unshare()
     this.playing=undefined
     this.scoreLabel()
     this.second?.dispose();this.second=undefined;this.keys=undefined
@@ -594,11 +613,10 @@ export class Duo {
     }
     if(this.warmup.active)return this.warmup.read(input)
     if(this.second){
-      this.keys=this.second.read(match)
-      const tooFew=this.lastPad&&!this.second.pad||this.screenPads>pads().length
-      if(this.keys.pause||tooFew)input.pause=true
-      this.lastPad=this.second.pad??''
-      if(this.screenPads!==pads().length)this.touchPads()
+      this.keys=this.second.read(match,performance.now(),!this.primarySeat)
+      const playing=document.body.dataset.view==='play'&&match?.phase!=='end'
+      if(this.keys.pause||this.main.lostPad&&playing)input.pause=true
+      if(this.screenPads!==this.main.padCount)this.touchPads(this.main.padCount)
     }
     return false
   }
@@ -652,7 +670,8 @@ export class Duo {
     if(!this.active)return
     if(this.playing?.game!==game||this.playing.names!==names)this.playing={game,names}
     const second=game.secondActive, defending=game.players[game.owner]?.team!==game.players[second]?.team
-    const text=(this.local?bi('J2','P2'):this.secondSeat?bi('Toi · Cyan','You · Cyan'):'Cyan')+'  '+(names[second]??bi('En attente','Waiting'))+
+    const cyan=this.active.flipped?bi('J1','P1'):bi('J2','P2')
+    const text=(this.local?cyan:this.secondSeat?bi('Toi · Cyan','You · Cyan'):'Cyan')+'  '+(names[second]??bi('En attente','Waiting'))+
       (this.local&&this.active.flipped?bi(' · Commandes inversées',' · Controls swapped'):'')
     if(this.badge.textContent!==text)this.badge.textContent=text
     this.badge.hidden=game.phase!=='play'||second<0

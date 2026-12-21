@@ -152,6 +152,73 @@ test('DualSense et Xbox, boutons standard, gâchette et déconnexion', () => {
   }
 })
 
+test('duel · DualShock 4, DualSense, Xbox One et duos mixtes gardent leurs commandes simultanées',()=>{
+  const ps='DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'
+  const xbox='Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'
+  const ds4='Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)'
+  const one='Xbox One Wireless Controller'
+  for(const [first,second] of [[ps,ps],[xbox,xbox],[ps,xbox],[xbox,ps],[ds4,ds4],[one,one],[ds4,one],[one,ds4],[ps,ds4],[ds4,xbox],[one,ps]]){
+    const playstation=id=>id===ps||id===ds4
+    const a=gamepad(first,1,playstation(first)?18:17),b=gamepad(second,3,playstation(second)?18:17)
+    pads=[b,null,{...gamepad('Volant'),mapping:''},a]
+    const partner=controls.share()
+    assert.deepEqual([controls.pad,partner.pad],[playstation(first)?'ps':'xbox',playstation(second)?'ps':'xbox'])
+    a.axes=[1,0,0,-.8]
+    b.axes=[-1,0,.9,0]
+    a.buttons[0].pressed=a.buttons[12].pressed=b.buttons[1].pressed=true
+    b.buttons[7].value=.6
+    const one=controls.read()
+    pads=[] // Même échantillon pour J2, jusqu’à l’image suivante.
+    const two=partner.read()
+    assert.deepEqual([one.x,one.z,one.aimPad.x,one.aimPad.z,one.aimPad.rz],[0,-1,0,-1,-.8])
+    assert.deepEqual([two.x,two.z,two.aimPad.rx],[-1,0,.9])
+    assert.ok(one.pass&&!one.shoot&&!one.sprint&&two.shoot&&!two.pass&&two.sprint)
+    pads=[null,a,null,b]
+    assert.equal(controls.read().pass,false)
+    assert.equal(partner.read().shoot,false)
+    partner.dispose()
+    controls.unshare()
+  }
+})
+
+test('duel · déconnexion, reconnexion sur un autre port et retour au solo',()=>{
+  const a=gamepad('DualSense',1,18),b=gamepad('DualSense',2,18)
+  pads=[null,a,b]
+  const partner=controls.share()
+  const check=(first,second,lost)=>{
+    const one=controls.read(),two=partner.read()
+    assert.equal(controls.physicalPad,first)
+    assert.equal(partner.physicalPad,second)
+    assert.equal(controls.lostPad,lost)
+    assert.ok(!one.confirm&&!two.confirm&&!one.pause&&!two.pause)
+  }
+  const spare=gamepad('Xbox',3)
+  pads.push(spare)
+  check(a,b,false)
+  pads.pop()
+  check(a,b,false)
+  b.connected=false
+  check(a,undefined,true)
+  check(a,undefined,false)
+  const replacement=gamepad('DualSense',0,18)
+  replacement.buttons[0].pressed=replacement.buttons[9].pressed=true
+  pads=[replacement,a]
+  check(a,replacement,false)
+  pads=[replacement]
+  check(undefined,replacement,true)
+  pads=[replacement,null,null,spare]
+  check(spare,replacement,false)
+  pads=[]
+  check(undefined,undefined,true)
+  pads=[null,null,null,spare]
+  check(spare,undefined,false)
+  partner.dispose()
+  controls.unshare()
+  assert.equal(controls.physicalPad,spare)
+  key('KeyW')
+  assert.equal(controls.read().z,-1)
+})
+
 test('croix directionnelle et stick, un déplacement par impulsion de menu', () => {
   const pad = gamepad('Wireless Controller')
   pads = [pad]
@@ -329,6 +396,10 @@ test('Éclairage · seul un clic du pavé tactile ou du bouton Affichage est rec
   for (const [name, count, light] of [
     ['Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',18,17],
     ['DualSense Wireless Controller',17,null],
+    ['DUALSHOCK 4 Wireless Controller',18,17],
+    ['PS4 Controller',18,17],
+    ['Dual Shock 4',17,null],
+    ['Xbox One Controller',17,8],
     ['Xbox Wireless Controller',17,8],
     ['XInput STANDARD GAMEPAD',18,8],
     ['Generic Gamepad',18,null],

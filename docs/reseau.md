@@ -15,7 +15,13 @@ Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. **Mê
 | Geste, prendre le gardien | E, P | Y, B |
 | Appel, combo | C, O | X, M |
 
-Chaque manette doit être réveillée avec un bouton. Avec une manette, elle revient à J2 et J1 utilise le clavier ou le tactile. Avec deux, J1 utilise la première manette standard détectée. Si un clavier bloque des combinaisons simultanées, ajouter une manette. Les deux zones tactiles demandent au moins 900 × 520 pixels CSS. Sur un petit écran sans manette, utiliser deux appareils.
+Pour jouer avec **deux manettes PlayStation, deux Xbox ou une de chaque**, connectez-les en USB ou en Bluetooth à l’appareil qui affiche le jeu. Le navigateur doit reconnaître chacune comme manette standard. Les DualShock 4 (PS4) et DualSense (PS5) partagent les mêmes boutons à l’écran. Les manettes Xbox One utilisent les pictogrammes Xbox. Le tableau affiche les commandes de chaque joueur.
+
+1. Ouvrez **Deux joueurs → Sur cet appareil**. Appuyez sur un bouton de chaque manette pour la réveiller.
+2. Attendez le message **Deux manettes prêtes**. J1 commence en or avec la première manette dans l’ordre du navigateur, J2 en cyan avec la seconde. Utilisez le stick gauche pour vous déplacer, Croix ou A pour passer et Rond ou B pour tirer.
+3. Si une manette se déconnecte en match, le jeu passe en pause. L’autre joueur garde sa manette. Reconnectez la manette manquante, réveillez-la puis choisissez **Reprendre**. Lors d’une revanche, les équipes s’inversent et chacun garde sa manette.
+
+Avec une seule manette au départ, J2 la prend et J1 garde le clavier ou le tactile. Si votre clavier bloque certaines combinaisons simultanées, ajoutez une manette. Les deux zones tactiles demandent au moins 900 × 520 pixels CSS. Sur un petit écran sans manette, utilisez deux appareils.
 
 ## Sur le même Wi-Fi
 
@@ -81,6 +87,8 @@ Le [test de lecture](../tests/mobile-network.test.mjs) fait rouler le ballon à 
 Le dernier profil gagne en régularité au prix d’environ 11 ms de retard supplémentaire. Ces mesures synthétiques portent sur la trajectoire affichée. Un essai en 4G sur deux téléphones reste nécessaire pour évaluer la sensation de jeu et le délai réel entre un appui et sa réponse.
 
 Le [test de l’interface](../tests/deux-joueurs.test.mjs) fait jouer deux contextes Chrome sur un seul ordinateur avec un écran de bureau et une fenêtre tactile de 850 × 390. Il contrôle les trois accès à une invitation et les textes affichés. Le test compare les modules du QR au lien attendu. La lecture par une vraie caméra reste à vérifier. La suite utilise Chrome installé ou le chemin indiqué par `CHROME_PATH`. Avec `PG_DUO_CAPTURE=1`, elle actualise les quatre captures ci-dessus.
+
+Le scénario local simule deux DualSense, deux Xbox puis une de chaque via `navigator.getGamepads()` dans Chrome. Il vérifie les déplacements simultanés sur le terrain, la pause, la reconnexion sur un autre port et la revanche validée ensemble. La détection USB et Bluetooth reste à vérifier sur le matériel réel.
 
 Le scénario en ligne utilise deux navigateurs, une file en mémoire et un relais WebSocket simulé sur le poste. Il contrôle l’ordre des onglets, les commandes, les passes, le départ contre l’IA, la reprise après indisponibilité et le passage au choix des clubs. Définir `PG_WARMUP_CAPTURE` avec un dossier de sortie pour conserver les captures. Les [tests de recherche](../tests/online.test.mjs) couvrent aussi les réponses tardives et le départ avant la fermeture du relais.
 
