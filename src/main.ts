@@ -779,6 +779,7 @@ function device(){
 device()
 const duo=new Duo(controls,{
   choices:()=>({rule:index,level:difficulty,fixture:selectedFixture()}),
+  chooseLocal:done=>clubs.open(done),
   device:inputType,
   warmup:settings=>{
     endPractice()

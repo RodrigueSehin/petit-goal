@@ -20,7 +20,8 @@ import { WarmupBar } from './ui/warmupBar'
 import type { Setup } from './duoProtocol'
 
 type Hooks={
-  choices:()=>Pick<Setup,'rule'|'level'|'fixture'>
+  choices:()=>Pick<Setup,'rule'|'rules'|'level'|'fixture'>
+  chooseLocal:(done:(confirmed:boolean)=>void)=>void
   start:(settings:Setup)=>Match
   warmup:(settings:Setup)=>void
   endWarmup:(cpu:boolean)=>void
@@ -57,7 +58,7 @@ const menu=`
     <p id="duoPads" role="status"></p>
     <svg class="duoPadHint" aria-hidden="true"><use href="#pad"/></svg>
     <p id="duoScreen"></p>
-    <button class="duoLaunch" id="duoGo"></button>
+    <button class="duoLaunch" id="duoGo" aria-haspopup="dialog" aria-controls="pgFixture"></button>
   </section>
   <section id="duoLan">
     <p id="duoHint"></p>
@@ -141,6 +142,11 @@ export class Duo {
     this.translate()
     onLanguageChange(()=>this.translate())
     this.dialog.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){
+        e.preventDefault();e.stopPropagation()
+        if(!e.repeat)this.cancel()
+        return
+      }
       if(e.target instanceof HTMLInputElement||!e.key.startsWith('Arrow'))return
       e.preventDefault()
       const items=[...this.dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].filter(b=>b.offsetWidth>0)
@@ -153,12 +159,7 @@ export class Duo {
     el('duoWifi').onclick=()=>this.tabs('wifi')
     el('duoOnline').onclick=()=>this.tabs('online')
     el('duoFind').onclick=()=>this.online()
-    el('duoGo').onclick=()=>{
-      if(this.preventTouch())return
-      this.local=true
-      this.second=this.main.share()
-      this.play(this.settings())
-    }
+    el('duoGo').onclick=()=>this.chooseLocal()
     el('duoOffer').onclick=()=>this.connect('host')
     el('duoJoin').onclick=()=>this.discover()
     const field=el('duoText') as HTMLInputElement
@@ -194,7 +195,9 @@ export class Duo {
     el('duoWifi').querySelector('span')!.textContent=bi('Même Wi-Fi','Same Wi-Fi')
     el('duoOnline').querySelector('span')!.textContent=bi('En ligne','Online')
     el('duoFind').textContent=bi('Trouver un adversaire','Find an opponent')
-    el('duoGo').textContent=bi('Lancer le match','Start match')+' \u00a0 →'
+    const choose=bi('Choisir les équipes et le terrain','Choose teams and pitch')
+    el('duoGo').setAttribute('aria-label',choose)
+    el('duoGo').textContent=choose+' \u00a0 →'
     el('duoHint').textContent=(el('duoOffer') as HTMLButtonElement).disabled?needInternet:wifiHint()
     el('duoNetHint').textContent=(el('duoFind') as HTMLButtonElement).disabled?needInternet:onlineHint()
     el('duoOffer').textContent=createGame()
@@ -241,6 +244,25 @@ export class Duo {
     history.replaceState(null,'',location.pathname)
     this.open(true)
     this.connect('guest',code)
+  }
+  private chooseLocal(){
+    if(this.preventTouch())return
+    this.dialog.close()
+    this.main.clear()
+    this.hooks.chooseLocal(confirmed=>{
+      if(!confirmed||this.preventTouch()){
+        this.main.clear()
+        this.dialog.showModal()
+        this.tabs('local')
+        el((el('duoGo') as HTMLButtonElement).disabled?'duoLocal':'duoGo').focus()
+        return
+      }
+      // L’affiche est validée. Répartir les manettes présentes à cet instant,
+      // sans transmettre la pression de validation au coup d’envoi.
+      this.local=true
+      this.second=this.main.share()
+      this.play(this.settings())
+    })
   }
   private open(fromInvite=false){
     this.dialog.showModal()
@@ -606,6 +628,7 @@ export class Duo {
   }
   read(input:ControlsState,match?:Match){
     if(this.dialog.open){
+      if(input.back||input.pause){this.cancel();return true}
       // Certains navigateurs attendent un premier bouton pour révéler la
       // manette. Ne déplacer le focus que si le choix initial est intact.
       if(this.watchFirstPad&&document.activeElement!==el('duoWifi'))this.watchFirstPad=false
@@ -615,8 +638,7 @@ export class Duo {
         return true
       }
       if(this.lastRead++%15===0)this.touchPads()
-      if(input.back||input.pause)this.cancel()
-      else if(input.navX||input.navY){
+      if(input.navX||input.navY){
         const items=[...this.dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].filter(el=>el.offsetWidth>0)
         const n=items.indexOf(document.activeElement as HTMLButtonElement)
         items[(n+items.length+(input.navX||input.navY))%items.length]?.focus()

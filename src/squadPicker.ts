@@ -51,17 +51,18 @@ export function fixtureDraft(rule:Rule='timed'){
 type Input={navX:number;navY:number;confirm:boolean;pause:boolean;back:boolean}
 const arrow=(row:number,dir:number,what:string)=>`<button class="pgArrow" data-row="${row}" data-delta="${dir}" aria-label="${what} ${dir<0?bi('avant','· previous'):bi('après','· next')}">
   <svg viewBox="0 0 24 24"><path d="${dir<0?'M15 4l-8 8 8 8':'M9 4l8 8-8 8'}"/></svg></button>`
-function clubPanel(team:Club,idx:number,shirt:string,rule:Rule){
+function clubPanel(team:Club,idx:number,shirt:string,rule:Rule,local:boolean){
   const players=rule==='mini'?team.players.slice(0,3):team.players
   const role=(m:Club['players'][number])=>rule==='mini'&&m.role==='Gardien'?bi('Défense','Defender'):roleLabel(m.role)
-  const which=idx?bi('Adversaire','Opponent'):bi('Ton équipe','Your team')
+  const which=local?(idx?bi('J2 · Cyan','P2 · Cyan'):bi('J1 · Or','P1 · Gold')):
+    idx?bi('Adversaire','Opponent'):bi('Ton équipe','Your team')
   const venue=stadiumById(team.home)
   const playHere=bi('Jouer à domicile avec ','Play at home with ')+team.name+' · '+venue.name
   const changed=idx===1&&team.primary!==shirt
   const strip=changed?team.primary:team.secondary
   const reason=bi('Tenue extérieure adaptée automatiquement pour distinguer les équipes','Away colours adjusted automatically to tell the teams apart')
   const tag=changed?`<span class="pgAutoKit" title="${reason}" aria-label="${reason}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3-6 3-1 6 5 1v8h12v-8l5-1-1-6-6-3q-4 6-8 0Z"/></svg>${bi('Tenue auto','Auto kit')}</span>`:''
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3-6 3-1 6 5 1v8h12v-8l5-1-1-6-6-3q-4 6-8 0Z"/></svg><span>${bi('Tenue auto','Auto kit')}</span></span>`:''
   return `<article class="pgSide" style="--kit:${shirt};--trim:${strip}">
     <h3><span>${which}</span>${tag}<b>${String(team.id+1).padStart(2,'0')} / ${squads.length}</b></h3>
     <div class="pgCarousel">${arrow(idx,-1,which)}<div class="pgLook">${badge(team)}${lookBook(team,idx)}</div>${arrow(idx,1,which)}</div>
@@ -81,6 +82,7 @@ export function squadPicker(onDone:()=>void,period:()=>Period,currentRule:()=>Ru
   document.body.appendChild(panel)
   const label=document.querySelector<HTMLElement>('#clubs')
   let draft=fixtureDraft(currentRule()),row=0
+  let local:((confirmed:boolean)=>void)|undefined
   function title(){
     const [h,a]=getSquads()
     const ground=grounds.find(g=>g.id===field)!
@@ -109,14 +111,20 @@ export function squadPicker(onDone:()=>void,period:()=>Period,currentRule:()=>Ru
       if(panel.open&&row===j)item.scrollIntoView({block:'nearest'})
     })
   }
+  function focusRow(i:number){
+    select(i)
+    const selector=row===3?'[data-save]':`button[data-row="${row}"][data-delta="1"]`
+    panel.querySelector<HTMLButtonElement>(selector)?.focus({preventScroll:true})
+  }
   function render(){
     const rule=currentRule(),[a,b]=draft.sides.map(i=>squads[i])
     const [home,away]=shirts(a,b)
     const g=draft.ground
+    const action=local?bi('Lancer le match','Start match'):bi('Valider','Confirm')
     const swap=bi('Échanger les équipes','Swap teams'),pitch=bi('Terrain','Pitch')
     panel.innerHTML=`<div class="pgBanner"><h2 id="pgFixtureTitle">${bi('À l’affiche','Match setup')}</h2>
       <button aria-label="${bi('Annuler','Cancel')}" data-close><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
-      <section aria-live="polite" class="pgDuel">${clubPanel(a,0,home,rule)}${clubPanel(b,1,away,rule)}
+      <section aria-live="polite" class="pgDuel">${clubPanel(a,0,home,rule,!!local)}${clubPanel(b,1,away,rule,!!local)}
         <button aria-label="${swap}" title="${swap}" data-swap>
           <svg viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>
         </button>
@@ -126,22 +134,32 @@ export function squadPicker(onDone:()=>void,period:()=>Period,currentRule:()=>Ru
         <p>${g.id==='random'?g.surface:surfaceLabel(g.surface)} · ${g.description}</p></div>${arrow(2,1,pitch)}</section>
       <div class="pgBottom">
         <button data-reset>${bi('Par défaut','Reset')}</button>
-        <button class="pgValidate" data-save>${bi('Valider','Confirm')} <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+        <button class="pgValidate" data-save>${action} <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
       </div>`
     select(row)
   }
   function finish(save=false){
-    if(save&&draft.commit()){
+    if(save){
+      if(!draft.commit())return
       if(currentRule()==='timed')try{localStorage.setItem('pg.fixture',JSON.stringify([...draft.sides,field]))}catch{}
       title()
     }
+    const done=local
+    local=undefined
     panel.close()
-    if(save)onDone()
+    if(done)done(save)
+    else if(save)onDone()
   }
   function move(i:number,delta:number){
     row=i;draft.move(i,delta);render()
     panel.querySelector<HTMLButtonElement>(`button[data-row="${row}"][data-delta="${delta}"]`)?.focus({preventScroll:true})
   }
+  panel.addEventListener('focusin',e=>{
+    if(!(e.target instanceof HTMLButtonElement))return
+    const d=e.target.dataset
+    if(d.row!==undefined&&+d.row!==row)select(+d.row)
+    else if('save' in d&&row!==3)select(3)
+  })
   panel.onclick=e=>{
     const el=(e.target as Element).closest('button')
     if(!el)return
@@ -165,9 +183,9 @@ export function squadPicker(onDone:()=>void,period:()=>Period,currentRule:()=>Ru
   function input(s:Input){
     if(!panel.open)return
     if(s.back||s.pause)return finish()
-    if(s.navY)select(row+s.navY)
+    if(s.navY)focusRow(row+s.navY)
     if(s.navX&&row!==3)move(row,s.navX)
-    if(s.confirm){if(row===3)finish(true);else select(row+1)}
+    if(s.confirm){if(row===3)finish(true);else focusRow(row+1)}
   }
   window.addEventListener('keydown',e=>{
     if(!panel.open||e.metaKey||e.altKey||e.ctrlKey)return
@@ -184,13 +202,15 @@ export function squadPicker(onDone:()=>void,period:()=>Period,currentRule:()=>Ru
     if(!e.key.startsWith('Arrow'))return
     e.preventDefault()
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-      select(row+(e.key==='ArrowUp'?-1:1))
-      panel.querySelector<HTMLButtonElement>(row===3?'[data-save]':`button[data-row="${row}"][data-delta="1"]`)?.focus({preventScroll:true})
+      focusRow(row+(e.key==='ArrowUp'?-1:1))
     }else if(row!==3)move(row,e.key==='ArrowRight'?1:-1)
   },true)
   return {title,get active(){return panel.open},get ground(){return draft.ground.id},
-    get sides(){return draft.sides},get preview(){return panel.querySelector<HTMLCanvasElement>('.lookIn canvas')},input,open(){
-    draft=fixtureDraft(currentRule());row=0;render();panel.showModal()
-    panel.querySelector<HTMLButtonElement>('[data-row="0"][data-delta="1"]')?.focus({preventScroll:true})
-  }}
+    get sides(){return draft.sides},get preview(){return panel.querySelector<HTMLCanvasElement>('.lookIn canvas')},input,
+    open(done?:(confirmed:boolean)=>void){
+      local=done
+      panel.classList.toggle('pgLocal',!!done)
+      draft=fixtureDraft(currentRule());row=0;render();panel.showModal()
+      focusRow(0)
+    }}
 }

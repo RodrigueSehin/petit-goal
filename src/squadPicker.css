@@ -127,7 +127,12 @@
   background:#062932e8;color:#ffe390;padding:.14em .46em;border-radius:.35em;white-space:nowrap
 }
 .pgAutoKit svg{width:1.1em;height:1.1em;fill:var(--kit);stroke:#fff6de;stroke-width:1.5}
+@media(min-height:481px) and (min-aspect-ratio:1/1){
+  #pgFixture.pgLocal .pgGround{margin-block:.68em}
+}
 @media(max-aspect-ratio:1/1),(max-width:505px){
-  .pgSide h3:has(.pgAutoKit) span:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #pgFixture:not(.pgLocal) .pgSide h3:has(.pgAutoKit) span:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .pgAutoKit{font-size:1em;padding:.08em .32em}
+  .pgLocal .pgAutoKit span{display:none}
+  .pgLocal .pgValidate{width:56%}
 }

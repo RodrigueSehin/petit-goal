@@ -1,10 +1,12 @@
 # Petit Goal à deux
 
-À l’accueil, choisissez le stade, le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
+À l’accueil, choisissez le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
 
-Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. Si le jeu détecte une ou plusieurs manettes, **Sur cet appareil** s’ouvre automatiquement. Sans manette, **Même Wi-Fi** s’ouvre par défaut. Vous pouvez toujours choisir un autre onglet. Pour partager un appareil, choisissez d’abord les équipes à l’accueil. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
+Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. Si le jeu détecte une ou plusieurs manettes, **Sur cet appareil** s’ouvre automatiquement. Sans manette, **Même Wi-Fi** s’ouvre par défaut. Vous pouvez toujours choisir un autre onglet. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
 
 ## Sur cet appareil
+
+Sélectionnez **Choisir les équipes et le terrain**. L’affiche reprend les équipes et le terrain de l’accueil. Réglez les deux équipes et le stade, puis sélectionnez **Lancer le match**. Si vous annulez avec Échap, Rond ou B, vous revenez aux commandes du duo sans modifier l’affiche.
 
 | Commande | J1 | J2 |
 | --- | --- | --- |
@@ -25,7 +27,7 @@ Avec une seule manette au départ, J2 la prend et J1 garde le clavier ou le tact
 
 ## Sur le même Wi-Fi
 
-Les deux appareils doivent utiliser la même version du jeu et le [protocole 8](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Les indices 11 à 15 désignent Le Terrain Rouge, Rue des Flamboyants, La Cour des Sables, Le Maquis et Parc de l’Atlas. Les indices 11 à 15 désignent Inter, Rose, les Sables de Dakar, les Éclats d’Abidjan et Atlas Casablanca. Les deux modes acceptent tous ces choix. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
+Les deux appareils doivent utiliser la même version du jeu et le [protocole 9](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Les règles de l’hôte s’appliquent aux deux joueurs. Chaque instantané indique la période et le temps restant avant la reprise. Les indices 11 à 15 désignent Le Terrain Rouge, Rue des Flamboyants, La Cour des Sables, Le Maquis et Parc de l’Atlas. Les indices 11 à 15 désignent Inter, Rose, les Sables de Dakar, les Éclats d’Abidjan et Atlas Casablanca. Les deux modes acceptent tous ces choix. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
 1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **Deux joueurs → Même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.
@@ -68,7 +70,7 @@ En développement et en prévisualisation Vite, [l’adaptateur de test](../serv
 
 ## Synchronisation et essais
 
-L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz de temps de jeu, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 133 ou 159 octets par instantané courant selon l’effectif. Une remise avec ramasseurs peut atteindre 231 octets. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
+L’hôte exécute [Match](../src/match.ts) à 120 Hz. [Room](../src/duoRoom.ts) reçoit les commandes numérotées, conserve les impulsions et diffuse les instantanés à 20 Hz de temps de jeu, avec envoi complémentaire lors des événements. [Le format binaire](../src/duoProtocol.ts) utilise 8 octets par commande et 134 ou 160 octets par instantané courant selon l’effectif. Une remise avec ramasseurs peut atteindre 232 octets. Le score et les contacts viennent de l’hôte. Un canal ordonné transporte les commandes et les événements avec accusés de réception. Les poses courantes sur WebRTC passent sur un second canal sans retransmission.
 
 L’invité espace les poses selon l’horloge du match. Les arrivées groupées gardent ainsi le rythme de la course. Le huitième bit du champ d’état signale le ralenti d’équipe, à 60 % de la vitesse normale. Les trames gardent leur taille et les lecteurs précédents ignorent ce bit. À l’arrêt du chrono, le lecteur se cale sur l’arrivée des paquets. Un trou de plus de 350 ms ou un retour du chrono en arrière réinitialise le suivi.
 

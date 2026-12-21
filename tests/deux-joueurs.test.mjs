@@ -85,6 +85,7 @@ test('Duel local • choix automatique, clavier et manette, deux DualSense, deux
   const {browser,url}=await duoBrowser(t,[{name:'duel-local',enforce:'pre',transform(code,id){
     if(id.endsWith('/src/main.ts'))return code.replace('duo.afterLoad()',`duo.afterLoad()
       window.localState=()=>({
+        fixture:[club(0).name,club(1).name,game.stadium.name],shared:duo.shared,
         ready:count<=0, waiting:game.awaitingKickoff, ports:[controls.physicalPad?.index,duo.secondControls?.physicalPad?.index],
         gold:game.players[game.active]?.vz, cyan:game.players[game.secondActive]?.vz
       })
@@ -130,6 +131,26 @@ test('Duel local • choix automatique, clavier et manette, deux DualSense, deux
     assert.equal(await page.evaluate(()=>document.activeElement.id),id)
     assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true')
   }
+  const fixture=()=>page.locator('#pgFixture .pgSide>strong,#pgFixture .pgGround strong').allTextContents()
+  const pad=button=>page.evaluate(async button=>{
+    const frames=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    window.press(1,button,true)
+    await frames()
+    window.press(1,button,false)
+    await frames()
+  },button)
+  // Échap reste prioritaire si le navigateur révèle une manette sur la même image.
+  await page.click('#duo')
+  await page.evaluate(()=>window.addEventListener('keydown',()=>window.attachPad(2,true),{capture:true,once:true}))
+  await page.keyboard.press('Escape')
+  await page.locator('#duoDesk').waitFor({state:'hidden',timeout:3000})
+  await page.evaluate(()=>{window.devices=[]})
+  await page.click('#clubs')
+  await page.click('#pgFixture [data-swap]')
+  await page.click('#pgFixture [data-row="2"][data-delta="1"]')
+  const initial=await fixture()
+  assert.equal((await page.textContent('#pgFixture [data-save]')).trim(),'Valider')
+  await page.click('#pgFixture [data-save]')
   // Le premier appui peut révéler la manette après l’ouverture. Un choix
   // explicite du Wi-Fi reste prioritaire jusqu’à la prochaine ouverture.
   await page.click('#duo')
@@ -148,8 +169,25 @@ test('Duel local • choix automatique, clavier et manette, deux DualSense, deux
   await checkTab('duoLocal')
   assert.match(await page.textContent('#duoPads'),/Manette connectée pour J2/)
   assert.equal(await page.locator('.duoTable [data-keycap="cross"]').count(),1)
+  assert.match(await page.textContent('#duoGo'),/Choisir les équipes et le terrain/)
   await page.click('#duoGo')
+  await page.locator('#pgFixture[open]').waitFor()
+  assert.deepEqual(await fixture(),initial)
+  assert.deepEqual(await page.locator('.pgSide h3>span:first-child').allTextContents(),['J1 · Or','J2 · Cyan'])
+  assert.equal((await page.textContent('#pgFixture [data-save]')).trim(),'Lancer le match')
+  assert.equal(await page.evaluate(()=>window.localState().shared),false)
+  await page.click('#pgFixture [data-swap]')
+  await page.keyboard.press('Escape')
+  await page.locator('#duoDesk[open] #duoGo:focus').waitFor()
+  assert.equal(await page.getAttribute('#duoLocal','aria-pressed'),'true')
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await fixture(),initial,'les changements annulés restent isolés')
+  for(const key of ['ArrowRight','ArrowDown','ArrowRight','ArrowDown','ArrowRight','ArrowDown'])await page.keyboard.press(key)
+  const chosen=await fixture()
+  for(let i=0;i<3;i++)assert.notEqual(chosen[i],initial[i])
+  await page.keyboard.press('Enter')
   await ports(undefined,2)
+  assert.deepEqual(await page.evaluate(()=>window.localState().fixture),chosen)
   await page.waitForFunction(()=>window.localState().ready)
   assert.ok(await page.evaluate(()=>window.localState().waiting))
   await page.keyboard.down('ArrowUp')
@@ -179,8 +217,23 @@ test('Duel local • choix automatique, clavier et manette, deux DualSense, deux
     assert.deepEqual(icons,['stick','stick',...(first?['cross','circle','L1']:['A','B','LB']),
       ...(second?['cross','circle','L1']:['A','B','LB']),...(first?['square','triangle']:['X','Y']),
       ...(second?['square','triangle']:['X','Y']),first?'R2':'RT',second?'R2':'RT'])
-    await page.click('#duoGo')
+    await pad(13)
+    await page.locator('#duoGo:focus').waitFor()
+    await pad(0)
+    await page.locator('#pgFixture[open]').waitFor()
+    if(first&&second){
+      await pad(15)
+      assert.notDeepEqual(await fixture(),chosen)
+      await pad(1)
+      await page.locator('#duoDesk[open] #duoGo:focus').waitFor()
+      await pad(0)
+    }
+    assert.deepEqual(await fixture(),chosen)
+    await pad(12)
+    await page.locator('#pgFixture [data-save]:focus').waitFor()
+    await pad(0)
     await ports(1,3)
+    assert.deepEqual(await page.evaluate(()=>window.localState().fixture),chosen)
     await run()
     if(first!==second){
       await page.evaluate(()=>{window.devices[3]=null})
@@ -418,6 +471,12 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
   await fits(a)
   await a.setViewportSize({width:1280,height:800})
   await a.click('#duoGo')
+  await a.locator('#pgFixture[open]').waitFor()
+  await capture(a,'local-fixture')
+  await a.click('#pgFixture [data-close]')
+  await a.locator('#duoDesk[open] #duoGo:focus').waitFor()
+  await a.click('#duoGo')
+  await a.click('#pgFixture [data-save]')
   await a.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
   await open(a)
   await a.bringToFront()
