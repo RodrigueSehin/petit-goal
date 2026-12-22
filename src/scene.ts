@@ -249,7 +249,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
     if(mini)dress();else dress(2,5)
-    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule)
+    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule==='maracana'?'timed':m.options.rule)
     guests.pose(shot,cut,dt,still)
     wasMenu=true
     app.autoRender=false

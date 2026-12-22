@@ -3,7 +3,7 @@ import type {MatchOptions} from '../match.ts'
 
 export const DEFAULT=0
 export const PETIT_GOAL=1
-export const modes:[MatchOptions['rule'],string,string][]=[
+export const modes:['timed'|'mini',string,string][]=[
   ['timed','La Santé',''],
   ['mini','Petit Poto',''],
 ]

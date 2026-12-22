@@ -6,7 +6,7 @@ import { badge, postcard } from './badges.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 import type { Period } from './ui/daylight.ts'
 
-type Rule=MatchOptions['rule']
+type Rule='timed'|'mini'
 const grounds=[HOME_STADIUM,...STADIUMS.filter(s=>s!==HOME_STADIUM),{id:'random',name:'Surprise',color:'#7442a7',
   get city(){return bi('Au hasard','Random')},get country(){return STADIUMS.length+bi(' terrains',' pitches')},
   get description(){return bi('Un nouveau tirage à chaque rencontre.','A new draw for every match.')},

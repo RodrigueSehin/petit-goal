@@ -1,4 +1,5 @@
 import type {MatchOptions} from './match.ts'
+import { layout } from './layout.ts'
 import {channels,palette} from './contrast.ts'
 import {bi,english} from './i18n.ts'
 // L’ordre d’inscription sur la feuille de match ne dépend pas du terrain.
@@ -6,7 +7,7 @@ import {bi,english} from './i18n.ts'
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
 type Build='vif'|'élancé'|'solide'|'compact'
 type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
-type Rule=MatchOptions['rule']
+type Rule='timed'|'mini'
 type StreetStyle='inter'|'rose'|'dakar'|'abidjan'
 type Shirt=StreetStyle|'atlas'|'pagne'|'kita'|'wax'|'baoulé'|'korhogo'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
 const positions=['Pointe','Relais','Gardien','Appui'] as const
@@ -99,8 +100,9 @@ export const defaultSquads=(rule:Rule):[number,number]=>rule==='mini'?[technique
 const selected=defaultSquads('timed')
 export const getSquads=():[number,number]=>[...selected]
 export const club=(side:number)=>squads[selected[side]]
-export const sideOf=(i:number)=>i<3||i===6?0:1
-export const member=(id:number)=>club(sideOf(id)).players[id<6?id%3:3]
+export const sideOf=(i:number)=>layout.size>3?(i<layout.size?0:1):i<3||i===6?0:1
+// À six, chaque poste reprend l'un des trois joueurs de champ du club.
+export const member=(id:number)=>club(sideOf(id)).players[layout.size>3?id%layout.size%3:id<6?id%3:3]
 const listeners=new Set<()=>void>()
 export function onSquads(change:()=>void){listeners.add(change);return ()=>listeners.delete(change)}
 export function setSquads(home:number,away:number){

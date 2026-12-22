@@ -26,14 +26,14 @@ const blank=():ReportData=>({
 })
 const priority={goal:2,special:1}
 const minute=(time:number)=>Math.max(1,Math.ceil(time/60))
-const legal=(id:number)=>Number.isInteger(id)&&id>=0&&id<8
+const legal=(id:number)=>Number.isInteger(id)&&id>=0&&id<12
 const numeric=(k:unknown):k is number=>typeof k==='number'&&Number.isSafeInteger(k)&&Math.abs(k)<1e7
 
 // L'invité reçoit des indices et des nombres. Noms et libellés restent locaux.
 export function validReport(d:ReportData){
   return !!d&&['shots','target','possession','tackles','saves','points'].every(k=>{
     const a=d[k as keyof ReportData]
-    return Array.isArray(a)&&a.length===(k==='points'?8:2)&&a.every(n=>numeric(n)&&(k==='points'||n>=0))
+    return Array.isArray(a)&&(k==='points'?a.length===8||a.length===12:a.length===2)&&a.every(n=>numeric(n)&&(k==='points'||n>=0))
   })&&Array.isArray(d.moments)&&d.moments.length<=6&&d.moments.every(m=>
     m&&typeof m.kind==='string'&&Object.hasOwn(priority,m.kind)&&legal(m.player)&&(m.team===0||m.team===1)&&
     numeric(m.minute)&&(m.assist===undefined||legal(m.assist))&&
@@ -47,6 +47,10 @@ export class MatchReport{
   // inclut aussi les buts et les passes décisives au-delà de cette limite.
   readonly goals=Array<number>(8).fill(0)
   readonly assists=Array<number>(8).fill(0)
+  // La Maracana compte douze corps : prolonger les relevés par joueur.
+  expand(count:number){
+    for(const list of [this.goals,this.assists,this.log.points])while(list.length<count)list.push(0)
+  }
   private log=blank()
   get data(){return this.log}
   set data(value:ReportData){if(validReport(value))this.log=value}
@@ -176,7 +180,7 @@ export function result(m:Match) {
   const margin=a-b||(m.shootout?x-y:0)
   const winner:Side|null=margin===0?null:margin>0?0:1
   const d=m.report.data
-  const saved=Array(8).fill(0) as number[]
+  const saved=Array(d.points.length).fill(0) as number[]
   const points=d.points.slice()
   const attempts=m.series.history
   // Garder le relevé du temps de jeu intact, y compris à la seconde ouverture.

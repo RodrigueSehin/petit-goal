@@ -24,7 +24,7 @@ import './matchday.css'
 import './signboard.css'
 import './pauseRoster.css'
 import './course.css'
-import {matchRules,sameRules,type MatchRules,type Rule} from './matchRules'
+import {matchRules,sameRules,type EngineRule,type MatchRules,type Rule} from './matchRules'
 import {MatchSettings,ruleSummary,rulesIcon} from './ui/matchSettings'
 import './ui/matchSettings.css'
 import { matchBoard, pauseActions, matchClock, type Source } from './signboard'
@@ -160,7 +160,7 @@ function storedRules(rule:Rule){
   try{return matchRules(rule,JSON.parse(pref('rules.'+rule)??'{}'))}catch{return matchRules(rule)}
 }
 const formats={timed:storedRules('timed'),mini:storedRules('mini')}
-const descriptionFor=(mode:Rule,rules:MatchRules)=>sameRules(rules,matchRules(mode))
+const descriptionFor=(mode:EngineRule,rules:MatchRules)=>sameRules(rules,matchRules(mode))
   ?modes[mode==='mini'?PETIT_GOAL:DEFAULT][2]:ruleSummary(rules)
 const editRules=el('editRules')
 editRules.innerHTML=rulesIcon
