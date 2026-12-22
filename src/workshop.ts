@@ -14,7 +14,7 @@ const poseNames:Record<typeof poses[number][0],string>={
   Jeu:'Match',Course:'Run',Parade:'Save',Prise:'Catch',Péno:'Penalty',Frappe:'Shot',
   Touche:'Throw-in',Élan:'Wind-up',Lâcher:'Release',Filet:'Net',Mini:'Mini',Éclat:'Flash',
   Saut:'Jump',Glisse:'Slide',Finale:'Finale',Glissade:'Knee slide','Poing levé':'Fist pump',Avion:'Plane',
-  'Pas croisés':'Cross steps','En cadence':'In sync'
+  'Pas croisés':'Cross steps','En cadence':'In sync','Coupé-décalé':'Coupé-décalé'
 }
 
 export function workshop(){

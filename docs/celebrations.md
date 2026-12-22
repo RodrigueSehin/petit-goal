@@ -1,4 +1,4 @@
-# Les cinq célébrations
+# Les six célébrations
 
 Révision du 18 décembre 2026. Le but dure 3,55 secondes à l’écran. Le plan du [filet](filet.md) en occupe les 0,69 premières secondes. De 0,43 à 1,06 s, le bandeau de score relie ce plan à celui des joueurs. Il utilise le score de la séance pour les tirs au but. Le plan Éclat de l’atelier le montre à 0,72 s. [La scène](../src/scene.ts) choisit une variante au début de chaque but et conserve son indice. Le choix se déduit de l’état partagé du match (voir « Variante partagée »). [Le module de célébration](../src/celebration.ts) reçoit cet indice en dernier argument de `celebrate`. L’indice zéro sert aussi de valeur de repli.
 
@@ -9,6 +9,7 @@ Révision du 18 décembre 2026. Le but dure 3,55 secondes à l’écran. Le plan
 | 2 | Avion | 2,10 s | Course en courbe, ouverture des bras et bascule des épaules. La caméra précède le buteur. |
 | 3 | Pas croisés | 2,42 s | Huit temps avec transferts du poids, pas en avant et de côté, puis croisement des avant-bras. Les partenaires applaudissent. |
 | 4 | En cadence | 2,83 s | Danse collective avec départs décalés, pas latéraux, pointes en avant, trois frappés de mains et salut final. |
+| 5 | Coupé-décalé | 2,40 s | Danse collective de dix temps de 286 ms : appuis sur place, hanches qui balancent d’un côté puis de l’autre, bras lancés à tour de rôle, puis les deux mains levées. |
 
 ## Mise en scène
 
@@ -21,6 +22,10 @@ Le repli des genoux respecte une hauteur minimale calculée à partir des semell
 Les deux partenaires commencent légèrement en retrait du buteur. Les départs sont décalés de 96 ou 169 ms. Toute l’équipe se rejoint sur le rythme avant le premier frappé. La séquence compte huit temps de 342 ms. Les pieds s’écartent, se rapprochent, puis une pointe s’avance pendant que le bassin descend. Le motif repart de l’autre côté. Les paumes se rejoignent sur les temps 2, 4 et 6. Pour finir, les équipiers lèvent le poing extérieur. Les deux équipes exécutent la chorégraphie en miroir.
 
 Les tableaux `teamFeet` et `teamHips` contrôlent respectivement les appuis et le transfert du poids. Les appuis restent dans le repère du terrain pendant que le bassin se déplace. Le balancement des épaules, le regard et les cheveux suivent avec des décalages distincts.
+
+### Coupé-décalé
+
+La variante 5 réutilise la mise en scène de « En cadence » (trois joueurs de champ, départs décalés de 80 ou 150 ms, caméra large) avec la fonction `shake`. Le bassin descend à chaque temps, le buste tourne de ±17° et se penche de ∓10°, le pied du temps se lève de 12 cm et le bras du même côté part vers l’avant et le haut. Aux deux derniers temps, tout le monde lève les deux mains. La chorégraphie est générique : aucun geste signature d’une personne réelle n’est reproduit. Elle reste à faire valider par des danseurs ivoiriens (plan, phase 3).
 
 ### Mains
 
@@ -51,4 +56,4 @@ Le test des frappes couvre les huit modèles à l’arrêt et à 4,7 m/s, avec e
 
 Le tableau `celebrationVariants` donne les noms et les temps de contrôle à [l’atelier](../src/workshop.ts). Pour ajouter une variante, fournir son nom, une pose comprise entre 0,69 et 3,55 s et la fonction correspondante dans la sélection de plans. Les poses doivent être évaluables directement à l’instant demandé.
 
-Les [tests de mouvement](../tests/stride.test.mjs) couvrent les deux équipes et les cinq plans en 1 600 × 900 et en 390 × 844. Vingt instants par combinaison vérifient la présence des partenaires, l’accord entre ombres et personnages et le cadrage du buteur. La projection contrôle tous les sommets des tibias et chaussures et un échantillon des autres pièces. Une deuxième série alterne les deux modes sur les mêmes huit modèles et contrôle les couloirs, les ombres et le cadrage des visages pendant la danse collective. Les autres essais vérifient les poids des mains, la synchronisation des paumes, les poses obtenues dans un ordre différent et l’état de la simulation avant et après. La revue visuelle utilise des projections du GLB. Les contrôles géométriques ne garantissent pas l’absence de toute intersection entre vêtements pendant les gestes.
+Les [tests de mouvement](../tests/stride.test.mjs) couvrent les deux équipes et les six plans en 1 600 × 900 et en 390 × 844. Vingt instants par combinaison vérifient la présence des partenaires, l’accord entre ombres et personnages et le cadrage du buteur. La projection contrôle tous les sommets des tibias et chaussures et un échantillon des autres pièces. Une deuxième série alterne les deux modes sur les mêmes huit modèles et contrôle les couloirs, les ombres et le cadrage des visages pendant la danse collective. Les autres essais vérifient les poids des mains, la synchronisation des paumes, les poses obtenues dans un ordre différent et l’état de la simulation avant et après. La revue visuelle utilise des projections du GLB. Les contrôles géométriques ne garantissent pas l’absence de toute intersection entre vêtements pendant les gestes.

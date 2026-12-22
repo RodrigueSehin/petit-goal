@@ -338,7 +338,7 @@ test('changement de format • chaque partenaire a son couloir et son ombre, auc
   }
 })
 
-test('atelier • cinq plans indépendants du premier instant de lecture',()=>screen(1440,900,()=>{
+test('atelier • six plans indépendants du premier instant de lecture',()=>screen(1440,900,()=>{
   const {camera,shadows,rigs,m}=studio()
   m.scorer=0
   function capture(kind){
@@ -349,10 +349,10 @@ test('atelier • cinq plans indépendants du premier instant de lecture',()=>sc
     return {cue,pose}
   }
   const shots=celebrationVariants.map((_,i)=>capture(i))
-  assert.equal(shots.length,5)
+  assert.equal(shots.length,6)
   assert.ok(shots[0].cue.drop>.95)
   assert.equal(new Set(shots.map(s=>s.pose.join(','))).size,shots.length)
-  for(const i of [1,3,0,4,2])assert.deepEqual(capture(i),shots[i])
+  for(const i of [1,3,0,4,2,5])assert.deepEqual(capture(i),shots[i])
 }))
 
 test('En cadence • trois frappés synchronisés, mains ouvertes puis poing levé',()=>screen(1600,900,()=>{
