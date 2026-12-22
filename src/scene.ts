@@ -69,22 +69,26 @@ async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<Array
     })
   })
 }
-/** Les quatre modèles de champ P0 à P3 sont clonés en P8 à P11 pour le grand match à douze. Les noms des
- * enfants suivent la racine : le rig et les couches retrouvent ainsi leurs os par préfixe. */
-function spare(root:pc.Entity,count:number){
+/** Pour le grand match à douze, les modèles P0 à P3 d'une seconde instance du fichier deviennent P8 à P11.
+ * Cette seconde lecture donne des maillages, matériaux et squelettes propres : la peinture des sommets, les
+ * yeux et les os de chaque personnage restent donc indépendants. Les noms des os suivent le préfixe. */
+function spare(source:pc.Entity,root:pc.Entity,count:number){
+  const skins=new Set<pc.Skin>()
   for(let k=8;k<count;k++){
-    const from=root.findByName('P'+(k-8)) as pc.Entity|null
+    const from=source.findByName('P'+(k-8)) as pc.Entity|null
     if(!from||root.findByName('P'+k))continue
-    const copy=from.clone() as pc.Entity
-    const prefix='P'+(k-8)
-    const rename=(e:pc.GraphNode)=>{
-      if(e.name===prefix||e.name.startsWith(prefix+'_'))e.name='P'+k+e.name.slice(prefix.length)
-      for(const c of e.children)rename(c)
+    const prefix='P'+(k-8),next='P'+k
+    const swap=(name:string)=>name===prefix||name.startsWith(prefix+'_')?next+name.slice(prefix.length):name
+    for(const r of from.findComponents('render') as pc.RenderComponent[])for(const mi of r.meshInstances){
+      const skin=mi.mesh?.skin
+      if(skin&&!skins.has(skin)){skins.add(skin);skin.boneNames=skin.boneNames.map(swap)}
     }
-    rename(copy)
-    from.parent!.addChild(copy)
-    copy.enabled=false
+    const rename=(e:pc.GraphNode)=>{e.name=swap(e.name);for(const c of e.children)rename(c)}
+    rename(from)
+    root.addChild(from)
+    from.enabled=false
   }
+  source.destroy()
 }
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v))
 const follow=(v:number,target:number,s:number)=>v+(target-v)*s
@@ -156,19 +160,23 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   ring.parent!.addChild(partnerRing);partnerRing.enabled=false
   const timeOfDay=makeSky(app,sun,rim,cam,home)
   const kit=legacy?'players.glb':'motion.glb'
-  const read=modelStreams([kit,'town.glb','anims.glb'],localAsset,stage)
-  const [players,neighborhood]=await Promise.all([
-    glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips)
+  const stream=modelStreams([kit,'town.glb','anims.glb'],localAsset,stage)
+  // Le fichier des joueurs est lu une fois et décodé deux fois : voir spare().
+  const bytes=new Map<string,Promise<ArrayBuffer>>()
+  const read=(file:string)=>{if(file!==kit)return stream(file);if(!bytes.has(file))bytes.set(file,stream(file));return bytes.get(file)!}
+  const [players,neighborhood,,second]=await Promise.all([
+    glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips),
+    legacy?Promise.resolve(null):glb(app,kit,read)
   ])
   const animate=animateNeighborhood(neighborhood,app,home)
   // Inscrit avant l'encre et les rigs : le filet de la couche corps et le regard passent ainsi avant les
   // ombres de contact du tissu et la simulation des cheveux, inscrites à la création des rigs.
   let avantRendu=()=>{}
   app.on('prerender',()=>avantRendu())
-  spare(players,BODIES)
+  if(second)spare(second,players,BODIES)
   const dress=makeInk(players)
   dress()
-  const rigs=Array.from({length:BODIES},(_,i)=>rig(players,i,pitch))
+  const rigs=Array.from({length:second?BODIES:8},(_,i)=>rig(players,i,pitch))
   avantRendu=()=>{
     const eye=cam.getPosition()
     for(const [i,r] of rigs.entries())if(r.entity.enabled){

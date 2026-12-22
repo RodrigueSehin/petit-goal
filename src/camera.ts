@@ -34,7 +34,9 @@ export function overhead(m:Match,aspect:number,previous?:{x:number;z:number;dist
   const z=previous?previous.z+(z0-previous.z)*smooth:z0
   const fov=Math.min(76,Math.max(40,58/Math.sqrt(aspect)))
   const tangent=Math.tan(fov*Math.PI/360)
-  const base=Math.min(25,18.9/tangent*.54)
+  // À douze sur 44 × 22 m, le cadre s'élargit d'un cinquième pour garder les partenaires de passe en vue.
+  const spread=m.maracana?1.2:1
+  const base=Math.min(25*spread,18.9/tangent*.54*spread)
   let distance=previous?previous.distance+(base-previous.distance)*smooth:base
   distance=Math.max(distance,base)
   const contain=(p:Point,h=0)=>{
