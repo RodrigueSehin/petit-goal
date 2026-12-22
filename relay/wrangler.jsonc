@@ -1,5 +1,5 @@
 {
-  // Relais en direct de Petit Goal. Déploiement : voir README.md.
+  // Relais en direct de Petit Poto. Déploiement : voir README.md.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "petit-goal-relay",
   "main": "src/server.ts",

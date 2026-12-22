@@ -210,6 +210,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   // Le deuxième appui passe la scène sans déclencher une passe sur le terrain.
   const pad=await browser.newPage({viewport:{width:390,height:844},locale:'en-GB',reducedMotion:'reduce'})
   pad.on('pageerror',e=>errors.push(e.message))
+  await pad.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   await pad.addInitScript(()=>{
     window.cross={pressed:false,value:0}
     const gamepad={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',
@@ -230,7 +231,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   assert.equal(await pad.getAttribute('#msPenalties','aria-checked'),'true')
   await pad.click('#msApply')
   assert.ok(await settings.evaluate(el=>document.activeElement===el))
-  assert.match(await pad.textContent('#cupRules'),/Petit Goal.*2 × 1:45.*4 goals.*30 s.*Pens/)
+  assert.match(await pad.textContent('#cupRules'),/Petit Poto.*2 × 1:45.*4 goals.*30 s.*Pens/)
   await settings.click()
   await pad.click('#msReset')
   await pad.click('#msClose')
@@ -239,7 +240,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   await pad.reload()
   await pad.click('#cup:enabled')
   assert.equal(await settings.count(),0)
-  assert.match(await pad.textContent('.cupNext'),/Petit Goal.*2 × 1:45.*4 goals.*30 s.*Pens/)
+  assert.match(await pad.textContent('.cupNext'),/Petit Poto.*2 × 1:45.*4 goals.*30 s.*Pens/)
   await pad.focus('#cupDesk [data-act="play"]')
   const cross=pressed=>pad.evaluate(down=>{window.cross.pressed=down;window.cross.value=Number(down)},pressed)
   await cross(true)

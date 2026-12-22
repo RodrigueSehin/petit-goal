@@ -58,7 +58,7 @@ figcaption{font-size:19px;margin-top:10px}
 .story img{height:493px}
 .portrait img{height:590px}
 </style>
-<header><h1>Petit Goal · Kit de marque</h1><b>Yaoundé &nbsp; ★ &nbsp; Biyem-Assi</b></header>
+<header><h1>Petit Poto · Kit de marque</h1><b>Yaoundé &nbsp; ★ &nbsp; Biyem-Assi</b></header>
 <section id="logos"><h2><span>01</span>Logos et icônes</h2>${logos}${icons}</section>
 <section id="reseaux"><h2><span>02</span>Réseaux et boutiques</h2>${networks}${zone}</section>
 <section id="captures"><h2><span>03</span>Captures en vue de dessus</h2>${captures}</section></html>`

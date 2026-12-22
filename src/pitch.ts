@@ -7,7 +7,7 @@ import { blades } from './atlasTurf'
 import { stadiumById,type HomeBackdrop,type StadiumId } from './stadiums'
 import { makeGrass, paintField, PX } from './grass'
 import { GoalNet, netDepth } from './net'
-import { PITCH, SMALL_PITCH, type Pitch } from './match'
+import { MARACANA_PITCH, PITCH, SMALL_PITCH, type Pitch } from './match'
 
 // Toutes les textures sont dessinées localement. Même graine à chaque match.
 function painter(w: number, h = w, readPixels = false) {
@@ -69,8 +69,8 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
   coating.diffuseDetailMode=pc.DETAILMODE_OVERLAY
   const wraps:pc.Entity[]=[]
   let key=''
-  function updateGrass(clock:number,small=false,id:StadiumId=home.id){
-    const next=id+Number(small)
+  function updateGrass(clock:number,small=false,id:StadiumId=home.id,wide=false){
+    const next=id+Number(small)+(wide?'m':'')
     if(next!==key){
       const style=stadiumById(id)
       key=next
@@ -95,9 +95,10 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
         bands.diffuse.fromString(id==='biyem'?'#18664e':id==='douala'?'#eee1a7':style.color)
       }
       bar.update();mesh.update();bands.update()
-      court.enabled=id!=='biyem'
+      // Le grand terrain de Maracana a toujours son revêtement tracé : les lignes de handball y sont peintes.
+      court.enabled=id!=='biyem'||wide
       const old=coating.diffuseMap
-      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1280,768,!!earth||id==='atlas'),small?SMALL_PITCH:PITCH,style,PX/2)):null
+      coating.diffuseMap=court.enabled?texture(app,paintCourt(painter(1280,768,!!earth||id==='atlas'),wide?MARACANA_PITCH:small?SMALL_PITCH:PITCH,style,PX/2)):null
       coating.diffuseDetailMap=earth?(gravel??=texture(app,dust(painter(256)))):
         id==='atlas'?(grass??=texture(app,blades(painter(256)))):null
       coating.update()
@@ -165,7 +166,7 @@ export function makePitch(app:pc.Application,capacity:number,home:HomeBackdrop) 
     cloth.setIndices(model.indices)
     function resize(w:number,h:number){
       const small=w<=1.25, diameter=small?(w>1?.078:.065):.106
-      support.setLocalPosition(s*(small?SMALL_PITCH:PITCH).halfLength,0,0)
+      support.setLocalPosition(s*(small?SMALL_PITCH:w===MARACANA_PITCH.goalHalfWidth?MARACANA_PITCH:PITCH).halfLength,0,0)
       const top=netDepth(w,1),foot=netDepth(w,0)
       baseBar.enabled=small
       baseBar.setLocalPosition(s*foot,diameter*.41,0)

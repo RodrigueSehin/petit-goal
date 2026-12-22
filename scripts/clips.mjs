@@ -1,7 +1,7 @@
 // Compilation des courbes signées dans locomotion.ts en animations glTF portables.
 import { authoredClip } from '../src/locomotion.ts'
 import { writeFileSync } from 'node:fs'
-const doc={asset:{version:'2.0',generator:'Petit Goal • allures'},scene:0,scenes:[{nodes:[0]}],
+const doc={asset:{version:'2.0',generator:'Petit Poto • allures'},scene:0,scenes:[{nodes:[0]}],
  nodes:[],accessors:[],animations:[],bufferViews:[],buffers:[{byteLength:0}]}
 const parts=[],bones=new Map()
 function bone(path){

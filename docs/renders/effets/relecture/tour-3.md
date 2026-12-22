@@ -1,4 +1,4 @@
-# Relecture des effets de Petit Goal, tour 3
+# Relecture des effets de Petit Poto, tour 3
 
 Relecteur indépendant. Je n'ai pas lu le code ni les tours 1 et 2 avant de noter. Clips « après » refaits entre 02:20 et 03:45 (heure locale) ; `couverture.json` daté de 03:27. Un rendu « avant » (C, stades, B) tournait encore pendant la relecture : je ne l'ai pas utilisé.
 

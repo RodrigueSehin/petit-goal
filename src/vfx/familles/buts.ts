@@ -34,7 +34,7 @@ export const ARRET=4,MONTANT=5,ELAN=6
 export const VOLEES=[.74,GLISSE.appui],FIN_VOLEES=2.9
 /** Vitesses du ballon (m/s) qui donnent la poche de filet la plus faible et la plus forte. */
 export const TIR_DOUX=8,TIR_FORT=26
-/** Taille de l'éclatement selon la cage : mini, Petit Goal, grand but. */
+/** Taille de l'éclatement selon la cage : mini, Petit Poto, grand but. */
 export const ECHELLE=[.45,.56,1]
 
 // État de la séquence de but. Tableau typé : rien n'est alloué en jeu.

@@ -12,6 +12,6 @@ if [[ -z "$node_exe" || ! -f node_modules/vite/bin/vite.js ]]; then
   read -r "?Entrée pour fermer. "
   exit 1
 fi
-print -r -- "Petit Goal · Développement local. Ctrl + C pour arrêter."
+print -r -- "Petit Poto · Développement local. Ctrl + C pour arrêter."
 print -r -- "Pour tester les tirs au but, choisis Test pénos · Dev dans les modes."
 "$node_exe" node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177 --open

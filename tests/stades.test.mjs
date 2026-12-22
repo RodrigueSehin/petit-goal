@@ -168,6 +168,7 @@ test('Décors 0.8 • coordonnées de feuillage dans les quatre brosses, sans d�
     }
     town.destroy()
   }
-  assert.deepEqual([...brushes].sort(),[0,1,2,3])
+  // La brosse 2 ne sert qu'aux pins, absents de l'édition Côte d'Ivoire.
+  assert.deepEqual([...brushes].sort(),[0,1,3])
 }))
 

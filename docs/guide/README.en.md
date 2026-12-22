@@ -1,18 +1,18 @@
-# Petit Goal
+# Petit Poto
 
 [Play now](https://petitgoal.lndev.me/) · [Guide en français](README.md) · [Project home](../../README.md)
 
-**Petit Goal** is a browser game inspired by street football across Cameroon. Play against the AI or take on another player. Each side fields three outfield players. When you play with large goals, each side also has a goalkeeper.
+**Petit Poto** is a browser game inspired by street football across Cameroon. Play against the AI or take on another player. Each side fields three outfield players. When you play with large goals, each side also has a goalkeeper.
 
 Developed by [LN](https://lndev.me/) · Version 0.9.0 · 19 December 2026 · Proprietary prototype
 
-![Petit Goal](../../src/logo.svg)
+![Petit Poto](../../src/logo.webp)
 
 [Start a match](#start-a-match) · [Controls](#controls) · [Match rules](#match-rules) · [Goalkeepers](#goalkeepers) · [Run locally](#run-locally) · [Project notes](#project-notes)
 
 ## Start a match
 
-Select **Play** to start **La Santé** with goalkeepers. For small goals and no keepers, use the arrows to select **Petit Goal**, then press **Play**. Both [match formats](#match-rules) support solo and two-player games.
+Select **Play** to start **La Santé** with goalkeepers. For small goals and no keepers, use the arrows to select **Petit Poto**, then press **Play**. Both [match formats](#match-rules) support solo and two-player games.
 
 Open **Teams and pitch** to see the [11 teams](../equipes.md), their nicknames and the [11 pitches](../stades.md). By default, Les Mboms du Bloc play Les Têtus du Carrefour at [Chez LN](../stades/chezln.md), the first pitch on the list. If you’ve saved a fixture, the game keeps your choices. Each time you load the game, the home screen has an equal chance of showing LN’s terrace or Mado’s yard. This leaves the pitch for your next match unchanged.
 
@@ -30,9 +30,9 @@ While searching, select **Play vs AI** (Enter, L2 or LT) to start a solo match r
 
 See the [two-player guide](../reseau.md) for setup details. If you’re playing against the AI on LN’s site, you can play without an account or a multiplayer server.
 
-### Win the Neighbourhood Cup
+### Win the TCHIN-TCHIN Cup
 
-In the [Neighbourhood Cup](../coupe.md) (*Coupe des Quartiers*), choose your team for an eight-team solo tournament. The game draws seven opponents and seven different venues. Win the quarter-final, semi-final and final to lift the trophy. Your browser saves the bracket between matches and keeps your record. After winning the final, you can save a team photo with the cup.
+In the [TCHIN-TCHIN Cup](../coupe.md) (*Coupe TCHIN-TCHIN*), choose your team for an eight-team solo tournament. The game draws seven opponents and seven different venues. Win the quarter-final, semi-final and final to lift the trophy. Your browser saves the bracket between matches and keeps your record. After winning the final, you can save a team photo with the cup.
 
 ### Practise moves and combos
 
@@ -78,13 +78,13 @@ The on-screen prompts and [Controls guide](../commandes.md) use the same SVG but
 
 ### Play on a phone
 
-Open [Petit Goal](https://petitgoal.lndev.me/) in your browser. In portrait, the home screen suggests turning your phone sideways. In landscape, supported browsers show **Full screen** beside the icon. Tap the icon again to exit. You can also play in portrait or in a browser window.
+Open [Petit Poto](https://petitgoal.lndev.me/) in your browser. In portrait, the home screen suggests turning your phone sideways. In landscape, supported browsers show **Full screen** beside the icon. Tap the icon again to exit. You can also play in portrait or in a browser window.
 
 Tap the hand icon to show or hide touch controls. In **Controls**, adjust the button size and choose which side the stick sits on. See the [phone guide](../telephone.md) for more detail.
 
 ### Settings
 
-- **Language.** From the home screen or pause menu, open **Controls → Settings → Language**. Choose **Auto**, **Français** or **English**. Auto uses French when your browser’s primary language is French (including `fr`, `fr-CM` and `fr-FR`) and English otherwise. The browser remembers your selection. Team names, player names, special moves, voices and crowd lines keep their original wording.
+- **Language.** From the home screen or pause menu, open **Controls → Settings → Language**. Choose **Français** or **English**. The game always opens in French; the browser then remembers your selection. Team names, player names, special moves, voices and crowd lines keep their original wording.
 - **Camera.** The first match starts in **Overhead** view. The camera button cycles through **Side**, **Angled** and back to **Overhead**. The game remembers your last choice. All views use the same anime art style.
 - **Time of day.** Choose **Day**, **Afternoon** or **Night**. To [change the lighting](../eclairage.md) during play, click the DualSense touchpad or press **View** on Xbox. If your browser doesn’t detect that button, press **N** or tap the lighting icon. A light shower can last 15–29 seconds.
 - **Sound.** Sound starts on. Your device remembers mute and volume settings. Crowd speech bubbles remain visible when muted. The crowd provides all spoken lines. See [crowd reactions and voice credits](../sons.md).
@@ -96,14 +96,14 @@ These are the default rules.
 | Mode | Pitch | Goals | How the match ends |
 | --- | --- | --- | --- |
 | La Santé | 42 × 24 m | 5.80 × 2.60 m, with keepers | Three minutes of playing time. A draw goes to penalties. |
-| Petit Goal | 36 × 20 m | 1.65 × 0.85 m, no keepers | First to three goals wins. Otherwise the score at three minutes stands, including a draw. |
+| Petit Poto | 36 × 20 m | 1.65 × 0.85 m, no keepers | First to three goals wins. Otherwise the score at three minutes stands, including a draw. |
 
 On the home screen, select the mode and press Enter, Cross or A, or tap the gear. Use left and right to adjust values. **Apply** saves settings per mode on this device. **Reset** restores the defaults.
 
 - Set the match length from 1:30 to 8:00 in 30-second steps. **Half-time** splits it into equal periods. The clock counts down each period. The teams switch ends at the break.
 - Set **Goals to win** from 2 to 10. First to the target wins. Tap **Match length** to turn off the timer. At least one limit stays active.
-- **Extra time** adds 30 seconds if tied. **Penalties** breaks a remaining tie. In Petit Goal, one player from each trio puts on gloves for a full-size shootout.
-- In the [Neighbourhood Cup](../coupe.md), use the gear before the draw. Tied matches always go to penalties if needed.
+- **Extra time** adds 30 seconds if tied. **Penalties** breaks a remaining tie. In Petit Poto, one player from each trio puts on gloves for a full-size shootout.
+- In the [TCHIN-TCHIN Cup](../coupe.md), use the gear before the draw. Tied matches always go to penalties if needed.
 
 ### Your first kick-off
 
@@ -117,7 +117,7 @@ With LN on the ball, try any of these opening passes.
 | ↓ + J | Nono |
 | ← + J | Yvan, your keeper |
 
-The other side starts with Loïc, Mélissa and Grâce outfield. In **Petit Goal**, Yvan and Brice play outfield in place of Nono and Grâce.
+The other side starts with Loïc, Mélissa and Grâce outfield. In **Petit Poto**, Yvan and Brice play outfield in place of Nono and Grâce.
 
 ### Goalkeepers
 
@@ -139,7 +139,7 @@ When the ball goes out, the player taking the restart collects it if it’s with
 
 A coin toss decides who kicks first in a shootout. Drag names to change the order. Each side gets three kicks from seven metres. The shootout ends as soon as one side has an unbeatable lead.
 
-If the scores are still level, each side takes one kick per round until one side wins. In a regular match, a tie after ten kicks each stands as a draw. In the **Neighbourhood Cup**, the shootout continues until there’s a winner.
+If the scores are still level, each side takes one kick per round until one side wins. In a regular match, a tie after ten kicks each stands as a draw. In the **TCHIN-TCHIN Cup**, the shootout continues until there’s a winner.
 
 The [match report](../fin-match.md) shows the match score and shootout score separately and stays open until you choose what to do next. [Practise penalties](https://petitgoal.lndev.me/?penos=1) or check the [shooting and diving controls](../commandes.md#penalty).
 
@@ -152,14 +152,14 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. For development, add `?touche=face` to set up a throw-in in Petit Goal or `?atelier=1` to open the workshop. The [penalty shortcut](https://petitgoal.lndev.me/?penos=1) takes you straight to the draw sequence in La Santé.
+Open the local URL printed by Vite. For development, add `?touche=face` to set up a throw-in in Petit Poto or `?atelier=1` to open the workshop. The [penalty shortcut](https://petitgoal.lndev.me/?penos=1) takes you straight to the draw sequence in La Santé.
 
 ### Build the site and standalone game
 
 Run `npm run portable` to produce both versions.
 
 - **Website** — Run `npm run preview` to serve `dist`. The HTML file in this folder needs a web server.
-- **Standalone game** — Open `portable/Petit-Goal.html` in a modern browser with WebGL 2. The file includes the scenes, fonts and sounds. Once built, it runs offline without Node.js.
+- **Standalone game** — Open `portable/Petit-Poto.html` in a modern browser with WebGL 2. The file includes the scenes, fonts and sounds. Once built, it runs offline without Node.js.
 
 ### Test your changes
 

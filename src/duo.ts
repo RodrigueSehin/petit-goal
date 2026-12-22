@@ -189,7 +189,7 @@ export class Duo {
     button.title=twoPlayers()
     button.setAttribute('aria-label',button.title)
     button.querySelector('span')!.textContent=button.title
-    this.dialog.querySelector('.duoTop span')!.textContent='Petit Goal \u00a0 ★ \u00a0 '+versus()
+    this.dialog.querySelector('.duoTop span')!.textContent='Petit Poto \u00a0 ★ \u00a0 '+versus()
     el('duoCancel').setAttribute('aria-label',bi('Fermer','Close'))
     el('duoLocal').querySelector('span')!.textContent=bi('Sur cet appareil','On this device')
     el('duoWifi').querySelector('span')!.textContent=bi('Même Wi-Fi','Same Wi-Fi')

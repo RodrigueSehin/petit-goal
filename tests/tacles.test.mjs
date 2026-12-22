@@ -93,7 +93,10 @@ test('accélération et freinage au dernier appui, fenêtre plus courte en diffi
 
 test('aucune sanction dans le moteur, les annonces, le réseau et les écrans',()=>{
   const dirs=readdirSync('src',{recursive:true}).filter(f=>/\.(ts|css)$/.test(f))
-  for(const file of ['index.html',...dirs.map(f=>'src/'+f)]){
+  // Seuls les fichiers de la discipline de la Coupe du Monde de Maracana nomment les sanctions.
+  const maracana=new Set(['src/discipline.ts','src/ui/gradeLabels.ts','src/maracana/rules.ts'])
+  for(const file of ['index.html',...dirs.map(f=>'src/'+f.replaceAll('\\','/'))]){
+    if(maracana.has(file))continue
     const code=readFileSync(file,'utf8').replace(/^\s*\/\/.*$/gm,'')
     // Titres du lieu. Les sanctions restent interdites dans tous les fichiers.
     const play=code.replaceAll('Terrain Rouge','')

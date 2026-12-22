@@ -1,4 +1,4 @@
-# Relecture des effets de Petit Goal, tour 2
+# Relecture des effets de Petit Poto, tour 2
 
 Relecteur sans contexte de développement. Je n'ai pas lu le code ni la relecture du tour 1. J'ai lu `docs/effets.md` (Direction, système, caméra), la liste « Corrections faites avant le tour 2 » de `docs/relecture.md` et la section « Effets (prompt 7) » de `docs/mixage.md`. Images extraites des clips avec ffmpeg, puis regardées en mosaïques. Le numéro écrit sur chaque vignette est celui de l'image du clip, à 30 images par seconde. La plupart des mosaïques sont recadrées au centre (480 × 270 à l'échelle 1:1) pour voir les effets à leur taille réelle en 960 × 540.
 

@@ -1,8 +1,8 @@
-# Commandes de Petit Goal
+# Commandes de Petit Poto
 
 Ouvre **Commandes** depuis le menu ou la pause. À gauche, choisis Clavier, PS5, Xbox ou Tactile. À droite, **Réglages** regroupe la langue, le son et les volumes, la visée tactile des tirs au but, les effets, la caméra et l’éclairage du terrain. Sur un téléphone en portrait, les deux onglets sont en haut. Les options de côté du stick et de taille des boutons s’affichent sur les appareils tactiles ou quand on consulte les commandes tactiles.
 
-**Auto** utilise la langue principale du navigateur. Une variante de français ouvre le jeu en français, toute autre langue en anglais. **Français** et **English** s’appliquent immédiatement et restent enregistrés dans le navigateur. Reviens à **Auto** pour suivre la langue du navigateur. Les répliques, les voix, les noms des clubs et des techniques restent les mêmes.
+Le jeu s’ouvre toujours en français, quelle que soit la langue du navigateur. **Français** et **English** s’appliquent immédiatement et restent enregistrés dans le navigateur : au prochain lancement, le jeu reprend la langue choisie. Les répliques, les voix, les noms des clubs et des techniques restent les mêmes.
 
 Au clavier, utilise Tab pour parcourir les réglages. Avec la manette, va à droite après l’onglet Tactile. Monte ou descends pour changer de ligne et déplace-toi latéralement pour choisir une valeur. Confirme avec ✕ ou A. Pour revenir aux commandes, va à gauche depuis le début d’un groupe de boutons.
 
@@ -50,7 +50,7 @@ Sans le ballon, le stick droit choisit un coéquipier dans la direction indiqué
 
 ## Penalty
 
-Seule une égalité à la fin des trois minutes de **La Santé** déclenche les tirs au but. En **Petit Goal**, le match s’arrête au troisième but d’une équipe ou à trois minutes, même en cas de nul.
+Seule une égalité à la fin des trois minutes de **La Santé** déclenche les tirs au but. En **Petit Poto**, le match s’arrête au troisième but d’une équipe ou à trois minutes, même en cas de nul.
 
 Vise avec les flèches ou le stick gauche, maintiens Tir puis relâche entre 55 et 75 %. Au doigt, glisse le ballon vers la cage ou active le mode cible dans Commandes. Au but, indique une direction et une hauteur pendant la course avec les flèches, ZQSD, WASD, le stick gauche ou un glissement à droite de l'écran. Un choix dans les 150 ms après le départ du ballon reste possible. Maj, RT/R2 ou la moitié gauche du tactile permet de se décaler. L, □/X ou Feinte écarte les bras.
 

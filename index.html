@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Petit Goal · Le jeu de foot de quartier</title>
+<title>Petit Poto · Le jeu de foot de quartier</title>
 <!-- Vite compose ici les métadonnées, les icônes et les cartes de partage. -->
 <style id="pgBoot">
 body.boot{margin:0;background:#042e32}
@@ -9,7 +9,7 @@ body.boot #loader{z-index:9999;opacity:1;visibility:visible;display:flex;align-i
 body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 #loader .pgStreet{display:block;position:absolute;inset:0 0 0 auto;width:64%;height:100%}
 #loader .pgArch{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;position:absolute;inset:0 auto 0 0;width:47%;padding:2% 9% 2% 5%;background:radial-gradient(ellipse at 40% 5%,#08625599,transparent 68%),repeating-linear-gradient(123deg,#ffffff05 0 1px,transparent 2px 14px),#042e32;clip-path:polygon(0 0,100% 0,87.9% 100%,0 100%);font:700 clamp(14px,1.32vw,25px)/1.2 'Barlow Condensed',Arial,sans-serif;text-align:left}
-#loader .pgArch:before{content:'';position:absolute;inset:0;background:linear-gradient(#ffcf22 0 19%,#0acf97 19% 72%,#ff7439 72%);clip-path:polygon(98.4% 0,100% 0,88% 100%,86.3% 100%);pointer-events:none}
+#loader .pgArch:before{content:'';position:absolute;inset:0;background:linear-gradient(#f77f00 0 33.3%,#fff7e6 33.3% 66.6%,#009e60 66.6%);clip-path:polygon(98.4% 0,100% 0,88% 100%,86.3% 100%);pointer-events:none}
 #loader .pgArch img{width:100%;height:auto;margin:1.3em auto 2em;filter:drop-shadow(0 6px 0 #001d26)}
 #loader #loaderCity{letter-spacing:.17em;color:#70f4ce;font-size:.82em;text-transform:uppercase}
 #loader .pgReadout{display:flex;align-items:center;justify-content:space-between;gap:1em;text-transform:uppercase}
@@ -27,7 +27,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 @media(max-aspect-ratio:1/1){
  #loader .pgStreet{height:54%;width:100%;top:0;object-position:50% 60%}
  #loader .pgArch{inset:auto 0 0;height:51%;width:100%;padding:5vh 10vw 3vh;clip-path:polygon(0 10%,100% 0,100% 100%,0 100%);font-size:clamp(14px,2vh,20px)}
- #loader .pgArch:before{clip-path:polygon(0 10%,100% 0,100% 1.5%,0 11.5%);background:linear-gradient(90deg,#ffcf22 0 19%,#0acf97 19% 72%,#ff7439 72%)}
+ #loader .pgArch:before{clip-path:polygon(0 10%,100% 0,100% 1.5%,0 11.5%);background:linear-gradient(90deg,#f77f00 0 33.3%,#fff7e6 33.3% 66.6%,#009e60 66.6%)}
  #loader .pgArch img{width:min(100%,40vh);margin:1.7vh auto 3vh}
  #loader #loaderCity{text-align:center}
 }
@@ -37,7 +37,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 </style>
 </head>
 <body data-view="home" class="boot">
-<section id="loader" aria-label="Chargement de Petit Goal" role="status">
+<section id="loader" aria-label="Chargement de Petit Poto" role="status">
   <svg class="pgStreet" viewBox="0 0 880 780" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="pgAir" x2="0" y2="1"><stop stop-color="#1b9ca0"/><stop offset=".55" stop-color="#ffd47b"/><stop offset="1" stop-color="#f88b48"/></linearGradient>
@@ -48,7 +48,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
       <pattern id="pgMesh" width="23" height="22" patternUnits="userSpaceOnUse"><path d="M0 0L23 22M23 0L0 22" stroke="#fff4bd" opacity=".35"/></pattern>
       <g id="pgHome">
         <path fill="#df9252" d="M0 0H172V145H0z"/><path fill="#bc5e36" d="M0 0H172V21L0 36z"/>
-        <path fill="#7c3960" d="M-7 0L40-38H131L181 0Z"/><path fill="#f05532" d="M-7 0L40-38H131L96 0Z"/>
+        <path fill="#7c3960" d="M-7 0L40-38H131L181 0Z"/><path fill="#f77f00" d="M-7 0L40-38H131L96 0Z"/>
         <path stroke="#ff9a50" stroke-width="4" d="M16-4L51-33M45-4L74-33M74-4L100-33"/>
         <path fill="#124344" d="M18 52h38v45H18zm61-9h28v54H79zm55-17h25v62h-25z"/>
         <path stroke="#fbc877" stroke-width="3" d="M37 52v45M90 44v54M146 26v62"/>
@@ -72,7 +72,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <path fill="#ffda77" d="M0 363l880-27v251H0z"/>
     <path fill="url(#pgShade)" d="M0 375l880-27v242H0z"/>
     <path fill="#ed5138" d="M0 535l829-182 51-1v24L103 589H0z"/>
-    <path fill="#ffca26" d="M0 531l723-180-82 1L0 467zM420 587l460-129v62l-196 66z"/>
+    <path fill="#fff7e6" d="M0 531l723-180-82 1L0 467zM420 587l460-129v62l-196 66z"/>
     <path fill="url(#pgBrick)" d="M0 375l880-27v247H0z"/>
     <path fill="#0b3b38" opacity=".65" d="M0 452l301-58-172 95 137 94H0zM880 363L712 488l124-34-114 133h158z"/>
     <path fill="url(#pgClay)" d="M0 589l880-17v208H0z"/>
@@ -81,7 +81,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <path fill="url(#pgMesh)" d="M318 423l292-9 29 166-357 9z"/>
     <path fill="none" stroke="#0b3838" stroke-width="15" d="M282 591l38-168 293-7 28 165M320 427l4 178m290-188 12 179"/>
     <path fill="none" stroke="#fff4c6" stroke-width="10" d="M283 586l37-165 291-9 29 165M317 605l3-184 291-9 14 185"/>
-    <path fill="#ffce24" stroke="#073937" stroke-width="7" d="M459 454l11 29 32-1-25 21 10 31-28-18-27 20 8-32-25-19 33-2z"/>
+    <image href="/src/embleme.webp" x="372" y="462" width="196" height="173"/>
     <path fill="#ffeba1" opacity=".72" d="M106 726l97-10-4 6zM674 711l36-3 31 7zM702 629l77-8-12 6z"/>
     <ellipse class="pgDrop" fill="#532428" cx="470" cy="657" rx="62" ry="11"/>
     <g transform="translate(470 603)"><g id="spin">
@@ -94,25 +94,23 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     </g></g>
   </svg>
   <div class="pgArch">
-    <div id="loaderCity">YAOUNDÉ</div>
-    <img src="/src/logo.svg" width="616" height="181" alt="Petit Goal" />
+    <div id="loaderCity">ABIDJAN</div>
+    <img src="/src/logo.webp" width="616" height="206" alt="Petit Poto" />
     <div class="pgReadout"><span id="stage">On trace les lignes…</span><strong id="percent">0 %</strong></div>
     <div class="pgRail" role="progressbar" aria-label="Chargement du terrain" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
     <p id="hint">Joue en une touche pour surprendre la défense.</p>
   </div>
 </section>
 <script>
-  // Le premier écran doit déjà parler la langue du navigateur, avant le chargement de la 3D.
+  // Le premier écran parle français par défaut, ou la langue choisie par le joueur, avant le chargement de la 3D.
   let preferred
   try { preferred = localStorage.getItem('pg.language') } catch {}
   const root = document.documentElement
-  root.dataset.language = preferred === 'fr' || preferred === 'en' ? preferred : 'auto'
-  root.lang = root.dataset.language === 'auto'
-    ? (/^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en')
-    : root.dataset.language
+  root.dataset.language = preferred === 'en' ? 'en' : 'fr'
+  root.lang = root.dataset.language
   if (document.documentElement.lang === 'en') {
-    document.title = 'Petit Goal · Street football'
-    document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Goal')
+    document.title = 'Petit Poto · Street football'
+    document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Poto')
     document.querySelector('.pgRail').setAttribute('aria-label', 'Loading pitch')
     document.getElementById('stage').textContent = 'Marking out the pitch…'
     document.getElementById('percent').textContent = '0%'
@@ -131,21 +129,20 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 <symbol id="goal" viewBox="0 0 56 40"><path d="M3 34l1-27 40-4v31H3l9-19 40-2 1 17-9 4-4-15M44 3l8 10M3 7l9 8v15h41"/><path stroke-width="1" d="M18 15v15m6-15v15m7-16v16m7-16v16M12 20l40-1m-40 6h40M16 6l4 9m5-10 5 9m5-10 5 10"/><path stroke-width="3" d="M3 34l1-27 40-4v31"/></symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
 </svg>
-<canvas id="pitch" aria-label="Petit Goal"></canvas>
+<canvas id="pitch" aria-label="Petit Poto"></canvas>
 <main id="home">
   <div class="rays"></div>
   <div class="shade"><div class="evening"></div></div>
   <div class="rallyLabel" aria-hidden="true"><i></i> <span id="rallyPlace"></span></div>
-  <header><div class="place"><svg><use href="#pin"/></svg>CHEZ LN <em>·</em> YAOUNDÉ</div></header>
+  <header><div class="place"><svg><use href="#pin"/></svg>CHEZ DJESS <em>·</em> COCODY</div></header>
   <aside id="rotateTip">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17A13 13 0 0 1 16 3m-4 4 4-4-4-2"/><g><rect x="11" y="7" width="12" height="22" rx="2.5"/><path d="M16 25.5h2"/></g></svg>
     <span>Tourne ton téléphone pour mieux voir le terrain</span>
   </aside>
   <section id="setup">
-    <h1 class="brand"><img src="/src/logo.svg" alt="Petit Goal"></h1>
-    <div class="strap"><svg class="flag" role="img" aria-label="Cameroun" viewBox="0 0 90 60">
-        <path fill="#007a5e" d="M0 0h30v60H0z"/><path fill="#ce1126" d="M30 0h30v60H30z"/><path fill="#fcd116" d="M60 0h30v60H60z"/>
-        <path fill="#fcd116" d="M45 17.3l2.85 8.78h9.23l-7.47 5.42 2.86 8.78L45 34.86l-7.47 5.42 2.86-8.78-7.47-5.42h9.23z"/>
+    <h1 class="brand"><img src="/src/logo.webp" alt="Petit Poto"></h1>
+    <div class="strap"><svg class="flag" role="img" aria-label="Côte d’Ivoire" viewBox="0 0 90 60">
+        <path fill="#f77f00" d="M0 0h30v60H0z"/><path fill="#fff" d="M30 0h30v60H30z"/><path fill="#009e60" d="M60 0h30v60H60z"/>
       </svg>3 CONTRE 3 <b>•</b> FACE À L’IA</div>
     <button id="clubs" aria-label="Choisir les équipes et le terrain"><svg viewBox="0 0 24 24"><path d="M3 8v10h18V6H3zM12 6v12M3 10h3v4H3m18-4h-3v4h3"/><circle cx="12" cy="12" r="3"/></svg><span>Équipes et terrain</span><svg><use href="#chevron"/></svg></button>
     <div class="options">
@@ -171,8 +168,8 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
   <footer>
     <span id="device"></span>
     <div class="credits">
-      <a href="https://lndev.me/" target="_blank" rel="noopener noreferrer">Développé par <b>LN</b></a>
-      <a id="github" href="https://github.com/ln-dev7/petit-goal" aria-label="Petit Goal sur GitHub, nouvel onglet" target="_blank" rel="noopener noreferrer">
+      <a href="https://github.com/RodrigueSehin/petit-goal" target="_blank" rel="noopener noreferrer">Développé par <b>SEHIN</b></a>
+      <a id="github" href="https://github.com/RodrigueSehin/petit-goal" aria-label="Petit Poto sur GitHub, nouvel onglet" target="_blank" rel="noopener noreferrer">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 8v8m12-8c0 9-12 2-12 8"/></svg>GitHub
       </a>
     </div>
@@ -246,8 +243,8 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="panel">
       <div class="corner">
-        <svg viewBox="0 0 36 24" aria-hidden="true"><path fill="#08755a" d="M0 0h12v24H0z"/><path fill="#cc1935" d="M12 0h12v24H12z"/><path fill="#f8c720" d="M24 0h12v24H24zM18 6.5l1.3 4H23l-3.2 2.3 1.3 4-3.1-2.4-3.2 2.4 1.3-4-3.2-2.3h3.9z"/></svg>
-        Petit Goal <i></i> <span id="where"></span>
+        <svg viewBox="0 0 36 24" aria-hidden="true"><path fill="#f77f00" d="M0 0h12v24H0z"/><path fill="#fff" d="M12 0h12v24H12z"/><path fill="#009e60" d="M24 0h12v24H24z"/></svg>
+        Petit Poto <i></i> <span id="where"></span>
       </div>
       <div class="boardHeading">
         <h2 id="title"></h2>

@@ -23,7 +23,7 @@ Les [44 profils](equipes.md) partagent huit emplacements du modèle Blender. Les
 4. Visage animé : yeux dans l’orbite (globe 11 mm derrière les paupières, paupière à tranche, ombre portée sur le blanc), six bouches sculptées par `scripts/bouche.mjs` et choisies selon l’action par `src/expression.ts` (repos fermé, souffle en course, lèvres pincées à la frappe, grimace au tacle et au plongeon, rire à la célébration, moue après un but encaissé) ; détail et mesures dans `docs/tenues.md`, section « Visage et cheveux ».
 5. Les coiffures sont construites à l’exécution par `src/haircuts.ts` et `src/cheveux/`, dans le repère de la tête, puis posées sur chaque crâne avec la déformation du visage. Une nouvelle coiffure remplace la précédente quand le club change.
 
-La lecture du [guide Code My Crown, Dove et Open Source Afro Hair Library](https://hive-beta.unilever.com/files/code-my-crown-dove-unilever-guide.pdf) a guidé le dessin des mèches et de leurs silhouettes. Les maillages sont produits pour Petit Goal.
+La lecture du [guide Code My Crown, Dove et Open Source Afro Hair Library](https://hive-beta.unilever.com/files/code-my-crown-dove-unilever-guide.pdf) a guidé le dessin des mèches et de leurs silhouettes. Les maillages sont produits pour Petit Poto.
 
 ## Cheveux
 

@@ -269,7 +269,7 @@ test('Parité • les cinq célébrations, buteur et partenaires',()=>{
  const out=bilan()
  globalThis.innerWidth??=1920;globalThis.innerHeight??=1080
  const cam={camera:{fov:40},setPosition(){},lookAt(){}}
- assert.equal(celebrationVariants.length,5)
+ assert.equal(celebrationVariants.length,6)
  for(let variant=0;variant<5;variant++){
   const m=new Match({seed:31+variant,difficulty:1,control:'team',rule:'timed'})
   m.scorer=variant%2;m.phase='goal'

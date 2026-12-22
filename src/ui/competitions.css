@@ -1,0 +1,16 @@
+#cupChoice{color:#fff6d0;width:min(56em,94vw);max-width:none;padding:0;border:2px solid #ffd465;border-radius:.8em;
+  background:linear-gradient(164deg,#0d3a44,#08202d);font-size:clamp(12px,min(1.5vw,2.3dvh),26px);box-shadow:0 .4em 2em #000a}
+#cupChoice::backdrop{background:#031420d9}
+.choiceWrap{display:grid;gap:1.1em;padding:1.6em 1.8em 1.4em}
+.choiceWrap h2{margin:0;font:400 1.7em/1.1 var(--display);text-transform:uppercase;letter-spacing:.03em;color:#ffedaa}
+.choiceCards{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+@media (max-width:640px){.choiceCards{grid-template-columns:1fr}}
+.choiceCard{display:grid;gap:.5em;align-content:start;text-align:left;padding:1em 1.1em;border-radius:.6em;color:inherit;cursor:pointer;
+  border:2px solid #ddd9aa55;background:#082333ce;font:inherit}
+.choiceCard b{font:400 1.35em/1.1 var(--display);text-transform:uppercase;color:#ffd465}
+.choiceCard span{font:400 .95em/1.35 var(--bold);color:#e9f3ea}
+.choiceCard em{font:700 .9em/1 var(--bold);font-style:normal;text-transform:uppercase;letter-spacing:.06em;color:#77f3ca}
+.choiceCard:is(:hover,:focus-visible){border-color:#fff;background:#175259;outline:none}
+.choiceCard.maracana b{color:#77f3ca}
+.choiceClose{justify-self:start;padding:.5em 1.2em;border-radius:.5em;border:1px solid #ddd9aa55;background:#082333ce;color:inherit;font:700 .95em var(--bold);text-transform:uppercase;cursor:pointer}
+.choiceClose:is(:hover,:focus-visible){background:#175259;outline:none}

@@ -1,0 +1,64 @@
+/* Poules de la Coupe du Monde de Maracana : six poules à gauche, maillot et composition à droite. */
+.mgBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(17em,21em);gap:1.6em;align-items:start;min-width:0}
+.mgDraw{display:grid;gap:.9em;min-width:0}
+.mgGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
+.mgGroup{padding:.6em .7em .7em;border-radius:.6em;background:#062a36d9;border:1px solid #7fcab23d;box-shadow:0 .2em #031522}
+.mgGroup.mine{border-color:#ffd465;box-shadow:0 0 0 1px #ffd46588,0 .2em #031522}
+.mgGroup h3{margin:0 0 .45em}
+.mgGroup ol{list-style:none;margin:0;padding:0;display:grid;gap:.28em}
+#maracanaGroups .mgGroup button{width:100%;display:flex;align-items:center;gap:.55em;padding:.36em .5em;border-radius:.4em;
+  background:#0b4047;border:1px solid transparent;text-align:left;font:700 .98em/1.1 var(--bold);color:#fbeeca}
+#maracanaGroups .mgGroup button img{width:1.75em;height:1.31em;object-fit:cover;border-radius:.15em;box-shadow:0 0 0 1px #fff6;flex:none}
+#maracanaGroups .mgGroup button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#maracanaGroups .mgGroup button em{font-style:normal;font-size:.72em;text-transform:uppercase;letter-spacing:.06em;color:var(--night);background:var(--gold);padding:.15em .4em;border-radius:.3em}
+#maracanaGroups .mgGroup button.me{color:#fff}
+#maracanaGroups .mgGroup button[aria-pressed=true]{border-color:var(--mint);background:#11555c}
+#maracanaGroups .mgGroup button:hover{border-color:#7fcab2}
+.mgSide{display:grid;gap:.8em}
+.mgCard{padding:.75em .9em;border-radius:.7em;background:#062a36e6;border:1px solid #7fcab23d;display:grid;gap:.6em}
+.mgKits{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#maracanaGroups .mgKits button{display:grid;justify-items:center;gap:.25em;padding:.5em .3em .4em;border-radius:.5em;background:#0b4047;border:1px solid #7fcab24d;font:700 .92em var(--bold);color:#fbeeca}
+#maracanaGroups .mgKits button[aria-pressed=true]{background:linear-gradient(172deg,#ffed93 49%,#ffdb50 50%);color:var(--night);border-color:#fff4a4}
+.mgShirt{width:4.2em;height:3.7em;filter:drop-shadow(0 .15em .1em #0008)}
+.mgTeam{display:flex;align-items:center;gap:.6em}
+.mgTeam>svg:first-child{width:2em;height:2.15em;flex:none}
+.mgTeam b{flex:1;font:400 1.3em/1 var(--display);text-transform:uppercase;color:#fff}
+.mgTeam .mgShirt{width:2.8em;height:2.5em}
+.mgPlayers{list-style:none;margin:0;padding:0;display:grid;gap:.25em}
+.mgPlayers li{display:grid;grid-template-columns:2.1em 1fr auto;align-items:center;gap:.5em;padding:.3em .45em;border-radius:.35em;background:#0b40478c;font:700 .98em/1.1 var(--bold)}
+.mgPlayers li b{display:grid;place-items:center;height:1.7em;border-radius:.3em;background:#031b29;color:var(--gold);font:400 1.05em var(--display)}
+.mgPlayers small{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;color:var(--mint)}
+#maracanaGroups .mgSide .cupGo{display:grid;justify-items:center;gap:.1em;text-align:center}
+#maracanaGroups .mgGo{display:inline-flex;align-items:center;gap:.4em}
+#maracanaGroups .mgSide .cupGo small{font:700 .58em var(--bold);letter-spacing:.04em}
+@media (orientation:portrait),(max-width:860px){
+  .mgBody{grid-template-columns:1fr}
+  .mgGroups{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Classements des poules. */
+.mgHead{display:grid;grid-template-columns:1.75em minmax(0,1fr) 1.5em 2.1em 1.8em;gap:.35em;padding:0 .55em .2em;font:700 .7em var(--bold);letter-spacing:.08em;text-transform:uppercase;color:#9fc9bd;text-align:center}
+#maracanaGroups .mgGroup button i,#maracanaGroups .mgGroup button b{flex:none;font-style:normal;text-align:center;font:700 .9em var(--bold)}
+#maracanaGroups .mgGroups.scored .mgGroup button{display:grid;grid-template-columns:1.75em minmax(0,1fr) 1.5em 2.1em 1.8em;gap:.35em}
+#maracanaGroups .mgGroup button i{color:#bfe3d6}
+#maracanaGroups .mgGroup button b{color:var(--gold)}
+#maracanaGroups .mgGroups.scored .mgGroup button.me span{color:var(--gold)}
+#maracanaGroups .mgGroup li.through button{box-shadow:inset .22em 0 var(--mint)}
+/* Tableau de la phase finale. */
+.mgBracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;align-items:center;font-size:.92em}
+.mgBracket section{display:grid;gap:.5em}
+.mgBracket h3{margin:0 0 .2em}
+.mgTie{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.4em;padding:.38em .5em;border-radius:.5em;background:#062a36d9;border:1px solid #7fcab23d;font:700 .92em/1.15 var(--bold)}
+.mgTie span{display:flex;align-items:center;gap:.35em;color:#bcd3cc;min-width:0}
+.mgTie span:last-child{flex-direction:row-reverse}
+.mgTie span.won{color:#fff}
+.mgTie span.me{color:var(--gold)}
+.mgTie img{width:1.5em;height:1.1em;object-fit:cover;border-radius:.12em;box-shadow:0 0 0 1px #fff5}
+.mgTie b{font:400 1.05em var(--display);color:var(--mint)}
+.mgTie b{text-align:center;white-space:nowrap}
+.mgTie b small{display:block;font:700 .62em var(--bold);color:#bfe3d6}
+/* Bilan. */
+.mgFate b{font:400 1.6em/1.05 var(--display);text-transform:uppercase;color:#fff}
+.mgFate.won b{color:var(--gold)}
+.mgFate p{margin:0;display:flex;align-items:center;gap:.45em;font:700 1em var(--bold);color:#fbeeca}
+.mgFate p img{width:1.6em;height:1.2em;object-fit:cover;border-radius:.12em}
+@media (orientation:portrait),(max-width:860px){.mgBracket{grid-template-columns:repeat(2,minmax(0,1fr))}}

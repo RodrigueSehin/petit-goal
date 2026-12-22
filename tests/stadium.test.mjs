@@ -21,8 +21,8 @@ const release=(id,x,z,vy=0)=>{
 test('Stades • catalogue, couleur, sélection explicite et tirage avant création du match',()=>{
   const keys=new Set(STADIUMS.map(v=>v.id))
   assert.equal(keys.size,16)
-  assert.equal(STADIUMS[0].name,'Chez Mado')
-  assert.equal(STADIUMS[10].name,'Chez LN')
+  assert.equal(STADIUMS[0].name,'Chez Tantie Adjoua')
+  assert.equal(STADIUMS[10].name,'Chez DJESS')
   assert.equal(STADIUMS[11].id,'quartier')
   assert.equal(stadiumById('chezln').id,'chezln')
   assert.equal(stadiumById('inconnu').id,'biyem')
@@ -35,7 +35,7 @@ test('Stades • catalogue, couleur, sélection explicite et tirage avant créat
   }
 })
 
-test('Stades • Le Terrain Rouge ouvre Petit Goal et reste disponible en La Santé et au tirage Surprise',t=>{
+test('Stades • Le Terrain Rouge ouvre Petit Poto et reste disponible en La Santé et au tirage Surprise',t=>{
   assert.equal(game(undefined,'mini').stadium,MINI_STADIUM)
   assert.equal(game('quartier','timed').stadium,MINI_STADIUM)
   assert.equal(game('chezln','mini').stadium,HOME_STADIUM)

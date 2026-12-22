@@ -5,7 +5,7 @@ Dans le menu principal, ouvrir **Équipes et terrain** pour modifier les deux é
 À chaque changement de mode, le jeu rétablit les équipes et le terrain de départ. **Par défaut** permet aussi de les retrouver dans le sélecteur.
 
 - **La Santé** oppose les Mboms du Bloc aux Têtus du Carrefour [Chez LN](stades/chezln.md).
-- **Petit Goal** oppose Inter à Rose sur [Le Terrain Rouge](stades.md).
+- **Petit Poto** oppose Inter à Rose sur [Le Terrain Rouge](stades.md).
 
 Les deux modes proposent les seize équipes et les seize terrains. **Valider** applique l’affiche. En La Santé, elle est aussi enregistrée dans le navigateur sous `pg.fixture` pour la prochaine ouverture du jeu. Fermer sans valider conserve le choix précédent. **Surprise** tire le terrain à chaque nouveau match.
 
@@ -17,7 +17,7 @@ Le calcul compare les hauts de tous les joueurs de champ, y compris les nuances 
 
 Les 64 personnages comptent 43 garçons et 21 filles. Dans les petits buts, les trois premiers jouent dans le champ. Avec de grandes cages, le troisième passe dans les buts et le quatrième complète les trois joueurs de champ. La carrure et la carnation ne modifient aucune caractéristique de simulation.
 
-Les onze premières équipes portent des surnoms choisis pour la version 0.6.0. Les prénoms des joueurs restent identiques. La première recherche par nom entier et activité ne constitue pas une vérification de marque. Les écussons, les motifs et les vignettes de terrain sont dessinés pour Petit Goal, sans sponsor.
+Les onze premières équipes portent des surnoms choisis pour la version 0.6.0. Les prénoms des joueurs restent identiques. La première recherche par nom entier et activité ne constitue pas une vérification de marque. Les écussons, les motifs et les vignettes de terrain sont dessinés pour Petit Poto, sans sponsor.
 
 Les valeurs de peau sont les tons de base utilisés par le jeu avant éclairage. L’indice correspond à la référence de la gamme Monk. Les trois couleurs des clubs sont données dans l’ordre principale, secondaire et accent.
 

@@ -1,0 +1,38 @@
+/* Cérémonie de victoire de la Coupe du Monde de Maracana. */
+body:has(#worldWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!important}
+#worldWin{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;
+  background:radial-gradient(ellipse at 50% 42%,#0c4a2ee6 0%,#04101cf2 70%);font-size:clamp(11px,min(1.4vw,2.4dvh),28px)}
+#worldWin::backdrop{background:#04101c99}
+#worldWin canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+/* Centré par les marges : la rotation continue tourne ainsi autour du centre du halo. */
+.wwGlow{--size:min(90vw,90dvh);position:absolute;left:50%;top:42%;width:var(--size);height:var(--size);margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2);scale:.4;opacity:0;
+  background:radial-gradient(closest-side,#fff0aeb8,#fdcb6066 47%,transparent),repeating-conic-gradient(#ffde8680 0deg,transparent 5deg 14deg);
+  mask-image:radial-gradient(closest-side,black,transparent);transition:scale 1.4s ease-out,opacity 1s;animation:wwTurn 90s linear infinite}
+.wwTrophy{position:absolute;left:50%;top:44%;height:min(58dvh,30em);transform:translate(-50%,40%) scale(.7);opacity:0;z-index:2;
+  filter:drop-shadow(0 0 2em #ffc94a88) drop-shadow(0 1em 1.2em #000c);transition:transform 1.5s cubic-bezier(.2,.9,.3,1.1),opacity .8s}
+#worldWin[open] .wwTrophy{transform:translate(-50%,-50%) scale(1);opacity:1}
+#worldWin.lifted .wwGlow{scale:1;opacity:1}
+#worldWin.lifted .wwTrophy{transform:translate(-50%,-58%) scale(1.04)}
+.wwText{position:absolute;inset:0;z-index:4;display:grid;grid-template-rows:auto 1fr auto auto auto auto;justify-items:center;
+  padding:max(3dvh,env(safe-area-inset-top)) 4vw max(3dvh,env(safe-area-inset-bottom));pointer-events:none}
+.wwText>*{pointer-events:auto}
+#worldWin h2{grid-row:1;margin:0;font:400 3.6em/1 'Permanent Marker',var(--display);color:#ffde58;text-shadow:0 .08em 0 #8a4a00,0 .2em .5em #000a;
+  transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+#worldWin.lifted h2{transform:none;opacity:1}
+.wwNation,.wwFinal,.wwSquad,.wwActions{opacity:0;transform:translateY(1em);transition:opacity .5s,transform .5s}
+#worldWin.ready :is(.wwNation,.wwFinal,.wwSquad,.wwActions){opacity:1;transform:none}
+.wwNation{grid-row:3;display:flex;align-items:center;gap:.6em;margin:0}
+.wwNation img{height:2.2em;border-radius:.2em;box-shadow:0 0 0 2px #fff8}
+.wwNation strong{font:400 2.6em/1 var(--display);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 .1em .3em #000a}
+.wwFinal{grid-row:4;margin:.3em 0 .6em;font:700 1.15em var(--bold);color:#7bf4d8}
+.wwSquad{grid-row:5;list-style:none;margin:0 0 .9em;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.4em}
+.wwSquad li{display:flex;align-items:center;gap:.4em;padding:.3em .7em .3em .3em;border-radius:2em;background:#06222ee0;border:1px solid #ffffff33;font:700 1em var(--bold)}
+.wwSquad b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:#ffde58;color:#1b1300;font:400 .95em var(--display)}
+.wwActions{grid-row:6;display:flex;gap:.8em}
+#worldWin .wwActions button{display:flex;align-items:center;gap:.45em;padding:.6em 1.3em;border-radius:.5em;font:400 1.2em var(--display);text-transform:uppercase;cursor:pointer;
+  border:2px solid #fff3b0;background:linear-gradient(171deg,#ffea72 40%,#ffcf2c 41%,#ffb11c);color:#1b1300}
+#worldWin .wwActions #wwPhoto{background:#062a36;color:#fff;border-color:#7fcab2}
+#worldWin .wwActions svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2}
+#worldWin button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#worldWin.quiet :is(.wwGlow,.wwTrophy,h2,.wwNation,.wwFinal,.wwSquad,.wwActions){transition:none;animation:none}
+@keyframes wwTurn{to{rotate:360deg}}

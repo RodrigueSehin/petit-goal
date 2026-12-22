@@ -13,7 +13,7 @@ import {squelette} from './squelette.mjs'
 await Promise.all([codec.ready,simplify.ready])
 const rawModel=process.argv[2]
 const ext='EXT_meshopt_compression'
-const gltf={asset:{version:'2.0',generator:'Petit Goal • couture'},scene:0,scenes:[{nodes:[]}],
+const gltf={asset:{version:'2.0',generator:'Petit Poto • couture'},scene:0,scenes:[{nodes:[]}],
  nodes:[],skins:[],meshes:[],accessors:[],bufferViews:[],materials:src.materials,
  extensionsRequired:[ext],extensionsUsed:[ext],buffers:[{byteLength:0},{byteLength:0,extensions:{[ext]:{fallback:true}}}]}
 const add=(list,v)=>list.push(v)-1

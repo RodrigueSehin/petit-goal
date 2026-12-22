@@ -233,7 +233,7 @@ test('rien de l’éclatement ne naît ni ne passe entre le ballon et la caméra
   })
 })
 
-test('but décisif • séance gagnée, trente dernières secondes ou troisième but de Petit Goal',()=>{
+test('but décisif • séance gagnée, trente dernières secondes ou troisième but de Petit Poto',()=>{
   assert.equal(DUREE,DURATION)
   assert.equal(FINALE,30)
   const make=(rule,o={})=>{

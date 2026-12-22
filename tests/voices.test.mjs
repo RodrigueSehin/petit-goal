@@ -18,13 +18,13 @@ function sandbox(t){
 const none=()=>assert.fail('accès réseau inattendu')
 test('Prises • sans clé ou en simulation, aucun accès et aucune dépense',async t=>{
   const root=sandbox(t)
-  assert.equal(scriptLines.length,150)
-  assert.equal(new Set(scriptLines.map(s=>s.filename)).size,150)
+  assert.equal(scriptLines.length,90)
+  assert.equal(new Set(scriptLines.map(s=>s.filename)).size,90)
   assert.ok(scriptLines.reduce((sum,s)=>sum+s.reserve,400)<=2000)
   await produce({root,dryRun:true,request:none,apiKey:'test'})
   await produce({root,request:none})
   assert.deepEqual(readdirSync(root).sort(),['docs','src'])
-  appendFileSync(join(root,'docs/sons.md'),'| date | autre.mp3 | test | 400 | 0 | … | … |\n')
+  appendFileSync(join(root,'docs/sons.md'),'| date | autre.mp3 | test | 1800 | 0 | … | … |\n')
   await assert.rejects(produce({root,request:none,apiKey:'test'}),/Plafond/)
 })
 test('Prises • génération simulée, empreintes, comptage, cache intégral et refus des suppléments',async t=>{
@@ -51,9 +51,9 @@ test('Prises • génération simulée, empreintes, comptage, cache intégral et
     return new Response(fake)
   }
   await produce({root,apiKey:'test',request})
-  assert.equal(posts,150)
+  assert.equal(posts,90)
   assert.ok(readFileSync(join(root,'docs/sons.md'),'utf8').endsWith(suffix))
-  assert.equal(readdirSync(join(root,'public/tribunes')).length,150)
+  assert.equal(readdirSync(join(root,'public/tribunes')).length,90)
   assert.ok(count<=2000)
   await produce({root,apiKey:'test',request:none})
   const first=scriptLines[0].filename

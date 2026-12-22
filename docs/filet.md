@@ -1,13 +1,13 @@
-# Filets et montants de Petit Goal
+# Filets et montants de Petit Poto
 
 ## Comportement attendu
 
-Les cages mesurent 5,80 × 2,60 m dans La Santé et 1,65 × 0,85 m en Petit Goal. Dans les deux cas, la profondeur au repos vaut 80 % de la hauteur de la cage au sol et 44 % à la traverse. Sur les petites cages, des tubes blancs relient les pieds et remontent en diagonale. La longueur du panneau incliné détermine le nombre de mailles. Le déplacement vertical du toit décroît avec sa profondeur pour éviter une boucle au-dessus du cadre. Le centre du ballon recule en fonction de la hauteur sur la pente et de la déformation locale du tissu. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
+Les cages mesurent 5,80 × 2,60 m dans La Santé et 1,65 × 0,85 m en Petit Poto. Dans les deux cas, la profondeur au repos vaut 80 % de la hauteur de la cage au sol et 44 % à la traverse. Sur les petites cages, des tubes blancs relient les pieds et remontent en diagonale. La longueur du panneau incliné détermine le nombre de mailles. Le déplacement vertical du toit décroît avec sa profondeur pour éviter une boucle au-dessus du cadre. Le centre du ballon recule en fonction de la hauteur sur la pente et de la déformation locale du tissu. La simulation du match dans `src/match.ts` garde la main sur les buts et les rebonds. L’animation illustre les conséquences d’un choc déjà décidé par le jeu.
 
 | Événement | Mouvement visible |
 | --- | --- |
-| But | À 0,065 s du début du plan, le ballon arrive au fond. Le tissu se creuse à la hauteur et à la position latérale du tir. À force moyenne, la poche atteint environ 71 cm dans La Santé et 52 cm en Petit Goal vers 0,18 s. Le filet revient en avant et l’onde gagne les flancs et le toit. |
-| Poteau | Les pieds des poteaux restent ancrés. Le cadre avant vibre, avec un premier déplacement en haut de 4,5 cm dans La Santé et 2,6 cm en Petit Goal. Une onde se propage sur le flanc frappé puis atteint le fond. |
+| But | À 0,065 s du début du plan, le ballon arrive au fond. Le tissu se creuse à la hauteur et à la position latérale du tir. À force moyenne, la poche atteint environ 71 cm dans La Santé et 52 cm en Petit Poto vers 0,18 s. Le filet revient en avant et l’onde gagne les flancs et le toit. |
+| Poteau | Les pieds des poteaux restent ancrés. Le cadre avant vibre, avec un premier déplacement en haut de 4,5 cm dans La Santé et 2,6 cm en Petit Poto. Une onde se propage sur le flanc frappé puis atteint le fond. |
 | Barre | Le cadre vibre et le toit se soulève au voisinage du ballon. L’effet se propage vers l’arrière. |
 | Fin du mouvement | Les oscillations s’atténuent progressivement. Le choc du cadre dure 0,84 s au maximum. L’effet du but dure jusqu’à 1,12 s si le plan se poursuit. Un changement de taille réinitialise la cage. |
 

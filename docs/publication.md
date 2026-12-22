@@ -10,7 +10,7 @@ Le pied de l’accueil propose un accès discret au dépôt officiel, près de l
 
 - Dépendance installée avec `npm install @vercel/analytics`. La version 2.0.1 est verrouillée par [package-lock.json](../package-lock.json). La [notice MIT](../public/licenses/Vercel-Analytics.txt) accompagne la distribution.
 - Le point d’entrée du jeu est [main.ts](../src/main.ts). C’est une application TypeScript avec Vite. [analytics.ts](../src/analytics.ts) appelle une fois la fonction JavaScript `inject` de Vercel en mode production. La [documentation de configuration du paquet](https://vercel.com/docs/analytics/package) donne ce point d’entrée pour une application JavaScript.
-- La condition exige simultanément une compilation de production, l’origine HTTPS de Petit Goal et l’absence du marqueur propre au fichier autonome. Les essais sur Vite, les aperçus et un fichier ouvert directement ne chargent aucun script de mesure.
+- La condition exige simultanément une compilation de production, l’origine HTTPS de Petit Poto et l’absence du marqueur propre au fichier autonome. Les essais sur Vite, les aperçus et un fichier ouvert directement ne chargent aucun script de mesure.
 - Le jeu ne commande que les pages vues. Il retire la recherche et le fragment de l’URL dans `beforeSend`. Aucune statistique de score, de touche ou de manette n’est envoyée par le jeu. Ne jamais communiquer de clé, de jeton ni d’adresse de test privée. Si le domaine change, adapter la condition et le test ensemble.
 - Le [guide Vercel](https://vercel.com/docs/analytics/quickstart) distingue l’activation du service et le déploiement du code. Le projet indiquait déjà Web Analytics activé lors de l’intégration. Aucun abonnement ni réglage de facturation modifié.
 

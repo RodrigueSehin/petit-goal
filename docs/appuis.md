@@ -24,7 +24,7 @@ Révision 0.5 du 18 décembre 2026. [La simulation](../src/match.ts) détermine 
 
 ## Construire une foulée
 
-Les passages étudiés entre 6,4 et 7,4 s et entre 13,9 et 15,06 s montrent le poids du corps qui bascule, le talon qui remonte vers la cuisse et la jambe arrière qui se déplie. La course de Petit Goal reprend ces principes du mouvement avec ses propres courbes et les proportions des huit personnages. Les vidéos de référence restent hors du jeu.
+Les passages étudiés entre 6,4 et 7,4 s et entre 13,9 et 15,06 s montrent le poids du corps qui bascule, le talon qui remonte vers la cuisse et la jambe arrière qui se déplie. La course de Petit Poto reprend ces principes du mouvement avec ses propres courbes et les proportions des huit personnages. Les vidéos de référence restent hors du jeu.
 
 1. **Démarrage et arrêt.** Une mémoire par personnage suit la vitesse, l’effort, la direction du regard et l’inclinaison du tronc. Le départ projette les épaules vers l’avant. Le freinage redresse le buste et fléchit les jambes. Les yeux précèdent les épaules dans les changements de direction. À l’arrêt, la respiration soulève légèrement les épaules, les deux semelles restent au sol.
 2. **Marche et course.** La marche garde le bassin haut, le talon bas et le coude détendu. L’augmentation de vitesse allonge l’appui arrière et amplifie le repli du talon. Les deux jambes sont séparées d’un demi-cycle. Chaque jambe effectue environ 2,17 cycles par seconde à 5,8 m/s en course libre.

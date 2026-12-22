@@ -5,7 +5,7 @@ import {overhead,TOP} from './camera.ts'
 import {trickPose} from './trickPose'
 import {trickFrame} from './gestes.ts'
 import { listenFrom } from './terrace'
-import {paintDraft} from './squads.ts'
+import {paintDraft,member} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
 import {fade,type Take} from './shootout/cinema'
@@ -53,7 +53,7 @@ import { makePitch } from './pitch'
 import { HOME_STADIUM, type HomeBackdrop } from './stadiums'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
-import { names } from './roster'
+import { BODIES } from './layout.ts'
 
 
 async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<ArrayBuffer>){
@@ -67,6 +67,27 @@ async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<Array
       ok(scene)
     })
   })
+}
+/** Pour le grand match à douze, les modèles P0 à P3 d'une seconde instance du fichier deviennent P8 à P11.
+ * Cette seconde lecture donne des maillages, matériaux et squelettes propres : la peinture des sommets, les
+ * yeux et les os de chaque personnage restent donc indépendants. Les noms des os suivent le préfixe. */
+function spare(source:pc.Entity,root:pc.Entity,count:number){
+  const skins=new Set<pc.Skin>()
+  for(let k=8;k<count;k++){
+    const from=source.findByName('P'+(k-8)) as pc.Entity|null
+    if(!from||root.findByName('P'+k))continue
+    const prefix='P'+(k-8),next='P'+k
+    const swap=(name:string)=>name===prefix||name.startsWith(prefix+'_')?next+name.slice(prefix.length):name
+    for(const r of from.findComponents('render') as pc.RenderComponent[])for(const mi of r.meshInstances){
+      const skin=mi.mesh?.skin
+      if(skin&&!skins.has(skin)){skins.add(skin);skin.boneNames=skin.boneNames.map(swap)}
+    }
+    const rename=(e:pc.GraphNode)=>{e.name=swap(e.name);for(const c of e.children)rename(c)}
+    rename(from)
+    root.addChild(from)
+    from.enabled=false
+  }
+  source.destroy()
 }
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v))
 const follow=(v:number,target:number,s:number)=>v+(target-v)*s
@@ -126,7 +147,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rim=new pc.Entity('Ciel')
   rim.addComponent('light',{type:'directional',color:new pc.Color(.87,.93,1),intensity:.41})
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
-  const pitch=makePitch(app,names.length,home)
+  const pitch=makePitch(app,BODIES,home)
   const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=pitch
   const lostBall=ball.clone()
   ball.parent!.addChild(lostBall)
@@ -138,18 +159,23 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   ring.parent!.addChild(partnerRing);partnerRing.enabled=false
   const timeOfDay=makeSky(app,sun,rim,cam,home)
   const kit=legacy?'players.glb':'motion.glb'
-  const read=modelStreams([kit,'town.glb','anims.glb'],localAsset,stage)
-  const [players,neighborhood]=await Promise.all([
-    glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips)
+  const stream=modelStreams([kit,'town.glb','anims.glb'],localAsset,stage)
+  // Le fichier des joueurs est lu une fois et décodé deux fois : voir spare().
+  const bytes=new Map<string,Promise<ArrayBuffer>>()
+  const read=(file:string)=>{if(file!==kit)return stream(file);if(!bytes.has(file))bytes.set(file,stream(file));return bytes.get(file)!}
+  const [players,neighborhood,,second]=await Promise.all([
+    glb(app,kit,read),glb(app,'town.glb',read),read('anims.glb').then(readClips),
+    legacy?Promise.resolve(null):glb(app,kit,read)
   ])
   const animate=animateNeighborhood(neighborhood,app,home)
   // Inscrit avant l'encre et les rigs : le filet de la couche corps et le regard passent ainsi avant les
   // ombres de contact du tissu et la simulation des cheveux, inscrites à la création des rigs.
   let avantRendu=()=>{}
   app.on('prerender',()=>avantRendu())
+  if(second)spare(second,players,BODIES)
   const dress=makeInk(players)
   dress()
-  const rigs=names.map((_,i)=>rig(players,i,pitch))
+  const rigs=Array.from({length:second?BODIES:8},(_,i)=>rig(players,i,pitch))
   avantRendu=()=>{
     const eye=cam.getPosition()
     for(const [i,r] of rigs.entries())if(r.entity.enabled){
@@ -227,7 +253,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt
     const mini=m.options.rule==='mini'
     animate(clock,elapsed>=3.35||still,m,false,0,mini)
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
@@ -244,12 +270,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt
     animate(clock,!shot.street,m,true,shot.street?5:0)
     const mini=m.options.rule==='mini'
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
     if(mini)dress();else dress(2,5)
-    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule)
+    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule==='maracana'?'timed':m.options.rule)
     guests.pose(shot,cut,dt,still)
     wasMenu=true
     app.autoRender=false
@@ -271,7 +297,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const s=m.spot
     clock+=dt
     const X=m.pitch.halfLength
-    updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id)
+    updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id,!menu&&m.maracana)
     animate(clock,!menu && m.phase==='goal',menu?undefined:m,demo>=0)
     const ratio=innerWidth/innerHeight
     const portrait=ratio<.98
@@ -326,7 +352,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
     // Bandeau de but : minutage et écriture dans src/vfx/ecran.ts.
-    annonceBut(m,goal?lensTime:0,names[hero],variant,quiet||reduced.matches)
+    annonceBut(m,goal?lensTime:0,member(hero).name,variant,quiet||reduced.matches)
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
@@ -336,7 +362,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     goalLabel.classList.toggle('glory',close)
     if(goal){
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
-      goalLabel.dataset.scorer=names[hero]
+      goalLabel.dataset.scorer=member(hero).name
     }
     const holdId=!delivery?.self&&m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
     const wide=view===1
@@ -829,7 +855,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
-    clock+=dt;animate(clock,false,match);updateGrass(clock,!!match&&!match.hasKeepers,match?.stadium.id)
+    clock+=dt;animate(clock,false,match);updateGrass(clock,!!match&&!match.hasKeepers,match?.stadium.id,!!match?.maracana)
     dress()
     ball.setLocalScale(.423,.423,.423)
     ballShadow.setLocalScale(.62,1,.55)
@@ -873,7 +899,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     rain.hide()
     podium.hide()
     const small=!match.hasKeepers
-    updateGrass(clock,small,match.stadium.id)
+    updateGrass(clock,small,match.stadium.id,match.maracana)
     animate(clock,false,match)
     lostBall.enabled=players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
     for(const shadow of shadows)shadow.enabled=false
@@ -993,7 +1019,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt;elapsed+=dt
     const mini=m.options.rule==='mini'
     animate(clock,won,m,false,0,mini)
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     cam.camera!.fov=360/Math.PI*Math.atan(Math.max(2.65,5.45*innerHeight/innerWidth)/10)
     cam.setPosition(3.8,1.03,3.9)

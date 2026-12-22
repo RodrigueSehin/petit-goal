@@ -8,6 +8,7 @@ import { recordings } from './recordings.ts'
 import { Terrace, spatialPan } from './terrace.ts'
 import { cueSpecial } from './specials/sound.ts'
 import { effectCues } from './vfx/sons.ts'
+import { MusicLoop } from './musicLoop.ts'
 import { type Match } from './match.ts'
 import {plays} from './combos.ts'
 import { CHANTS, Highlights, Variants, type Highlight, reactions, recordingKey } from './stadiumAudio.ts'
@@ -80,6 +81,7 @@ export class Sound {
   private loading=new Set<string>()
   private sources = new Set<AudioScheduledSourceNode>()
   private bed?: GainNode
+  private loop?:MusicLoop
   private enabled = false
   private paused = false
   private inGame = false
@@ -195,6 +197,7 @@ export class Sound {
     if(text)this.caption={text,actor:-1,team:0,index:0,cue:'chance',x:-7,from:.65,until:3}
     if(this.enabled && this.context){
       this.unlock()
+      this.music(m)
       this.ambience()
       if(!m.series.intro){this.whistle(false);this.jingle()}
     }
@@ -262,7 +265,17 @@ export class Sound {
     this.silence()
   }
 
+  // La boucle suit la fondamentale du terrain et ne joue que si la musique est montée.
+  private music(m:Match){
+    if(!this.context||!this.buses||!this.noise)return
+    const root=CHANTS[m.stadium.id].chime
+    if(this.loop)this.loop.setRoot(root)
+    else this.loop=new MusicLoop(this.context,this.buses.music,this.noise,root)
+    this.loop.reset()
+  }
+
   private silence() {
+    this.loop?.reset()
     this.unlockEvents?.abort()
     this.unlockEvents = undefined
     this.calls.clear()
@@ -541,6 +554,8 @@ export class Sound {
     const stepped=steps.delete(runner)
     if(m.stadium.id==='douala')this.puddles(m,stepped,dt)
     if(this.paused)return
+    if(!this.loop&&this.enabled)this.music(m)
+    this.loop?.tick(this.mix.music>0&&this.enabled)
     this.clock += Math.max(0, Math.min(0.25, dt))
     this.current=m
     const highlight=this.highlights.reaction(m)

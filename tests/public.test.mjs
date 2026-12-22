@@ -40,7 +40,7 @@ test('Public • chaque lieu, deux formats, portraits, couleurs de club et voisi
   }
   console.log('Combinaisons visuelles minimales par stade',min)
 })
-test('Public • Chez LN, tenues légères aux couleurs de la terrasse et coiffures de Yaoundé',()=>{
+test('Public • Chez DJESS, tenues légères aux couleurs de la terrasse et coiffures d’Abidjan',()=>{
   const cast=audience('chezln',false)
   assert.ok(cast.every(p=>!p.jacket))
   assert.ok(cast.some(p=>p.hair==='headwrap'))

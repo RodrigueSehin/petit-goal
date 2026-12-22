@@ -3,7 +3,7 @@
 | Format | Dans les buts |
 |---|---|
 | La Santé | Un gardien par camp en plus des trois joueurs de champ |
-| Petit Goal | Aucun gardien. Avec les équipes de départ, Yvan et Brice jouent dans le champ |
+| Petit Poto | Aucun gardien. Avec les équipes de départ, Yvan et Brice jouent dans le champ |
 | Tirs au but après un nul dans La Santé | Le gardien désigné par la simulation pour le duel |
 | Entraînement | Un gardien par camp sur grand terrain |
 

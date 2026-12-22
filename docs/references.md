@@ -1,6 +1,6 @@
 # Étude jouable et plan de vérification
 
-Le 18 décembre 2026, après la première préversion, les deux adresses ont été ouvertes dans le navigateur. Les points ci-dessous viennent des écrans et de manipulations du jeu. Les observations décrivent le résultat visible. Elles ne présument ni du moteur de rendu interne ni du procédé de fabrication des autres jeux. Aucun modèle, son, code, texture, texte d’interface ou personnage de ces titres n’est incorporé à Petit Goal.
+Le 18 décembre 2026, après la première préversion, les deux adresses ont été ouvertes dans le navigateur. Les points ci-dessous viennent des écrans et de manipulations du jeu. Les observations décrivent le résultat visible. Elles ne présument ni du moteur de rendu interne ni du procédé de fabrication des autres jeux. Aucun modèle, son, code, texture, texte d’interface ou personnage de ces titres n’est incorporé à Petit Poto.
 
 ## Lecture étape par étape
 
@@ -23,7 +23,7 @@ Le 18 décembre 2026, après la première préversion, les deux adresses ont ét
 
 ## Ordre de réalisation
 
-| Ordre | Écart constaté dans Petit Goal | Correction recherchée | Critère de revue |
+| Ordre | Écart constaté dans Petit Poto | Correction recherchée | Critère de revue |
 | --- | --- | --- | --- |
 | 1 | Demi-tours et appuis trop mécaniques | Freinage, conduite, réception, foulée | La balle reste accessible, les pieds rejoignent le sol, le joueur peut repartir |
 | 2 | Options de passe peu différenciées | Appel en profondeur, passe haute, retour visuel sur le coéquipier | Trois gestes identifiables à partir du même porteur |
@@ -49,16 +49,16 @@ Les réglages précis, les résultats et les réserves figurent dans le [journal
 | 7 | Commandes reconfigurables, chevauchement atténué automatiquement, explication du pressing | Essais 844 × 390 et 390 × 844, puis 812 × 375 sur la version autonome. Casque et manettes physiques à vérifier. |
 | 8 | [Recette](recette.md), atelier à douze poses et essais isolés à la demande | Test automatique supplémentaire après correction de la pose Frappe. Les séquences de développement restent absentes du menu compilé. |
 
-Les quatre modes, les personnages et la terre rouge restent propres à Petit Goal. La croisière, les règles et l’interface des titres observés ne font pas partie de cette version.
+Les quatre modes, les personnages et la terre rouge restent propres à Petit Poto. La croisière, les règles et l’interface des titres observés ne font pas partie de cette version.
 
 ## Trois enregistrements du 18 décembre · 0.5
 
-Le visionnage a porté sur les clips fournis et leurs séquences courtes. Les temps ci-dessous sont comptés depuis le début de chaque fichier. Les références servent à décrire la lecture d’une action. Aucun extrait, personnage, modèle ou élément d’interface de ces enregistrements n’est distribué dans Petit Goal.
+Le visionnage a porté sur les clips fournis et leurs séquences courtes. Les temps ci-dessous sont comptés depuis le début de chaque fichier. Les références servent à décrire la lecture d’une action. Aucun extrait, personnage, modèle ou élément d’interface de ces enregistrements n’est distribué dans Petit Poto.
 
-| Nom de l’enregistrement | Observation | Choix pour Petit Goal |
+| Nom de l’enregistrement | Observation | Choix pour Petit Poto |
 | --- | --- | --- |
 | 11.39.04 | Entre 6,4 et 7,4 s, le pied arrière pousse, le talon remonte et le bras opposé vient devant le buste. À 13,9–14,8 s, le bassin précède la prise de vitesse. Les fenêtres restent chaudes dans la nuit. | [Appuis et retour de jambe](appuis.md), coude plus fermé à haute vitesse, ajustement du pied à la balle, lampes et reflets localisés. |
 | 11.42.02 | Vers 0,6–2,4 s, le groupe continue son activité pendant la navigation. Le ballon relie les protagonistes. | Scène jouée à droite, avec les joueurs et les tenues de notre quartier. La caméra cadre les jongles devant Chez Mado. |
 | 11.58.30 | Vers 1,25 s, la caméra accompagne l’impact au filet. Vers 2,5 s, le score apparaît, puis le groupe fête le but vers 3,45 s. L’exercice suivant se lit vers 5,5 s. | Plan près du sol, ponctuation graphique à la couleur de l’équipe, score et prénom, sortie vers la danse ou la reprise du défi. |
 
-Les captures jour et nuit ont servi à contrôler le contraste entre pelouse, maillots, ciel et fenêtres. Celles des commandes et de l’entraînement ont guidé le découpage par périphérique et la présentation d’un objectif à la fois. Les menus verts et or, les six défis et le décor de Biyem-Assi restent propres à Petit Goal.
+Les captures jour et nuit ont servi à contrôler le contraste entre pelouse, maillots, ciel et fenêtres. Celles des commandes et de l’entraînement ont guidé le découpage par périphérique et la présentation d’un objectif à la fois. Les menus verts et or, les six défis et le décor de Biyem-Assi restent propres à Petit Poto.

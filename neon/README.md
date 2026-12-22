@@ -1,6 +1,6 @@
-# Petit Goal sur Neon
+# Petit Poto sur Neon
 
-Ce dossier prépare tout ce que [Neon](https://neon.com/) (Postgres serverless) peut apporter à Petit Goal. **Rien n’est branché au jeu** : aucun fichier du jeu n’importe ce dossier, et Vercel ne publie comme fonctions que le dossier `api/` de la racine. Les invitations « Sur le même Wi-Fi » passent toujours par [api/duo.js](../api/duo.js) et Upstash.
+Ce dossier prépare tout ce que [Neon](https://neon.com/) (Postgres serverless) peut apporter à Petit Poto. **Rien n’est branché au jeu** : aucun fichier du jeu n’importe ce dossier, et Vercel ne publie comme fonctions que le dossier `api/` de la racine. Les invitations « Sur le même Wi-Fi » passent toujours par [api/duo.js](../api/duo.js) et Upstash.
 
 ## Ce qui est prêt
 
@@ -22,7 +22,7 @@ Le match lui-même ne passe jamais par Neon. Aujourd’hui, l’hôte envoie 20 
 
 ## Créer la base
 
-1. Dans Vercel, projet Petit Goal → **Storage** → **Neon** → formule **Free**, région la plus proche des joueurs (Francfort pour l’Afrique centrale et l’Europe). Relier la base au projet. Vercel ajoute `DATABASE_URL`.
+1. Dans Vercel, projet Petit Poto → **Storage** → **Neon** → formule **Free**, région la plus proche des joueurs (Francfort pour l’Afrique centrale et l’Europe). Relier la base au projet. Vercel ajoute `DATABASE_URL`.
 2. Dans la console Neon, ouvrir **SQL Editor**, coller tout le fichier [migrations/0001_init.sql](migrations/0001_init.sql) et l’exécuter. Variante en terminal : `cd neon && npm install && DATABASE_URL=… npm run migrate`.
 3. Dans Vercel → **Settings → Environment Variables**, ajouter `PETIT_GOAL_SECRET` : une longue chaîne aléatoire (`openssl rand -base64 32`). Elle signe les empreintes de réseau, de clés et d’onglets. Ne jamais la préfixer par `VITE_`.
 4. Seulement pour la partie rapide par relais : ajouter `RELAY_SECRET`, la même valeur que dans Cloudflare (voir [relay/README.md](../relay/README.md)).

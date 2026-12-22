@@ -12,31 +12,31 @@
  #setup{font-size:min(1.63vw,2.39dvh)}
  #cup{min-height:2.4em;font-size:1.26em}
 }
-#cupDesk{
+:is(#cupDesk,#maracanaPick,#maracanaGroups){
   --mint:#77f3ca;--night:#041c2c;--border:#b3e8d14d;--gold:#ffda51;
   color:var(--paper);width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;
   border:0;background:#062332;overflow:auto;overscroll-behavior:contain;
   font-size:clamp(11px,min(1.42vw,2.2dvh),30px);isolation:isolate
 }
-#cupDesk::backdrop{background:var(--night)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups)::backdrop{background:var(--night)}
 .cupWorld,.cupWorld:after,.cupGlow,.cupHills{position:fixed;inset:0;pointer-events:none}
 .cupWorld{z-index:-1;overflow:hidden;background:#072538}
 .cupHills{background:url('./hills.svg') center bottom/cover}
 .cupGlow{z-index:1;background:linear-gradient(100deg,#041b2a 4%,#063139fa 30%,#06323adc 43%,#072f35a6 52%,#042a3211 71%),linear-gradient(to top,#061d2f 0%,transparent 24%)}
 .cupWorld:after{content:'';z-index:1;opacity:.16;background-image:radial-gradient(#6effc455 1.4px,transparent 1.5px);background-size:.42em .42em;mask-image:linear-gradient(95deg,black 4%,transparent 54%)}
 .cupWrap{overflow:clip;max-width:72em;margin:auto;min-height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:1.1em;padding:max(3.6dvh,env(safe-area-inset-top)) max(4.6vw,env(safe-area-inset-right)) max(2.5dvh,env(safe-area-inset-bottom)) max(4.6vw,env(safe-area-inset-left))}
-#cupDesk nav,#cupDesk nav>div,.cupMeeting,.cupPickTitle,.cupHeadline,.cupNext,.cupVenue,.cupLeg,.cupSide{display:flex;align-items:center}
-#cupDesk nav,.cupNext,.cupHeadline,.cupPickTitle{justify-content:space-between}
-#cupDesk nav>div{gap:1.25em}
-#cupDesk button{font:700 1em/1.1 var(--bold);border-radius:.52em;transition:transform .14s,background-color .14s,color .14s}
-#cupDesk button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#cupDesk nav button,#cupDesk .cupLink{min-height:2.55em;background:#082333ce;padding:.38em 1.03em;border:1px solid #ddd9aa55;text-transform:uppercase;letter-spacing:.04em;gap:.45em;box-shadow:0 .16em #031725}
-#cupDesk nav button:hover,#cupDesk .cupLink:hover{background:#175259}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav,:is(#cupDesk,#maracanaPick,#maracanaGroups) nav>div,.cupMeeting,.cupPickTitle,.cupHeadline,.cupNext,.cupVenue,.cupLeg,.cupSide{display:flex;align-items:center}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav,.cupNext,.cupHeadline,.cupPickTitle{justify-content:space-between}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav>div{gap:1.25em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) button{font:700 1em/1.1 var(--bold);border-radius:.52em;transition:transform .14s,background-color .14s,color .14s}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav button,:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLink{min-height:2.55em;background:#082333ce;padding:.38em 1.03em;border:1px solid #ddd9aa55;text-transform:uppercase;letter-spacing:.04em;gap:.45em;box-shadow:0 .16em #031725}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav button:hover,:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLink:hover{background:#175259}
 .cupBack{display:flex;transform:scaleX(-1)}
-#cupDesk nav img{height:1.44em}
-#cupDesk nav svg{width:1.14em;height:1.14em}
-#cupDesk nav [data-act=settings]{min-width:max(36px,2.7em);min-height:max(36px,2.55em);padding:.35em;color:var(--gold)}
-#cupDesk nav [data-act=settings] svg{width:1.5em;height:1.5em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav img{height:1.44em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav svg{width:1.14em;height:1.14em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav [data-act=settings]{min-width:max(36px,2.7em);min-height:max(36px,2.55em);padding:.35em;color:var(--gold)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) nav [data-act=settings] svg{width:1.5em;height:1.5em}
 .cupFoot{text-align:center;color:#ffefbb;font:700 .94em/1.2 var(--bold);letter-spacing:.075em;text-transform:uppercase;text-shadow:0 2px 3px #031825}
 .cupBody{display:flex;align-items:center;justify-content:space-between;position:relative;min-width:0}
 .cupHero{display:grid;place-items:center;position:relative;width:46%;pointer-events:none;isolation:isolate}
@@ -48,40 +48,40 @@
 .cupLight:after{inset:20%;border-radius:50%;border:1px dashed #ffe09e77;box-shadow:0 0 0 .26em #ffc65b15,0 0 0 .3em #feebbc44}
 @keyframes cupTurn{to{transform:rotate(360deg)}}
 .cupForm{width:50%;max-width:31em;display:grid;gap:1.06em;position:relative;z-index:2}
-#cupDesk h2{font:400 3.52em/1.12 var(--display);letter-spacing:.012em;transform:skew(-7deg);text-transform:uppercase;text-shadow:.05em .07em #031722}
-#cupDesk h2 em{display:inline-block;font:400 .91em/1 'Permanent Marker',var(--display);transform:skew(7deg) rotate(-4deg);text-shadow:.02em .046em #d75b2b,.06em .12em #031a26;color:var(--gold)}
-#cupDesk[data-page=pick] h2{font-size:3.1em}
-#cupDesk h3,.cupPickTitle>span,.cupStats small{margin:0;font:700 .96em/1.15 var(--bold);letter-spacing:.095em;text-transform:uppercase;color:var(--mint)}
-#cupDesk p{margin:0;line-height:1.35}
-#cupDesk .cupLead{margin-top:-.4em;font-size:1.03em;color:#fbeeca}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) h2{font:400 3.52em/1.12 var(--display);letter-spacing:.012em;transform:skew(-7deg);text-transform:uppercase;text-shadow:.05em .07em #031722}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) h2 em{display:inline-block;font:400 .91em/1 'Permanent Marker',var(--display);transform:skew(7deg) rotate(-4deg);text-shadow:.02em .046em #d75b2b,.06em .12em #031a26;color:var(--gold)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] h2{font-size:3.1em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) h3,.cupPickTitle>span,.cupStats small{margin:0;font:700 .96em/1.15 var(--bold);letter-spacing:.095em;text-transform:uppercase;color:var(--mint)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) p{margin:0;line-height:1.35}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLead{margin-top:-.4em;font-size:1.03em;color:#fbeeca}
 .cupPickTitle{padding-top:.65em;gap:1em;border-top:1px solid var(--border);font:700 1.12em var(--bold)}
 .cupPickTitle b{color:white;text-align:right}
 .cupClubs,.cupLevel{display:grid;gap:.56em;grid-template-columns:repeat(4,minmax(0,1fr))}
-#cupDesk .cupClubs button{gap:.46em;text-transform:uppercase;font-size:1.08em;box-shadow:0 .2em #031522,inset 0 .08em #fff1;background:#0b4047;border:1px solid #7fcab24d;min-height:3.37em;border-radius:.4em;transform:skew(-4deg)}
-#cupDesk .cupClubs svg{width:2em;height:2.12em;transform:skew(4deg)}
-#cupDesk [data-team=random]{font-size:.88em;border:1px solid #77e7df66;border-radius:.39em;background:#10424a;color:#fff2bc;gap:.36em;padding:.32em .6em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button{gap:.46em;text-transform:uppercase;font-size:1.08em;box-shadow:0 .2em #031522,inset 0 .08em #fff1;background:#0b4047;border:1px solid #7fcab24d;min-height:3.37em;border-radius:.4em;transform:skew(-4deg)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs svg{width:2em;height:2.12em;transform:skew(4deg)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) [data-team=random]{font-size:.88em;border:1px solid #77e7df66;border-radius:.39em;background:#10424a;color:#fff2bc;gap:.36em;padding:.32em .6em}
 .cupPickTitle{gap:.52em;padding-top:.35em}
 .cupPickTitle b{margin-right:auto;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
 .cupPickTitle>span{white-space:nowrap}
-#cupDesk [data-team=random] svg{width:1.43em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) [data-team=random] svg{width:1.43em}
 .cupLevel{grid-template-columns:repeat(3,1fr);background:#031b29;border-radius:.5em;padding:.2em;gap:.16em}
-#cupDesk .cupLevel button{padding:.48em .25em;font-size:1.04em;border-radius:.34em}
-#cupDesk .cupClubs button[aria-pressed=true]{color:var(--night);background:linear-gradient(172deg,#ffed93 49%,#ffdb50 50%);border-color:#fff4a4;box-shadow:0 .2em #d77521,0 .32em var(--night)}
-#cupDesk .cupGo{position:relative;padding:.6em 1.35em;min-height:2.5em;background:linear-gradient(171deg,#ffea72 40%,#ffcf2c 41%,#ffb11c);border:.11em solid #ffe994;color:var(--night);font:400 1.29em/1.04 var(--display);text-transform:uppercase;letter-spacing:.04em;transform:skew(-5deg);border-radius:.38em;box-shadow:0 .24em #b24e15,0 .41em #041621}
-#cupDesk .cupGo svg{width:1.3em;height:1em;stroke-width:3}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLevel button{padding:.48em .25em;font-size:1.04em;border-radius:.34em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button[aria-pressed=true]{color:var(--night);background:linear-gradient(172deg,#ffed93 49%,#ffdb50 50%);border-color:#fff4a4;box-shadow:0 .2em #d77521,0 .32em var(--night)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupGo{position:relative;padding:.6em 1.35em;min-height:2.5em;background:linear-gradient(171deg,#ffea72 40%,#ffcf2c 41%,#ffb11c);border:.11em solid #ffe994;color:var(--night);font:400 1.29em/1.04 var(--display);text-transform:uppercase;letter-spacing:.04em;transform:skew(-5deg);border-radius:.38em;box-shadow:0 .24em #b24e15,0 .41em #041621}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupGo svg{width:1.3em;height:1em;stroke-width:3}
 @media(hover:hover){
- #cupDesk .cupClubs button:hover,#cupDesk .cupLevel button:hover{outline:2px solid var(--mint);outline-offset:1px}
- #cupDesk .cupGo:hover{transform:skew(-5deg) translateY(-3px);filter:brightness(1.1)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button:hover,:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLevel button:hover{outline:2px solid var(--mint);outline-offset:1px}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupGo:hover{transform:skew(-5deg) translateY(-3px);filter:brightness(1.1)}
 }
 /* Les lignes se rejoignent à mi-hauteur entre deux matchs. */
-#cupDesk[data-page=tree] .cupGlow{background:linear-gradient(98deg,#041b2af5 10%,#082e36ed 44%,#06222ebd 68%,transparent 94%),linear-gradient(to top,#061d2f 0%,transparent 40%)}
+:is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree] .cupGlow{background:linear-gradient(98deg,#041b2af5 10%,#082e36ed 44%,#06222ebd 68%,transparent 94%),linear-gradient(to top,#061d2f 0%,transparent 40%)}
 .cupBracket{position:relative;z-index:1;width:74%}
 .cupBracket+.cupHero{width:25%}
 .cupBracket+.cupHero img{height:17em;width:97%}
-#cupDesk .cupHeadline h2{font-size:2.5em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline h2{font-size:2.5em}
 .cupHeadline>span{color:var(--gold);text-transform:uppercase;font:700 1em var(--bold);letter-spacing:.06em}
 .cupTree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6%;margin:1.22em 0}
-#cupDesk .cupTree h3{text-align:center}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) .cupTree h3{text-align:center}
 .cupColumn{display:flex;flex-direction:column;height:25.6em;justify-content:space-around;margin-top:.31em}
 .cupGame{position:relative;padding:.26em .57em .32em;border:1px solid #74cdb95e;border-radius:.5em;box-shadow:0 .2em #031725;background:linear-gradient(145deg,#104652,#0c3443);isolation:isolate}
 .cupGame.isNext{border-color:var(--gold);box-shadow:0 .17em #dc872d,0 0 1.1em #fdd44126}
@@ -128,7 +128,7 @@
 .cupShelf .pgBadge{width:min(100%,3.33em);height:3.33em}
 .cupShelf b{position:absolute;bottom:0;right:0;padding:.13em .5em;border-radius:.35em;background:var(--gold);color:#052637;font:700 .94em var(--bold)}
 .cupShelf .empty{filter:grayscale(.86);opacity:.52}
-#cupDesk.quiet *,#cupDesk.quiet :before,#cupDesk.quiet :after{animation:none!important;transition:none!important}
+:is(#cupDesk,#maracanaPick,#maracanaGroups).quiet *,:is(#cupDesk,#maracanaPick,#maracanaGroups).quiet :before,:is(#cupDesk,#maracanaPick,#maracanaGroups).quiet :after{animation:none!important;transition:none!important}
 #pgEnds .pgButtons:has(>button:nth-child(2):last-child){grid-template-columns:1.2fr 1fr}
 
 /* Remise de la coupe et photo souvenir. */
@@ -148,7 +148,7 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
 #cupWin button{font:700 1.05em/1 var(--bold);border-radius:.35em;box-shadow:0 .22em #032132;text-transform:uppercase;padding:.62em 1em;transform:skew(-4deg);background:#15514f;border:1px solid #6feddd}
 #cupWin #cupContinue{background:var(--sun);color:#032731;border-color:#ffe9a3}
 @media(max-aspect-ratio:6/5){
- #cupDesk{font-size:clamp(11px,min(1.63vw,2.02dvh),26px)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups){font-size:clamp(11px,min(1.63vw,2.02dvh),26px)}
  .cupGlow{background:linear-gradient(100deg,#052531 6%,#082a35da 51%,transparent 90%)}
  .cupBracket{width:100%}
  .cupBracket+.cupHero{display:none}
@@ -156,28 +156,28 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
  .cupHero{width:41%}
 }
 @media(orientation:portrait){
- #cupDesk{font-size:clamp(11px,min(3.36vw,1.85dvh),22px)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups){font-size:clamp(11px,min(3.36vw,1.85dvh),22px)}
  .cupWorld{background:#042532}
  .cupHills{background-position:85% bottom}
- .cupGlow,#cupDesk[data-page=tree] .cupGlow{background:linear-gradient(0deg,#052b35fa 20%,#062535be 61%,#08223552)}
+ .cupGlow,:is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree] .cupGlow{background:linear-gradient(0deg,#052b35fa 20%,#062535be 61%,#08223552)}
  .cupWrap{gap:1.1em;padding-top:max(2.35dvh,env(safe-area-inset-top))}
- #cupDesk nav>div{gap:.5em}
- #cupDesk nav button{padding-inline:.65em;min-height:2.87em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) nav>div{gap:.5em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) nav button{padding-inline:.65em;min-height:2.87em}
  .cupBody{justify-content:center;min-height:0}
  .cupForm{width:100%;gap:.97em;padding-top:min(12dvh,8.4em)}
  .cupHero{width:37%;position:absolute;top:calc(50% - 18.8em);right:-1.7em;transform:rotate(9deg)}
  .cupHero img{height:11em;width:100%}
  .cupLight{transform:scale(1.62)}
  .cupBase{display:none}
- #cupDesk h2,#cupDesk[data-page=pick] h2{font-size:2.85em;max-width:71%}
- #cupDesk[data-page=pick] h2 em{display:block}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) h2,:is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] h2{font-size:2.85em;max-width:71%}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] h2 em{display:block}
  .cupPickTitle{margin-top:.14em}
- #cupDesk .cupLead{font-size:.94em}
- #cupDesk .cupClubs button{font-size:1.05em;flex-direction:column;gap:.36em;min-height:4.73em}
- #cupDesk .cupLevel button{padding:.69em 0}
- #cupDesk .cupGo{min-height:2.83em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLead{font-size:.94em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button{font-size:1.05em;flex-direction:column;gap:.36em;min-height:4.73em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLevel button{padding:.69em 0}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupGo{min-height:2.83em}
  .cupTree{margin:1.5em 0;column-gap:4.3%}
- #cupDesk .cupTree h3{font-size:.9em;letter-spacing:.03em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupTree h3{font-size:.9em;letter-spacing:.03em}
  .cupColumn{height:32em}
  .cupTree section:not(:last-child) .cupGame:after{height:4em;width:7.4%}
  .cupTree section:nth-child(2) .cupGame:after{height:8em}
@@ -197,30 +197,30 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
  .cupNext .cupGo{width:100%}
  .cupFoot{letter-spacing:.018em}
  .cupLeg{gap:.6em}
- #cupDesk:not([data-page=pick]) .cupHero{position:relative;order:-1;top:auto;right:auto;transform:none}
- #cupDesk:not([data-page=pick]) .cupBody{flex-direction:column;gap:1.35em}
- #cupDesk:not([data-page=pick]) .cupForm{padding-top:0}
- #cupDesk:not([data-page=pick]) h2{max-width:none;text-align:center}
- #cupDesk[data-page=recap] .cupLead{text-align:center}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups):not([data-page=pick]) .cupHero{position:relative;order:-1;top:auto;right:auto;transform:none}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups):not([data-page=pick]) .cupBody{flex-direction:column;gap:1.35em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups):not([data-page=pick]) .cupForm{padding-top:0}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups):not([data-page=pick]) h2{max-width:none;text-align:center}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=recap] .cupLead{text-align:center}
  #cupWin>div{flex-wrap:wrap;justify-content:center}
  #cupWin strong{width:100%;text-align:center;font-size:1.75em}
  #cupWin button{font-size:1.15em}
 }
 @media (orientation:landscape) and (max-height:580px){
- #cupDesk{font-size:clamp(10px,min(1.79vw,3dvh),17px)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups){font-size:clamp(10px,min(1.79vw,3dvh),17px)}
  .cupWrap{padding:2.6dvh max(3.5vw,env(safe-area-inset-right)) 1.8dvh max(3.5vw,env(safe-area-inset-left));gap:.58em}
- #cupDesk nav button{font-size:.96em;padding:.32em 1em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) nav button{font-size:.96em;padding:.32em 1em}
  .cupForm{gap:.67em;width:55%}
- #cupDesk h2,#cupDesk[data-page=pick] h2{font-size:2.06em}
- #cupDesk[data-page=pick] .cupForm{gap:.5em}
- #cupDesk .cupClubs button{min-height:2.4em}
- #cupDesk .cupClubs svg{height:1.8em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) h2,:is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] h2{font-size:2.06em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] .cupForm{gap:.5em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button{min-height:2.4em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs svg{height:1.8em}
  .cupPickTitle{padding-top:.29em}
  .cupFoot{font-size:.86em}
- #cupDesk .cupGo{font-size:1.18em;padding:.45em 1em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupGo{font-size:1.18em;padding:.45em 1em}
  .cupBracket{width:77%}
  .cupTree{margin:.62em 0}
- #cupDesk .cupHeadline h2{font-size:1.75em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline h2{font-size:1.75em}
  .cupSide{min-height:1.4em;font-size:1em;gap:.23em}
  .cupSide .pgBadge{width:1.16em;height:1.17em}
  .cupVenue{letter-spacing:.024em;font-size:.84em;margin-bottom:0}
@@ -234,16 +234,16 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
  .cupBracket+.cupHero img{height:13em}
  .cupStats{margin:.36em 0}
  .cupLeg{padding:.32em .8em}
- #cupDesk[data-page=tree] .cupFoot{display:none}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree] .cupFoot{display:none}
 }
 @media(orientation:portrait) and (max-height:680px),(orientation:portrait) and (min-aspect-ratio:7/10){
- #cupDesk[data-page=pick] .cupWrap{gap:.65em}
- #cupDesk[data-page=pick] .cupForm{padding-top:1em;gap:.72em}
- #cupDesk[data-page=pick] .cupHero{top:0}
- #cupDesk[data-page=pick] .cupHero img{height:9.6em}
- #cupDesk[data-page=tree]{font-size:min(3.36vw,1.72dvh)}
- #cupDesk[data-page=tree] .cupWrap{gap:.5em}
- #cupDesk .cupHeadline h2{font-size:2.12em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] .cupWrap{gap:.65em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] .cupForm{padding-top:1em;gap:.72em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] .cupHero{top:0}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick] .cupHero img{height:9.6em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree]{font-size:min(3.36vw,1.72dvh)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree] .cupWrap{gap:.5em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline h2{font-size:2.12em}
  .cupTree{margin:1em 0}
  .cupColumn{height:28em}
  .cupTree section:not(:last-child) .cupGame:after{height:3.5em}
@@ -251,15 +251,15 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
  .cupSide{min-height:2.1em;font-size:1.06em}
  .cupGame{padding-block:.22em}
  .cupSide .pgBadge{width:1.14em}
- #cupDesk[data-page=tree] .cupFoot{display:none}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=tree] .cupFoot{display:none}
  .cupNext{padding-top:.36em}
 }
 @media (orientation:landscape) and (max-height:350px) {
- #cupDesk[data-page=pick]{font-size:min(1.79vw,2.94dvh)}
- #cupDesk .cupWrap{gap:.35em;padding-block:1.6dvh}
- #cupDesk .cupHeadline h2{font-size:1.46em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups)[data-page=pick]{font-size:min(1.79vw,2.94dvh)}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupWrap{gap:.35em;padding-block:1.6dvh}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline h2{font-size:1.46em}
  .cupTree{margin:.36em 0}
- #cupDesk .cupNext .cupGo{min-height:2.25em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupNext .cupGo{min-height:2.25em}
 }
 
 /* Chaque match des huitièmes tient sur une ligne, avec le terrain au-dessus.
@@ -298,8 +298,8 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
  .cupBracket:has(.cupSixteen)+.cupHero{display:none}
  .cupBracket:has(.cupSixteen) .cupHeadline{flex-direction:row;gap:.35em}
  .cupBracket:has(.cupSixteen) .cupHeadline>span{display:none}
- #cupDesk .cupHeadline:has(+.cupSixteen) h2{font-size:1.86em}
- #cupDesk .cupHeadline:has(+.cupSixteen) button{display:flex;align-items:center;justify-content:center;width:2.65em;height:2.65em;border:1px solid var(--border);border-radius:50%;background:#10424a}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline:has(+.cupSixteen) h2{font-size:1.86em}
+ :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupHeadline:has(+.cupSixteen) button{display:flex;align-items:center;justify-content:center;width:2.65em;height:2.65em;border:1px solid var(--border);border-radius:50%;background:#10424a}
  .cupHeadline button svg{width:1.15em;height:1.15em}
  .cupHeadline button:first-child svg{transform:rotate(180deg)}
  .cupSixteen{--tree:31em;grid-template-columns:repeat(4,47%);column-gap:5.8%;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#fcde78 #031b29}

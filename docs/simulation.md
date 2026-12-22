@@ -1,19 +1,19 @@
-# Simulation de Petit Goal
+# Simulation de Petit Poto
 
 ## Les deux modes de match
 
-Le [moteur du match](../src/match.ts) tourne à 120 Hz. **Jouer** lance **La Santé** par défaut. Les flèches de l’accueil permettent de choisir **Petit Goal** puis **Jouer**. À deux, le choix de l’hôte s’applique au match. Le [sélecteur](../src/shootout/modes.ts) reconnaît `?mode=mini` pour Petit Goal. Pour les anciens liens, `?mode=three` sélectionne Petit Goal et `?mode=sunday` sélectionne La Santé.
+Le [moteur du match](../src/match.ts) tourne à 120 Hz. **Jouer** lance **La Santé** par défaut. Les flèches de l’accueil permettent de choisir **Petit Poto** puis **Jouer**. À deux, le choix de l’hôte s’applique au match. Le [sélecteur](../src/shootout/modes.ts) reconnaît `?mode=mini` pour Petit Poto. Pour les anciens liens, `?mode=three` sélectionne Petit Poto et `?mode=sunday` sélectionne La Santé.
 
 **3 contre 3 désigne les joueurs de champ.** Seule La Santé ajoute un gardien de chaque côté. Les deux modes affichent un chrono de 180 secondes de jeu effectif. La [séance de tirs au but](../src/shootout/series.ts) est réservée à La Santé.
 
 | Mode | Cage | Distance du penalty | Gardien par équipe | Fin et tirs au but |
 | --- | --- | --- | --- | --- |
 | La Santé | 5,80 × 2,60 m | 7 m | 1 | 180 s quel que soit le score, puis 3 tirs par camp en cas de nul |
-| Petit Goal | 1,65 × 0,85 m | — | Aucun | La première équipe à 3 buts gagne. À 180 s, le score est définitif, même à égalité. |
+| Petit Poto | 1,65 × 0,85 m | — | Aucun | La première équipe à 3 buts gagne. À 180 s, le score est définitif, même à égalité. |
 
 ### Du dernier coup de sifflet au résultat
 
-Dans Petit Goal, le bandeau de fin mène à la [feuille de match](fin-match.md), même à égalité. Dans La Santé, une victoire mène aussi à la feuille de match. Un nul lance `series.intro`. Le bandeau dure 1,5 s, le titre du nul 1,2 s et le tirage animé 1,5 s. Le premier camp vient de la graine du match. Le glissement des noms modifie l’ordre avant le premier départ. Par défaut, les deux joueurs les plus calmes prennent les premier et troisième tirs. Les quatre joueurs, gardien inclus, passent avant le retour du premier.
+Dans Petit Poto, le bandeau de fin mène à la [feuille de match](fin-match.md), même à égalité. Dans La Santé, une victoire mène aussi à la feuille de match. Un nul lance `series.intro`. Le bandeau dure 1,5 s, le titre du nul 1,2 s et le tirage animé 1,5 s. Le premier camp vient de la graine du match. Le glissement des noms modifie l’ordre avant le premier départ. Par défaut, les deux joueurs les plus calmes prennent les premier et troisième tirs. Les quatre joueurs, gardien inclus, passent avant le retour du premier.
 
 La séance s’arrête dès qu’un camp ne peut plus revenir. Après trois tirs chacun à égalité, toute nouvelle paire laisse une réponse à l’adversaire. Une paire terminée avec un écart décide de la victoire. Une égalité au bout de dix paires reste un nul. Les tentatives se lisent dans `series.history`. Elles ne modifient jamais `score`. La première présentation doit aller jusqu’au bout. Par la suite, passer la présentation est possible. À deux, la revanche exige deux validations.
 
@@ -56,7 +56,7 @@ Les Verts attaquent vers la droite et les Rouges vers la gauche. Chaque équipe 
 | Règles | Terrain | Verts | Rouges |
 | --- | --- | --- | --- |
 | La Santé | 42 m × 24 m | LN (0), Aïcha (1), Nono (6) et Yvan (2) dans le but | Loïc (3), Mélissa (4), Grâce (7) et Brice (5) dans le but |
-| Petit Goal | 36 m × 20 m | LN (0), Aïcha (1), Yvan (2) | Loïc (3), Mélissa (4), Brice (5) |
+| Petit Poto | 36 m × 20 m | LN (0), Aïcha (1), Yvan (2) | Loïc (3), Mélissa (4), Brice (5) |
 
 Depuis le centre du grand terrain, la passe vers la gauche vise Yvan. Une passe vers le haut de l’écran cherche Aïcha, vers le bas Nono. Le chevron permet de confirmer le choix quand les joueurs changent de position.
 
@@ -79,7 +79,7 @@ Pour tirer, utiliser la commande de tir et viser en haut ou en bas de l’écran
 | `control: 'team'` | Le contrôle suit le porteur et passe au destinataire dès une passe. En défense il rejoint automatiquement un partenaire nettement mieux placé. Le changement manuel a priorité pendant 1,75 s hors prise de balle. |
 | `control: 'solo'` | Le joueur 0 reste sous contrôle humain. Ses coéquipiers jouent librement. Appuyer sur passe lorsque l’un d’eux a la balle permet de la réclamer. L’appel reste valable 1,6 s. |
 | `rule: 'timed'` | La Santé, règle par défaut. Trois joueurs de champ et un gardien par équipe. Cages de 5,80 m × 2,60 m. Trois minutes de jeu effectif. À égalité au terme des 180 secondes, une séance de tirs au but départage les équipes. |
-| `rule: 'mini'` | Petit Goal. Trois joueurs sans gardien par équipe. Cages de 1,65 × 0,85 m et tirs plus bas. Fin au troisième but d’une équipe ou à 180 s, sans tirs au but. |
+| `rule: 'mini'` | Petit Poto. Trois joueurs sans gardien par équipe. Cages de 1,65 × 0,85 m et tirs plus bas. Fin au troisième but d’une équipe ou à 180 s, sans tirs au but. |
 
 Le ballon doit franchir entièrement la ligne entre les poteaux et sous la barre. Il peut ressortir sur un montant. Après un but, le temps de jeu s’arrête pendant 3,55 s pour laisser place au saut et à la glissade du buteur. L’équipe qui vient d’encaisser réengage sauf si la rencontre est terminée ou qu’il s’agit d’une séance de tirs au but.
 
@@ -124,7 +124,7 @@ Les noms et textes d’aide figurent dans [src/signatures.ts](../src/signatures.
 | 6 · Nono | Relance fusée | Passe rase depuis sa surface. Plus haut, frappe rasante à 27,8 m/s. |
 | 7 · Grâce | Six mètres | Dégagement avec rebond long depuis sa surface. Plus haut, courbe inversée à 23,6 m/s. |
 
-Yvan et Brice conservent leur geste de passe quand ils jouent dans le champ en Petit Goal. Chaque équipe dispose d’une recharge indépendante de 12 s de jeu effectif. Un appui bref conserve le tir ou le dégagement simple. Une passe annule la charge et la perte de possession l’interrompt. Le tir ordinaire reste disponible pendant la recharge.
+Yvan et Brice conservent leur geste de passe quand ils jouent dans le champ en Petit Poto. Chaque équipe dispose d’une recharge indépendante de 12 s de jeu effectif. Un appui bref conserve le tir ou le dégagement simple. Une passe annule la charge et la perte de possession l’interrompt. Le tir ordinaire reste disponible pendant la recharge.
 
 Les Rouges envisagent une spéciale après quatre secondes de jeu, au moment où ils ont déjà décidé de tirer ou de relancer. La probabilité de la choisir est de 12 %, 25 % ou 39 % par occasion admissible selon le niveau. La réussite dépend du trajet et de l’opposition. Les partenaires verts autonomes laissent la recharge au joueur humain.
 
@@ -179,7 +179,7 @@ La fréquence de décision varie légèrement d’un joueur à l’autre. La dis
 
 ## Contrat avec le rendu
 
-- Construire `new Match()` ou `new Match({ difficulty: 1, control: 'team', rule: 'timed' })`. Lire les dimensions du match sur `m.pitch`, dont `halfLength`, `halfWidth`, `goalHalfWidth`, `crossbar`, `radius`, `spot`, `boxDepth` et `boxHalfWidth`. Les références `PITCH` et `SMALL_PITCH` donnent les dimensions de La Santé et de Petit Goal. La propriété facultative `seed` permet d’imposer une graine aléatoire.
+- Construire `new Match()` ou `new Match({ difficulty: 1, control: 'team', rule: 'timed' })`. Lire les dimensions du match sur `m.pitch`, dont `halfLength`, `halfWidth`, `goalHalfWidth`, `crossbar`, `radius`, `spot`, `boxDepth` et `boxHalfWidth`. Les références `PITCH` et `SMALL_PITCH` donnent les dimensions de La Santé et de Petit Poto. La propriété facultative `seed` permet d’imposer une graine aléatoire.
 - Utiliser `players[id].team` ou la fonction exportée `side(id)` pour un indice valide. Les identifiants 6 et 7 complètent les effectifs sans renuméroter les personnages existants. Tester la valeur −1 avant de lire une équipe. Les tableaux de joueurs et de vitesses suivent la taille de l’effectif.
 - Appeler `match.update(dt, input)` uniquement pendant le jeu et les célébrations. Le temps `dt` est en secondes. Les durées internes utilisent le même repère. Suspendre l’appel à la pause.
 - `passPreview(dx, dz)` renvoie le coéquipier sélectionné pour les trois types de passe, y compris après une prise et sur sortie de but. La valeur −1 signifie qu’aucun joueur vert actif ne peut passer. `input.through` et `input.lob` sont des impulsions facultatives qui fonctionnent seules ou avec `input.pass`. En cas d’appui simultané la cloche est prioritaire. Chaque type émet `pass`. Sur une remise arrêtée ou sans ballon, ces deux commandes ont le comportement de la passe simple.
@@ -189,7 +189,7 @@ La fréquence de décision varie légèrement d’un joueur à l’autre. La dis
 - Consommer toutes les valeurs de `events` après chaque mise à jour. `pass`, `kick`, `tackle`, `save`, `post`, `goal`, `end`, `out`, `penalty`, `miss` et `boost` sont des impulsions pour le son et l’interface. Le signal `boost` accompagne les gestes spéciaux. Un tir ajoute `kick` et une passe ajoute `pass`. Le tableau est vidé au début de l’appel suivant.
 - `restartKind` est nul en jeu libre et vaut `throw`, `corner`, `goalKick` ou `penalty` pendant la préparation. `restartPlayer`, `restartTeam` et `restartTime` donnent le joueur, le camp et les secondes avant la décision automatique.
 - Pendant l’élan, `restartKind` reste à `throw`, `restartTime` vaut zéro et `throwWindup` indique la progression de 0 vers 1 en 0,48 s. Au lâcher, `throwWindup` revient à zéro, l’événement `pass` est envoyé et `receiver` prend la valeur du destinataire. `thrower` et `throwTime` indiquent le lanceur et le temps restant sur les 340 ms du geste final.
-- Le raccourci local de développement `startThrowForTesting()` simule une sortie adverse à mi-terrain sur la ligne proche (+Z). Utiliser `startThrowForTesting(-1)` pour la ligne opposée. La méthode est réservée à Petit Goal (`mini`) en jeu courant. Elle refuse d’interrompre une remise, un penalty, un geste de lancer ou une célébration.
+- Le raccourci local de développement `startThrowForTesting()` simule une sortie adverse à mi-terrain sur la ligne proche (+Z). Utiliser `startThrowForTesting(-1)` pour la ligne opposée. La méthode est réservée à Petit Poto (`mini`) en jeu courant. Elle refuse d’interrompre une remise, un penalty, un geste de lancer ou une célébration.
 - `hasKeepers` indique si la règle inclut des gardiens permanents. `isKeeper(id)` identifie les joueurs 2 et 5 dans ce rôle en jeu courant. Il renvoie faux pendant le duel sur penalty et la séance de tirs au but.
 - `keeperRoaming(id)` couvre la sortie en conduite et le retour en course. Le rôle `isKeeper(id)` reste vrai pendant ce temps. `keeperRelease` et `catchPose` valent alors zéro. Pour animer les appuis du porteur, `dribblePhase` exprime la phase du cycle de conduite en radians.
 - `keeperDive(id)` donne l’extension du gardien entre −1 et 1, orientée sur l’axe Z du terrain. Une valeur nulle correspond au repos. L’événement `save` signale aussi bien un ballon capté qu’une parade. Le premier donne un porteur, le second laisse `owner` à −1.
@@ -198,7 +198,7 @@ La fréquence de décision varie légèrement d’un joueur à l’autre. La dis
 - `keeper` identifie le gardien du penalty, ou -1 en son absence. `penaltyAim` est le point visé sur l’axe Z en mètres. La commande horizontale est inversée dans les coordonnées du terrain quand le tireur change de côté pour conserver la même gauche et la même droite à l’écran. La cible complète et les données du plongeon sont dans `m.spot`.
 - `penaltyActive` couvre la préparation, le vol et le retour visuel après un échec. `missTime` vaut initialement 3,15 s pour un arrêt et 1,85 s pour une tentative manquée. `series.intro` pilote séparément la présentation.
 - `shootout` reste vrai jusqu’à l’écran de résultat inclus. `penaltyShots` compte les tentatives de la séance dès la frappe et `penaltyScore` les réussites. Les buts hors séance alimentent uniquement `score`.
-- Le raccourci `?penos=1` sélectionne La Santé et appelle `startShootoutForTesting()`. La méthode avance un match à égalité jusqu’à 180 s puis applique la même décision de fin que le jeu courant. Elle refuse Petit Goal, l’entraînement, un score inégal, une célébration, un penalty ou un lancer déjà en cours, une séance commencée ou une partie terminée.
+- Le raccourci `?penos=1` sélectionne La Santé et appelle `startShootoutForTesting()`. La méthode avance un match à égalité jusqu’à 180 s puis applique la même décision de fin que le jeu courant. Elle refuse Petit Poto, l’entraînement, un score inégal, une célébration, un penalty ou un lancer déjà en cours, une séance commencée ou une partie terminée.
 - `goalPlayer` donne le dernier joueur à avoir touché le ballon lors du but. `goalHalfWidth` et `crossbar` adaptent le rendu au mode. `boosted` reste vrai pendant le vol de la spéciale jusqu’au premier contact. `boostPlayer` donne l’auteur de la dernière spéciale, ou −1 avant la première. `canBoost` indique si le porteur actif peut charger. `boostCooldown` compte les secondes restantes pour les Verts, indépendamment des Rouges.
 - `phase` prend les valeurs `play`, `goal` ou `end`. `time` mesure le temps de jeu écoulé hors célébrations. Pour une revanche, créer un nouveau match.
 
@@ -216,7 +216,7 @@ Le drapeau `m.training` passe à vrai. L’horloge publique reste à zéro et la
 
 Un scénario laisse les Verts au centre pendant 181 secondes sans action, puis ajoute 5 secondes de bruit de stick et de commandes annexes. Les 12 combinaisons des règles, contrôles et difficultés gardent les mêmes joueurs, le ballon au centre et le chrono à zéro. Les premières actions sont aussi vérifiées à 30, 60 et 144 images par seconde, avec remise au centre protégée après un but rouge et engagement automatique après un but vert.
 
-Les tests de sortie et de but ont conservé leur distance à la ligne sur le nouveau terrain. Dans les tests avec `classicPenalties`, la graine 0 de séance départage les équipes en trois paires dans les cages de 5,80 m. La graine 59 conserve le scénario à cinq paires et la graine 404 vérifie le nul au plafond de dix. En Petit Goal, six trajectoires vérifient la limite entre but, contact avec le cadre et sortie, près d’un poteau puis de la barre.
+Les tests de sortie et de but ont conservé leur distance à la ligne sur le nouveau terrain. Dans les tests avec `classicPenalties`, la graine 0 de séance départage les équipes en trois paires dans les cages de 5,80 m. La graine 59 conserve le scénario à cinq paires et la graine 404 vérifie le nul au plafond de dix. En Petit Poto, six trajectoires vérifient la limite entre but, contact avec le cadre et sortie, près d’un poteau puis de la barre.
 
 [tests/signatures.test.mjs](../tests/signatures.test.mjs) vérifie les vitesses, courbes, trajectoires, réceptions et recharges des huit personnages. [tests/charge.test.mjs](../tests/charge.test.mjs) vérifie le maintien à 30, 60 et 144 Hz, l’annulation et les commandes du gardien. La série des sorties de but combine les trois difficultés, deux côtés de sortie, trois directions de passe, cinq commandes et douze graines. Dans les 1 080 cas, le joueur signalé a reçu la balle en courant. Un cas séparé place un défenseur sur la trajectoire et vérifie son interception.
 
@@ -245,6 +245,6 @@ Lancer `PETIT_GOAL_SOAK=1 npm test` pour ajouter 180 matchs au chrono. À chaque
 
 Ce test de stabilité ne mesure ni l’équilibre face à des humains ni les performances graphiques. Le contrôle équipe bascule sur le porteur, qui reste alors immobile dans ce scénario. En individuel, les trois coéquipiers verts jouent de façon autonome.
 
-En Petit Goal, sur les mêmes 30 graines, une mesure du temps avant la première récupération après une poussée de 1/120 s à l’engagement donne en moyenne 2,60 s, 1,30 s et 1,07 s du premier au troisième niveau. En plaçant le défenseur de face à 98 cm du ballon après 2,1 s de jeu, les moyennes passent à 0,65 s, 0,05 s et 0,01 s. Le test de duel artificiel fixe la position des trois adversaires pendant les 2,1 premières secondes et réactive immédiatement le premier défenseur. L’équilibre réel reste à vérifier.
+En Petit Poto, sur les mêmes 30 graines, une mesure du temps avant la première récupération après une poussée de 1/120 s à l’engagement donne en moyenne 2,60 s, 1,30 s et 1,07 s du premier au troisième niveau. En plaçant le défenseur de face à 98 cm du ballon après 2,1 s de jeu, les moyennes passent à 0,65 s, 0,05 s et 0,01 s. Le test de duel artificiel fixe la position des trois adversaires pendant les 2,1 premières secondes et réactive immédiatement le premier défenseur. L’équilibre réel reste à vérifier.
 
 Pour la prochaine séance, faire jouer des débutants et des habitués sur chaque profil. Relever les délais avant première passe et premier tir, les changements de joueur involontaires, les buts encaissés sans possibilité de réaction et la fréquence des revanches. Ajuster ensuite la précision, le délai de décision et le pressing séparément. Comparer les trajectoires au ralenti avec les contacts des modèles Blender avant de modifier la physique.

@@ -158,7 +158,7 @@ test('paquets compacts, impulsions sans doublons et garde-fous',()=>{
   assert.equal(view.push(framePacket(m,14,2,0,1),130),false)
 })
 
-test('les réglages du duo acceptent uniquement La Santé et Petit Goal avec deux clubs distincts',()=>{
+test('les réglages du duo acceptent uniquement La Santé et Petit Poto avec deux clubs distincts',()=>{
   const setup={mode:'versus',level:1,flipped:false,fixture:{home:0,away:4,ground:1}}
   for(const rule of [0,1]){
     assert.equal(validSetup({...setup,rule}),true)

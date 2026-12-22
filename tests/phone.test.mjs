@@ -21,7 +21,7 @@ const ip = '192.168.2.55'
 const port = 43210
 const host = ip + ':' + port
 const ticket = makeTicket()
-const html = Buffer.from('<title>Petit Goal · Football de quartier</title><script>window.__pg={}</script>')
+const html = Buffer.from('<title>Petit Poto · Football de quartier</title><script>window.__pg={}</script>')
 
 test('Wi-Fi, le service ne choisit ni la première carte ni les adaptateurs VPN', () => {
   assert.deepEqual(wifiPorts(listing), ['en7'])
@@ -67,7 +67,7 @@ function request({ method = 'GET', path = ticket, authority = host, remote = '19
 test('GET renvoie uniquement le jeu embarqué, HEAD uniquement les en-têtes', () => {
   assert.ok(isGame(html))
   assert.equal(isGame(Buffer.from('')), false)
-  assert.equal(isGame(Buffer.from('<title>Petit Goal</title>')), false)
+  assert.equal(isGame(Buffer.from('<title>Petit Poto</title>')), false)
   const get = request()
   assert.equal(get.code, 200)
   assert.deepEqual(get.body, html)
@@ -82,7 +82,7 @@ test('GET renvoie uniquement le jeu embarqué, HEAD uniquement les en-têtes', (
 test('une autre ressource, un autre réseau ou un lien expiré ne renvoient aucun contenu', () => {
   for (const options of [
     { method: 'POST' }, { method: 'OPTIONS' }, { path: '/' }, { path: '/favicon.ico' },
-    { path: '/Petit-Goal.html' }, { path: ticket + '/' }, { path: ticket + '?source=qr' },
+    { path: '/Petit-Poto.html' }, { path: ticket + '/' }, { path: ticket + '?source=qr' },
     { path: ticket + '/../README.md' }, { path: ticket + '%2f..%2f.env' },
     { path: makeTicket() }, { expires: Date.now() - 1 },
     { remote: '192.168.3.21' }, { remote: '127.0.0.1' }, { remote: '198.51.100.1' },

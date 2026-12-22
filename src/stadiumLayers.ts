@@ -43,7 +43,7 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         [x+dx,y+h*(tip+.29*random()),z+dz],[x+dx*.64+dz*.18,y+h*.57,z+dz*.64-dx*.18])
     }
   }
-  // La promenade de Chez LN garde ses voies même sur le petit terrain.
+  // La promenade de Chez DJESS garde ses voies même sur le petit terrain.
   const edge=id==='chezln'?-17.55:-Z-3.32
   if(id==='chezln'){
     const ink=0x143748,lagoon=0x08887f,terra=0xc75a39,sun=0xffb83f,mint=0x46e4c6
@@ -167,6 +167,18 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         g.panel(x,1.21,-16.1,.083,.09,i%2?red:ivory)
       })
     }
+    // Coin de grillade : sacs de charbon et tabourets en plastique autour du foyer.
+    for(let k=0;k<3;k++)place('Sac de charbon',-7.1-.46*k,0,edge-.1*k,()=>{
+      g.box(-7.1-.46*k,.21,edge-.1*k,.4,.42,.26,k%2?0x3b3a36:0xc9b48a)
+      g.box(-7.1-.46*k,.43,edge-.1*k,.34,.05,.2,0x6a6a62)
+    })
+    for(let k=0;k<3;k++){
+      const x=-3.9+.62*k,z=edge-.3+.1*sin(k*2)
+      place('Tabouret de maquis',x,0,z,()=>{
+        g.rod([x,0,z],[x,.36,z],.2,[0xf77f00,0x009e60,ivory][k],.26,8)
+        g.rod([x,.34,z],[x,.4,z],.34,[0xf77f00,0x009e60,ivory][k],.34,8)
+      })
+    }
     g.rod([-5.06,0,edge],[-5.06,.82,edge],.27,iron,.39,10)
     lit.oval(-5.06,.81,edge,.42,.067,.41,0xff9543)
     g.rod([4,0,edge],[4,2.11,edge],.028,wood)
@@ -216,10 +228,10 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
       })
     }
     g.box(-6,5.76,-20.24,.87,.093,.18,wood)
-    drift('Cloche de New Bell',m=>{
-      m.rod([0,0,0],[0,-.51,0],.16,0xd68b30,.36,9)
-      m.rod([0,-.47,0],[0,-.55,0],.39,0xffcc62,.41,9)
-      m.oval(0,-.57,0,.081,.085,.081,iron)
+    drift('Fanion du maquis',m=>{
+      m.rod([0,0,0],[0,-.18,0],.04,iron,.04,5)
+      m.face(0xf77f00,[-.2,-.18,0],[.2,-.18,0],[0,-.62,0])
+      m.face(0x009e60,[-.2,-.18,.01],[0,-.62,.01],[.02,-.62,.01])
     },(e,t)=>{e.setLocalPosition(-6,5.75,-20.24);e.setLocalEulerAngles(0,0,29*sin(2.9*t)*Math.max(0,sin(.5*t)))})
     drift('Gouttières',m=>{
       for(let i=0;i<34;i++)m.panel(14*random()-18,random()*3,-19.47,.028,.21,0x9ed4e2)
@@ -240,13 +252,12 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         g.oval(x+.92,.11,z-1.23,.091,.079,.13,ivory,5)
       })
     }
-    drift('Colverts',m=>{
-      for(let i=0;i<3;i++){
-        m.oval(i,0,i*.4,.31,.17,.19,i?0x8e653c:0xe7dfca)
-        m.oval(i+.19,.18,i*.4,.14,.13,.14,0x306547)
-        m.rod([i+.21,.18,i*.4],[i+.44,.16,i*.4],.074,0xfabc4e,.041)
-      }
-    },(e,t)=>{e.setLocalPosition(4.49*sin(t*.27),.117+.042*cos(t*3),-23.31+cos(t*.27));e.setLocalEulerAngles(0,t*.27*180/PI,0)})
+    drift('Caïman du lac',m=>{
+      m.oval(0,0,0,.95,.09,.22,0x3d5a2e)
+      m.oval(1,.02,0,.36,.07,.14,0x486a34)
+      m.oval(.2,.1,.1,.07,.06,.06,0xf2d36b);m.oval(.2,.1,-.1,.07,.06,.06,0xf2d36b)
+      for(let i=1;i<6;i++)m.oval(-.2*i-.5,.03,0,.28-.03*i,.06,.1,0x35502a)
+    },(e,t)=>{e.setLocalPosition(4.49*sin(t*.27),.04+.02*cos(t*3),-23.31+cos(t*.27));e.setLocalEulerAngles(0,t*.27*180/PI,0)})
     drift('Libellules',m=>{
       for(let i=0;i<4;i++){
         m.rod([i,0,.13],[i,0,-.11],.021,0x47bfe3)

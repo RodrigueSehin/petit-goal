@@ -69,7 +69,7 @@ test('Remise de la coupe • chaque personnage posé passe par la couche corps, 
  assert.equal(source.match(/incarner\(r,/g).length,2)
 })
 
-test('Remise Petit Goal • trois vainqueurs et leurs ombres, avec le capitaine au centre de la photo',t=>{
+test('Remise Petit Poto • trois vainqueurs et leurs ombres, avec le capitaine au centre de la photo',t=>{
  const {rigs,jouer,appels,ombres,cam,prise}=plateau()
  const taille=[innerWidth,innerHeight]
  t.after(()=>{[globalThis.innerWidth,globalThis.innerHeight]=taille})

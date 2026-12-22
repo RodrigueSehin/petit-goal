@@ -1,4 +1,4 @@
-# Relecture des effets de Petit Goal, tour 1
+# Relecture des effets de Petit Poto, tour 1
 
 Relecteur sans contexte de développement. Je n'ai pas lu le code. J'ai jugé sur des images extraites des clips (mosaïques ffmpeg, numéros d'image incrustés), sur les `.json` des clips, sur `apres/couverture.json`, sur la planche `passes/speciales/planche-44-gris.webp` et sur les sections « Effets (prompt 7) » de `docs/mixage.md` et `docs/sons.md`. Je n'ai rien écouté.
 

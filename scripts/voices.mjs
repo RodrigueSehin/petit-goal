@@ -18,7 +18,7 @@ const atomic=(path,bytes)=>{
   renameSync(path+'.tmp',path)
 }
 
-const banks=Object.entries(CHANTS).filter(([,city])=>!city.recordedAt)
+const banks=Object.entries(CHANTS).filter(([,city])=>!city.recordedAt&&!city.pending)
 export const scriptLines=banks.flatMap(([id,city])=>reactions.flatMap(cue=>
   city.lines[cue].map((text,index)=>{
     const key=recordingKey(id,cue,index)
@@ -59,7 +59,7 @@ function ledger(path){
 }
 
 const accents={
-  'fr-CM':/cameroon|cameroun|african|afrique/i,'fr-FR':/french|france/i,
+  'fr-CI':/ivory|ivoir|african|afrique/i,'fr-FR':/french|france/i,
   'it-IT':/napol|neapolitan|italian/i,'en-GB':/british|england|london/i,
   'ja-JP':/japan/i,'pt-BR':/bra[sz]il/i,'es-AR':/argent|rioplatense/i
 }

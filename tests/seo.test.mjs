@@ -51,7 +51,7 @@ test('SEO • une seule page française, un titre et des cartes cohérentes',()=
   assert.match(head,/<html lang="fr">/)
   assert.match(head.slice(0,1024),/<meta charset="UTF-8">/)
   const title=one([...head.matchAll(/<title>([^<]+)<\/title>/g)],'title')[1]
-  assert.match(title,/Petit Goal.*foot/i)
+  assert.match(title,/Petit Poto.*foot/i)
   assert.match(meta('viewport'),/width=device-width/)
   assert.equal(meta('theme-color'),'#042e32')
   assert.equal(href('canonical'),SITE_URL)
@@ -60,12 +60,12 @@ test('SEO • une seule page française, un titre et des cartes cohérentes',()=
   assert.equal(meta('og:url'),SITE_URL)
   assert.equal(meta('og:type'),'website')
   assert.equal(meta('og:locale'),'fr_FR')
-  assert.equal(meta('og:site_name'),'Petit Goal')
+  assert.equal(meta('og:site_name'),'Petit Poto')
   assert.equal(meta('twitter:card'),'summary_large_image')
   for(const prefix of ['og','twitter']){
     assert.equal(meta(prefix+':title'),title)
     assert.equal(meta(prefix+':description'),description)
-    assert.match(meta(prefix+':image:alt'),/Petit Goal.*tacle/)
+    assert.match(meta(prefix+':image:alt'),/Petit Poto.*tacle/)
   }
   assert.equal(meta('og:image:alt'),meta('twitter:image:alt'))
 })
@@ -99,7 +99,7 @@ test('SEO • icônes classiques, Apple et manifeste installable',async()=>{
   await checkImage(bytes(local(href('apple-touch-icon'))),180,180,'png')
   assert.equal(local(href('manifest')),'site.webmanifest')
   const manifest=JSON.parse(read('site.webmanifest'))
-  for(const key of ['name','short_name'])assert.equal(manifest[key],'Petit Goal')
+  for(const key of ['name','short_name'])assert.equal(manifest[key],'Petit Poto')
   for(const key of ['id','start_url','scope'])assert.equal(manifest[key],SITE_URL)
   assert.equal(manifest.lang,'fr')
   assert.equal(manifest.display,'standalone')
@@ -132,7 +132,7 @@ test('SEO • fiche VideoGame lisible sans exécuter le jeu',()=>{
   const game=JSON.parse(script[1])
   assert.equal(game['@context'],'https://schema.org')
   assert.equal(game['@type'],'VideoGame')
-  assert.equal(game.name,'Petit Goal')
+  assert.equal(game.name,'Petit Poto')
   assert.equal(game.description,meta('description'))
   assert.equal(game.url,SITE_URL)
   assert.equal(game.image,meta('og:image'))
@@ -141,7 +141,7 @@ test('SEO • fiche VideoGame lisible sans exécuter le jeu',()=>{
   assert.deepEqual(game.gamePlatform,['Navigateur web','Ordinateur','Téléphone'])
   assert.deepEqual(game.playMode,['https://schema.org/SinglePlayer','https://schema.org/MultiPlayer'])
   assert.deepEqual(game.numberOfPlayers,{'@type':'QuantitativeValue',minValue:1,maxValue:2})
-  assert.equal(game.publisher.name,'LN')
+  assert.equal(game.publisher.name,'SEHIN')
 })
 
 test('SEO • les quatre aperçus hors ligne embarquent les images et les titres du build',()=>{

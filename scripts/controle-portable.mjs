@@ -21,7 +21,7 @@ try {
         constructor(...args){super(...args);window.pgAudio=this}
       }
     })
-    await page.goto(pathToFileURL(resolve('portable/Petit-Goal.html')).href)
+    await page.goto(pathToFileURL(resolve('portable/Petit-Poto.html')).href)
     const start=page.locator('#start:enabled')
     const sound=page.locator('#sound')
     const toggleSound=()=>hasTouch?sound.tap():sound.click()
@@ -36,7 +36,7 @@ try {
       await page.screenshot({path:resolve(target,'Accueil.png')})
     }
     const files=await page.evaluate(()=>Object.keys(window.__pg))
-    assert.ok(files.includes('chez-ln.webp'))
+    assert.ok(files.includes('chez-djess.webp'))
     assert.equal(files.filter(name=>name.startsWith('tribunes/')).length,150)
     assert.deepEqual(files.filter(name=>name.startsWith('models/')).sort(),['models/anims.glb','models/motion.glb','models/town.glb'])
     assert.deepEqual(files.filter(name=>name.startsWith('cup/')).sort(),['cup/spin.webp','cup/trophy.glb','cup/trophy.webp'])
@@ -47,7 +47,7 @@ try {
     await page.click('#cupDesk [data-act="back"]')
     const rule=page.locator('#rule'),next=page.locator('#rules [data-step="1"]')
     assert.equal(await rule.textContent(),'La Santé')
-    for(const title of ['Petit Goal','La Santé']){
+    for(const title of ['Petit Poto','La Santé']){
       if(hasTouch)await next.tap()
       else await next.click()
       assert.equal(await rule.textContent(),title)

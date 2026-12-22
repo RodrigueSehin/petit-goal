@@ -162,7 +162,7 @@ test('Règles • la pause annule une passe en cours et ne crée pas de passe d�
   assert.deepEqual(m.score,[0,1])
 })
 
-test('Petit Goal • terrain réglementaire, ordre synchronisé à trois et mort subite avec les six joueurs du match',()=>{
+test('Petit Poto • terrain réglementaire, ordre synchronisé à trois et mort subite avec les six joueurs du match',()=>{
   const m=create('mini',{seconds:90,halves:true,extra:true,penalties:false},{cupRound:1})
   const players=m.players.slice()
   assert.equal(m.pitch,SMALL_PITCH)
@@ -229,7 +229,7 @@ test('Petit Goal • terrain réglementaire, ordre synchronisé à trois et mort
   assert.equal(result(m).winner,1)
 })
 
-test('Petit Goal • les arrêts des deux gardiens de circonstance sont comptés une fois',()=>{
+test('Petit Poto • les arrêts des deux gardiens de circonstance sont comptés une fois',()=>{
   const m=create('mini',{seconds:90,penalties:true})
   m.report.data.saves[1]=2
   assert.ok(m.startShootoutForTesting())

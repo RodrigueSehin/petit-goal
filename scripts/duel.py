@@ -1,4 +1,4 @@
-"""Scene generated from the Petit Goal characters. Offline key art only."""
+"""Scene generated from the Petit Poto characters. Offline key art only."""
 from pathlib import Path
 import bpy,math,sys,bmesh
 from mathutils import Vector, Matrix, Euler

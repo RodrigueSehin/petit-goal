@@ -90,10 +90,9 @@ export function mountSettings(host:HTMLElement,audio:Sound,enabled:boolean,toggl
       </section>
     </div>`
   const get=(id:string)=>host.querySelector<HTMLElement>('#'+id)!
-  options(get('language'),['auto','fr','en'] as const,{auto:'Auto',fr:'Français',en:'English'},language,setLanguage)
+  options(get('language'),['fr','en'] as const,{fr:'Français',en:'English'},language,setLanguage)
   get('language-fr').lang='fr'
   get('language-en').lang='en'
-  get('language-auto').title=bi('Suivre la langue du navigateur','Use browser language')
   options(get('quality'),LEVELS,LABELS,effectsLevel(),setEffectsLevel)
   const angles=['angle','top','side'] as const
   options(get('viewChoice'),angles,{

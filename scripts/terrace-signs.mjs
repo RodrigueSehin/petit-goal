@@ -7,12 +7,12 @@ import sharp from 'sharp'
 const file=path=>fileURLToPath(new URL('../'+path,import.meta.url))
 const data=async(path,mime)=>'data:'+mime+';base64,'+(await readFile(file(path))).toString('base64')
 const signs=[
-  ['travora.svg','Travora','#103542','#fff1d2','#ec987d',40,84,142,316,69,0],
-  ['travora-books.svg','Travora Books','#fff0d7','#123746','#ce3c53',29,75,118,364,66,1],
-  ['tchope.webp','Tchope','#fef8f1','#c04913','#ed781d',27,108,140,312,81,0],
-  ['shadcn-pages.svg','Shadcn Pages','#172630','#e6e7de','#758888',24,76,115,354,66,2]
+  ['garba.svg','Garba Express','#103542','#fff1d2','#f4a300',40,84,142,316,69,0],
+  ['alloco.svg','Alloco Bar','#fff0d7','#1d5a3a','#2f8f5b',29,75,118,364,66,1],
+  ['bissap.svg','Bissap Frais','#fef8f1','#8e1b3f','#d6265a',33,84,140,312,81,0],
+  ['coiffure.svg','Coiffure Awa','#172630','#e6e7de','#a98bd6',24,76,115,354,66,2]
 ]
-const marks=await Promise.all(signs.map(([name])=>data('art/chez-ln/'+name,name.endsWith('svg')?'image/svg+xml':'image/webp')))
+const marks=await Promise.all(signs.map(([name])=>data('art/chez-djess/'+name,'image/svg+xml')))
 const fonts=await Promise.all(['barlow-latin-900-italic','barlow-condensed-latin-800-normal','barlow-condensed-latin-600-normal'].map(name=>
   data('node_modules/@fontsource/'+name.split('-latin')[0]+'/files/'+name+'.woff2','font/woff2')))
 
@@ -66,6 +66,6 @@ try{
   })))
   const palette=await sharp({create:{width:512,height:512,channels:3,background:'#000'}})
     .composite(strips).png({palette:true,colours:128,dither:0}).toBuffer()
-  const image=await sharp(palette).webp({lossless:true,effort:6}).toFile(file('public/chez-ln.webp'))
-  console.log('public/chez-ln.webp',image.width,image.height,image.size)
+  const image=await sharp(palette).webp({lossless:true,effort:6}).toFile(file('public/chez-djess.webp'))
+  console.log('public/chez-djess.webp',image.width,image.height,image.size)
 }finally{await browser.close()}

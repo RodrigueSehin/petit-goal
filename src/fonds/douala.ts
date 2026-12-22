@@ -3,5 +3,5 @@ export default {
   tone: 0x58a696,
   edge: 0xefb447,
   feature: 'muret',
-  landmark: 'Clocher de New Bell',
+  landmark: 'Tour de quartier de Yopougon',
 } as const

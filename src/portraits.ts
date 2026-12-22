@@ -1,6 +1,6 @@
 import {kitFor} from './kits.ts'
 import { member, sideOf, onSquads, squads, tone } from './squads.ts'
-// Portraits de Petit Goal. Les tracés sont dans le repère du visage de face.
+// Portraits de Petit Poto. Les tracés sont dans le repère du visage de face.
 // L’ordre des huit études suit les racines P0 à P7 du modèle Blender.
 const ink='#1a1423', hair='#271f31', sheen='#504158', gloss='#896370'
 const gold='#ffb520',sun='#ffed83',cream='#fff6e2'

@@ -9,7 +9,7 @@ import {catalog} from '../src/specials/catalog.ts'
 import {createHash} from 'node:crypto'
 
 const game=stadium=>new Match({stadium,difficulty:1,control:'team',rule:'timed',seed:110})
-test('Ambiance • 150 sons en cache, trois variantes sans répétition par stade et réaction',()=>{
+test('Ambiance • 212 sons en cache, trois variantes sans répétition par stade et réaction',()=>{
   const variants=new Variants(),bank=new Terrace(),signals=new Map()
   const ctx={createBuffer(n,length,rate){
     assert.equal(n,1)
@@ -39,8 +39,8 @@ test('Ambiance • 150 sons en cache, trois variantes sans répétition par stad
       signals.set(key,hash)
     }
   }
-  assert.equal(signals.size,150)
-  assert.equal(new Set(signals.values()).size,150)
+  assert.equal(signals.size,212)
+  assert.equal(new Set(signals.values()).size,212)
 })
 
 test('Ambiance • but prioritaire, arrêt et échec du tireur sur penalty sans doublon',()=>{

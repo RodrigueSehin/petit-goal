@@ -35,7 +35,7 @@ writeFileSync(output,`<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Petit Goal · Aperçus de partage</title>
+<title>Petit Poto · Aperçus de partage</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:32px 20px;background:#f3f5f7;color:#1b252a;font:15px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif}

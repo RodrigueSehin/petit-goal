@@ -1,14 +1,14 @@
-# Les seize terrains de Petit Goal
+# Les seize terrains de Petit Poto
 
 La [version 0.8](stades/README.md) précise les sources de chaque ville, les retouches du décor et les budgets mesurés. Les paragraphes suivants décrivent le premier aménagement.
 
 ## Choix et principes
 
-Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Goal**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Yaoundé. En **La Santé**, les Mboms du Bloc affrontent les Têtus du Carrefour [Chez LN](stades/chezln.md).
+Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Poto**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Adjamé. En **La Santé**, les Flamboyants de Cocody affrontent les Têtus d’Abobo [Chez DJESS](stades/chezln.md).
 
-Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe des Quartiers](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
+Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe TCHIN-TCHIN](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
 
-À chaque chargement du jeu, l’accueil tire au sort la terrasse de LN ou la cour de Mado avec une chance sur deux pour chacune. Le décor reste le même quand on revient au menu. Le lieu indiqué en haut de l’accueil correspond au prochain match et peut donc différer du décor.
+À chaque chargement du jeu, l’accueil tire au sort la terrasse de DJESS ou la cour de Tantie Adjoua avec une chance sur deux pour chacune. Le décor reste le même quand on revient au menu. Le lieu indiqué en haut de l’accueil correspond au prochain match et peut donc différer du décor.
 
 En réseau, l’hôte arrête le tirage avant le match et le transmet à l’autre appareil. Le protocole utilise l’ordre du [catalogue](../src/stadiums.ts), indépendant de l’ordre d’affichage.
 
@@ -24,24 +24,24 @@ La colonne « Frein » donne les paramètres a et b de la décélération au sol
 
 | Lieu et équipe à domicile | Sol | Frein a / b | Rebond | Détail visible et mouvement |
 | --- | --- | --- | --- | --- |
-| Chez Mado, Biyem-Assi · Les Têtus du Carrefour | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, moto, poussière du sprint. |
-| Camp TSF, Douala · Les Sans-Frein de New Bell | Terre humide | 0,34 / 1,90 | 0,39 | Petit clocher, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
-| Marché A, Dschang · Les Coupe-Brume | Herbe rase | 0,33 / 1,80 | 0,43 | Pins, marché, fort et annonceur. La brume glisse sur le lac, une moto passe, le public se balance. |
-| Chutes de la Lobé, Kribi · Les Talons de Sel | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, écume en mouvement, vagues, pirogues qui tanguent, fumée près du stand, phare. |
+| Chez Tantie Adjoua, Abobo · Les Têtus d’Abobo | Latérite, herbe | 0,30 / 1,70 | 0,46 | Boutique et manguiers d’origine, vendeur sous l’auvent, coin de grillade, moto, poussière du sprint. |
+| Camp Sicogi, Yopougon · Les Sans-Frein de Yopougon | Terre humide | 0,34 / 1,90 | 0,39 | Tour de maquis, bar et murs peints, linge au vent, passants et motos, poteaux couleur bois et filets verts. |
+| Le Lac aux Caïmans, Yamoussoukro · Les Caïmans de Yamoussoukro | Herbe rase | 0,33 / 1,80 | 0,43 | Palmiers, marché, basilique et annonceur. La brume glisse sur le lac, un caïman nage, une moto passe, le public se balance. |
+| La Plage de Bassam, Grand-Bassam · Les Cocotiers de Bassam | Sable | 0,53 / 3,30 | 0,23 | Fin de journée, ressac en mouvement, maisons coloniales et cocotiers, pirogues qui tanguent, fumée près du stand, phare. |
 | Dupleix, Paris · Les Filous du Métro | Bitume | 0,21 / 1,06 | 0,66 | Rame sur le viaduc, vélo et oiseaux, grilles et paniers au-dessus des cages. |
 | Cantagalo, Rio · Os Lisos do Morro | Béton peint | 0,22 / 1,22 | 0,63 | Maisons étagées, linge et câbles, trois cerfs-volants, moto dans la pente, mer au fond. |
 | Quartieri Spagnoli, Naples · I Lampi del Vicolo | Pavés | 0,26 / 1,45 | 0,56 ± 0,15 | Place inventée, volets, autel, scooter, voisins au balcon, linge suspendu. |
 | Villa Fiorito, Buenos Aires · Los Pillos de Fiorito | Terre sèche | 0,31 / 1,93 | 0,40 | Muret de briques, bus peint, chien, poussière et envol des papelitos au but. |
 | Peckham, Londres · The Alley Foxes | Béton et cage | 0,22 / 1,15 | 0,64 | Commerces du quartier, bus rouge à étage, renard et pluie. La grille proche de la caméra est réduite au ras du sol pour garder le jeu visible. |
 | Ikebukuro, Tokyo · Yoru no Neko | Synthétique | 0,28 / 1,56 | 0,49 | Toit de futsal en soirée, liserés lumineux, enseignes animées, train et avion au loin. |
-| [Chez LN](stades/chezln.md), Yaoundé · Les Mboms du Bloc | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, vendeurs sous les arbres, cycliste et chiens au bord de la terrasse. |
-| [Le Terrain Rouge](stades/quartier.md), Yaoundé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche. |
-| [Rue des Flamboyants](stades/rose.md), Yaoundé · Rose | Terre ocre | 0,32 / 1,64 | 0,44 | Arcades et jardinières, linge au vent, pétales en suspension. |
+| [Chez DJESS](stades/chezln.md), Cocody · Les Flamboyants de Cocody | Herbe rase | 0,29 / 1,52 | 0,48 | Atelier vitré, vendeurs sous les arbres, cycliste et chiens au bord de la terrasse. |
+| [Le Terrain Rouge](stades/quartier.md), Adjamé · Inter | Terre battue | 0,30 / 1,70 | 0,46 | Pneus en bordure, motos et chiens le long de la touche, panneau de gare routière et cageots de marché. |
+| [Rue des Flamboyants](stades/rose.md), Treichville · Roses | Terre ocre | 0,32 / 1,64 | 0,44 | Arcades et jardinières, linge au vent, pétales en suspension. |
 | [La Cour des Sables](stades/dakar.md), Dakar · Les Sables de Dakar | Sable tassé | 0,41 / 1,84 | 0,37 | Pirogues peintes, voiles et filets de pêche. |
-| [Le Maquis](stades/abidjan.md), Abidjan · Les Éclats d’Abidjan | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |
+| [Le Maquis](stades/abidjan.md), Marcory · Les Éclats de la Lagune | Terre fauve | 0,31 / 1,74 | 0,45 | Gril, lampions et bateaux sur la lagune devant le pont. |
 | [Parc de l’Atlas](stades/atlas.md), Casablanca · Atlas Casablanca | Pelouse striée | 0,275 / 1,48 | 0,49 | Gradins couverts, projecteurs, mosaïques et bandeaux mobiles. |
 
-- **Douala** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
+- **Yopougon** utilise quatre ellipses communes au dessin, aux collisions et aux sons. Dans l’eau, le frein du ballon passe à 1,32 / 5,40 et le rebond à 0,11. Un ballon en vol ne ralentit pas en passant au-dessus. La résistance augmente progressivement vers le centre de chaque flaque. Elle atteint environ 6 % de la vitesse de course et 10,5 % au sprint. Les deux équipes et l’IA subissent le même effet. Les appuis et les glissades projettent des gouttes. Le ballon laisse une ride tous les 64 cm environ au contact de l’eau.
 - **Kribi** limite la vitesse de course à 90 % pour les deux camps.
 - **Naples** calcule le relief à partir des coordonnées d’impact. Deux impacts au même endroit donnent le même résultat. Le calcul ne consomme aucun tirage de l’IA.
 - **Londres** restitue 76 % de la composante normale du tir au contact d’un grillage, y compris dans les angles. Les ouvertures des buts restent franchissables. Les pénalties conservent leurs règles habituelles.

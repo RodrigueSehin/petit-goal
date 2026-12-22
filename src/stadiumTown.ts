@@ -49,6 +49,15 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   function palm(x:number,z:number,h:number){
     makePalm(g,leaves,x,z,h,id)
   }
+  // Palmier léger : un tronc fin et sept palmes planes, pour tenir le budget de géométrie.
+    const slim=(x:number,z:number,h:number)=>{
+      const top=x+.25*sin(x)
+      g.rod([x,0,z],[top,h,z],.14,0x7a5a3a,.07,5)
+      for(let k=0;k<7;k++){
+        const a=k*2.4+x,dx=cos(a),dz=sin(a)
+        wind.face(k%2?0x3f7a3a:0x2f6a34,[top,h,z],[top+dx*.7-dz*.3,h+.3,z+dz*.7+dx*.3],[top+dx*1.9,h-.6,z+dz*1.9],[top+dx*.7+dz*.3,h+.3,z+dz*.7-dx*.3])
+      }
+    }
   let seed=927+id.charCodeAt(2)
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function motion(model:Scenery,name:string,step:(node:pc.Entity,t:number,age:number,pulse:number,m?:Match)=>void,optional=false,material=solid){
@@ -154,7 +163,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   if(id==='chezln'){
     // La terrasse de l'atelier donne sur le terrain. Au-delà, les toits
     // suivent la pente jusqu'à la crête, de l'autre côté du vallon.
-    shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ LN','#074d51',true)
+    shopSign(app,root,0,4.1,-18.5,7.35,'CHEZ DJESS','#074d51',true)
     terraceMarket(app,root,g,lit)
     for(const s of [-1,1]){
       grove(s*3.05,.28,-17.65,s<0?2.63:2.39,.89)
@@ -197,12 +206,13 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       if(j%3!==1)grove(x-1.4,0,z+5.14,4.52+random()*3.63,1.53+random())
     }
     row([-27,-20,-13,1,8,15,22,29],-21,6.83,1)
-    // Petit clocher ouvert vers la rue. Les fresques restent fictives.
+    // Petite tour de maquis ouverte vers la rue, coiffée d'une enseigne en tôle. Les fresques restent fictives.
     g.box(-6,2.09,-23,6.5,4.26,4.24,0xffdf93)
     g.box(-6,3.21,-21,2.09,6.51,1.2,0xf0b655)
     g.panel(-6,5.38,-20.37,.94,1.02,iron)
-    g.rod([-6,6.46,-21],[-6,7.88,-21],1.53,0x924232,.04,4)
-    g.box(-6,7.94,-21,.092,1.13,.092,cream);g.box(-6,8.13,-21,.78,.098,.106,cream)
+    g.box(-6,6.62,-21,1.7,.2,1.35,0x924232)
+    g.box(-6,7.5,-21,2.3,1.5,.14,0xf77f00);g.box(-6,7.5,-20.92,2.05,.2,.05,0x009e60);g.box(-6,7.05,-20.92,2.05,.13,.05,cream)
+    for(const s of [-1,1])g.rod([-6+s*.9,6.7,-21],[-6+s*.9,7.4,-21],.07,iron)
     for(let i=-1;i<=1;i++)g.panel(-6+1.87*i,1.33,-20.29,1.16,i?1.71:2.67,0x724139)
     // Comptoir sous une avancée en toile. La tranche des étagères reçoit
     // la lumière des ampoules sans éclaircir le renfoncement de la boutique.
@@ -236,7 +246,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       g.panel((u+v)/2,2.64,-19.08,.563,.21,shade)
     }
     g.box(3.48,3.4,-19.14,6.33,1.26,.115,0x622919)
-    sign(3.48,3.4,-19.028,6.19,'NEW BELL   •   BAR','#962514')
+    sign(3.48,3.4,-19.028,6.19,'SICOGI   •   MAQUIS','#962514')
     for(const [x,y,z,w,j] of [[10.59,4.15,-19.7,7.3,2],[-16,3.81,-20.2,8,1]]){
       cloth(g,wind,x,y,z,w,j)
       for(const s of [-1,1])g.rod([x+s*w/2,0,z],[x+s*w/2,y+.11,z],.067,0x65392c,.048)
@@ -259,37 +269,29 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
     }
     for(let j=0;j<35;j++){
       const [x,y,z]=hillPoint(1.79*(j-17)+random(),.17+.69*random())
-      pine(g,leaves,x,z,1.7+random()*2.46,y-.16)
+      leaves.bush(x,y-.16,z,1.1+random()*1.2,3)
     }
-    g.box(6,2.18,-32,8.54,4.44,3,0xa76939)
-    g.box(6,4.45,-32,8.66,.22,3.46,0x80432d)
-    g.box(6,.22,-31.43,11.69,.57,5.51,0x614b3c)
-    for(let k=0;k<6;k++){
-      const x=3.59+.96*k
-      g.panel(x,3.32,-30.47,.54,.91,0x513326)
-      g.panel(x,3.32,-30.44,.41,.77,k%2?0x2c4751:0x724b30)
-      g.panel(x,3.32,-30.39,.063,.81,cream)
-      g.box(x,2.81,-30.42,.72,.086,.28,0xedbc7e)
+    // Silhouette de basilique sur l'autre rive : colonnade, fronton, grand dôme
+    // et flèche. Les volumes restent fictifs et simples.
+    const stone=0xf1ead6,shade=0xd9d2bf
+    g.box(6,.4,-33,15,.8,6.4,shade)
+    g.box(6,3.4,-33,10,5.2,4.6,stone)
+    for(let k=0;k<9;k++){
+      const x=1.6+k*1.1
+      g.rod([x,.8,-30.55],[x,5.6,-30.55],.2,cream,.17,6)
     }
-    g.panel(6,1.39,-30.43,1.45,2.14,0x423336)
-    for(let k=-2;k<=2;k++)g.panel(6+k*.24,1.39,-30.41,.22,1.85,0x7f412a)
-    for(const x of [2,10]){
-      g.box(x,3.28,-31,2.1,5.48,3,0xc08c56)
-      g.rod([x,6,-31],[x,7.43,-31],2.14,0x8a503a,.018,4)
-      for(const y of [1.56,3.35,5.18]){
-        g.panel(x,y,-29.45,.97,1.21,0xefba74)
-        g.panel(x,y,-29.43,.79,1.06,0x372b2c)
-        g.panel(x,y,-29.41,.062,1.05,0xd4995f)
-        g.panel(x,y+.11,-29.4,.82,.064,0xd4995f)
-        g.box(x,y-.61,-29.36,1.13,.11,.31,0x724230)
-        for(const s of [-1,1])g.box(x+1.06*s,y,-30.91,.035,1.08,.66,0x372b2c)
-      }
-      g.box(x,5.95,-31,2.41,.18,3.12,0x6e372a)
-    }
+    g.box(6,5.8,-30.5,10.4,.35,.9,shade)
+    g.face(stone,[.9,6,-30.5],[11.1,6,-30.5],[6,7.5,-30.6])
+    g.rod([6,6,-33],[6,7.9,-33],3.4,0xe9e0c8,3.1,14)
+    g.oval(6,8.4,-33,3.3,3.1,3.3,0xf6efe0,14)
+    g.rod([6,11.3,-33],[6,12.3,-33],.42,0xe9e0c8,.3,8)
+    g.rod([6,12.3,-33],[6,13.9,-33],.16,cream,.03,6)
+    g.box(6,13.7,-33,.08,.9,.08,0xe0b53a);g.box(6,13.9,-33,.5,.08,.08,0xe0b53a)
+    for(const x of [-.4,12.4])g.rod([x,.8,-33],[x,4.2,-33],.5,stone,.42,8)
     // La lisière laisse tout le front des auvents libre, y compris en plongée.
-    for(const x of [-26,-23,-20,-17,-15.6,-1,12.6,14.2,17,21,24,26]){
+    for(const [i,x] of [-26,-23,-20,-17,-15.6,-1,12.6,14.2,17,21,24,26].entries()){
       const z=-19.93+1.46*random()
-      pine(g,leaves,x,z,3.46+random()*3.91)
+      slim(x,z,4.2+random()*3+(i%2)*.4)
       leaves.bush(x,.09,z,.77+random()*.61)
     }
     for(let j=0;j<35;j++){
@@ -297,7 +299,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       g.oval(x,.024,z,.79+random()*.52,.23+random()*.27,.71,0x665541,5)
       leaves.bush(x,.21,z,.7+random()*.61,3)
     }
-    for(const s of [-1,1])for(let i=-3;i<3;i++)pine(g,leaves,s*(26+random()),i*5,3+random()*6)
+    for(const s of [-1,1])for(let i=-3;i<3;i++)slim(s*(26+random()),i*5,4+random()*3.5)
     for(let i=0;i<3;i++)stall(-11.6+3.54*i,-18.7,[0x23836a,brick,amber][i])
     for(const x of [-14.23,-2.1]){
       g.box(x,.41,-18.38,1.18,.81,.88,0x7b442c)
@@ -312,7 +314,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         g.oval(u,2.18-.1*k,-18.36,.146,.154,.17,[0xb6381a,0x8aa025,0xf5c43b][k],5)
       }
     }
-    sign(-8.2,2.43,-17.79,3.9,'MARCHÉ   A','#96371e')
+    sign(-8.2,2.43,-17.79,3.9,'MARCHÉ DU LAC','#96371e')
     const mist=new Scenery()
     for(let i=0;i<12;i++)mist.oval(-26+4*i,.39+.21*random(),-27-random(),2.65,.059,.3,0x89b4ae,6)
     motion(mist,'Brume du lac',(e,t)=>e.setLocalPosition(3.2*sin(.14*t),.22*sin(.58*t),0),true)
@@ -324,30 +326,37 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   }
   if(id==='kribi'){
     water(-16,0x116689)
+    // Une rangée de maisons coloniales aux vérandas pastel remplace les roches.
+    // L'écume du ressac longe le sable devant elles.
     const falls=new Scenery()
-    for(let i=0;i<22;i++){
-      const x=-2.1+.69*i,h=2.27+1.16*sin(i*.22)+random()*.52
-      const rock=0x594337+(i%3)*0x070809,bank=h+.18+random()*.71
-      g.oval(x,h*.42,-24.52,1.18+random()*.75,h*.76,1.46,rock)
-      g.rod([x,0,-25.54],[x,bank,-25.55],1.51,rock,1.24,7)
-      g.oval(x,bank-.18,-25.51,1.42,.57,1.47,0x426329,6)
-      if(i===0||i===4||i===12||i===16||i===21)grove(x,bank,-25.72,1.45+random()*2.42,1.03+random()*.67)
-      if(i%3===1)g.oval(x,.41,-22.12,.54+random()*.47,.47+random()*.52,.62,0x594132,6)
-      if(i===7||i===14||i>19)continue
-      for(let j=0;j<5;j++){
-        const u=x-.39+.156*j,r=h*(1.06+.036*sin(i+j))
-        g.face([0x53b2c1,0x83cfd5,0x77c8cd,0x52abbc,0x5ababf][j],
-          [u-.08,.12,-22.14],[u+.081,.12,-22.14],[u+.161,r,-22.45],[u,r,-22.45])
-        g.face(0xd1eee2,[u,r,-22.45],[u+.16,r,-22.45],[u+.16,h*1.113,-22.58],[u,h*1.113,-22.58])
+    const walls=[0xf2d9a0,0xc9e3d6,0xf4b8a3,0xe9e2c7,0xb8d4e8]
+    for(let i=0;i<5;i++){
+      const x=.1+i*3.5,w=3.3,h=2.9+.35*(i%2),zc=-25.6,front=zc+1.6
+      g.box(x,h/2,zc,w,h,3.2,walls[i])
+      g.box(x,h*.5,front+.55,w-.2,.16,1.1,0xe7d4a3)
+      for(const u of [-1,-.33,.33,1])g.rod([x+u*(w/2-.15),0,front+1],[x+u*(w/2-.15),h-.15,front+1],.09,cream,.07,5)
+      g.box(x,h*.5+.55,front+1.02,w-.2,.07,.07,cream)
+      g.box(x,h-.1,front+1.02,w-.1,.16,.12,cream)
+      for(const s2 of [-1,1]){
+        g.panel(x+s2*w*.27,1.2,front+.03,.78,1.25,0x3b5a41)
+        g.panel(x+s2*w*.27,2.15,front+.03,.62,.5,0x3b5a41)
       }
-      g.face(0x229ab1,[x-.39,h*1.105,-22.45],[x+.39,h*1.105,-22.45],[x+.39,h*1.13,-24.37],[x-.39,h*1.13,-24.37])
-      g.oval(x,.24,-22.06,.98,.41,.96,0xdef5e8)
-      for(let k=0;k<9;k++){
-        const u=x+random()*.74-.34
-        falls.panel(u,random()*(h-.72)+.32,-22.09,.024+random()*.068,.19+random()*.61,k%3?0xe1f7ef:0xa6eae1)
-      }
+      g.panel(x,1.05,front+.03,.9,2.1,0x7a4a2f)
+      const hr=h+1.25,zf=front+1.2,zb=zc-1.9
+      g.face(0xb8553a,[x-w/2-.15,h,zf],[x+w/2+.15,h,zf],[x+w/2+.15,hr,zc],[x-w/2-.15,hr,zc])
+      g.face(0x9c4430,[x-w/2-.15,hr,zc],[x+w/2+.15,hr,zc],[x+w/2+.15,h,zb],[x-w/2-.15,h,zb])
     }
-    motion(falls,'Écume de la Lobé',(e,t)=>e.setLocalPosition(0,.37-.77*cycle(1.71*t),0),false,glow)
+    for(let k=0;k<9;k++){
+      const x=-1.6+k*2.1+.4*sin(k),z=-22.5-.3*cos(k)
+      palm(x,z,4.6+random()*2.6)
+      leaves.bush(x-.6,.07,z,.6,3)
+      if(k%2===0)g.oval(x+.5,.12,z+.4,.2+random()*.1,.12,.15,0x7a5a33,6)
+    }
+    for(let j=0;j<22;j++){
+      const x=-2.2+.78*j,u=.3+random()*.3
+      falls.oval(x,.12,-21.7,u,.025,.2+random()*.12,j%3?0xf5fcf2:0xc2ece4,5)
+    }
+    motion(falls,'Ressac de Bassam',(e,t)=>e.setLocalPosition(.3*sin(.9*t),.02+.03*cycle(1.71*t),.9*sin(1.3*t)),false,glow)
     g.rod([-14,0,-27],[-14,6.4,-27],1.03,cream,.58,10)
     g.oval(-14,.02,-27,2.63,.92,2.37,0x5e5549)
     for(let k=0;k<3;k++){
@@ -363,14 +372,9 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
       palm(x,z,4.52+random()*2.71)
       leaves.bush(x-1,.07,z,.67,3)
     }
-    for(let k=0;k<17;k++){
-      const x=-3.2+k*1.08,y=.24+random()*.56,z=-22.73-.31*cos(k*.67)
-      if(k<3||k===6||k===11||k>13){
-        g.oval(x,y*.51,z,1.01,y*1.23,.96,k%2?0x403a30:0x74503b,7)
-        leaves.bush(x,1.18*y,z,.54+random()*.68,3)
-      }
-      const u=x+.77*sin(k),v=.36+random()*.22
-      leaves.bush(u,2.27+1.16*sin(k*.33)+v,-24.35,.93+random()*.39)
+    for(let k=0;k<6;k++){
+      const x=-3+k*3.4,z=-22.9-.3*cos(k*.67),y=.3+random()*.3
+      g.oval(x,y*.45,z,.8,y*1.1,.7,0xd9bd8d,7)
     }
     for(let k=0;k<76;k++){
       const x=-3.67+random()*16.44,z=-21.6+random()*1.27
@@ -673,7 +677,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
         const ridge=(a:number):XYZ=>[a,3.36+1.39*cos(a*.22)+.41*sin(.63*a),46]
         g.face(0x335539,[u,0,34],[u+1.5,0,34],ridge(u+1.5),ridge(u))
       }
-      for(const s of [-1,1])pine(g,leaves,x+s*(1.45+random()),31.18+random()*4,3.18+random()*5.74)
+      for(const s of [-1,1])slim(x+s*(1.45+random()),31.18+random()*4,3.6+random()*3.4)
     }
     for(let k=0;k<6;k++){
       const x=-20+k*8

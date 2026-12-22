@@ -8,7 +8,7 @@
 }
 #duoDesk::backdrop{background:#052327a8;backdrop-filter:blur(7px)}
 .duoTop{display:flex;align-items:center;gap:1em;letter-spacing:.09em;text-transform:uppercase;font-size:.9em;color:#92f3d8}
-.duoTop:after{content:"";order:1;flex:1;height:.85em;background:url('./mado.svg') center/auto 100%;border-radius:.5em}
+.duoTop:after{content:"";order:1;flex:1;height:.85em;background:url('./pagne.svg') center/auto 100%;border-radius:.5em}
 #duoDesk #duoCancel{order:2;width:max(40px,2.3em);height:max(40px,2.3em);padding:0;border-radius:50%;flex-shrink:0}
 #duoCancel svg{width:1.2em;stroke-width:2.8}
 #duoDesk h2{font:400 2.35em/1.16 "Permanent Marker",var(--display);margin:.02em 0 .46em;color:#fff3db;text-shadow:.025em .06em #d86834,.055em .1em #052030}

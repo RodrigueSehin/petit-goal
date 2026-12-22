@@ -46,7 +46,7 @@ export const R_PETALES=strip('speciales-petales',c=>{
     c.restore()
   }
 })
-/** Chute de la Lobé : gouttes inégales, tête ronde vers l'avant. */
+/** Cascade de Man : gouttes inégales, tête ronde vers l'avant. */
 export const R_GOUTTES=strip('speciales-gouttes',c=>{
   const drop=(x:number,y:number,r:number)=>{
     c.beginPath();c.moveTo(x-r*2.3,y);c.quadraticCurveTo(x-r*.6,y-r*1.05,x,y-r);c.arc(x,y,r,-Math.PI/2,Math.PI/2)
@@ -95,7 +95,7 @@ export const R_TORSADE=strip('speciales-torsade',c=>{
   strand(-1);line(c,.24,0,OMBRE)
   strand(1);line(c,.24,.07)
 })
-/** Pomme de pin : écailles rondes qui se recouvrent. */
+/** Noix de coco : écailles rondes qui se recouvrent. */
 export const R_ECAILLES=strip('speciales-ecailles',c=>{
   tile(c,[-.66,0,.66],x=>{
     c.beginPath();c.moveTo(x-.5,-.86);c.quadraticCurveTo(x+.62,-.7,x+.62,0);c.quadraticCurveTo(x+.62,.7,x-.5,.86);c.quadraticCurveTo(x-.1,0,x-.5,-.86);c.closePath();inked(c)
@@ -150,7 +150,7 @@ export const PAS=cell('speciales-pas',c=>{
 
 // --- Formes de gardien : rien qui ressemble à une frappe. ---
 
-/** Sortie du Wouri : front de vague vu de dessus, écume vers l'avant (le haut de la case). */
+/** Sortie de la Lagune : front de vague vu de dessus, écume vers l'avant (le haut de la case). */
 export const G_VAGUE=cell('gardien-vague',c=>{
   c.beginPath();c.arc(0,1.1,1.5,-2.42,-.72);c.arc(0,1.72,1.5,-1.02,-2.12,true);c.closePath();inked(c)
   c.beginPath();c.arc(0,1.42,1.5,-2.0,-1.14);c.arc(0,1.72,1.5,-1.06,-2.08,true);c.closePath();flat(c,OMBRE)

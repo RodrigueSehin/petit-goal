@@ -24,7 +24,7 @@ import './matchday.css'
 import './signboard.css'
 import './pauseRoster.css'
 import './course.css'
-import {matchRules,sameRules,type MatchRules,type Rule} from './matchRules'
+import {matchRules,sameRules,type EngineRule,type MatchRules,type Rule} from './matchRules'
 import {MatchSettings,ruleSummary,rulesIcon} from './ui/matchSettings'
 import './ui/matchSettings.css'
 import { matchBoard, pauseActions, matchClock, type Source } from './signboard'
@@ -55,6 +55,15 @@ import { createScene } from './scene'
 import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
+import { CompetitionChoice } from './ui/competitions.ts'
+import { MaracanaMenu } from './maracana/menu.ts'
+import { MaracanaPick } from './maracana/pick.ts'
+import { matchPair } from './maracana/squads.ts'
+import { MaracanaGroups } from './maracana/groups.ts'
+import { WorldVictory } from './maracana/victory.ts'
+import type { WorldCup } from './maracana/competition.ts'
+import { playNations } from './squads.ts'
+import { createGradeBanner } from './ui/gradeBanner.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
 import { CupIntro } from './cup/intro'
@@ -80,7 +89,7 @@ const localDev=import.meta.env.DEV&&['localhost','127.0.0.1','[::1]'].includes(l
 const params=new URLSearchParams(location.search)
 const quick=params.get('penos')==='1'
 const levels=()=>english?['Beginner','Intermediate','Expert']:['Débutant','Confirmé','Expert']
-const yard=()=>bi('La cour de Mado','Mado’s yard')
+const yard=()=>bi('La cour de Tantie Adjoua','Tantie Adjoua’s yard')
 const restartNames=()=>english?{throw:'Throw-in',corner:'Corner',goalKick:'Goal kick',penalty:'Penalty'}:
   {throw:'Touche',corner:'Corner',goalKick:'Six mètres',penalty:'Péno'}
 const power=new Charge()
@@ -160,7 +169,7 @@ function storedRules(rule:Rule){
   try{return matchRules(rule,JSON.parse(pref('rules.'+rule)??'{}'))}catch{return matchRules(rule)}
 }
 const formats={timed:storedRules('timed'),mini:storedRules('mini')}
-const descriptionFor=(mode:Rule,rules:MatchRules)=>sameRules(rules,matchRules(mode))
+const descriptionFor=(mode:EngineRule,rules:MatchRules)=>sameRules(rules,matchRules(mode))
   ?modes[mode==='mini'?PETIT_GOAL:DEFAULT][2]:ruleSummary(rules)
 const editRules=el('editRules')
 editRules.innerHTML=rulesIcon
@@ -205,7 +214,7 @@ function changePeriod(value:Period){
 const clubs=squadPicker(()=>{change(0,0);menuDirty=true;controls.clear();locationLabel()},currentPeriod,()=>modes[index][0])
 function locationLabel(){
  clubs.title()
- set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de LN','LN’s terrace'):yard())
+ set('rallyPlace',homeBackdrop.id==='chezln'?bi('La terrasse de DJESS','DJESS’s terrace'):yard())
  const here=selectedStadium(),venue=STADIUMS.find(g=>g.id===here)
  const label=el('home').querySelector('.place')
  if(label){
@@ -215,7 +224,7 @@ function locationLabel(){
 }
 function pitchLabel(){
  const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?homeBackdrop:game.stadium
- el('pitch').setAttribute('aria-label','Petit Goal, '+venue.name+bi(' à ',' in ')+venue.city)
+ el('pitch').setAttribute('aria-label','Petit Poto, '+venue.name+bi(' à ',' in ')+venue.city)
 }
 change(0,0)
 locationLabel()
@@ -235,12 +244,48 @@ const cup=new CupDesk({
     openMatch()
   }
 })
-el('cup').onclick=()=>cup.open(getSquads()[0],difficulty)
+// Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
+let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
+// Match de la Coupe du Monde de Maracana en cours : son résultat est enregistré à la fin.
+let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup}|undefined
+const gradeBanner=createGradeBanner()
+const maracanaName=()=>'Maracana'
+const competitions=new CompetitionChoice({
+  tchin:()=>cup.open(getSquads()[0],difficulty),
+  maracana:()=>maracana.open(difficulty),
+  resumable:()=>!!cup.run&&cup.run.champion===null
+})
+const maracanaPick=new MaracanaPick({
+  next(nation,level){maracanaGroups.open(nation,level)},
+  resume(){maracanaGroups.resume()},
+  back(){maracana.open(friendlyLevel)},
+  reset(){controls.clear();menuDirty=true}
+})
+const maracanaGroups=new MaracanaGroups({
+  // Premier match de poule ; la visiteuse passe en tenue de rechange si les maillots se confondent.
+  play(home,away,level,knockout){
+    playNations(matchPair(home,away))
+    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false}
+    friendly='maracana';friendlyLevel=level;openMatch()
+  },
+  back(running){if(running)maracana.open(friendlyLevel);else maracanaPick.open()},
+  reset(){controls.clear();menuDirty=true}
+})
+const maracana=new MaracanaMenu({
+  play(level){maracanaPick.open(level)},
+  reset(){controls.clear();menuDirty=true}
+})
+el('cup').onclick=()=>competitions.open()
 function backToCup(){
   home()
   cup.open(getSquads()[0],difficulty,true)
 }
+function backToWorldCup(){
+  home()
+  maracanaGroups.resume()
+}
 const parade=new Victory(backToCup)
+const worldWin=new WorldVictory(backToWorldCup)
 const prelude=new CupIntro()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('#rules [data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
@@ -354,7 +399,7 @@ document.addEventListener('close',event=>{
   // « close » est différé. Une nouvelle flèche ou un Tab a pu passer entre-temps.
   if(showFocus&&document.activeElement===el(homeItem)||document.activeElement?.matches('a'))return
   if(dialog.id==='pgFixture')focusHome('clubs')
-  if(dialog.id==='cupDesk')focusHome('cup')
+  if(dialog.id==='cupDesk'||dialog.id==='cupChoice'||dialog.id==='maracanaMenu'||dialog.id==='maracanaPick'||dialog.id==='maracanaGroups')focusHome('cup')
   if(dialog.id==='duoDesk')focusHome('duo')
 },true)
 let skipReturn=false
@@ -367,7 +412,12 @@ window.addEventListener('pointerdown',event=>{
 window.addEventListener('keydown',e=>{
   if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
+  if(maracana.active){maracana.key(e);return}
+  if(maracanaPick.active){maracanaPick.key(e);return}
+  if(maracanaGroups.active){maracanaGroups.key(e);return}
+  if(competitions.active){competitions.key(e);return}
   if(parade.active){parade.key(e);return}
+  if(worldWin.active){worldWin.key(e);return}
   if(state==='play'&&ends.step==='results'&&!e.repeat){
     if(duo.shared&&e.code==='KeyF'){e.preventDefault();rematch(2);return}
     if(e.key.startsWith('Arrow')){e.preventDefault();ends.navigate(/Left|Up/.test(e.key)?-1:1)}
@@ -521,8 +571,8 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
   game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
-    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?.rule??modes[index][0],
-    rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:formats[modes[index][0]])),
+    difficulty:ticket?.level??(friendly?friendlyLevel:difficulty as MatchOptions['difficulty']),rule:ticket?.rule??friendly??modes[index][0],
+    rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?worldMatch?.rules??matchRules(friendly):formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
@@ -531,9 +581,13 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   if(practiceKicks)audio.start(game)
   else if(ticket&&prelude.start(game,preferences.motion,inputType()))count=2.15
   else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
-  else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
+  else spin(()=>(game.maracana?maracanaName():modes[index][1])+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
+  friendly=undefined
+  worldMatch=undefined
+  playNations(null)
+  ;(document.getElementById('gradeBanner') as HTMLElement|null)?.setAttribute('hidden','')
   duo.leave();endPractice();demonstration(false);audio.stop()
   if(ticket){
     const {squads}=ticket
@@ -557,7 +611,7 @@ function toggleSound(){
 el('sound').onclick=toggleSound
 el('guide').onclick=()=>panel('guide')
 el('matchGuide').onclick=()=>panel('guide')
-play.onclick=()=>openMatch()
+play.onclick=()=>{friendly=undefined;openMatch()}
 setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'
@@ -577,7 +631,7 @@ function panel(s:'guide'|'end'|'pause'){
     picker=mountPicker(el('drillPicker'),practice.step,practiceClubs![0],training)
   }else{
     const owner=duo.mode?bi('Or','Gold'):undefined
-    const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):modes[index][1],levels()[game.options.difficulty],owner)
+    const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):game.maracana?maracanaName():modes[index][1],levels()[game.options.difficulty],owner)
     const [a,b]=game.shootout?game.penaltyScore:game.score
     set('title',s==='end'&&duo.mode==='versus'&&a!==b?club(a>b?0:1).short+bi(' gagne !',' wins!'):board.title)
     set('timeLeft',board.clock)
@@ -670,7 +724,7 @@ el('continue').onclick=resume
 el('retry').onclick=()=>{if(practice)training(practice.step);else if(!duo.restart(false))openMatch()}
 el('leave').onclick=home
 el('pause').onclick=()=>{reveal();panel('pause')}
-function pause(){if(!game.warmup&&!prelude.active&&!parade.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
+function pause(){if(!game.warmup&&!prelude.active&&!parade.active&&!worldWin.active&&game.phase!=='end'&&state==='play'&&!el('tools').hidden){reveal();panel('pause')}}
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('resize',()=>{
@@ -687,7 +741,7 @@ function hud(target=-1){
   const spot=shootout||game.penaltyActive
   const watching=duo.secondSeat&&game.secondActive>=0?game.secondActive:game.active
   const mySide=game.players[watching].team
-  const title=ticket?stageName(ticket.round):modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
+  const title=ticket?stageName(ticket.round):game.maracana?maracanaName():modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
   set('timer',shootout?bi('Pénos  ','Pens  ')+game.penaltyScore.join(' – ')+bi('   ·   Tir ','   ·   Kick ')+
     Math.min(ticket?Infinity:10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
     title+'  ·  '+matchClock(game))
@@ -868,6 +922,7 @@ function advanceShow(){
 }
 function rematch(seat=1){
   if(ticket){backToCup();return}
+  if(worldMatch){backToWorldCup();return}
   if(duo.shared){
     localVotes|=seat
     if(localVotes!==3)return
@@ -1002,6 +1057,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     input.pick=touched;touched=undefined
     if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
+    if(maracana.active){maracana.read(input);return}
+    if(maracanaPick.active){maracanaPick.read(input);return}
+    if(maracanaGroups.active){maracanaGroups.read(input);return}
+    if(competitions.active){competitions.read(input);return}
     if(prelude.active){
       prelude.frame(scene,game,input,dt,inputType(),audio)
       if(!prelude.active){
@@ -1009,6 +1068,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         power.clear()
         scene.frame(game,0,{view,quiet:preferences.motion})
       }
+      return
+    }
+    if(worldWin.active){
+      worldWin.frame(input,dt,preferences.motion,()=>audio.liftCup(game))
       return
     }
     if(parade.active){
@@ -1087,12 +1150,25 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         else duo.update(game,input,dt,power,approach,desk)
         impact(game)
         audio.update(game,dt,power.value)
+        gradeBanner(game,performance.now()/1000)
         const next=practice?.observe(dt)
         if(practice&&next!==undefined){
           const plan=course(practiceClubs![0])
           training(practice.won?plan.next(practice.step):next)
         }
         desk.draw(game)
+      }
+      if(worldMatch&&game.phase==='end'&&!worldMatch.recorded){
+        const cup=maracanaGroups.complete(game)
+        worldMatch.recorded=true
+        if(cup?.champion&&cup.champion===cup.nation)worldMatch.champion=cup
+      }
+      if(worldMatch?.champion&&finishAge>=1.45){
+        // Titre de champion du monde : la cérémonie remplace l'écran de fin.
+        desk.hide();ends.hide();replay.hidden=true;controls.clear()
+        worldWin.start(worldMatch.champion)
+        worldMatch.champion=undefined
+        return
       }
       if(ticket&&game.phase==='end'){
         if(!ticket.recorded){

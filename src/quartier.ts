@@ -157,9 +157,24 @@ export function buildQuartier({g,lit,wind,edge,Z,root,random,motion,house,grove,
       sign(x,2.855,z+1.37,w,title,bg)
     })
   }
-  kiosk(-11.3,dz-18.69,4.26,0xde5421,'#983223','BEIGNETS HARICOTS')
-  kiosk(9.36,dz-19.32,4.6,0x087053,'#124639','BOUTIQUE DU COIN')
+  kiosk(-11.3,dz-18.69,4.26,0xde5421,'#983223','ALLOCO POISSON')
+  kiosk(9.36,dz-19.32,4.6,0x087053,'#124639','GARE DES GBAKAS')
   kiosk(17.77,dz-18.92,4.33,0x2b4971,'#232443','MÉCANO MOTO')
+  // Le marché et la gare routière d'Adjamé restent derrière la rue : un
+  // panneau d'arrêt aux couleurs du drapeau et des cageots empilés.
+  place('Panneau de gare routière',12.6,0,dz-18.4,()=>{
+    const x=12.6,z=dz-18.4
+    g.rod([x,0,z],[x,3.4,z],.07,iron,.06)
+    g.box(x,3.2,z,1.5,.7,.1,0xf77f00)
+    g.box(x,3.2,z+.06,1.34,.2,.04,ivory)
+    g.box(x,2.88,z+.06,1.34,.1,.04,0x009e60)
+  })
+  place('Cageots du marché',14.4,0,dz-18.2,()=>{
+    for(let k=0;k<6;k++){
+      const x=14.1+.52*(k%3),y=.17+.34*Math.floor(k/3)
+      g.box(x,y,dz-18.2,.46,.3,.4,[0xc99556,0x7a9a47,0xd24f2b][k%3])
+    }
+  })
   // En face des petites cages, un banc de touche et des personnes assises.
   for(const s of [-1,1]){
     const x=s*(edge+.15)

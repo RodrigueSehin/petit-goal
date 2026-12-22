@@ -272,6 +272,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'en-GB',viewport:{width:1120,height:740}})
   const b=await browser.newPage({locale:'fr-CM',viewport:{width:850,height:390},hasTouch:true})
+  await a.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   const capture=async(page,stage)=>{
     if(process.env.PG_DUO_CAPTURE!=='1')return
     await page.mouse.move(1,1)
@@ -293,7 +294,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     assert.equal(await page.textContent('#rule'),'La Santé')
     if(mini){
       await page.click('#rules [data-step="1"]')
-      assert.equal(await page.textContent('#rule'),'Petit Goal')
+      assert.equal(await page.textContent('#rule'),'Petit Poto')
     }
     await page.click('#duo')
     assert.equal(await page.textContent('#duoTitle'),page===a?'Two players':'Deux joueurs')
@@ -303,7 +304,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     await inspect(page)
   }
   async function kickoff(title){
-    const mini=title==='Petit Goal'
+    const mini=title==='Petit Poto'
     for(const page of [a,b]){
       await page.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
       assert.equal((await page.textContent('#timer')).replace(/\s+/g,' '),title+' · 3:00')
@@ -388,7 +389,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   await a.click('#duoClubs button[value="11"]')
   await b.locator('#duoClubs button[value="11"]:disabled:not([aria-pressed])').waitFor()
   await b.click('#duoClubs button[value="12"]')
-  await kickoff('Petit Goal')
+  await kickoff('Petit Poto')
   assert.deepEqual(errors,[])
 })
 
@@ -396,6 +397,7 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
   const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'fr-CM',viewport:{width:1280,height:800}})
   const b=await browser.newPage({locale:'en-GB',viewport:{width:844,height:390},hasTouch:true})
+  await b.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   const capture=async(page,name)=>{
     if(!process.env.PG_WARMUP_CAPTURE)return
     await page.mouse.move(1,1)

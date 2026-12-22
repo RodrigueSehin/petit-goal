@@ -1,4 +1,4 @@
-# Personnages de Petit Goal
+# Personnages de Petit Poto
 
 ## Génération en 0.6.0
 
@@ -105,7 +105,7 @@ Depuis la racine du dépôt sur macOS, dans un terminal, pour les versions de Bl
 
 Pour retoucher uniquement le modèle dans Blender, conserver les noms et les origines d’objet, les rotations locales nulles au repos et l’attribut de couleur actif `Pigment`. Pour reconstruire le GLB, privilégier le script. L’export utilise l’axe Y vers le haut, les couleurs de sommets actives et le rejet des faces arrière. Les contours utilisent des coques inversées, dans la même primitive que la peau et le tissu. Désactiver le rejet des faces arrière rendrait ces coques opaques. Pour le studio Blender, l’attribut `Ink` distingue les contours afin qu’ils ne masquent pas la lumière dans le rendu Cycles. Ce montage de studio est ajouté après l’export GLB. Les retouches Blender doivent être reportées dans le script si le projet doit rester reproductible.
 
-Les 88 primitives partagent le matériau PBR `Pigments • Petit Goal` de rugosité 0,88 et de métallicité nulle. Pour un rendu en aplats, utiliser `COLOR_0` comme couleur de base et conserver le rejet des faces arrière. Le brun des contours correspond à `#321F30` en sRGB. Les attributs `Ink` et `Fibre` servent au studio Blender. La fonction `studio_shader` crée après export une rampe de quatre valeurs calculées d’après la normale et une direction d’éclairage fixe. Les planches Cycles rendent ainsi les aplats de manière reproductible. L’éclairage du terrain et les contours du jeu suivent [le shader de PlayCanvas](../src/ink.ts). Les couleurs et l’épaisseur du trait peuvent donc varier entre la planche de contrôle et le match.
+Les 88 primitives partagent le matériau PBR `Pigments • Petit Poto` de rugosité 0,88 et de métallicité nulle. Pour un rendu en aplats, utiliser `COLOR_0` comme couleur de base et conserver le rejet des faces arrière. Le brun des contours correspond à `#321F30` en sRGB. Les attributs `Ink` et `Fibre` servent au studio Blender. La fonction `studio_shader` crée après export une rampe de quatre valeurs calculées d’après la normale et une direction d’éclairage fixe. Les planches Cycles rendent ainsi les aplats de manière reproductible. L’éclairage du terrain et les contours du jeu suivent [le shader de PlayCanvas](../src/ink.ts). Les couleurs et l’épaisseur du trait peuvent donc varier entre la planche de contrôle et le match.
 
 ## Contrat avec le moteur
 

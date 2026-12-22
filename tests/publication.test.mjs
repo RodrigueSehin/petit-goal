@@ -4,12 +4,13 @@ import {readFileSync} from 'node:fs'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8')
 
-test('Accueil • le dépôt public et le crédit de LN restent accessibles au clavier',()=>{
+test('Accueil • le dépôt public et le crédit de SEHIN restent accessibles au clavier',()=>{
   const html=read('index.html')
   const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)[1]
-  for(const link of ['https://github.com/ln-dev7/petit-goal','https://lndev.me/']){
-    const a=footer.split('<a ').find(tag=>tag.startsWith('href="'+link+'"')||tag.includes('href="'+link+'"'))
-    assert.ok(a)
+  const link='https://github.com/RodrigueSehin/petit-goal'
+  const anchors=footer.split('<a ').filter(tag=>tag.includes('href="'+link+'"'))
+  assert.equal(anchors.length,2)
+  for(const a of anchors){
     assert.match(a,/rel="noopener noreferrer"/)
     assert.match(a,/target="_blank"/)
     assert.doesNotMatch(a,/tabindex="-1"/)

@@ -4,7 +4,7 @@ Le haut-parleur est actif par défaut. Les effets démarrent à 80 %, le public 
 
 - **Effets** regroupe appuis, frappes, montants, contacts, signaux de préparation, sifflet d’engagement et triple sifflet final. À Douala, un bruit d’eau synthétisé et spatialisé accompagne les appuis dans les flaques et l’entrée du ballon au sol. Son niveau dépend de la vitesse du contact. Sur le terrain, les seuls cris sont ceux de l’effort, de la frappe et de la joie.
 - **Public** regroupe les réactions de la tribune concernée et les ambiances de rue, de pluie ou de plage. Pendant un cri, le fond baisse puis remonte. Le passage d’une moto ou d’une rame attend une accalmie.
-- **Musique** joue un motif de quatre notes à l’engagement et au but. La tonalité varie selon le stade.
+- **Musique** joue un motif de quatre notes à l’engagement et au but, puis une boucle originale d’inspiration zouglou et coupé-décalé ([musicLoop.ts](../src/musicLoop.ts)) tant que le curseur est au-dessus de 0 %. La tonalité varie selon le stade.
 
 Le [journal des sons](sons.md) détaille les déclencheurs, les textes, la génération et le cache. Les chœurs synthétiques jouent aussi sans prise régionale. La pause suspend le contexte et la coupure arrête les sources. La simulation et son générateur aléatoire restent indépendants de l’audio.
 

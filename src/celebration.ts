@@ -9,6 +9,7 @@ export const celebrationVariants=[
   {name:'Avion',time:2.10},
   {name:'Pas croisés',time:2.42},
   {name:'En cadence',time:2.83},
+  {name:'Coupé-décalé',time:2.4},
 ] as const
 type Model={
   entity:Entity, body:Entity, head:Entity, hair:Entity,
@@ -23,6 +24,7 @@ const ease=(x:number)=>{const y=sat(x);return y*y*(3-2*y)}
 export function celebrationGrip(variant:number,t:number,arm:number,hero:boolean){
   const time=Math.max(0,t-.69)
   const wave=.5+.5*cos(7*time+arm*.72)
+  if(variant===5)return .2+.62*wave*(1-ease((time-2.2)/.3))+.2*ease((time-2.2)/.3)
   if(variant===4)return .12+.66*ease((time-2.12)/.43)+.18*wave*(1-ease((time-.32)/.28))
   if(!hero)return variant===2?.09:variant===3?.10:.14+.65*wave
   if(variant===1)return .56+.44*ease((time-.08)/.27)
@@ -285,6 +287,43 @@ function ensemble(m:Match,hero:Model,id:number,t:number,clock:number):Plan{
     azimuth:side*(.22-.45*ease(t/2.85))}
 }
 
+// Coupé-décalé : dix temps de 286 ms, appuis sur place, hanches qui balancent
+// d'un côté puis de l'autre et bras qui partent à tour de rôle. Chorégraphie
+// générique, sans geste signature d'une personne réelle.
+function shake(r:Model,x:number,z:number,t:number,clock:number,side:number,partner:number){
+  const lead=partner===0
+  const beat=Math.min(9.999,Math.max(0,(t-(lead?0:partner>0?.08:.15)*(1-ease((t-.2)/.4)))/.286))
+  const i=Math.floor(beat),u=beat-i
+  const bounce=sin(PI*u)**2
+  const sway=sin(PI*beat),echo=cos(PI*beat)
+  const finish=ease((beat-8.5)/1.3)
+  const hip=.746-.058*bounce+.05*finish
+  const shift=side*.15*sway*(1-finish)
+  r.entity.setPosition(x+shift,hip-.91,z)
+  r.entity.setLocalEulerAngles(0,0,0)
+  r.body.setLocalEulerAngles(11+7*bounce-14*finish,side*(17*sway+partner*6)*(1-finish),-10*sway*(1-finish))
+  r.head.setLocalEulerAngles(-6+3*bounce,-side*13*sway*(1-finish),5*sway)
+  r.hair?.setLocalEulerAngles(5*sin(PI*beat*2),4*echo,6*sway)
+  r.mood(clock,1,0)
+  for(const [j,l] of r.limbs.entries()){
+    const s=j?-1:1,mine=(i+j)%2===0
+    const lane=(j?-.2:.2)+(mine?.03*sway:0)
+    placeShoe(r.body,l,hip,lane-shift,.02*(mine?1:-1),mine?.12*bounce:0)
+    const throwing=ease(sin(PI*u)*.9+.1)*(mine?1:.25)*(1-finish)
+    const rest=.35*finish
+    palm(l,s,.12+.34*throwing-.12*finish,-.27+.78*throwing+.95*rest-.05*echo*s,
+      .27+.1*throwing-.17*finish)
+  }
+  return x+shift
+}
+function decale(m:Match,hero:Model,id:number,t:number,clock:number):Plan{
+  const side=m.scorer===0?1:-1,z=-.55
+  const x=shake(hero,anchor(m,id),z,t,clock,side,0)
+  return {x,z,side,drop:0,glide:0,eye:1.26-.5*ease(t/2.7),focus:1.02,
+    distance:4.5-.4*ease(t/1.2)+.34*ease((t-2.1)/.66),
+    azimuth:side*(.2-.42*ease(t/2.85))}
+}
+
 // Les partenaires entrent depuis le fond à quelques dixièmes d'écart.
 // Leurs pas suivent la distance, même pendant la décélération du dernier mètre.
 function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
@@ -295,9 +334,9 @@ function partners(m:Match,rigs:Model[],shadows:Entity[],id:number,t:number,
     const r=rigs[p.id]
     const s=number++===1?-1:1,offset=plan.side*s
     const lane=offset
-    if(kind===4){
+    if(kind===4||kind===5){
       const z=plan.z-.73
-      const x=groove(r,anchor(m,id)+lane*1.36,z,t,clock,plan.side,offset)
+      const x=(kind===5?shake:groove)(r,anchor(m,id)+lane*1.36,z,t,clock,plan.side,offset)
       shadows[p.id].setPosition(x,.012,z)
       continue
     }
@@ -363,14 +402,14 @@ export function celebrate(m:Match,rigs:Model[],shadows:Entity[],cam:Entity,id:nu
       l.lower.setLocalScale(1,1,1)
     }
   }
-  const plan=[slide,salute,airplane,dance,ensemble][kind](m,hero,id,t,clock)
+  const plan=[slide,salute,airplane,dance,ensemble,decale][kind](m,hero,id,t,clock)
   const {x,z,drop,glide,eye,focus,distance,azimuth}=plan
   shadows[id].setPosition(x,.012,z)
   partners(m,rigs,shadows,id,t,clock,kind,plan)
   const aspect=innerWidth/innerHeight
   const fov=aspect<1?44:36
-  const center=x,orbit=m.hasKeepers&&kind!==4?azimuth*.43:azimuth
-  const span=kind===4?2.22:kind===2?1.03:.92
+  const center=x,orbit=m.hasKeepers&&kind<4?azimuth*.43:azimuth
+  const span=kind>=4?2.22:kind===2?1.03:.92
   const tan=Math.tan(fov*PI/360)
   let dist=Math.max(distance,span/(tan*aspect))
   // Adapter le recul au trio réel, jusque dans les coins du format portrait.

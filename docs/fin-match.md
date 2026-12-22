@@ -2,7 +2,7 @@
 
 ## À l’écran
 
-Après le coup de sifflet, le bandeau reste visible pendant 1,5 seconde, dont 0,3 seconde d’entrée. En **Petit Goal**, le tableau final apparaît après le troisième but d’une équipe ou au terme des trois minutes. À égalité, il indique un nul aux deux joueurs, sans séance ni vainqueur.
+Après le coup de sifflet, le bandeau reste visible pendant 1,5 seconde, dont 0,3 seconde d’entrée. En **Petit Poto**, le tableau final apparaît après le troisième but d’une équipe ou au terme des trois minutes. À égalité, il indique un nul aux deux joueurs, sans séance ni vainqueur.
 
 Dans **La Santé**, le match dure trois minutes quel que soit le score. Une victoire mène au tableau final. En cas de nul, le match passe par trois écrans avant le premier tir.
 
@@ -56,4 +56,4 @@ Pour rejouer les [contrôles de fin](../tests/endScreens.test.mjs) sur Node 22, 
 node --experimental-strip-types --test tests/endScreens.test.mjs
 ```
 
-Dans La Santé, le test des 200 nuls avance les 504 pas de présentation à 60 images par seconde. Il vérifie la succession des panneaux et le premier tireur. Le test des 200 victoires répartit les équipes, les scores et les perspectives des deux joueurs. Il déclenche les buts au franchissement de la ligne et contrôle les six lignes prioritaires. Ces tests accélèrent le temps entre les buts. Ils vérifient le contenu produit pour les écrans, sans carte graphique ni appareil physique. Dans Petit Goal, les tests vérifient que les scores 0-0, 1-1 et 2-2 à trois minutes donnent un nul en solo, en coopération et en face à face. Les autres contrôles portent sur les deux modes, les passes décisives, les cartes, les gestes spéciaux, les tirs décisifs, le gardien, la transmission des données et les couleurs des symboles.
+Dans La Santé, le test des 200 nuls avance les 504 pas de présentation à 60 images par seconde. Il vérifie la succession des panneaux et le premier tireur. Le test des 200 victoires répartit les équipes, les scores et les perspectives des deux joueurs. Il déclenche les buts au franchissement de la ligne et contrôle les six lignes prioritaires. Ces tests accélèrent le temps entre les buts. Ils vérifient le contenu produit pour les écrans, sans carte graphique ni appareil physique. Dans Petit Poto, les tests vérifient que les scores 0-0, 1-1 et 2-2 à trois minutes donnent un nul en solo, en coopération et en face à face. Les autres contrôles portent sur les deux modes, les passes décisives, les cartes, les gestes spéciaux, les tirs décisifs, le gardien, la transmission des données et les couleurs des symboles.

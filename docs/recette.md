@@ -1,4 +1,4 @@
-# Recette de Petit Goal 0.7.0
+# Recette de Petit Poto 0.7.0
 
 ## Campagne 0.7.0 du 18 décembre 2026
 

@@ -1,4 +1,4 @@
-// Relais en direct de Petit Goal sur Cloudflare (PartyServer, la suite de
+// Relais en direct de Petit Poto sur Cloudflare (PartyServer, la suite de
 // PartyKit). Une salle = un Durable Object = un match à deux. Le relais ne
 // comprend rien au football : il fait passer les paquets binaires de l'hôte
 // à l'invité et inversement, comme le ferait la connexion WebRTC directe.

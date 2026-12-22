@@ -7,17 +7,17 @@ import {localAsset} from './streams.ts'
 const ink=0x173c42,wood=0x854327,cream=0xffe4b1,orange=0xe57839
 // De haut en bas dans la planche. La largeur est en mètres sur le terrain.
 export const boards=[
-  {name:'Travora',x:-15.04,y:2.63,z:-17.1,w:3.75},
-  {name:'Travora Books',x:15.04,y:2.63,z:-17.1,w:3.75},
-  {name:'Tchope',x:5.56,y:2.28,z:-17.11,w:2.74},
-  {name:'Shadcn Pages',x:-21.4,y:2.16,z:-18.05,w:2.12}
+  {name:'Garba Express',x:-15.04,y:2.63,z:-17.1,w:3.75},
+  {name:'Alloco Bar',x:15.04,y:2.63,z:-17.1,w:3.75},
+  {name:'Bissap Frais',x:5.56,y:2.28,z:-17.11,w:2.74},
+  {name:'Coiffure Awa',x:-21.4,y:2.16,z:-18.05,w:2.12}
 ] as const
 
 function panels(app:pc.Application,root:pc.Entity,g:Scenery){
   const faces=new Scenery(),uv:number[]=[]
   for(const [i,{x,y,z,w,name}] of boards.entries()){
     const h=w/4
-    if(name!=='Tchope'){
+    if(name!=='Bissap Frais'){
       for(const side of [-1,1])g.box(x+side*w*.38,y/2,z-.14,.087,y,.09,wood)
     }
     g.box(x,y,z-.059,w+.085,h+.085,.11,ink)
@@ -42,7 +42,7 @@ function panels(app:pc.Application,root:pc.Entity,g:Scenery){
     app.renderNextFrame=true
   }
   root.once('destroy',()=>{image.onload=null})
-  image.src=localAsset('chez-ln.webp')
+  image.src=localAsset('chez-djess.webp')
 }
 
 export function terraceMarket(app:pc.Application,root:pc.Entity,g:Scenery,lit:Scenery){

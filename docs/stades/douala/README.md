@@ -1,11 +1,11 @@
-# Camp TSF · Douala · New Bell
+# Camp Sicogi · Yopougon
 
 ## Photographies de référence
 
-| [Gabarits de rue](https://commons.wikimedia.org/wiki/File%3ANew_Bell_Douala_January_2013_54.JPG) | [Rythmes de New Bell](https://commons.wikimedia.org/wiki/File%3ANew_Bell_Douala_January_2013_19.JPG) | [Carrefour](https://commons.wikimedia.org/wiki/File%3AShell_newbell_Douala.jpg) |
+| [Carrefour de Yopougon](https://commons.wikimedia.org/wiki/File%3ACarrefour_Saint_Andr%C3%A9_Yopougon.jpg) | [Quartier et parasols](https://commons.wikimedia.org/wiki/File%3AQuartier_Yopougon_BAE.jpg) | [Charrette dans la rue](https://commons.wikimedia.org/wiki/File%3ACharretier_%C3%A0_Yopougon.jpg) |
 | --- | --- | --- |
-| ![Gabarits de rue](https://commons.wikimedia.org/wiki/Special:FilePath/New_Bell_Douala_January_2013_54.JPG?width=330) | ![Rythmes de New Bell](https://commons.wikimedia.org/wiki/Special:FilePath/New_Bell_Douala_January_2013_19.JPG?width=330) | ![Carrefour](https://commons.wikimedia.org/wiki/Special:FilePath/Shell_newbell_Douala.jpg?width=330) |
-| Marta Pucciarelli, doual’art · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Marta Pucciarelli, doual’art · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Roneltedeffo · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| ![Carrefour de Yopougon](https://commons.wikimedia.org/wiki/Special:FilePath/Carrefour_Saint_Andr%C3%A9_Yopougon.jpg?width=330) | ![Quartier et parasols](https://commons.wikimedia.org/wiki/Special:FilePath/Quartier_Yopougon_BAE.jpg?width=330) | ![Charrette dans la rue](https://commons.wikimedia.org/wiki/Special:FilePath/Charretier_%C3%A0_Yopougon.jpg?width=330) |
+| Joelleoka05 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Gmpapa · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | MKwadyo · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 Les aperçus distants se chargent depuis Wikimedia Commons dans les lecteurs Markdown qui les autorisent. Chaque titre ouvre la fiche originale. Ces photographies restent hors du dépôt et du jeu.
 
@@ -13,6 +13,6 @@ Les aperçus distants se chargent depuis Wikimedia Commons dans les lecteurs Mar
 
 ![Étude originale, regard vers le nord et couleurs de travail](masses.svg)
 
-La voie longe le clocher. Des galeries basses en biais encadrent les deux extrémités et les flaques conduisent au bar.
+La voie longe la tour du maquis. Des galeries basses en biais encadrent les deux extrémités et les flaques conduisent au bar.
 
-Les signatures imaginées pour le jeu combinent clocher ocre, bar à frise de triangles, collecteurs pluviaux. Les positions et couleurs sont adaptées au cadrage du match.
+Les signatures imaginées pour le jeu combinent tour de maquis à enseigne orange et verte, bar à frise de triangles, collecteurs pluviaux. Les positions et couleurs sont adaptées au cadrage du match.

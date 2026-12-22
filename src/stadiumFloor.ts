@@ -1,4 +1,4 @@
-import type {Pitch} from './match.ts'
+import {MARACANA_PITCH,type Pitch} from './match.ts'
 import {earthCourt,laterite} from './laterite.ts'
 import {atlasTurf} from './atlasTurf.ts'
 import {puddles,wet,type Stadium} from './stadiums.ts'
@@ -135,7 +135,7 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     }
   }
   if(id==='chezln'){
-    // Tonte en chevrons et monogramme ton sur ton dans le rond central.
+    // Tonte en chevrons et monogramme DJ ton sur ton dans le rond central.
     for(let i=-7;i<=7;i++){
       const x=i*X/6
       line([x-2,-Z,x,0,x-2,Z],i%2?'#eaff9c10':'#0e40310e',X/6)
@@ -155,15 +155,18 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
     c.fillRect(-32,-17.7,64,1.53)
     for(let x=-30;x<31;x+=1.7)line([x,-17.7,x,-16.17],'#ffdaae4a',.025)
     // Deux lettres en réserve dans la tonte. Les biseaux laissent la médiane et le point libres.
-    const monogram=(points:number[])=>{
+    const monogram=(...rings:number[][])=>{
       c.beginPath()
-      for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-      c.closePath()
+      for(const points of rings){
+        for(let i=0;i<points.length;i+=2)if(i)c.lineTo(points[i],points[i+1]);else c.moveTo(points[i],points[i+1])
+        c.closePath()
+      }
       c.fillStyle='#10372849'
-      c.fill()
+      c.fill('evenodd')
     }
-    monogram([-1.08,-.76,-.71,-.76,-.91,.42,-.2,.42,-.36,.74,-1.34,.74])
-    monogram([.15,.74,.41,-.76,.73,-.76,1.04,.06,1.18,-.76,1.53,-.76,1.27,.74,.96,.74,.64,-.08,.5,.74])
+    // D et J, les initiales de DJESS : le D est évidé, le J garde son crochet.
+    monogram([-1.34,-.76,-.74,-.76,-.2,-.34,-.2,.34,-.74,.74,-1.34,.74],[-1.04,-.48,-.8,-.48,-.5,-.2,-.5,.2,-.8,.46,-1.04,.46])
+    monogram([.3,-.76,1.5,-.76,1.5,-.46,1.17,-.46,1.17,.3,.84,.74,.3,.74,.3,.44,.7,.44,.86,.26,.86,-.46,.3,-.46])
   }
   if(id==='dschang'||id==='chezln'){
     for(let i=0;i<8300;i++){
@@ -272,10 +275,11 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   const paint=earth?.chalk??(id==='kribi'?'#a94827':id==='atlas'?'#fffef9':'#fff5dfed')
   c.strokeStyle=paint;c.lineWidth=.102;c.strokeRect(-X,-Z,2*X,2*Z)
   line([0,-Z,0,Z],paint,.087)
-  for(const [x,r] of [[0,2.9],[0,.095],[spot,.09],[-spot,.09]]){
+  if(pitch===MARACANA_PITCH)handballLines(c,pitch,paint,line)
+  else for(const [x,r] of [[0,2.9],[0,.095],[spot,.09],[-spot,.09]]){
     c.beginPath();c.arc(x,0,r,0,tau);c.stroke()
   }
-  for(const s of [-1,1]){
+  if(pitch!==MARACANA_PITCH)for(const s of [-1,1]){
     c.strokeRect(s*X,-boxHalfWidth,-s*boxDepth,2*boxHalfWidth)
     c.beginPath();c.arc(s*(X-boxDepth),0,1.48,s>0?.5*Math.PI:-.5*Math.PI,s>0?1.5*Math.PI:.5*Math.PI);c.stroke()
     for(const z of [-Z,Z]){
@@ -293,4 +297,37 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   }
   c.putImageData(data,0,0)
   return c
+}
+
+/** Tracé du terrain de Maracana : zone interdite de 6 m (pleine), ligne de tir de 9 m (pointillée), point central. */
+function handballLines(c:CanvasRenderingContext2D,pitch:Pitch,paint:string,line:(points:number[],color:string,width:number)=>void){
+  const X=pitch.halfLength,post=pitch.goalHalfWidth,steps=32
+  c.fillStyle=paint
+  c.beginPath();c.arc(0,0,.13,0,Math.PI*2);c.fill()
+  // Un arc de rayon r autour de chaque montant, relié par un segment parallèle à la ligne de but.
+  const ring=(s:number,r:number)=>{
+    const upper:number[][]=[],lower:number[][]=[]
+    for(let i=0;i<=steps;i++){
+      const t=Math.PI/2*i/steps
+      upper.push([s*(X-r*Math.sin(t)),post+r*Math.cos(t)])
+      lower.push([s*(X-r*Math.sin(t)),-(post+r*Math.cos(t))])
+    }
+    return [...upper,...lower.reverse()]
+  }
+  for(const s of [-1,1]){
+    line(ring(s,6).flat(),paint,.102)
+    // Ligne de tir de 9 m en tirets de 0,32 m tous les 0,32 m.
+    const chain=ring(s,9)
+    let run=0,on=true,seg:number[]=[]
+    for(let i=0;i<chain.length-1;i++){
+      const [x0,z0]=chain[i],[x1,z1]=chain[i+1]
+      run+=Math.hypot(x1-x0,z1-z0)
+      if(on)seg.push(x0,z0,x1,z1)
+      if(run>.32){
+        if(on)line(seg,paint,.087)
+        seg=[];on=!on;run=0
+      }
+    }
+    if(on&&seg.length)line(seg,paint,.087)
+  }
 }

@@ -60,7 +60,7 @@ if(mode==='shots'){
   writeFileSync(out+'/list.txt',shots.map(s=>"file '"+s.id+".mp4'\nduration "+(s.frames/60).toFixed(8)).join('\n')+'\n')
   ff('-f','concat','-safe','1','-i',out+'/list.txt','-i',work+'/audio/master.wav','-map','0:v','-map','1:a',
     '-c:v','copy','-video_track_timescale','60000','-c:a','aac','-ar','48000','-ac','2','-b:a','256k',
-    '-movflags','+faststart','-metadata','title=Petit Goal',a)
+    '-movflags','+faststart','-metadata','title=Petit Poto',a)
   validate(a,{frames:4080})
   console.log(resolve(a),statSync(a).size)
 }else if(mode==='web'){

@@ -8,17 +8,17 @@ type Profile = {
   post:string; net:string; soil:string; light:string; elevation:number; dusk:number
 }
 export const STADIUMS = [
-  {id:'biyem',name:'Chez Mado',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Latérite et herbe',
-   get description(){return bi('Au pied des manguiers de Biyem-Assi.','Under the mango trees of Biyem-Assi.')},home:'Les Têtus du Carrefour',color:'#258974',
+  {id:'biyem',name:'Chez Tantie Adjoua',city:'Abobo',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Latérite et herbe',
+   get description(){return bi('Au pied des manguiers, devant la boutique de Tantie Adjoua.','Under the mango trees, in front of Tantie Adjoua’s shop.')},home:'Les Têtus d’Abobo',color:'#258974',
    a:.30,b:1.7,rebound:.46,run:1,fence:0,post:'#fff7df',net:'#fffde9',soil:'#b57748',light:'#ffe2b6',elevation:48,dusk:0},
-  {id:'douala',name:'Camp TSF',city:'Douala',get country(){return bi('Cameroun','Cameroon')},surface:'Terre humide',
-   get description(){return bi('Les flaques freinent les joueurs et le ballon.','Puddles slow down players and the ball.')},home:'Les Sans-Frein de New Bell',color:'#cb543b',
+  {id:'douala',name:'Camp Sicogi',city:'Yopougon',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre humide',
+   get description(){return bi('Les flaques freinent les joueurs et le ballon.','Puddles slow down players and the ball.')},home:'Les Sans-Frein de Yopougon',color:'#cb543b',
    a:.34,b:1.9,rebound:.39,run:1,fence:0,post:'#b46b36',net:'#55d77f',soil:'#976347',light:'#ffdbb3',elevation:38,dusk:.16},
-  {id:'dschang',name:'Le marché A',city:'Dschang',get country(){return bi('Cameroun','Cameroon')},surface:'Herbe rase',
-   get description(){return bi('Un matin frais au bord du lac.','A cool morning by the lake.')},home:'Les Coupe-Brume',color:'#398763',
+  {id:'dschang',name:'Le Lac aux Caïmans',city:'Yamoussoukro',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Herbe rase',
+   get description(){return bi('Un matin frais au bord du lac.','A cool morning by the lake.')},home:'Les Caïmans de Yamoussoukro',color:'#398763',
    a:.33,b:1.8,rebound:.43,run:1,fence:0,post:'#fffad2',net:'#ffeeb5',soil:'#618344',light:'#f6f7ff',elevation:34,dusk:0},
-  {id:'kribi',name:'Chutes de la Lobé',city:'Kribi',get country(){return bi('Cameroun','Cameroon')},surface:'Sable',
-   get description(){return bi('Des courses plus lentes et un rebond court.','Players run slower and the ball barely bounces.')},home:'Les Talons de Sel',color:'#188ba9',
+  {id:'kribi',name:'La Plage de Bassam',city:'Grand-Bassam',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Sable',
+   get description(){return bi('Des courses plus lentes et un rebond court.','Players run slower and the ball barely bounces.')},home:'Les Cocotiers de Bassam',color:'#188ba9',
    a:.53,b:3.3,rebound:.23,run:.9,fence:0,post:'#dcab6c',net:'#d8f6ef',soil:'#dfad74',light:'#ffd091',elevation:27,dusk:.29},
   {id:'paris',name:'Dupleix',city:'Paris',country:'France',surface:'Bitume',
    get description(){return bi('Sous le métro aérien, le ballon fuse.','The ball flies under the elevated tracks.')},home:'Les Filous du Métro',color:'#388c97',
@@ -38,25 +38,25 @@ export const STADIUMS = [
   {id:'tokyo',name:'Ikebukuro',city:'Tokyo',get country(){return bi('Japon','Japan')},surface:'Gazon synthétique',
    get description(){return bi('Futsal sur le toit sous les néons.','Rooftop futsal under neon lights.')},home:'Yoru no Neko',color:'#d64996',
    a:.28,b:1.56,rebound:.49,run:1,fence:0,post:'#ffedf7',net:'#ffbadd',soil:'#176c74',light:'#fdbedf',elevation:33,dusk:.68},
-  {id:'chezln',name:'Chez LN',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Herbe rase',
-   get description(){return bi('Sur les hauteurs, devant l’atelier et sa terrasse.','On the hillside, below the studio terrace.')},
-   home:'Les Mboms du Bloc',color:'#078b84',
+  {id:'chezln',name:'Chez DJESS',city:'Cocody',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Herbe rase',
+   get description(){return bi('Sur les hauteurs, devant la maison-atelier et sa terrasse.','On the hillside, below the studio terrace.')},
+   home:'Les Flamboyants de Cocody',color:'#078b84',
    a:.29,b:1.52,rebound:.48,run:1,fence:0,post:'#54e3ce',net:'#fff3cb',soil:'#408456',light:'#ffd79b',elevation:36,dusk:.12},
-  {id:'quartier',name:'Le Terrain Rouge',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Terre battue',
+  {id:'quartier',name:'Le Terrain Rouge',city:'Adjamé',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre battue',
    get description(){return bi('Motos et chiens en bord de touche.','Motorcycles and dogs along the touchline.')},
-   home:'Inter',color:'#c05b30',
+   home:'Inter d’Adjamé',color:'#c05b30',
    a:.30,b:1.7,rebound:.46,run:1,fence:0,post:'#f3e3bf',net:'#c7ab86',soil:'#b35d38',light:'#ffe0b8',elevation:40,dusk:.08},
-  {id:'rose',name:'Rue des Flamboyants',city:'Yaoundé',get country(){return bi('Cameroun','Cameroon')},surface:'Terre ocre',
+  {id:'rose',name:'Rue des Flamboyants',city:'Treichville',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre ocre',
    get description(){return bi('Une cour bordée de fleurs et de galeries.','A courtyard framed by blossoms and verandas.')},
-   home:'Rose',color:'#b64a66',
+   home:'Les Roses de Treichville',color:'#b64a66',
    a:.32,b:1.64,rebound:.44,run:1,fence:0,post:'#fff2d9',net:'#e0b796',soil:'#b4644d',light:'#ffdcac',elevation:43,dusk:.16},
   {id:'dakar',name:'La Cour des Sables',city:'Dakar',get country(){return bi('Sénégal','Senegal')},surface:'Sable tassé',
    get description(){return bi('Le vent du large entre les pirogues.','A sea breeze between the fishing boats.')},
    home:'Les Sables de Dakar',color:'#bf812c',
    a:.41,b:1.84,rebound:.37,run:.97,fence:0,post:'#fff9e7',net:'#a97850',soil:'#cca35c',light:'#ffe5b0',elevation:47,dusk:.07},
-  {id:'abidjan',name:'Le Maquis',city:'Abidjan',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre fauve',
+  {id:'abidjan',name:'Le Maquis',city:'Marcory',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Terre fauve',
    get description(){return bi('Grillades et palmiers au bord de la lagune.','Grills and palms by the lagoon.')},
-   home:'Les Éclats d’Abidjan',color:'#825288',
+   home:'Les Éclats de la Lagune',color:'#825288',
    a:.31,b:1.74,rebound:.45,run:1,fence:0,post:'#f3dfbb',net:'#c9a17a',soil:'#a96638',light:'#ffdaa9',elevation:36,dusk:.19},
   {id:'atlas',name:'Parc de l’Atlas',city:'Casablanca',get country(){return bi('Maroc','Morocco')},surface:'Pelouse striée',
    get description(){return bi('Tribunes couvertes et mosaïques vertes.','Covered stands and green mosaics.')},
@@ -66,7 +66,7 @@ export const STADIUMS = [
 export type StadiumId=typeof STADIUMS[number]['id']
 export const isStreetPitch=(id:StadiumId)=>id==='quartier'||id==='rose'||id==='dakar'||id==='abidjan'
 export type Stadium=typeof STADIUMS[number]
-// L’ordre de STADIUMS sert au réseau. L’affiche initiale reste chez LN.
+// L’ordre de STADIUMS sert au réseau. L’affiche initiale reste chez DJESS.
 export const HOME_STADIUM=STADIUMS.find(s=>s.id==='chezln')!
 export const MINI_STADIUM=STADIUMS.find(s=>s.id==='quartier')!
 export function chooseHomeBackdrop(draw:number){

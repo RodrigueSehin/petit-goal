@@ -1,16 +1,16 @@
-# Les seize terrains de Petit Goal
+# Les seize terrains de Petit Poto
 
-[Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Goal. La [planche de repérage](quartier/README.md) présente son implantation.
+[Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Poto. La [planche de repérage](quartier/README.md) présente son implantation.
 
-[Chez LN](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente le nouvel atelier de Yaoundé. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
+[Chez DJESS](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente la maison-atelier de Cocody. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
 
 ## Quatre terrains de club
 
 | Terrain | Club résident | Surface | Étude visuelle |
 |---|---|---|---|
-| [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Yaoundé](rose/README.md) |
+| [Rue des Flamboyants](rose.md) | Rose | Terre ocre | [Treichville](rose/README.md) |
 | [La Cour des Sables](dakar.md) | Les Sables de Dakar | Sable tassé | [Dakar](dakar/README.md) |
-| [Le Maquis](abidjan.md) | Les Éclats d’Abidjan | Terre fauve | [Abidjan](abidjan/README.md) |
+| [Le Maquis](abidjan.md) | Les Éclats de la Lagune | Terre fauve | [Abidjan](abidjan/README.md) |
 | [Parc de l’Atlas](atlas.md) | Atlas Casablanca | Pelouse striée | [Casablanca](atlas/README.md) |
 
 Les trois premiers terrains gardent une allée derrière les supporters pour le passage d’un chien. À Casablanca, les gradins occupent le fond. Les quatre rues en contrechamp séparent les véhicules des piétons.
@@ -25,10 +25,10 @@ Les fiches présentent les choix visuels et sonores. Les planches associent troi
 
 | Fiche | Planche | Objets locaux | Accessoires partagés | Lots mobiles observés | Octets géométrie |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [Yaoundé](biyem.md) | [Biyem-Assi](biyem/) | 44 | 2 | 5 | 352 622 |
-| [Douala](douala.md) | [New Bell](douala/) | 48 | 5 | 8 | 1 086 286 |
-| [Dschang](dschang.md) | [Lac municipal](dschang/) | 48 | 4 | 5 | 1 138 288 |
-| [Kribi](kribi.md) | [Lobé](kribi/) | 45 | 1 | 5 | 1 201 016 |
+| [Abobo](biyem.md) | [Chez Tantie Adjoua](biyem/) | 44 | 2 | 5 | 352 622 |
+| [Yopougon](douala.md) | [Camp Sicogi](douala/) | 48 | 5 | 8 | 1 086 286 |
+| [Yamoussoukro](dschang.md) | [Lac aux Caïmans](dschang/) | 48 | 4 | 5 | 1 138 288 |
+| [Grand-Bassam](kribi.md) | [Plage de Bassam](kribi/) | 45 | 1 | 5 | 1 201 016 |
 | [Paris](paris.md) | [Dupleix](paris/) | 48 | 4 | 5 | 1 102 556 |
 | [Rio](rio.md) | [Cantagalo](rio/) | 42 | 4 | 6 | 882 048 |
 | [Naples](naples.md) | [Quartieri Spagnoli](naples/) | 45 | 8 | 6 | 978 042 |
@@ -50,6 +50,6 @@ Le code des générateurs est commun au chargement. Seule la ville sélectionné
 
 Une planche procédurale de 512 × 512 pixels porte les palmes, bouquets de feuilles, rameaux de pin et fougères. Les villes concernées chargent une seule planche à la fois. Elle occupe 1 Mio en RGBA avant les niveaux de détail de la texture. La découpe des feuilles utilise un seuil d’opacité, sans tri des transparences. Les cartes courbes des palmes partagent la même nervure entre trois segments.
 
-Les quatre flaques de New Bell gardent la zone de contact de la simulation. Les contours de limon varient autour de cette limite et les rides animées restent dans l’eau. Les contrôles parcourent les sommets des rides à six instants, vérifient la position des deux conducteurs dans leurs cabines et la répartition des cartes de feuillage sur les quatre brosses.
+Les quatre flaques de Yopougon gardent la zone de contact de la simulation. Les contours de limon varient autour de cette limite et les rides animées restent dans l’eau. Les contrôles parcourent les sommets des rides à six instants, vérifient la position des deux conducteurs dans leurs cabines et la répartition des cartes de feuillage sur les quatre brosses.
 
 Depuis la racine, lancer `node --experimental-strip-types --test tests/stadium.test.mjs tests/stades.test.mjs`. La vérification des secrets recherche les formes usuelles de clés et appels distants dans les modules des décors.

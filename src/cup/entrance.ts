@@ -34,7 +34,7 @@ export function busPath(t:number,side:number){
   return {x,travel:8.4-remaining,open:ease((t-park)/.45)}
 }
 
-// En Petit Goal, 2 et 5 descendent comme joueurs de champ. Les renforts
+// En Petit Poto, 2 et 5 descendent comme joueurs de champ. Les renforts
 // 6 et 7 de La Santé n’occupent donc aucun rang dans le cortège.
 export const entranceOrder={
   timed:[[0,1,6,2],[3,4,7,5]],

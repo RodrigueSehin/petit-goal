@@ -1,9 +1,9 @@
-# Les 44 spéciales de Petit Goal
+# Les 44 spéciales de Petit Poto
 
 ## Comment jouer
 
 - Maintenir **Tir** pendant 0,58 s. Zeca déclenche son pointu après 0,25 s. La recharge de **12 secondes** est partagée par toute l’équipe. Appuyer brièvement conserve l’action ordinaire.
-- En défense, maintenir **Tacle** avec Teddy pour glisser. Avec un autre défenseur, si le ballon adverse est dans le dernier tiers, la même commande prépare la parade du gardien lorsque son profil le permet.
+- En défense, maintenir **Tacle** avec Narcisse pour glisser. Avec un autre défenseur, si le ballon adverse est dans le dernier tiers, la même commande prépare la parade du gardien lorsque son profil le permet.
 - Avec Luz, préparer la reprise sur la passe puis attaquer un ballon à plus de 1,2 m près du but. Avec Darcy, viser le premier rebond. Une tentative hors de la fenêtre de contact ne dépense pas la recharge spéciale.
 - Les relances et la feinte de sortie se jouent quand le gardien a le ballon dans sa surface. Les parades nécessitent un gardien en poste dans La Santé. Pendant les tirs au but, les spéciales des deux équipes sont bloquées.
 
@@ -13,31 +13,31 @@ Les 16 équipes se partagent 11 répertoires. Chaque joueur conserve son prénom
 
 | Club | Attaque à trois | Premier joueur | Deuxième joueur | Gardien | Appui |
 |---|---|---|---|---|---|
-| Inter | Triangle du Bloc | Junior · Tonnerre | Gaëlle · Banane | Maël · Flèche | Achille · Relance fusée |
-| Rose | Bras de fer | Ornella · Canon | Landry · Feuille morte | Dany · Cloche | Estelle · Six mètres |
-| Les Sables de Dakar | Express de New Bell | Moussa · Nzolo | Awa · Boulè | Bamba · Sortie du Wouri | Fatou · Wash |
-| Les Éclats d’Abidjan | Marée haute | Aya · Chute de la Lobé | Koffi · Pagaie | Serge · Filet de pêcheur | Aminata · Marée |
+| Inter | Triangle de la Riviera | Seydou · Tonnerre | Fanta · Banane | Dramane · Flèche | Brahima · Relance fusée |
+| Les Roses de Treichville | Bras de fer | Salimata · Canon | Franck · Feuille morte | Noël · Cloche | Rokia · Six mètres |
+| Les Sables de Dakar | Express de Yopougon | Moussa · Tunnel | Awa · Ricochet | Bamba · Sortie de la Lagune | Fatou · Double crochet |
+| Les Éclats de la Lagune | Marée haute | Aya · Cascade de Man | Koffi · Pagaie | Serge · Filet de pêcheur | Aminata · Marée |
 | Atlas Casablanca | Vesuvio | Yassine · Tiraggiro | Salma · Cucchiaio | Amine · Rinvio a giro | Nora · Vicolo |
 
-### Les deux équipes de Biyem-Assi
+### Les deux équipes d’Abobo
 
-Dans La Santé, Yvan et Brice gardent les cages. Dans Petit Goal, ils jouent dans le champ à la place de Nono et Grâce. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Nono ou de Grâce sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
+Dans La Santé, Éloi et Mamadou gardent les cages. Dans Petit Poto, ils jouent dans le champ à la place de Ange et Affoué. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Ange ou de Affoué sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
 
-Nono et Grâce peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
+Ange et Affoué peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
 
 ## Au poste de gardien
 
 Pour essayer ces gestes avec le club de ton choix, ouvre **Entraînement → Pause → Exercices → Spéciales des gardiens**. Les onze leçons sont facultatives.
 
-Maintiens la commande indiquée **0,58 s**. L’entrée au clavier vaut aussi avec Espace. Sur manette, les boutons indiquent d’abord PlayStation puis Xbox. Les cinq actions avec possession partent après une prise. Pour les six parades, attends que l’adversaire entre dans ton dernier tiers. Si Teddy est sélectionné, passe d’abord sur un autre joueur pour lui laisser sa glissade.
+Maintiens la commande indiquée **0,58 s**. L’entrée au clavier vaut aussi avec Espace. Sur manette, les boutons indiquent d’abord PlayStation puis Xbox. Les cinq actions avec possession partent après une prise. Pour les six parades, attends que l’adversaire entre dans ton dernier tiers. Si Narcisse est sélectionné, passe d’abord sur un autre joueur pour lui laisser sa glissade.
 
 | Gardien et spéciale | Quand et pourquoi | Clavier | Manette | Téléphone | Contre |
 |---|---|---|---|---|---|
-| Yvan · **Flèche** | Viser un partenaire. Passe tendue dans la course du partenaire. | K | Cercle / B | Dégager | Passer devant le receveur |
-| Brice · **Cloche** | Appel vers l’avant. Passe aérienne qui franchit le premier rideau. | K | Cercle / B | Dégager | Anticiper la retombée |
-| Thierry · **Sortie du Wouri** | Porteur dans la surface. Sortie de quatre mètres pour se coucher sur le ballon. | K | Cercle / B | Tacle | Piquer au-dessus |
-| Armel · **Grande envergure** | Avant une frappe haute. Bras déployés, portée augmentée de 25 % pendant 1,5 s. | K | Cercle / B | Tacle | Tirer au ras du sol |
-| Cédric · **Filet de pêcheur** | Avant la frappe. Bloque sans relâcher chaque tir à sa portée pendant 3 s. | K | Cercle / B | Tacle | Viser hors de portée |
+| Éloi · **Flèche** | Viser un partenaire. Passe tendue dans la course du partenaire. | K | Cercle / B | Dégager | Passer devant le receveur |
+| Mamadou · **Cloche** | Appel vers l’avant. Passe aérienne qui franchit le premier rideau. | K | Cercle / B | Dégager | Anticiper la retombée |
+| Hervé · **Sortie de la Lagune** | Porteur dans la surface. Sortie de quatre mètres pour se coucher sur le ballon. | K | Cercle / B | Tacle | Piquer au-dessus |
+| Yacouba · **Grande envergure** | Avant une frappe haute. Bras déployés, portée augmentée de 25 % pendant 1,5 s. | K | Cercle / B | Tacle | Tirer au ras du sol |
+| Aristide · **Filet de pêcheur** | Avant la frappe. Bloque sans relâcher chaque tir à sa portée pendant 3 s. | K | Cercle / B | Tacle | Viser hors de portée |
 | Ziad · **Main ferme** | Ballon aérien. Dégage du poing un tir aérien à portée. | K | Cercle / B | Tacle | Jouer à terre |
 | Cauê · **Ímã** | Avant une frappe dans l’axe. Attire les tirs proches vers ses gants pendant 3 s. | K | Cercle / B | Tacle | Frapper fort au second poteau |
 | Mati · **Salida** | Pression sur le gardien. Dans sa surface, évite le premier attaquant au pressing. | K | Cercle / B | Dégager | Envoyer un second presseur |
@@ -53,50 +53,50 @@ Le [catalogue](../src/specials/catalog.ts) centralise les noms et les six axes. 
 
 Les vitesses de référence sont en m/s. La portée, la distance de passe et la position du joueur peuvent modifier la valeur réelle. Le facteur de dispersion multiplie le coefficient de tir spécial de 0,54. La courbe des gestes récents est un décalage latéral en mètres avant adaptation à la distance. Les tirs historiques indiquent une accélération latérale maximale. La durée des gestes sans frappe désigne la fenêtre active. Chaque résultat porte sur 300 essais du type indiqué. Un tiret signale une action vérifiée en situation sans pourcentage comparable.
 
-### Les Mboms du Bloc · Yaoundé
+### Les Flamboyants de Cocody · Cocody
 
 | Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
 | --- | --- | --- | --- | --- | --- | --- |
-| LN · **Tonnerre** | Frappe puissante à effet latéral. Profil forte accélération. | Ballon au pied · Fermer le côté fort | Épaule en avant · éclair #FFCE46 | tonnerre | 24,8 m/s · 12 m/s² de courbe · dispersion ×1 | 228 buts |
-| Aïcha · **Banane** | Enroulé ample qui contourne le défenseur. Profil courbe précoce. | Couloir intérieur · Bloquer le pied gauche | Intérieur grand ouvert · ruban #5FFFD6 | sifflement montant | 20,1 m/s · 38 m/s² de courbe · dispersion ×1 | 180 buts |
-| Yvan · **Flèche** | Passe tendue dans la course du partenaire. Profil ras et tendu. | Viser un partenaire · Passer devant le receveur | Fouetté au sol · chevrons #73BEFF | claquement sec | 13,2 à 26 m/s | 272 passes |
-| Nono · **Relance fusée** | Dans ta surface, passe rase au joueur libre. Plus haut, tir rasant. Profil fusée de dégagement. | Dans sa propre surface · Marquer le partenaire libre | Balancier bas · sillage #F6FAFF | souffle | 26 m/s en relance, 27,8 en tir | 265 passes |
+| Kouadio · **Tonnerre** | Frappe puissante à effet latéral. Profil forte accélération. | Ballon au pied · Fermer le côté fort | Épaule en avant · éclair #FFCE46 | tonnerre | 24,8 m/s · 12 m/s² de courbe · dispersion ×1 | 228 buts |
+| Aïssata · **Banane** | Enroulé ample qui contourne le défenseur. Profil courbe précoce. | Couloir intérieur · Bloquer le pied gauche | Intérieur grand ouvert · ruban #5FFFD6 | sifflement montant | 20,1 m/s · 38 m/s² de courbe · dispersion ×1 | 180 buts |
+| Éloi · **Flèche** | Passe tendue dans la course du partenaire. Profil ras et tendu. | Viser un partenaire · Passer devant le receveur | Fouetté au sol · chevrons #73BEFF | claquement sec | 13,2 à 26 m/s | 272 passes |
+| Ange · **Relance fusée** | Dans ta surface, passe rase au joueur libre. Plus haut, tir rasant. Profil fusée de dégagement. | Dans sa propre surface · Marquer le partenaire libre | Balancier bas · sillage #F6FAFF | souffle | 26 m/s en relance, 27,8 en tir | 265 passes |
 
-### Les Têtus du Carrefour · Yaoundé
-
-| Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
-| --- | --- | --- | --- | --- | --- | --- |
-| Loïc · **Canon** | Frappe droite très rapide à mi-hauteur. Profil tendu rectiligne. | Axe dégagé · Rester sur la ligne | Coup de pied bloqué · ondes #FF794A | détonation | 29,5 m/s · dispersion ×1 | 243 buts |
-| Mélissa · **Feuille morte** | Le ballon monte puis plonge sous la barre. Profil plongée à mi-vol. | Espace devant soi · Attendre la descente | Buste en retrait · pétales #FF7EBD | froissement | 18,7 m/s · dispersion ×1 | 211 buts |
-| Brice · **Cloche** | Passe aérienne qui franchit le premier rideau. Profil lob haut et long. | Appel vers l’avant · Anticiper la retombée | Louche du cou-de-pied · anneaux #C79DFF | cloche | Vitesse calculée | 300 passes |
-| Grâce · **Six mètres** | Dans ta surface, dégagement avec rebond long. Plus haut, enroulé inversé. Profil rebond de dégagement. | Depuis sa propre surface · Reculer au second rebond | Pied qui traverse · poussière #D99B50 | double rebond | 23,6 m/s · -42 m/s² de courbe | 273 passes |
-
-### Les Sans-Frein de New Bell · Douala
+### Les Têtus d’Abobo · Abobo
 
 | Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
 | --- | --- | --- | --- | --- | --- | --- |
-| Eboa · **Nzolo** | Petit pont vers un partenaire à travers un défenseur proche. Profil tunnel au sol. | Défenseur de face à moins de 3 m · Se décaler de profil | Cheville fermée · crevette #FF846B | claque humide | 16,2 m/s | 295 passes |
-| Naomi · **Boulè** | Rebond devant le gardien, puis le ballon accélère. Profil accélération au premier rebond. | Tir rasant · Avancer avant le rebond | Talons levés · gerbe #51D7FF | plouf sourd | 19,5 m/s · dispersion ×1 | 190 buts |
-| Thierry · **Sortie du Wouri** | Sortie de quatre mètres pour se coucher sur le ballon. Profil jaillissement sur 4 m. | Porteur dans la surface · Piquer au-dessus | Plongeon avant · vague #38588C | vague profonde | 8 m/s · 0,56 s | 152 arrêts |
-| Willy · **Wash** | Double crochet qui emporte un tacleur lancé. Profil deux temps latéraux. | Face à un tacleur · Temporiser | Épaules à contretemps · griffures #DC8853 | crissement | 5,75 m/s · 0,72 s | 251 duels |
+| Konan · **Canon** | Frappe droite très rapide à mi-hauteur. Profil tendu rectiligne. | Axe dégagé · Rester sur la ligne | Coup de pied bloqué · ondes #FF794A | détonation | 29,5 m/s · dispersion ×1 | 243 buts |
+| Amenan · **Feuille morte** | Le ballon monte puis plonge sous la barre. Profil plongée à mi-vol. | Espace devant soi · Attendre la descente | Buste en retrait · pétales #FF7EBD | froissement | 18,7 m/s · dispersion ×1 | 211 buts |
+| Mamadou · **Cloche** | Passe aérienne qui franchit le premier rideau. Profil lob haut et long. | Appel vers l’avant · Anticiper la retombée | Louche du cou-de-pied · anneaux #C79DFF | cloche | Vitesse calculée | 300 passes |
+| Affoué · **Six mètres** | Dans ta surface, dégagement avec rebond long. Plus haut, enroulé inversé. Profil rebond de dégagement. | Depuis sa propre surface · Reculer au second rebond | Pied qui traverse · poussière #D99B50 | double rebond | 23,6 m/s · -42 m/s² de courbe | 273 passes |
 
-### Les Coupe-Brume · Dschang
-
-| Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
-| --- | --- | --- | --- | --- | --- | --- |
-| Joël · **Brume** | Frappe flottante qui vacille deux fois en vol. Profil sans rotation. | Axe ouvert · Se rapprocher du tireur | Cou-de-pied raide · brume #88C7B4 | vent vif | 16,1 m/s · 0,4 m de courbe · dispersion ×1 | 194 buts |
-| Prisca · **Pomme de pin** | Petit lob par-dessus le premier défenseur. Profil piqué court. | Partenaire à 6–10 m · Suivre le receveur | Pointe sous le ballon · pomme #995635 | toc de bois | Vitesse calculée | 296 passes |
-| Armel · **Grande envergure** | Bras déployés, portée augmentée de 25 % pendant 1,5 s. Profil déploiement des bras. | Avant une frappe haute · Tirer au ras du sol | Deux bras en croix · pin #26734A | bruissement | Sur place · 1,5 s | 162 arrêts |
-| Teddy · **Racine** | Glissade de côté, portée augmentée de 40 %. Un adversaire de dos protège son ballon. Profil allonge latérale. | Sans ballon, à hauteur du porteur · Protéger de dos | Jambe tendue de côté · racines #BE532F | craquement | 6,8 m/s · 0,72 s | — |
-
-### Les Talons de Sel · Kribi
+### Les Sans-Frein de Yopougon · Yopougon
 
 | Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
 | --- | --- | --- | --- | --- | --- | --- |
-| Manou · **Chute de la Lobé** | Monte au-dessus de la barre et plonge dans les cinq derniers mètres. Profil plongée tardive. | Frappe à distance · Couper avant la montée | Fouetté vertical · cascade #D9F9FF | chute d’eau | 22 m/s · dispersion ×1 | 224 buts |
-| Nadia · **Pagaie** | Longue transversale arquée vers l’aile opposée. Profil large arc transversal. | Partenaire côté opposé · Couvrir l’aile | Balayage horizontal · sillage courbe #00EBCC | coup de pagaie | 19 m/s · 1,6 m de courbe | 289 passes |
-| Cédric · **Filet de pêcheur** | Bloque sans relâcher chaque tir à sa portée pendant 3 s. Profil capture immédiate. | Avant la frappe · Viser hors de portée | Poignets serrés · maille #E9B520 | corde pincée | Sur place · 3 s | 141 arrêts |
-| Boris · **Marée** | Trois vagues d’accélération successives. Profil trois poussées. | Couloir libre · Intervenir entre les vagues | Trois foulées explosives · houle #009E92 | ressac | 7,8 m/s · 1,05 s | 262 duels |
+| Kouassi · **Tunnel** | Petit pont vers un partenaire à travers un défenseur proche. Profil tunnel au sol. | Défenseur de face à moins de 3 m · Se décaler de profil | Cheville fermée · crevette #FF846B | claque humide | 16,2 m/s | 295 passes |
+| Mariam · **Ricochet** | Rebond devant le gardien, puis le ballon accélère. Profil accélération au premier rebond. | Tir rasant · Avancer avant le rebond | Talons levés · gerbe #51D7FF | plouf sourd | 19,5 m/s · dispersion ×1 | 190 buts |
+| Hervé · **Sortie de la Lagune** | Sortie de quatre mètres pour se coucher sur le ballon. Profil jaillissement sur 4 m. | Porteur dans la surface · Piquer au-dessus | Plongeon avant · vague #38588C | vague profonde | 8 m/s · 0,56 s | 152 arrêts |
+| Lassina · **Double crochet** | Double crochet qui emporte un tacleur lancé. Profil deux temps latéraux. | Face à un tacleur · Temporiser | Épaules à contretemps · griffures #DC8853 | crissement | 5,75 m/s · 0,72 s | 251 duels |
+
+### Les Caïmans de Yamoussoukro · Yamoussoukro
+
+| Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kouamé · **Brume** | Frappe flottante qui vacille deux fois en vol. Profil sans rotation. | Axe ouvert · Se rapprocher du tireur | Cou-de-pied raide · brume #88C7B4 | vent vif | 16,1 m/s · 0,4 m de courbe · dispersion ×1 | 194 buts |
+| Akissi · **Noix de coco** | Petit lob par-dessus le premier défenseur. Profil piqué court. | Partenaire à 6–10 m · Suivre le receveur | Pointe sous le ballon · pomme #995635 | toc de bois | Vitesse calculée | 296 passes |
+| Yacouba · **Grande envergure** | Bras déployés, portée augmentée de 25 % pendant 1,5 s. Profil déploiement des bras. | Avant une frappe haute · Tirer au ras du sol | Deux bras en croix · pin #26734A | bruissement | Sur place · 1,5 s | 162 arrêts |
+| Narcisse · **Racine** | Glissade de côté, portée augmentée de 40 %. Un adversaire de dos protège son ballon. Profil allonge latérale. | Sans ballon, à hauteur du porteur · Protéger de dos | Jambe tendue de côté · racines #BE532F | craquement | 6,8 m/s · 0,72 s | — |
+
+### Les Cocotiers de Bassam · Grand-Bassam
+
+| Joueur et geste | Effet et profil | Situation et contre | Préparation et marque | Son | Réglages | Réussites |
+| --- | --- | --- | --- | --- | --- | --- |
+| Désiré · **Cascade de Man** | Monte au-dessus de la barre et plonge dans les cinq derniers mètres. Profil plongée tardive. | Frappe à distance · Couper avant la montée | Fouetté vertical · cascade #D9F9FF | chute d’eau | 22 m/s · dispersion ×1 | 224 buts |
+| Nadège · **Pagaie** | Longue transversale arquée vers l’aile opposée. Profil large arc transversal. | Partenaire côté opposé · Couvrir l’aile | Balayage horizontal · sillage courbe #00EBCC | coup de pagaie | 19 m/s · 1,6 m de courbe | 289 passes |
+| Aristide · **Filet de pêcheur** | Bloque sans relâcher chaque tir à sa portée pendant 3 s. Profil capture immédiate. | Avant la frappe · Viser hors de portée | Poignets serrés · maille #E9B520 | corde pincée | Sur place · 3 s | 141 arrêts |
+| Ibrahim · **Marée** | Trois vagues d’accélération successives. Profil trois poussées. | Couloir libre · Intervenir entre les vagues | Trois foulées explosives · houle #009E92 | ressac | 7,8 m/s · 1,05 s | 262 duels |
 
 ### Les Filous du Métro · Paris
 
@@ -171,13 +171,13 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
 | --- | --- | --- | --- | --- | --- |
-| LN · **Tonnerre** | éclair brisé | 0,62 × 2,4 m, droit | éclairs | deux éclairs de côté tous les 0,9 m | éclair `thunder` |
-| Aïcha · **Banane** | ruban vrillé | 0,5 × 2,5 m, sinueux | croissants | un croissant tous les 0,8 m | ruban `bend` |
-| Loïc · **Canon** | bande pleine | 0,7 × 2,2 m, droit | ondes de choc | une onde en travers tous les 1,5 m | ondes `drive` |
-| Mélissa · **Feuille morte** | tige à pétales | 0,6 × 2,2 m, sinueux | pétales | un pétale qui tombe tous les 0,55 m | pétales `dip` |
-| Naomi · **Boulè** | pointillés | 0,52 × 2 m, droit | gouttes | une goutte tous les 0,7 m, gerbe à chaque rebond | gerbe `skip` |
-| Joël · **Brume** | nuage festonné | 0,62 × 2,3 m, sinueux | bouffées | une bouffée lente tous les 0,75 m | brume `float` |
-| Manou · **Chute de la Lobé** | chapelet de gouttes | 0,6 × 2,3 m, droit | traits de pluie | trois traits verticaux tous les 0,4 m | cascade `fall` |
+| Kouadio · **Tonnerre** | éclair brisé | 0,62 × 2,4 m, droit | éclairs | deux éclairs de côté tous les 0,9 m | éclair `thunder` |
+| Aïssata · **Banane** | ruban vrillé | 0,5 × 2,5 m, sinueux | croissants | un croissant tous les 0,8 m | ruban `bend` |
+| Konan · **Canon** | bande pleine | 0,7 × 2,2 m, droit | ondes de choc | une onde en travers tous les 1,5 m | ondes `drive` |
+| Amenan · **Feuille morte** | tige à pétales | 0,6 × 2,2 m, sinueux | pétales | un pétale qui tombe tous les 0,55 m | pétales `dip` |
+| Mariam · **Ricochet** | pointillés | 0,52 × 2 m, droit | gouttes | une goutte tous les 0,7 m, gerbe à chaque rebond | gerbe `skip` |
+| Kouamé · **Brume** | nuage festonné | 0,62 × 2,3 m, sinueux | bouffées | une bouffée lente tous les 0,75 m | brume `float` |
+| Désiré · **Cascade de Man** | chapelet de gouttes | 0,6 × 2,3 m, droit | traits de pluie | trois traits verticaux tous les 0,4 m | cascade `fall` |
 | Issa · **Lucarne** | cadres carrés | 0,46 × 2 m, droit | viseurs | un viseur debout tous les 1,2 m | carré `top` |
 | Zeca · **Bico** | tiret-point | 0,44 × 1,5 m, droit | étincelles | une étincelle tous les 0,5 m, sillage court | étincelle `toe` |
 | Tano · **Rabona** | croix enchaînées | 0,46 × 2,2 m, droit | croix croisées | deux croix qui se croisent tous les 0,9 m | croix `cross` |
@@ -191,11 +191,11 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
 | --- | --- | --- | --- | --- | --- |
-| Nono · **Relance fusée** | filet fin | 0,72 × 2,5 m, droit | poussière | une bouffée au ras du sol tous les 0,7 m | sillage `skid` |
-| Grâce · **Six mètres** | zigzag | 0,58 × 2,2 m, droit | grains | deux grains qui rebondissent tous les 0,6 m | poussière `clear` |
-| Eboa · **Nzolo** | tiret-point | 0,46 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
-| Prisca · **Pomme de pin** | écailles | 0,5 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
-| Nadia · **Pagaie** | vague en S | 0,56 × 2,5 m, sinueux | coups de pagaie | une onde au sol tous les 1,3 m, un côté puis l’autre | sillage courbe `switch` |
+| Ange · **Relance fusée** | filet fin | 0,72 × 2,5 m, droit | poussière | une bouffée au ras du sol tous les 0,7 m | sillage `skid` |
+| Affoué · **Six mètres** | zigzag | 0,58 × 2,2 m, droit | grains | deux grains qui rebondissent tous les 0,6 m | poussière `clear` |
+| Kouassi · **Tunnel** | tiret-point | 0,46 × 1,8 m, droit | chevrons au sol | un chevron au sol tous les 0,6 m | crevette `thread` |
+| Akissi · **Noix de coco** | écailles | 0,5 × 2 m, droit | aiguilles | une aiguille qui tombe tous les 0,6 m | pomme `chip` |
+| Nadège · **Pagaie** | vague en S | 0,56 × 2,5 m, sinueux | coups de pagaie | une onde au sol tous les 1,3 m, un côté puis l’autre | sillage courbe `switch` |
 | Cléo · **Ligne 6** | rails | 0,66 × 2,4 m, droit | stations | un point fixe tous les mètres | rails `stop` |
 | Bia · **Tabelinha** | chevrons | 0,46 × 2 m, droit | flèches de retour | une flèche vers l’arrière tous les 0,8 m | flèches croisées `wall` |
 | Elio · **Vicolo** | corde à linge | 0,5 × 2,2 m, à peine ondulé | bouts de linge | un carré de linge tous les 0,6 m | linge `blind` |
@@ -206,9 +206,9 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Joueur et geste | Ruban | Silhouette | Semis | Rythme | Marque |
 | --- | --- | --- | --- | --- | --- |
-| Willy · **Wash** | griffures | 0,72 × 1,8 m, droit | coups de griffe | une griffe au sol tous les 0,45 m | griffures `cut` |
-| Teddy · **Racine** | racines | 0,75 × 2,2 m, droit | mottes | deux mottes tous les 0,3 m | racines `slide` |
-| Boris · **Marée** | vague en S | 0,66 × 2,2 m, sinueux | embruns | un embrun tous les 0,4 m | houle `waves` |
+| Lassina · **Double crochet** | griffures | 0,72 × 1,8 m, droit | coups de griffe | une griffe au sol tous les 0,45 m | griffures `cut` |
+| Narcisse · **Racine** | racines | 0,75 × 2,2 m, droit | mottes | deux mottes tous les 0,3 m | racines `slide` |
+| Ibrahim · **Marée** | vague en S | 0,66 × 2,2 m, sinueux | embruns | un embrun tous les 0,4 m | houle `waves` |
 | Sacha · **Roulette** | bande pleine | 0,44 × 2,4 m, droit | cercles | ruban en cercle, un rond tous les 0,5 m | cercle `turn` |
 | Nilton · **Elástico** | zigzag | 0,62 × 1,8 m, droit | spires | une spire au sol tous les 0,5 m | élastique `flip` |
 | Dante · **Gambeta** | pointillés | 0,5 × 1,8 m, droit | empreintes | une empreinte tous les 0,34 m, gauche puis droite | empreintes `zig` |
@@ -219,11 +219,11 @@ Chaque signature garde sa couleur, son nom et sa marque du [catalogue](../src/sp
 
 | Gardien et geste | Forme | Où | Rythme | Marque |
 | --- | --- | --- | --- | --- |
-| Yvan · **Flèche** | balises en chevron | au sol, sous le ballon | une balise au sol tous les 1,1 m | chevrons `lead` |
-| Brice · **Cloche** | balises en anneau | au sol, sous le ballon | un anneau au sol tous les 2,2 m, plus grand quand le ballon est haut | anneaux `bell` |
-| Thierry · **Sortie du Wouri** | fronts de vague | au sol, devant lui | un front de vague tous les 0,5 m de sortie | vague `rush` |
-| Armel · **Grande envergure** | deux ailes | debout, de part et d’autre des épaules | deux ailes ouvertes, tenues 1,5 s | pin `reach` |
-| Cédric · **Filet de pêcheur** | nappe de mailles | debout, derrière lui | une nappe tendue, tenue 3 s | maille `grip` |
+| Éloi · **Flèche** | balises en chevron | au sol, sous le ballon | une balise au sol tous les 1,1 m | chevrons `lead` |
+| Mamadou · **Cloche** | balises en anneau | au sol, sous le ballon | un anneau au sol tous les 2,2 m, plus grand quand le ballon est haut | anneaux `bell` |
+| Hervé · **Sortie de la Lagune** | fronts de vague | au sol, devant lui | un front de vague tous les 0,5 m de sortie | vague `rush` |
+| Yacouba · **Grande envergure** | deux ailes | debout, de part et d’autre des épaules | deux ailes ouvertes, tenues 1,5 s | pin `reach` |
+| Aristide · **Filet de pêcheur** | nappe de mailles | debout, derrière lui | une nappe tendue, tenue 3 s | maille `grip` |
 | Ziad · **Main ferme** | pan de mur | debout, derrière lui | un mur de briques, tenu 2 s | étoile `punch` |
 | Cauê · **Ímã** | aimants | au sol, devant la cage | deux aimants qui reviennent aux gants, cinq temps | halo vert `magnet` |
 | Mati · **Salida** | ronds de leurre | au sol, à sa place de départ | la marque reste sur place, un rond tous les 0,5 m de feinte | halo ciel `fake` |
@@ -241,8 +241,8 @@ Le code d’un vol de spéciale ne tourne qu’une seconde toutes les douze : la
 
 ## Simulation et présentation
 
-- [Match](../src/match.ts) décide des contacts, des actions, de la recharge et de la dispersion sur la graine du match. [Flight](../src/specials/flight.ts) calcule les vols et les rebonds au pas de 1/120 s. L’effet latéral est approché par une courbe dont les différences successives corrigent la vitesse. Brume produit deux oscillations par vol. La plongée de Manou retire 1,5 m sur les derniers mètres. Le rebond de Boulè augmente la vitesse horizontale de 23 %. Ces profils servent le jeu d’arcade et ne simulent pas tous les effets aérodynamiques d’un ballon réel.
-- [Play](../src/specials/play.ts) pilote la conduite et les décalages au pied. Une perte de balle arrête la conduite spéciale. Les dérobades consomment leur première esquive. Le tacle de Teddy garde le contrôle des fautes.
+- [Match](../src/match.ts) décide des contacts, des actions, de la recharge et de la dispersion sur la graine du match. [Flight](../src/specials/flight.ts) calcule les vols et les rebonds au pas de 1/120 s. L’effet latéral est approché par une courbe dont les différences successives corrigent la vitesse. Brume produit deux oscillations par vol. La plongée de Désiré retire 1,5 m sur les derniers mètres. Le rebond de Ricochet augmente la vitesse horizontale de 23 %. Ces profils servent le jeu d’arcade et ne simulent pas tous les effets aérodynamiques d’un ballon réel.
+- [Play](../src/specials/play.ts) pilote la conduite et les décalages au pied. Une perte de balle arrête la conduite spéciale. Les dérobades consomment leur première esquive. Le tacle de Narcisse garde le contrôle des fautes.
 - [Gesture](../src/specials/gesture.ts) module le squelette par profil pendant la préparation et le geste. Le retourné est une pose animée sur le squelette existant. Il reste à affiner avec une prise de mouvement complète. [Mark](../src/specials/mark.ts) porte les 44 tracés des marques. Leur dessin, le sillage et le resserrement du champ de 2,3 % appartiennent au système d’effets, décrit dans la section [Effets](#effets). [Rays](../src/specials/rays.ts) ne garde que la condition de vol et le compteur du lien de mesure. « Réduire les effets » coupe le resserrement, l’arrêt sur image et la secousse. Les particules et le sillage restent.
 - [Sound](../src/specials/sound.ts) prépare une montée synthétique par profil dès 18 % de charge, via le bus d’effets existant. La spéciale réussie peut déclencher une réaction des [tribunes](sons.md). Les joueurs ne prononcent aucune réplique.
 - L’ordinateur prépare les nouvelles frappes et actions offensives au moment choisi. Les réflexes défensifs et les anciennes actions de l’ordinateur gardent leur chronologie et peuvent donner moins de préavis. Les deux postes de l’hôte utilisent leur propre charge. [Visual](../src/specials/visual.ts) estime le geste actif sur l’invité à partir de la recharge transmise au vingtième de seconde. Un octet déjà réservé envoie aussi le joueur qui arme et la progression de sa charge. En coopération, la préparation de l’IA est prioritaire si les deux commencent ensemble.

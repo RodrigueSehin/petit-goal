@@ -12,7 +12,7 @@ let html=read('index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>/g,'')
   .replace('</head>', '<link rel="icon" href="data:image/svg+xml;base64,'+read('favicon.svg','base64')+'"></head>')
 const files={}
-files['chez-ln.webp']=read('chez-ln.webp','base64')
+files['chez-djess.webp']=read('chez-djess.webp','base64')
 // Les anciennes scènes et les fonds de pause de réserve restent hors du jeu.
 for(const name of ['motion.glb','town.glb','anims.glb']){
   const id='models/'+name
@@ -36,5 +36,5 @@ const licenses=list('licenses').map(f=>read('licenses/'+f)).join('\n\n').replace
 html=html.replace('</body>',()=>'<template id="licenses"><pre>'+licenses+'</pre></template></body>')
 if(!html.includes('window.__pg')||html.includes('src="./')||html.includes('href="./')) throw new Error('Dépendances non intégrées')
 mkdirSync(output,{recursive:true})
-writeFileSync(join(output,'Petit-Goal.html'),html)
+writeFileSync(join(output,'Petit-Poto.html'),html)
 console.log('Version autonome prête, '+(Buffer.byteLength(html)/1e6).toFixed(2)+' Mo')

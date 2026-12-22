@@ -13,6 +13,6 @@ Chaque titre ouvre la fiche de la photographie sur Wikimedia Commons. Les aperç
 
 ![Vue nord du terrain et palette de travail](masses.svg)
 
-La référence sportive guide les proportions de la tribune. Les détails de zellige et les arcades des Habous inspirent un motif géométrique original. Le parc est une enceinte fictive dont les gradins et la toiture sont adaptés à la caméra de Petit Goal.
+La référence sportive guide les proportions de la tribune. Les détails de zellige et les arcades des Habous inspirent un motif géométrique original. Le parc est une enceinte fictive dont les gradins et la toiture sont adaptés à la caméra de Petit Poto.
 
 [Fiche du terrain et trajets](../atlas.md)

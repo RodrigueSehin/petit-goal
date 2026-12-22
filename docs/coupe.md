@@ -1,13 +1,13 @@
-# Coupe des Quartiers
+# Coupe TCHIN-TCHIN
 
-Depuis l’accueil, ouvre **Coupe des Quartiers**, choisis ton club et la difficulté, puis lance le **Tirage au sort**. Les flèches ou le stick parcourent les boutons. Valide avec Entrée, la croix sur PlayStation ou A sur Xbox. Sur téléphone, touche directement les écussons. Le bouton **Hasard** choisit aussi ton équipe.
+Depuis l’accueil, ouvre **Coupe TCHIN-TCHIN**, choisis ton club et la difficulté, puis lance le **Tirage au sort**. Les flèches ou le stick parcourent les boutons. Valide avec Entrée, la croix sur PlayStation ou A sur Xbox. Sur téléphone, touche directement les écussons. Le bouton **Hasard** choisit aussi ton équipe.
 
 ## Les règles de la coupe
 
 Avant le tirage, ouvre **Réglages de la coupe** avec l’engrenage à côté de **Palmarès**. Choisis ton mode de jeu.
 
 - **La Santé** démarre avec trois joueurs de champ et un gardien par équipe. La partie dure trois minutes par défaut.
-- **Petit Goal** se joue à trois contre trois, sans gardien dans le jeu courant. Par défaut, la rencontre s’arrête dès qu’une équipe marque son troisième but ou lorsque les trois minutes sont écoulées.
+- **Petit Poto** se joue à trois contre trois, sans gardien dans le jeu courant. Par défaut, la rencontre s’arrête dès qu’une équipe marque son troisième but ou lorsque les trois minutes sont écoulées.
 
 Tu peux régler la durée totale de 1 min 30 à 8 min par tranches de 30 secondes. Active **Mi-temps** pour partager cette durée en deux périodes et changer de camp. Le réglage **Buts pour gagner** te permet de fixer une cible de 2 à 10 buts. Dès qu’une équipe l’atteint, elle gagne. En désactivant le chrono, tu gardes une cible de buts et le match se joue d’une traite.
 
@@ -51,7 +51,7 @@ Dans le stade de la finale, les coéquipiers rejoignent le capitaine. Il soulèv
 ## Fabrication et contrôles
 
 - [Le tirage et les résultats](../src/cup/competition.ts) utilisent des identifiants de clubs et de terrains. Le jeu vérifie la cohérence des équipes, des matchs et du vainqueur à la lecture de la sauvegarde. Les [statistiques de match](../src/ui/report.ts) comptabilisent tous les buts et toutes les passes décisives indépendamment des six temps forts affichés.
-- [L’écran de coupe](../src/cup/desk.ts) utilise les écussons du jeu et le [décor de quartier](../src/cup/hills.svg). Les indications de l’interface suivent la langue du navigateur ou le choix des réglages. Les cris du public gardent leur langue.
+- [L’écran de coupe](../src/cup/desk.ts) utilise les écussons du jeu et le [décor de quartier](../src/cup/hills.svg). Les indications de l’interface suivent la langue choisie dans les réglages (français par défaut). Les cris du public gardent leur langue.
 - [L’avant-match](../src/cup/intro.ts) suit une [chronologie indépendante du match](../src/cup/entrance.ts). Les [autocars](../src/cup/coach.ts), les [joueurs](../src/cup/procession.ts) et le [podium](../src/cup/forecourt.ts) sont animés dans la scène du stade. Le décor temporaire disparaît avant le décompte, même si le joueur passe la séquence.
 - [La scène de remise](../src/cup/ceremony.ts) anime les joueurs et les rubans dans PlayCanvas. Les bras du capitaine suivent les prises du socle. [La photo](../src/cup/victory.ts) est capturée juste après le rendu WebGL, puis légendée localement. Aucun service externe ne reçoit la photo.
 - [Le script du trophée](../art/cup/trophy.py) utilise Blender 5.3 et les outils WebP `cwebp` et `img2webp`. Depuis la racine, `blender --background --factory-startup --python-exit-code 1 --python art/cup/trophy.py` régénère le modèle glTF et les deux images dans `public/cup`. Ajoute `-- --blend /chemin/Coupe.blend` pour générer le fichier éditable. Le menu charge l’animation à l’ouverture de la coupe. Le jeu prépare le modèle dès la finale. La version autonome embarque les trois fichiers.

@@ -344,7 +344,7 @@ test('ecran.ts : le bandeau de but suit le temps du jeu et n’écrit que lorsqu
   m.rush={team:0,club:0,source:0,relay:1,finisher:6,stage:0,since:m.playTick}
   annonceEquipe(m)
   assert.ok(!box.hidden);assert.equal(box.dataset.fx,'entre')
-  assert.equal(box.firstElementChild.textContent,'Triangle du Bloc')
+  assert.equal(box.firstElementChild.textContent,'Triangle de la Riviera')
   assert.ok(box.props.get('--edgeColor')&&box.props.get('--flash'))
   avant=ecrits.n
   for(let i=0;i<200;i++)annonceEquipe(m)

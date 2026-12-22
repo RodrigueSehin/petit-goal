@@ -53,12 +53,12 @@ export class MatchSettings{
       arrow(-1,bi('Réduire','Decrease')+' · '+title)+'<output aria-live="polite"></output>'+arrow(1,bi('Augmenter','Increase')+' · '+title)+'</div></div>'
     const toggle=(id:string,title:string)=>'<button class="msRow msToggle" role="switch" id="'+id+'"><span><b>'+title+'</b><small></small></span><i aria-hidden="true"></i></button>'
     this.dialog.innerHTML=`
-      <div class="msHead"><div><small>${cup?bi('Coupe des quartiers','Neighbourhood Cup'):'Petit Goal'}</small>
+      <div class="msHead"><div><small>${cup?bi('Coupe TCHIN-TCHIN','TCHIN-TCHIN Cup'):'Petit Poto'}</small>
       <h2 id="msTitle">${bi('Règles du match','Match rules')}</h2></div>
       <button id="msClose" aria-label="${bi('Annuler','Cancel')}">×</button></div>
       <div class="msContent">
       <div id="msMode" role="group" aria-label="${bi('Mode de jeu','Game mode')}">
-        <button data-value="timed">La Santé</button><button data-value="mini">Petit Goal</button>
+        <button data-value="timed">La Santé</button><button data-value="mini">Petit Poto</button>
       </div>
       ${counter('msSeconds',bi('Temps de jeu','Match length'),bi('Durée totale','Total time'))}
       ${counter('msGoals',bi('Buts pour gagner','Goals to win'),bi('Fin dès la cible atteinte','First to the target wins'))}
@@ -136,7 +136,7 @@ export class MatchSettings{
     row('penalties',this.cup?bi('Obligatoires en Coupe si égalité','Required if tied in the Cup'):
       r.extra?bi('Si égalité après prolongation','If still tied after extra time'):bi('Si égalité au coup de sifflet','If tied at full time'))
     const button=$('msReset')
-    button.title=this.mode==='mini'?'Petit Goal':'La Santé'
+    button.title=this.mode==='mini'?'Petit Poto':'La Santé'
   }
   private nav(x:number,y:number){
     const active=document.activeElement as HTMLButtonElement

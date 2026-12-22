@@ -295,7 +295,7 @@ test('un but est compté une seule fois, puis les adversaires engagent', () => {
   assert.deepEqual(m.score, [1, 0])
 })
 
-test('à 2–0 le jeu continue, seul Petit Goal se termine au troisième but', () => {
+test('à 2–0 le jeu continue, seul Petit Poto se termine au troisième but', () => {
   for (const [rule, initial, expected] of [
     ['mini', [1, 0], 'play'], ['mini', [2, 1], 'end'], ['mini', [2, 2], 'end'],
     ['timed', [1, 0], 'play'], ['timed', [2, 1], 'play'],
@@ -383,7 +383,7 @@ test('les deux matchs durent 180 secondes, seule une égalité dans La Santé ou
   }
 })
 
-test('Petit Goal compte le but adverse au dernier pas, célèbre puis termine sans réengager', () => {
+test('Petit Poto compte le but adverse au dernier pas, célèbre puis termine sans réengager', () => {
   for (const [start, final] of [[[2, 1], [2, 2]], [[1, 2], [1, 3]]]) {
     const m = create()
     m.score.splice(0, 2, ...start)
@@ -723,7 +723,7 @@ test('corner ou sortie de but selon le dernier toucher, sur les deux côtés', (
   }
 })
 
-test('Petit Goal, cage libre de 1,65 × 0,85 m et victoire au troisième but', () => {
+test('Petit Poto, cage libre de 1,65 × 0,85 m et victoire au troisième but', () => {
   const mini = create({ rule: 'mini' })
   assert.equal(mini.goalHalfWidth * 2, 1.65)
   assert.equal(mini.crossbar, 0.85)

@@ -1,12 +1,12 @@
 # Terrain Rouge · carnet de repérage
 
-Le point de départ est la [photo 5 du terrain d’Anguissa à Yaoundé](https://dicames.online/jspui/bitstream/20.500.12177/4256/1/ENS_2016_mem_0354.pdf#page=66). La parcelle de terre jouxte les maisons et la rue. Les gens peuvent regarder le match depuis le bord du terrain. Les volumes, les commerces et la disposition des arbres sont des créations propres au jeu.
+Le point de départ est une parcelle de terre qui jouxte les maisons et la rue, comme on en croise à Adjamé. Les gens peuvent regarder le match depuis le bord du terrain. Les volumes, les commerces et la disposition des arbres sont des créations propres au jeu.
 
-Trois autres repères à Yaoundé aident à situer la scène.
+Trois repères à Adjamé aident à situer la scène.
 
-- [Une moto-taxi à Mvolyé](https://commons.wikimedia.org/wiki/File%3AWikiAfr20_MarcJP46_02.jpg)
-- [Le carrefour Acacia à Biyem-Assi](https://commons.wikimedia.org/wiki/File%3ABiyem-assi66.jpg)
-- [Les constructions de la ville](https://commons.wikimedia.org/wiki/File%3AYaounde%2C_Cameroon.jpg)
+- [Le marché vu d’en haut](https://commons.wikimedia.org/wiki/File%3ALe_march%C3%A9_d%27adjam%C3%A9.jpg) · Georges Hermann Njiale Njiale · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [La gare nord](https://commons.wikimedia.org/wiki/File%3ALa_gare_nord_d%27Adjam%C3%A9_vu_d%27en_haut.jpg) · MamadouKO-Mam · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [La voie des gbakas entre deux fresques](https://commons.wikimedia.org/wiki/File%3AVoie_de_circulation_%C3%A0_Adjam%C3%A9.jpg) · Blessingedi76 · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 
 ![Croquis des abords du stade](masses.svg)
 

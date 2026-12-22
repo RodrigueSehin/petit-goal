@@ -4,10 +4,12 @@ const element=(id:string)=>document.getElementById(id)!
 const still=matchMedia('(prefers-reduced-motion:reduce)')
 const hintsEn=['Play a first-time pass to surprise the defence.', 'The whole neighbourhood is behind you!',
   'Try a through ball behind the defence.', 'Even the keeper can dribble upfield.',
-  'Every player has a special move. Try them in the gallery.']
+  'Every player has a special move. Try them in the gallery.',
+  'Win the TCHIN-TCHIN Cup to fill your trophy cabinet.','Score, then watch the team dance: coupé-décalé is in the mix.']
 const hintsFr=['Joue en une touche pour surprendre la défense.','On est ensemble, le quartier est là !',
   'Essaie une passe en profondeur dans le dos de la défense.','Même le gardien peut monter balle au pied.',
-  'La spéciale change avec le joueur. Passe par la galerie pour les essayer.']
+  'La spéciale change avec le joueur. Passe par la galerie pour les essayer.',
+  'Gagne la Coupe TCHIN-TCHIN pour remplir ton palmarès.','Marque, puis regarde l’équipe danser : le coupé-décalé est de la partie.']
 type Label=string|(()=>string)
 const text=(label:Label)=>typeof label==='function'?label():label
 let next=0,handle=0,progress=0
@@ -36,7 +38,7 @@ export function stage(percent:number,label:Label){
 // Le titre et le conseil peuvent dépendre des modes et des niveaux.
 // Les relire une fois que tous les libellés du menu sont à jour.
 onLanguageChange(()=>queueMicrotask(()=>{
-  element('loader').setAttribute('aria-label',bi('Chargement de Petit Goal','Loading Petit Goal'))
+  element('loader').setAttribute('aria-label',bi('Chargement de Petit Poto','Loading Petit Poto'))
   element('progress').parentElement!.setAttribute('aria-label',bi('Chargement du terrain','Loading pitch'))
   stage(progress,caption)
   hint()

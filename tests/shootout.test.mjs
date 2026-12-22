@@ -182,7 +182,7 @@ test('P16 — La Santé en 3+1, migration et choix explicite',()=>{
 })
 
 test('Deux modes dans le menu, les anciens liens pointent vers leur nouveau format',()=>{
-  assert.deepEqual(modes.map(([key,title])=>[key,title]),[['timed','La Santé'],['mini','Petit Goal']])
+  assert.deepEqual(modes.map(([key,title])=>[key,title]),[['timed','La Santé'],['mini','Petit Poto']])
   assert.equal(DEFAULT,0)
   assert.equal(PETIT_GOAL,1)
   for(const key of ['timed','sunday','inconnu'])assert.equal(initial(new URLSearchParams({mode:key})),DEFAULT)

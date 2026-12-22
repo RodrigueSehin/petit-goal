@@ -6,16 +6,13 @@ import type { StadiumId } from './stadiums.ts'
 export const reactions=['chance','score','save','miss','special'] as const
 export type Reaction=typeof reactions[number]
 export type Highlight={cue:Reaction;team:Side}
-type Chant={recordedAt?:StadiumId;locale:string;lines:Record<Reaction,[string,string,string]>;wind:number;traffic:number;chime:number}
-const yaounde:Chant={locale:'fr-CM',wind:340,traffic:1,chime:330,lines:{
-  chance:['Allez Biyem !','Go, go !','Vas-y, gars !'],
-  score:['Buuut !','On a win !','Biyem, hé !'],
-  save:['Le mur !','Ékié, gardien !','Bien capté !'],
-  miss:['Oh !','Ooooh…','Oh, aïe !'],
-  special:['Le show !','Quel geste !','Ça dose !']
-}}
+// pending : textes de travail, pas encore relus par des locuteurs, donc exclus de la génération des voix.
+type Chant={recordedAt?:StadiumId;pending?:true;locale:string;lines:Record<Reaction,[string,string,string]>;wind:number;traffic:number;chime:number}
+// Registre du français ivoirien, un jeu de répliques par terrain. Textes de travail,
+// à faire relire par des locuteurs avant toute prise de voix (voir PLAN.md, phase 4).
+const ivoirien=(locale:string,wind:number,traffic:number,chime:number,lines:Chant['lines']):Chant=>({locale,wind,traffic,chime,lines,pending:true})
 // Partager les prises françaises sans scander le nom d'une autre ville.
-const neutral:Chant={...yaounde,recordedAt:'paris',lines:{
+const neutral:Chant={locale:'fr-FR',wind:340,traffic:1,chime:330,recordedAt:'paris',lines:{
   chance:['Allez !','Vas-y !','Poussez !'],
   score:['Buuut !','Ouiii !','Ça rentre !'],
   save:['Quel arrêt !','Le mur !','Bien joué !'],
@@ -23,33 +20,64 @@ const neutral:Chant={...yaounde,recordedAt:'paris',lines:{
   special:['La classe !','Magique !','Quel geste !']
 }}
 export const CHANTS:Record<StadiumId,Chant>={
-  rose:{...yaounde,recordedAt:'biyem',traffic:.72,wind:297,chime:392},
-  dakar:{...neutral,locale:'fr-SN',traffic:.49,wind:489,chime:415},
-  abidjan:{...neutral,locale:'fr-CI',traffic:.92,wind:352,chime:349},
-  atlas:{...neutral,locale:'fr-MA',traffic:.3,wind:312,chime:440},
-  quartier:{...yaounde,recordedAt:'biyem',traffic:1.16,wind:375},
-  biyem:yaounde,
-  douala:{locale:'fr-CM',wind:436,traffic:1.05,chime:349,lines:{
-    chance:['Go, mola !','Allez là !','Ça vient !'],
-    score:['Buuut !','Douala, hé !','Ça a bang !'],
-    save:['Ékié !','Le gardien !','Bien pris !'],
-    miss:['Oh…','Ooooh !','Oh, massa !'],
-    special:['Quel style !','Ça joue !','Le show, mola !']
-  }},
-  dschang:{locale:'fr-CM',wind:285,traffic:.91,chime:392,lines:{
-    chance:['Go, gars !','Allez, allez !','C’est là !'],
-    score:['Buuut !','Dschang, hé !','On a win !'],
+  chezln:ivoirien('fr-CI',340,1,262,{
+    chance:['Allez Cocody !','Vas-y, mon frère !','C’est parti !'],
+    score:['Buuut !','Cocody, hé !','On est ensemble !'],
+    save:['Le mur !','Bien capté !','Doucement, gardien !'],
+    miss:['Oh !','Ooooh…','Oh, doucement !'],
+    special:['Le show !','C’est chaud !','Quel geste !']
+  }),
+  biyem:ivoirien('fr-CI',340,1,330,{
+    chance:['Allez Abobo !','Vas-y, gars !','Go, go !'],
+    score:['Buuut !','Abobo, hé !','On est ensemble !'],
+    save:['Le mur !','Bien pris !','Quel arrêt !'],
+    miss:['Oh !','Ooooh…','Oh, doucement !'],
+    special:['C’est chaud !','Le talent !','Ça joue !']
+  }),
+  douala:ivoirien('fr-CI',436,1.05,349,{
+    chance:['Allez Yop !','Vas-y, mon frère !','Ça vient !'],
+    score:['Buuut !','Yop city, hé !','C’est chaud !'],
+    save:['Le gardien !','Bien capté !','Quel mur !'],
+    miss:['Oh…','Ooooh !','Oh, doucement !'],
+    special:['Quel style !','Ça joue !','Le show !']
+  }),
+  dschang:ivoirien('fr-CI',285,.91,392,{
+    chance:['Allez Yakro !','Go, gars !','C’est là !'],
+    score:['Buuut !','Yakro, hé !','On est ensemble !'],
     save:['Le mur !','Bien sorti !','Quel arrêt !'],
-    miss:['Oh !','Ooooh…','Oh, ékié !'],
-    special:['C’est clean !','Le talent !','Ça joue !']
-  }},
-  kribi:{locale:'fr-CM',wind:564,traffic:0,chime:294,lines:{
-    chance:['Allez Kribi !','Go, go !','Vas-y !'],
-    score:['Buuut !','Kribi, hé !','Ça rentre !'],
+    miss:['Oh !','Ooooh…','Oh, doucement !'],
+    special:['C’est propre !','Le talent !','Ça joue !']
+  }),
+  kribi:ivoirien('fr-CI',564,0,294,{
+    chance:['Allez Bassam !','Go, go !','Vas-y !'],
+    score:['Buuut !','Bassam, hé !','Ça rentre !'],
     save:['Bravo !','Solide !','Bel arrêt !'],
     miss:['Oh !','Oh, oh…','Ooooh !'],
-    special:['Trop fort !','Quel show !','Ékié, gars !']
-  }},
+    special:['Trop fort !','Quel show !','C’est chaud !']
+  }),
+  quartier:ivoirien('fr-CI',375,1.16,277,{
+    chance:['Allez Adjamé !','Vas-y, mon frère !','Go, go !'],
+    score:['Buuut !','Adjamé, hé !','On est ensemble !'],
+    save:['Le mur !','Bien capté !','Le gardien !'],
+    miss:['Oh !','Ooooh…','Oh, doucement !'],
+    special:['Le show !','C’est chaud !','Quel geste !']
+  }),
+  rose:ivoirien('fr-CI',297,.72,523,{
+    chance:['Allez Treich !','Vas-y !','Poussez !'],
+    score:['Buuut !','Treich, hé !','Ça rentre !'],
+    save:['Quel arrêt !','Bien joué !','Le mur !'],
+    miss:['Oh !','Ooooh…','Oh, dommage !'],
+    special:['La classe !','Quel geste !','Magique !']
+  }),
+  abidjan:ivoirien('fr-CI',352,.92,466,{
+    chance:['Allez Marcory !','Vas-y, gars !','Go, go !'],
+    score:['Buuut !','Marcory, hé !','On est ensemble !'],
+    save:['Le mur !','Bien capté !','Quel arrêt !'],
+    miss:['Oh !','Ooooh…','Oh, doucement !'],
+    special:['Le show !','C’est chaud !','Quel geste !']
+  }),
+  dakar:{...neutral,locale:'fr-SN',traffic:.49,wind:489,chime:421},
+  atlas:{...neutral,locale:'fr-MA',traffic:.3,wind:312,chime:447},
   paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:{
     chance:['Allez !','Vas-y !','Poussez !'],
     score:['Buuut !','Ouiii !','Paris, Paris !'],
@@ -91,13 +119,12 @@ export const CHANTS:Record<StadiumId,Chant>={
     save:['ナイスセーブ！','止めた！','守った！'],
     miss:['おおっ！','おおーっ…','ああ、惜しい！'],
     special:['うまい！','すごい！','さすが！']
-  }},
-  // Les terrains de Yaoundé partagent les paroles et les 15 prises de Biyem-Assi.
-  chezln:{...yaounde,recordedAt:'biyem'}
+  }}
 }
 
 export function recordingCity(id:StadiumId,cue:Reaction,index:number):StadiumId{
-  if(CHANTS[id].lines===neutral.lines&&cue==='score'&&index===2)return 'kribi'
+  // La réplique du neutre ne correspond à aucune prise : le chœur synthétique la porte.
+  if(CHANTS[id].lines===neutral.lines&&cue==='score'&&index===2)return id
   return CHANTS[id].recordedAt??id
 }
 export function recordingKey(id:StadiumId,cue:Reaction,index:number){

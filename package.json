@@ -28,6 +28,7 @@
   "@fontsource/kalam": "5.3.1",
   "@fontsource/permanent-marker": "5.3.1",
   "@vercel/analytics": "^2.0.1",
+  "flag-icons": "^7.9.0",
   "meshoptimizer": "^0.25.0",
   "playcanvas": "2.25.0",
   "qrcode": "1.5.4"

@@ -1,6 +1,6 @@
-# Petit Goal à deux
+# Petit Poto à deux
 
-À l’accueil, choisissez le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Goal** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
+À l’accueil, choisissez le niveau et la règle du match. **La Santé** est proposée par défaut. Elle se joue avec trois joueurs de champ et un gardien par équipe pendant trois minutes. **Petit Poto** oppose deux trios sans gardien. La première équipe à trois buts gagne. À défaut, le score à trois minutes est définitif, même à égalité.
 
 Ouvrez **Deux joueurs** à côté de **Jouer**. Chacun dirige une équipe. Si le jeu détecte une ou plusieurs manettes, **Sur cet appareil** s’ouvre automatiquement. Sans manette, **Même Wi-Fi** s’ouvre par défaut. Vous pouvez toujours choisir un autre onglet. L’or désigne le premier joueur, le cyan le second. Une revanche inverse les équipes.
 
@@ -27,9 +27,9 @@ Avec une seule manette au départ, J2 la prend et J1 garde le clavier ou le tact
 
 ## Sur le même Wi-Fi
 
-Les deux appareils doivent utiliser la même version du jeu et le [protocole 9](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Goal. Les règles de l’hôte s’appliquent aux deux joueurs. Chaque instantané indique la période et le temps restant avant la reprise. Les indices 11 à 15 désignent Le Terrain Rouge, Rue des Flamboyants, La Cour des Sables, Le Maquis et Parc de l’Atlas. Les indices 11 à 15 désignent Inter, Rose, les Sables de Dakar, les Éclats d’Abidjan et Atlas Casablanca. Les deux modes acceptent tous ces choix. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
+Les deux appareils doivent utiliser la même version du jeu et le [protocole 9](../src/duoProtocol.ts). L’hôte transmet le mode choisi à l’accueil avec l’indice 0 pour La Santé ou 1 pour Petit Poto. Les règles de l’hôte s’appliquent aux deux joueurs. Chaque instantané indique la période et le temps restant avant la reprise. Les indices 11 à 15 désignent Le Terrain Rouge, Rue des Flamboyants, La Cour des Sables, Le Maquis et Parc de l’Atlas. Les indices 11 à 15 désignent Inter, Rose, les Sables de Dakar, les Éclats d’Abidjan et Atlas Casablanca. Les deux modes acceptent tous ces choix. Chaque navigateur affiche l’interface dans sa propre langue, en français pour `fr` et ses variantes, en anglais sinon. En cas d’écart de version, rechargez les deux pages et recréez le salon.
 
-1. Ouvrez [Petit Goal](https://petitgoal.lndev.me/) sur les deux appareils, puis **Deux joueurs → Même Wi-Fi**.
+1. Ouvrez [Petit Poto](https://petitgoal.lndev.me/) sur les deux appareils, puis **Deux joueurs → Même Wi-Fi**.
 2. La personne qui choisit le mode touche **Créer une partie**. Son écran affiche un QR et un code de six caractères, valables deux minutes.
 3. L’autre touche **Rejoindre**, puis la partie qui correspond au prénom et au code affichés. Si la liste est vide, saisir les six caractères ou scanner le QR avec l’appareil photo du téléphone. Le bouton de scan apparaît aussi dans les navigateurs compatibles.
 4. Chacun choisit son club. Si les deux joueurs choisissent le même, le créateur le garde et l’invité en choisit un autre. Le match commence après les deux choix.
@@ -62,7 +62,7 @@ Sur les [50 séances simulées](../tests/shootout.test.mjs), 308 tirs donnent la
 
 ## Hébergement
 
-Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Goal, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
+Le site utilise [une fonction Vercel](../api/duo.js) et [Upstash for Redis](https://vercel.com/marketplace/upstash). Dans le projet Vercel de Petit Poto, associer une base **Upstash for Redis** à l’environnement **Production**. Vérifier la présence du couple de variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` ou `KV_REST_API_URL`, `KV_REST_API_TOKEN`, puis redéployer le projet. Les variables doivent rester privées. Ne pas les préfixer par `VITE_`. Vérifier la création et la découverte après publication. Un site purement statique ne fournit pas la fonction.
 
 Le mode **En ligne** utilise [une seconde fonction](../api/quick.js) sur la même base Upstash, plus `RELAY_URL` et `RELAY_SECRET` pour [le relais](../relay/README.md#mettre-en-service). Sans elles, l’échauffement reste jouable et un message signale que le jeu en ligne est indisponible.
 
