@@ -268,12 +268,12 @@ export class CupDesk{
     const r=this.book.records
     const best=r.goals.flat().reduce((best,n,i,arr)=>n>arr[best]?i:best,0)
     const leader=squads[Math.floor(best/4)].players[best%4],count=r.goals.flat()[best]
-    return `<div class="cupForm"><h2>${bi('Palmarès','My records')}</h2>
+    return `<div class="cupForm"><h2>${bi('Palmarès','Trophy cabinet')}</h2>
       <div class="cupStats">${item(bi('Coupes','Titles'),r.wins)}${item(bi('Participations','Entries'),r.entries)}
         ${item(bi('Finales','Finals'),r.finals)}${item(bi('Victoires de suite','Best win streak'),r.bestStreak)}</div>
       <h3>${bi('Mes clubs titrés','My winning teams')}</h3>
       <div class="cupShelf">${squads.map((c,i)=>`<div title="${c.name}" class="${r.titles[i]?'':'empty'}">${badge(c)}<b>${r.titles[i]||'–'}</b></div>`).join('')}</div>
-      <p>${count?bi('Meilleur buteur','Top scorer')+' · '+leader.name+' ('+count+')':bi('Gagne la finale pour décrocher ton premier titre.','Win the final to earn your first title.')}</p>
+      <p>${count?bi('Meilleur buteur','Top scorer')+' · '+leader.name+' ('+count+')':bi('Gagne la finale et prends ton premier titre.','Win the final to take your first title.')}</p>
       ${this.run?.champion!=null?`<button class="cupGo" data-act="tree">${bi('Dernière coupe','Last cup')} ${arrow}</button>`:''}
     </div>`
   }
