@@ -64,7 +64,7 @@ export class CupIntro{
   }
   private title(shot:Shot['shot'],m:Match){
     const final=this.stage==='final'
-    const name=bi('Coupe des Quartiers','Neighbourhood Cup')
+    const name=bi('Coupe TCHIN-TCHIN','TCHIN-TCHIN Cup')
     const opening=bi('Cérémonie d’ouverture','Opening ceremony')
     const show=final?bi('Finale','Final'):opening
     const teams=shot==='home'||shot==='away'

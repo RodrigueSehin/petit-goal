@@ -30,9 +30,9 @@ While searching, select **Play vs AI** (Enter, L2 or LT) to start a solo match r
 
 See the [two-player guide](../reseau.md) for setup details. If you’re playing against the AI on LN’s site, you can play without an account or a multiplayer server.
 
-### Win the Neighbourhood Cup
+### Win the TCHIN-TCHIN Cup
 
-In the [Neighbourhood Cup](../coupe.md) (*Coupe des Quartiers*), choose your team for an eight-team solo tournament. The game draws seven opponents and seven different venues. Win the quarter-final, semi-final and final to lift the trophy. Your browser saves the bracket between matches and keeps your record. After winning the final, you can save a team photo with the cup.
+In the [TCHIN-TCHIN Cup](../coupe.md) (*Coupe TCHIN-TCHIN*), choose your team for an eight-team solo tournament. The game draws seven opponents and seven different venues. Win the quarter-final, semi-final and final to lift the trophy. Your browser saves the bracket between matches and keeps your record. After winning the final, you can save a team photo with the cup.
 
 ### Practise moves and combos
 
@@ -103,7 +103,7 @@ On the home screen, select the mode and press Enter, Cross or A, or tap the gear
 - Set the match length from 1:30 to 8:00 in 30-second steps. **Half-time** splits it into equal periods. The clock counts down each period. The teams switch ends at the break.
 - Set **Goals to win** from 2 to 10. First to the target wins. Tap **Match length** to turn off the timer. At least one limit stays active.
 - **Extra time** adds 30 seconds if tied. **Penalties** breaks a remaining tie. In Petit Poto, one player from each trio puts on gloves for a full-size shootout.
-- In the [Neighbourhood Cup](../coupe.md), use the gear before the draw. Tied matches always go to penalties if needed.
+- In the [TCHIN-TCHIN Cup](../coupe.md), use the gear before the draw. Tied matches always go to penalties if needed.
 
 ### Your first kick-off
 
@@ -139,7 +139,7 @@ When the ball goes out, the player taking the restart collects it if it’s with
 
 A coin toss decides who kicks first in a shootout. Drag names to change the order. Each side gets three kicks from seven metres. The shootout ends as soon as one side has an unbeatable lead.
 
-If the scores are still level, each side takes one kick per round until one side wins. In a regular match, a tie after ten kicks each stands as a draw. In the **Neighbourhood Cup**, the shootout continues until there’s a winner.
+If the scores are still level, each side takes one kick per round until one side wins. In a regular match, a tie after ten kicks each stands as a draw. In the **TCHIN-TCHIN Cup**, the shootout continues until there’s a winner.
 
 The [match report](../fin-match.md) shows the match score and shootout score separately and stays open until you choose what to do next. [Practise penalties](https://petitgoal.lndev.me/?penos=1) or check the [shooting and diving controls](../commandes.md#penalty).
 

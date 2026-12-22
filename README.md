@@ -8,7 +8,7 @@
 
 **Petit Poto** is a browser game inspired by street football across Cameroon. 🇨🇲
 
-Play 3v3 against the AI, a friend or an online opponent. Pick your team and win three matches to lift the **Coupe des Quartiers**.
+Play 3v3 against the AI, a friend or an online opponent. Pick your team and win three matches to lift the **TCHIN-TCHIN Cup**.
 
 ## Run locally
 

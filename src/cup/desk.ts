@@ -17,7 +17,7 @@ type Hooks={
   play:(run:Cup,away:number)=>void,reset:()=>void,reduced:()=>boolean
   settings?:(rule:Rule,rules:MatchRules,apply:(rule:Rule,rules:MatchRules)=>void)=>void
 }
-const title=()=>bi('Coupe des Quartiers','Neighbourhood Cup')
+const title=()=>bi('Coupe TCHIN-TCHIN','TCHIN-TCHIN Cup')
 const roundNames=()=>[bi('Huitièmes de finale','Round of 16'),bi('Quarts de finale','Quarter-finals'),bi('Demi-finales','Semi-finals'),bi('Finale','Final')]
 export const stageName=(round:number)=>[bi('Huitième de finale','Round of 16'),bi('Quart de finale','Quarter-final'),bi('Demi-finale','Semi-final'),bi('Finale','Final')][round]
 const levels=()=>[bi('Débutant','Beginner'),bi('Confirmé','Intermediate'),bi('Expert','Expert')]
@@ -25,7 +25,7 @@ const symbol=(id:string)=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const arrow=symbol('arrow'),pin=symbol('pin')
 const back=`<span class="cupBack">${arrow}</span>`
 const marker=(name:string)=>`<span class="cupTag">${name}</span>`
-const heading=()=>`<h2>${bi('Coupe des','Neighbourhood')} <em>${bi('Quartiers','Cup')}</em></h2>`
+const heading=()=>`<h2>${bi('Coupe','TCHIN-TCHIN')} <em>${bi('TCHIN-TCHIN','Cup')}</em></h2>`
 const icon=`<img src="${trophy}" alt="">`
 const item=(label:string,n:number|string)=>`<div><strong>${n}</strong><small>${label}</small></div>`
 const clubRow=(g:CupGame,id:number,i:number,me:number)=>{

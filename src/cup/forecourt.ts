@@ -85,7 +85,7 @@ export function rostrum(app:pc.Application,parent:pc.Entity,mat:pc.StandardMater
   }
   g.box(0,3.87,z,12.51,.89,.88,navy)
   for(const y of [3.41,4.33])lamps.box(0,y,z+.42,12.51,.059,.07,accent)
-  shopSign(app,parent,0,3.865,z+.48,4.85,bi('COUPE DES QUARTIERS','NEIGHBOURHOOD CUP'),'#06323a',true)
+  shopSign(app,parent,0,3.865,z+.48,4.85,bi('COUPE TCHIN-TCHIN','TCHIN-TCHIN CUP'),'#06323a',true)
   disc(g,.005,.51,.51,.09,navy)
   disc(lamps,.095,.51,.46,.054,gold)
   disc(g,.149,.43,.295,.38,green)

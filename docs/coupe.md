@@ -1,6 +1,6 @@
-# Coupe des Quartiers
+# Coupe TCHIN-TCHIN
 
-Depuis l’accueil, ouvre **Coupe des Quartiers**, choisis ton club et la difficulté, puis lance le **Tirage au sort**. Les flèches ou le stick parcourent les boutons. Valide avec Entrée, la croix sur PlayStation ou A sur Xbox. Sur téléphone, touche directement les écussons. Le bouton **Hasard** choisit aussi ton équipe.
+Depuis l’accueil, ouvre **Coupe TCHIN-TCHIN**, choisis ton club et la difficulté, puis lance le **Tirage au sort**. Les flèches ou le stick parcourent les boutons. Valide avec Entrée, la croix sur PlayStation ou A sur Xbox. Sur téléphone, touche directement les écussons. Le bouton **Hasard** choisit aussi ton équipe.
 
 ## Les règles de la coupe
 

@@ -18,7 +18,7 @@ Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque éq
 
 **Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Poto** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
-**[Coupe des Quartiers](../coupe.md)** réunit les seize équipes dans un tournoi solo. Choisis ton club, puis lance le tirage au sort. Les quinze matchs ont chacun leur terrain. Quatre victoires te mènent des huitièmes de finale au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
+**[Coupe TCHIN-TCHIN](../coupe.md)** réunit les seize équipes dans un tournoi solo. Choisis ton club, puis lance le tirage au sort. Les quinze matchs ont chacun leur terrain. Quatre victoires te mènent des huitièmes de finale au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
 
 Pour un face-à-face, choisis **Deux joueurs** à côté de **Jouer**.
 
@@ -95,7 +95,7 @@ Voici les règles par défaut.
 - La durée totale va de 1 min 30 à 8 min, par pas de 30 s. Active **Mi-temps** pour jouer deux périodes égales. Le chrono indique le temps restant dans la période. Les équipes changent de côté à la pause.
 - Active **Buts pour gagner** et choisis de 2 à 10 buts. Le premier à atteindre la cible gagne. Pour jouer sans chrono, touche **Temps de jeu**. Le jeu conserve toujours au moins une condition de fin.
 - Si le score est nul à la fin du chrono, **Prolongation** ajoute 30 s. **Tirs au but** départage ensuite les équipes à égalité. En Petit Poto, un joueur de chaque trio enfile les gants pour la séance sur grand but.
-- En [Coupe des Quartiers](../coupe.md), utilise l’engrenage avant le tirage. Les tirs au but en cas d’égalité restent obligatoires.
+- En [Coupe TCHIN-TCHIN](../coupe.md), utilise l’engrenage avant le tirage. Les tirs au but en cas d’égalité restent obligatoires.
 
 Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Avec les équipes de départ, Yvan et Brice gardent les cages. Le jeu choisit des couleurs distinctes pour les maillots de champ et les gardiens.
 
@@ -109,7 +109,7 @@ Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardie
 
 Chaque joueur a sa spéciale. Maintiens **Tir** pendant 0,58 s, ou 0,25 s pour le *Bico* de Zeca. La recharge de 12 secondes est partagée par les partenaires. Voir les [déclenchements et les contres](../specials.md).
 
-**Tirs au but.** Au début de la séance, un tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, un match simple reste nul. En Coupe des Quartiers, la séance continue jusqu’à la victoire d’une équipe. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
+**Tirs au but.** Au début de la séance, un tirage au sort désigne le premier camp. Fais glisser les noms pour changer l’ordre. Chaque équipe a trois essais à 7 m. La séance s’arrête dès que la victoire est acquise. Si besoin, la mort subite se joue par paires. À égalité après dix tirs chacun, un match simple reste nul. En Coupe TCHIN-TCHIN, la séance continue jusqu’à la victoire d’une équipe. La [feuille de match](../fin-match.md) distingue les deux scores et reste ouverte jusqu’à ton choix. [Voir les commandes de tir et de plongeon](../commandes.md#penalty).
 
 **Duels et remises.** Un tacle ne provoque ni carton ni penalty. Pour récupérer le ballon, cherche l'ouverture sur le côté. Le dos du porteur protège la balle. Quand tu as le ballon, utilise Changer juste avant le contact pour sauter ou faire un crochet. À la sortie, les ramasseurs renvoient la balle. Changer accélère la remise. À la touche, vise puis utilise Passe ou Tir pour choisir la profondeur. [Voir les gestes](../regles08.md).
 

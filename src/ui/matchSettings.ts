@@ -53,7 +53,7 @@ export class MatchSettings{
       arrow(-1,bi('Réduire','Decrease')+' · '+title)+'<output aria-live="polite"></output>'+arrow(1,bi('Augmenter','Increase')+' · '+title)+'</div></div>'
     const toggle=(id:string,title:string)=>'<button class="msRow msToggle" role="switch" id="'+id+'"><span><b>'+title+'</b><small></small></span><i aria-hidden="true"></i></button>'
     this.dialog.innerHTML=`
-      <div class="msHead"><div><small>${cup?bi('Coupe des quartiers','Neighbourhood Cup'):'Petit Poto'}</small>
+      <div class="msHead"><div><small>${cup?bi('Coupe TCHIN-TCHIN','TCHIN-TCHIN Cup'):'Petit Poto'}</small>
       <h2 id="msTitle">${bi('Règles du match','Match rules')}</h2></div>
       <button id="msClose" aria-label="${bi('Annuler','Cancel')}">×</button></div>
       <div class="msContent">

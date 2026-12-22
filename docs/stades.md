@@ -6,7 +6,7 @@ La [version 0.8](stades/README.md) précise les sources de chaque ville, les ret
 
 Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Poto**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Adjamé. En **La Santé**, les Flamboyants de Cocody affrontent les Têtus d’Abobo [Chez DJESS](stades/chezln.md).
 
-Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe des Quartiers](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
+Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe TCHIN-TCHIN](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
 
 À chaque chargement du jeu, l’accueil tire au sort la terrasse de DJESS ou la cour de Tantie Adjoua avec une chance sur deux pour chacune. Le décor reste le même quand on revient au menu. Le lieu indiqué en haut de l’accueil correspond au prochain match et peut donc différer du décor.
 
