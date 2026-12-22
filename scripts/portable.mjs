@@ -36,5 +36,5 @@ const licenses=list('licenses').map(f=>read('licenses/'+f)).join('\n\n').replace
 html=html.replace('</body>',()=>'<template id="licenses"><pre>'+licenses+'</pre></template></body>')
 if(!html.includes('window.__pg')||html.includes('src="./')||html.includes('href="./')) throw new Error('Dépendances non intégrées')
 mkdirSync(output,{recursive:true})
-writeFileSync(join(output,'Petit-Goal.html'),html)
+writeFileSync(join(output,'Petit-Poto.html'),html)
 console.log('Version autonome prête, '+(Buffer.byteLength(html)/1e6).toFixed(2)+' Mo')

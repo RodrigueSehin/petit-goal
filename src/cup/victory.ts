@@ -154,9 +154,9 @@ export class Victory{
     const final=this.cup.rounds.at(-1)![0]
     const fromHome=(s:number[])=>final.a===this.cup.team?s.join(' – '):s[1]+' – '+s[0]
     const score=fromHome(final.score!)+(final.pens?' ('+fromHome(final.pens)+')':'')
-    ctx.fillText('PETIT GOAL   ★   '+bi('COUPE DES QUARTIERS','NEIGHBOURHOOD CUP')+'   ·   '+bi('FINALE ','FINAL ')+score,w/2,h*.962,w*.96)
+    ctx.fillText('PETIT POTO   ★   '+bi('COUPE DES QUARTIERS','NEIGHBOURHOOD CUP')+'   ·   '+bi('FINALE ','FINAL ')+score,w/2,h*.962,w*.96)
     const link=document.createElement('a')
-    link.download='Petit-Goal-'+squads[this.cup.team].short+'-Champions.png'
+    link.download='Petit-Poto-'+squads[this.cup.team].short+'-Champions.png'
     link.href=photo.toDataURL('image/png')
     link.click()
   }

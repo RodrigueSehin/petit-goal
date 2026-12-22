@@ -1,4 +1,4 @@
-# Les huit portraits de Petit Goal
+# Les huit portraits de Petit Poto
 
 Les dessins reprennent les coiffures, les teintes de peau et les t-shirts de la [distribution 3D](personnages.md). Les références d’animation sportive ont guidé le choix des yeux allongés, des ombres franches et des contours à épaisseur variable. Les tracés sont originaux. Chaque visage a été dessiné pour le jeu en courbes de Bézier et en aplats directement dans [src/portraits.ts](../src/portraits.ts).
 

@@ -21,7 +21,7 @@ try {
         constructor(...args){super(...args);window.pgAudio=this}
       }
     })
-    await page.goto(pathToFileURL(resolve('portable/Petit-Goal.html')).href)
+    await page.goto(pathToFileURL(resolve('portable/Petit-Poto.html')).href)
     const start=page.locator('#start:enabled')
     const sound=page.locator('#sound')
     const toggleSound=()=>hasTouch?sound.tap():sound.click()
@@ -47,7 +47,7 @@ try {
     await page.click('#cupDesk [data-act="back"]')
     const rule=page.locator('#rule'),next=page.locator('#rules [data-step="1"]')
     assert.equal(await rule.textContent(),'La Santé')
-    for(const title of ['Petit Goal','La Santé']){
+    for(const title of ['Petit Poto','La Santé']){
       if(hasTouch)await next.tap()
       else await next.click()
       assert.equal(await rule.textContent(),title)

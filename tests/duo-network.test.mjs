@@ -97,7 +97,7 @@ for(const [rule,code,keepers] of [[DEFAULT,'timed',true],[PETIT_GOAL,'mini',fals
   })
 }
 
-test('Petit Goal • le troisième but termine la rencontre sur les deux appareils avant 3 min',t=>{
+test('Petit Poto • le troisième but termine la rencontre sur les deux appareils avant 3 min',t=>{
   const [host,guest]=duo(t,PETIT_GOAL)
   join(host,guest)
   const m=host.game

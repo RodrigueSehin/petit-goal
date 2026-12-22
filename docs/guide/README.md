@@ -1,14 +1,14 @@
-# Petit Goal
+# Petit Poto
 
 [Jouer sur le site](https://petitgoal.lndev.me/) · [English guide](README.en.md) · [Accueil du projet](../../README.md)
 
 Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../publication.md)
 
-**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Goal s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. Joue contre l’IA ou affronte un autre joueur.
+**Version 0.9.0 · 19 décembre 2026 · Prototype sous licence propriétaire.** Petit Poto s’inspire du foot de quartier à travers le Cameroun. Chaque camp aligne trois joueurs de champ. Un gardien supplémentaire protège chaque grand but. Joue contre l’IA ou affronte un autre joueur.
 
 **[Licence de consultation et d’usage personnel](LICENSE.fr.txt)** — Tu peux étudier, compiler et modifier le jeu en privé pour ton usage personnel non commercial. Toute redistribution ou mise en ligne des éléments protégés demande un accord écrit préalable, sous réserve des droits accordés par GitHub, des licences tierces et de la loi.
 
-![Petit Goal](../../src/logo.svg)
+![Petit Poto](../../src/logo.webp)
 
 [Bilan 0.9](../revision-09.md) · [Kit de marque](../../brand/README.md) · [Combos](../combos.md) · [Les 15 étapes de la 0.8.0](../revision-08.md) · [Avant et après](../renders/README.md) · [Les 44 spéciales](../specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](../equipes.md) · [Onze terrains](../stades.md) · [Jouer à deux](../reseau.md) · [Décisions](../decisions.md)
 
@@ -16,7 +16,7 @@ Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../pub
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Par défaut, les Mboms du Bloc affrontent les Têtus du Carrefour sur le terrain [Chez LN](../stades/chezln.md), en tête de la liste. Si tu as déjà enregistré tes choix, le jeu les conserve. À chaque chargement du jeu, l’accueil a autant de chances de montrer la terrasse de LN que la cour de Mado. Ce tirage ne change pas le terrain du prochain match.
 
-**Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Goal** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
+**Jouer** lance **La Santé** avec gardiens. Pour jouer sans gardien, choisis **Petit Poto** avec les flèches puis appuie sur **Jouer**. [Les deux modes](#les-deux-modes) se jouent en solo ou à deux.
 
 **[Coupe des Quartiers](../coupe.md)** réunit les seize équipes dans un tournoi solo. Choisis ton club, puis lance le tirage au sort. Les quinze matchs ont chacun leur terrain. Quatre victoires te mènent des huitièmes de finale au trophée. Ton navigateur conserve le tableau entre les rencontres et ton palmarès. La finale gagnée te permet d’enregistrer une photo de ton équipe avec la coupe.
 
@@ -39,8 +39,8 @@ Consulte [Jouer à deux](../reseau.md) pour les commandes et le fonctionnement d
 Depuis une copie neuve, utilise Node 22.22.2 et exécute `npm ci`, puis `npm run portable` pour générer la version autonome. Pour les tests et les comparaisons, installer Chromium avec `npx playwright-core install chromium` ou renseigner `CHROME_PATH`. Les films de contrôle demandent aussi FFmpeg avec VP9.
 
 - Sur téléphone, ouvrir [le jeu](https://petitgoal.lndev.me/) dans le navigateur. Voir [le guide téléphone](../telephone.md).
-- Le lien [Tester les pénos](https://petitgoal.lndev.me/?penos=1) ouvre directement la présentation du nul de La Santé. Avec Vite en local, `?touche=face` prépare une touche en Petit Goal et `?atelier=1` ouvre l’atelier.
-- Pour un essai immédiat, ouvrir **portable/Petit-Goal.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les scènes, les polices et les sons.
+- Le lien [Tester les pénos](https://petitgoal.lndev.me/?penos=1) ouvre directement la présentation du nul de La Santé. Avec Vite en local, `?touche=face` prépare une touche en Petit Poto et `?atelier=1` ouvre l’atelier.
+- Pour un essai immédiat, ouvrir **portable/Petit-Poto.html** dans un navigateur récent avec WebGL 2. Cette édition autonome contient les scènes, les polices et les sons.
 - Pour lancer la version de développement, utiliser Node 22.22.2 avec npm. Après installation des dépendances, lancer `npm run dev` et ouvrir l’adresse locale affichée.
 - Pour produire la version du site et le fichier autonome, lancer `npm run portable`. La version du site est dans `dist`. La tester avec `npm run preview`. Le fichier HTML du dossier `dist` dépend de son serveur, seul le fichier dans `portable` est autonome.
 - Pour les tests automatisés, lancer `npm test`. La campagne de 180 matchs est incluse. Pour une vérification rapide sans les trois séries longues, utiliser `PETIT_GOAL_SOAK=0 npm test`.
@@ -88,13 +88,13 @@ Voici les règles par défaut.
 | Mode | Terrain | Cages | Fin du match |
 | --- | --- | --- | --- |
 | La Santé | 42 × 24 m | 5,80 × 2,60 m, avec gardien | 3 minutes de jeu effectif, puis tirs au but en cas d’égalité. |
-| Petit Goal | 36 × 20 m | 1,65 × 0,85 m, sans gardien | La première équipe à 3 buts gagne. Sinon, le score à 3 minutes est définitif, même à égalité. |
+| Petit Poto | 36 × 20 m | 1,65 × 0,85 m, sans gardien | La première équipe à 3 buts gagne. Sinon, le score à 3 minutes est définitif, même à égalité. |
 
 À l’accueil, sélectionne le mode et appuie sur Entrée, Croix ou A, ou touche l’engrenage. Les flèches gauche et droite changent les valeurs. **Appliquer** mémorise les règles pour ce mode sur cet appareil. **Par défaut** retrouve les réglages d’origine.
 
 - La durée totale va de 1 min 30 à 8 min, par pas de 30 s. Active **Mi-temps** pour jouer deux périodes égales. Le chrono indique le temps restant dans la période. Les équipes changent de côté à la pause.
 - Active **Buts pour gagner** et choisis de 2 à 10 buts. Le premier à atteindre la cible gagne. Pour jouer sans chrono, touche **Temps de jeu**. Le jeu conserve toujours au moins une condition de fin.
-- Si le score est nul à la fin du chrono, **Prolongation** ajoute 30 s. **Tirs au but** départage ensuite les équipes à égalité. En Petit Goal, un joueur de chaque trio enfile les gants pour la séance sur grand but.
+- Si le score est nul à la fin du chrono, **Prolongation** ajoute 30 s. **Tirs au but** départage ensuite les équipes à égalité. En Petit Poto, un joueur de chaque trio enfile les gants pour la séance sur grand but.
 - En [Coupe des Quartiers](../coupe.md), utilise l’engrenage avant le tirage. Les tirs au but en cas d’égalité restent obligatoires.
 
 Sur les grands buts, chaque équipe comprend trois joueurs de champ et un gardien. Avec les équipes de départ, Yvan et Brice gardent les cages. Le jeu choisit des couleurs distinctes pour les maillots de champ et les gardiens.

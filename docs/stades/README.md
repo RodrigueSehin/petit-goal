@@ -1,6 +1,6 @@
-# Les seize terrains de Petit Goal
+# Les seize terrains de Petit Poto
 
-[Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Goal. La [planche de repérage](quartier/README.md) présente son implantation.
+[Le Terrain Rouge](quartier.md) accueille par défaut Inter et Rose en mode Petit Poto. La [planche de repérage](quartier/README.md) présente son implantation.
 
 [Chez DJESS](chezln.md) rejoint la liste après Tokyo. [La planche de la terrasse](chezln/README.md) présente la maison-atelier de Cocody. Le grand terrain compte 64 implantations et 10 lots mobiles pour 865 812 octets de géométrie. Depuis la suppression de l’averse permanente, Londres compte 5 lots mobiles pour 824 652 octets.
 

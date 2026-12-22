@@ -7,7 +7,7 @@ Depuis l’accueil, ouvre **Coupe des Quartiers**, choisis ton club et la diffic
 Avant le tirage, ouvre **Réglages de la coupe** avec l’engrenage à côté de **Palmarès**. Choisis ton mode de jeu.
 
 - **La Santé** démarre avec trois joueurs de champ et un gardien par équipe. La partie dure trois minutes par défaut.
-- **Petit Goal** se joue à trois contre trois, sans gardien dans le jeu courant. Par défaut, la rencontre s’arrête dès qu’une équipe marque son troisième but ou lorsque les trois minutes sont écoulées.
+- **Petit Poto** se joue à trois contre trois, sans gardien dans le jeu courant. Par défaut, la rencontre s’arrête dès qu’une équipe marque son troisième but ou lorsque les trois minutes sont écoulées.
 
 Tu peux régler la durée totale de 1 min 30 à 8 min par tranches de 30 secondes. Active **Mi-temps** pour partager cette durée en deux périodes et changer de camp. Le réglage **Buts pour gagner** te permet de fixer une cible de 2 à 10 buts. Dès qu’une équipe l’atteint, elle gagne. En désactivant le chrono, tu gardes une cible de buts et le match se joue d’une traite.
 

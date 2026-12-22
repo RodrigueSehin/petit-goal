@@ -1,4 +1,4 @@
-# Éclairage de Petit Goal
+# Éclairage de Petit Poto
 
 Le réglage **Moment de la journée** propose **Jour**, **Après-midi** et **Nuit**. La clé `pg.light` accepte `day`, `afternoon` et `dusk`. Les anciens choix restent valables.
 

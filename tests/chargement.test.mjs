@@ -5,7 +5,7 @@ import {chromium} from 'playwright-core'
 const html=readFileSync('index.html','utf8')
 const section=html.match(/<section id="loader"[\s\S]*?<\/section>/)[0]
 const style=html.match(/<style id="pgBoot">[\s\S]*?<\/style>/)[0]
-const bytes=Buffer.byteLength(style+section)+['src/logo.svg','src/loading.ts',
+const bytes=Buffer.byteLength(style+section)+['src/logo.webp','src/loading.ts',
   'node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2',
   'node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2'].reduce((sum,p)=>sum+statSync(p).size,0)
 test('Premier affichage autonome, avant le jeu, sans portrait ni aperçu',()=>{
@@ -13,7 +13,7 @@ test('Premier affichage autonome, avant le jeu, sans portrait ni aperçu',()=>{
   assert.ok(html.indexOf(section)<html.indexOf('<main'))
   assert.doesNotMatch(section,/portrait|venueArt|postcard|data:image|canvas|avatars|players|<image/i)
   assert.equal(section.match(/<img\s/g).length,1)
-  assert.match(section,/src="\/src\/logo.svg"/)
+  assert.match(section,/src="\/src\/logo.webp"/)
   assert.match(style,/prefers-reduced-motion:reduce/)
   console.log('Écran et polices (octets)',bytes)
 })
@@ -21,8 +21,8 @@ test('Chargement en mouvement réduit et premier dessin Chromium local sous 300 
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH})
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'})
-    await page.route('https://terrain.invalid/**',route=>route.request().url().endsWith('.svg')?
-      route.fulfill({path:'src/logo.svg',contentType:'image/svg+xml'}):
+    await page.route('https://terrain.invalid/**',route=>route.request().url().endsWith('.webp')?
+      route.fulfill({path:'src/logo.webp',contentType:'image/webp'}):
       route.fulfill({contentType:'text/html',body:'<!doctype html><html><head>'+style+'</head><body class="boot">'+section+'</body></html>'}))
     const values=[]
     for(let i=0;i<3;i++){

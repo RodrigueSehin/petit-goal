@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Petit Goal · Le jeu de foot de quartier</title>
+<title>Petit Poto · Le jeu de foot de quartier</title>
 <!-- Vite compose ici les métadonnées, les icônes et les cartes de partage. -->
 <style id="pgBoot">
 body.boot{margin:0;background:#042e32}
@@ -37,7 +37,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 </style>
 </head>
 <body data-view="home" class="boot">
-<section id="loader" aria-label="Chargement de Petit Goal" role="status">
+<section id="loader" aria-label="Chargement de Petit Poto" role="status">
   <svg class="pgStreet" viewBox="0 0 880 780" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="pgAir" x2="0" y2="1"><stop stop-color="#1b9ca0"/><stop offset=".55" stop-color="#ffd47b"/><stop offset="1" stop-color="#f88b48"/></linearGradient>
@@ -95,7 +95,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
   </svg>
   <div class="pgArch">
     <div id="loaderCity">ABIDJAN</div>
-    <img src="/src/logo.svg" width="616" height="181" alt="Petit Goal" />
+    <img src="/src/logo.webp" width="616" height="206" alt="Petit Poto" />
     <div class="pgReadout"><span id="stage">On trace les lignes…</span><strong id="percent">0 %</strong></div>
     <div class="pgRail" role="progressbar" aria-label="Chargement du terrain" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
     <p id="hint">Joue en une touche pour surprendre la défense.</p>
@@ -111,8 +111,8 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     ? (/^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en')
     : root.dataset.language
   if (document.documentElement.lang === 'en') {
-    document.title = 'Petit Goal · Street football'
-    document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Goal')
+    document.title = 'Petit Poto · Street football'
+    document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Poto')
     document.querySelector('.pgRail').setAttribute('aria-label', 'Loading pitch')
     document.getElementById('stage').textContent = 'Marking out the pitch…'
     document.getElementById('percent').textContent = '0%'
@@ -131,7 +131,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
 <symbol id="goal" viewBox="0 0 56 40"><path d="M3 34l1-27 40-4v31H3l9-19 40-2 1 17-9 4-4-15M44 3l8 10M3 7l9 8v15h41"/><path stroke-width="1" d="M18 15v15m6-15v15m7-16v16m7-16v16M12 20l40-1m-40 6h40M16 6l4 9m5-10 5 9m5-10 5 10"/><path stroke-width="3" d="M3 34l1-27 40-4v31"/></symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
 </svg>
-<canvas id="pitch" aria-label="Petit Goal"></canvas>
+<canvas id="pitch" aria-label="Petit Poto"></canvas>
 <main id="home">
   <div class="rays"></div>
   <div class="shade"><div class="evening"></div></div>
@@ -142,7 +142,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <span>Tourne ton téléphone pour mieux voir le terrain</span>
   </aside>
   <section id="setup">
-    <h1 class="brand"><img src="/src/logo.svg" alt="Petit Goal"></h1>
+    <h1 class="brand"><img src="/src/logo.webp" alt="Petit Poto"></h1>
     <div class="strap"><svg class="flag" role="img" aria-label="Côte d’Ivoire" viewBox="0 0 90 60">
         <path fill="#f77f00" d="M0 0h30v60H0z"/><path fill="#fff" d="M30 0h30v60H30z"/><path fill="#009e60" d="M60 0h30v60H60z"/>
       </svg>3 CONTRE 3 <b>•</b> FACE À L’IA</div>
@@ -171,7 +171,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <span id="device"></span>
     <div class="credits">
       <a href="https://github.com/RodrigueSehin/petit-goal" target="_blank" rel="noopener noreferrer">Développé par <b>SEHIN</b></a>
-      <a id="github" href="https://github.com/RodrigueSehin/petit-goal" aria-label="Petit Goal sur GitHub, nouvel onglet" target="_blank" rel="noopener noreferrer">
+      <a id="github" href="https://github.com/RodrigueSehin/petit-goal" aria-label="Petit Poto sur GitHub, nouvel onglet" target="_blank" rel="noopener noreferrer">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 8v8m12-8c0 9-12 2-12 8"/></svg>GitHub
       </a>
     </div>
@@ -246,7 +246,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <div class="panel">
       <div class="corner">
         <svg viewBox="0 0 36 24" aria-hidden="true"><path fill="#08755a" d="M0 0h12v24H0z"/><path fill="#cc1935" d="M12 0h12v24H12z"/><path fill="#f8c720" d="M24 0h12v24H24zM18 6.5l1.3 4H23l-3.2 2.3 1.3 4-3.1-2.4-3.2 2.4 1.3-4-3.2-2.3h3.9z"/></svg>
-        Petit Goal <i></i> <span id="where"></span>
+        Petit Poto <i></i> <span id="where"></span>
       </div>
       <div class="boardHeading">
         <h2 id="title"></h2>

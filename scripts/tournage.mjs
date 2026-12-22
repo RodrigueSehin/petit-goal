@@ -106,7 +106,7 @@ async function wifi(shot){
  const {copyFileSync}=await import('node:fs')
  for(let n=1;n<limit;n++)if(!proof||n%12===0||n===limit-1)copyFileSync(dest(0),dest(n))
 }
-// La Santé → Petit Goal → La Santé, puis le dialogue à deux et l’entraînement.
+// La Santé → Petit Poto → La Santé, puis le dialogue à deux et l’entraînement.
 const menu={0:['ArrowUp','ArrowUp'],22:['ArrowRight'],43:['ArrowLeft'],65:Array(4).fill('ArrowUp'),70:['Enter','ArrowRight','ArrowRight','ArrowRight','Enter'],96:['Escape'],98:['ArrowUp','ArrowUp','ArrowUp']}
 async function film(shot){
  const page=await open(shot)

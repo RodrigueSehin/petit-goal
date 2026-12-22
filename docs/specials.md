@@ -1,4 +1,4 @@
-# Les 44 spéciales de Petit Goal
+# Les 44 spéciales de Petit Poto
 
 ## Comment jouer
 
@@ -21,7 +21,7 @@ Les 16 équipes se partagent 11 répertoires. Chaque joueur conserve son prénom
 
 ### Les deux équipes d’Abobo
 
-Dans La Santé, Éloi et Mamadou gardent les cages. Dans Petit Goal, ils jouent dans le champ à la place de Ange et Affoué. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Ange ou de Affoué sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
+Dans La Santé, Éloi et Mamadou gardent les cages. Dans Petit Poto, ils jouent dans le champ à la place de Ange et Affoué. Dans les deux modes, ils conservent leurs passes Flèche et Cloche. Dans La Santé, deux relances associent chaque gardien à son appui. Dans sa surface, le gardien peut maintenir **Sprint + Tir** pour déclencher le geste de Ange ou de Affoué sur la même recharge. Le gardien reste le lanceur. Le profil de l’appui détermine l’effet et la marque graphique.
 
 Ange et Affoué peuvent aussi déclencher ces gestes dans leur propre surface. Plus haut, ils conservent respectivement la frappe rasante et la vrille de la version précédente. Les prénoms, les équipes et les postes restent ceux de la [feuille de match](../src/squads.ts).
 

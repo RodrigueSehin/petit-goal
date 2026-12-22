@@ -10,7 +10,7 @@ export function composure(id:number){
 }
 const roster=[[0,1,6,2],[3,4,7,5]]
 function ranking(team:number,mini:boolean){
-  // Les deux ailiers supplémentaires (6 et 7) ne jouent pas en Petit Goal.
+  // Les deux ailiers supplémentaires (6 et 7) ne jouent pas en Petit Poto.
   const sorted=roster[team].filter(id=>!mini||id<6).sort((a,b)=>composure(b)-composure(a))
   return [sorted[0],sorted[2],sorted[1],...sorted.slice(3)]
 }

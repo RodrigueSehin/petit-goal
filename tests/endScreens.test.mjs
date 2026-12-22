@@ -196,7 +196,7 @@ test('Fin • le tableau reste disponible après une victoire au chrono ou au tr
   }
 })
 
-test('Petit Goal • un nul à la fin du chrono reste un nul pour les deux joueurs',()=>{
+test('Petit Poto • un nul à la fin du chrono reste un nul pour les deux joueurs',()=>{
   for(const duo of [undefined,'coop','versus'])for(const score of [0,1,2]){
     const m=match(19,{rule:'mini',duo})
     endAt(m,score,score)

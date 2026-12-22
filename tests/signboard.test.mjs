@@ -7,7 +7,7 @@ import {matchBoard, pauseActions, remaining} from '../src/signboard.ts'
 const match=rule=>new Match({rule,control:'team',difficulty:1,seed:51})
 
 test('Enseigne • le score et le chrono de la pause restent ceux du terrain',()=>{
-  for(const [rule,title] of [['timed','La Santé'],['mini','Petit Goal']]){
+  for(const [rule,title] of [['timed','La Santé'],['mini','Petit Poto']]){
     const g=match(rule)
     g.time=67.89
     g.score[0]=2
@@ -23,11 +23,11 @@ test('Enseigne • le score et le chrono de la pause restent ceux du terrain',()
   assert.deepEqual([0,59.2,60,179.99,180,184].map(remaining),['3:00','2:01','2:00','0:01','0:00','0:00'])
 })
 
-test('Enseigne • Petit Goal rappelle la cible et le temps restant, même à égalité',()=>{
+test('Enseigne • Petit Poto rappelle la cible et le temps restant, même à égalité',()=>{
   const g=match('mini')
-  const board=(finished=false)=>matchBoard(g,finished,'Petit Goal','Expert')
+  const board=(finished=false)=>matchBoard(g,finished,'Petit Poto','Expert')
   assert.equal(board().clock,'3:00')
-  assert.match(board().html,/Petit Goal.*3 buts/)
+  assert.match(board().html,/Petit Poto.*3 buts/)
   g.time=179.8
   g.score.fill(2)
   assert.equal(board().clock,'0:01')

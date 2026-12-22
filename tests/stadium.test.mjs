@@ -35,7 +35,7 @@ test('Stades • catalogue, couleur, sélection explicite et tirage avant créat
   }
 })
 
-test('Stades • Le Terrain Rouge ouvre Petit Goal et reste disponible en La Santé et au tirage Surprise',t=>{
+test('Stades • Le Terrain Rouge ouvre Petit Poto et reste disponible en La Santé et au tirage Surprise',t=>{
   assert.equal(game(undefined,'mini').stadium,MINI_STADIUM)
   assert.equal(game('quartier','timed').stadium,MINI_STADIUM)
   assert.equal(game('chezln','mini').stadium,HOME_STADIUM)

@@ -21,7 +21,7 @@ async function switchLanguage(page,choice,expected){
   assert.equal(await page.evaluate(()=>localStorage.getItem('pg.language')),choice==='auto'?null:choice)
   assert.deepEqual(await page.locator('#language [aria-pressed=true]').evaluateAll(buttons=>buttons.map(b=>b.id)),['language-'+choice])
   assert.equal(await page.getAttribute('#language','aria-label'),expected==='fr'?'Langue':'Language')
-  assert.equal(await page.getAttribute('#loader','aria-label'),expected==='fr'?'Chargement de Petit Goal':'Loading Petit Goal')
+  assert.equal(await page.getAttribute('#loader','aria-label'),expected==='fr'?'Chargement de Petit Poto':'Loading Petit Poto')
   assert.equal((await page.textContent('#settingsHeading')).trim(),expected==='fr'?'Réglages':'Settings')
   assert.equal(await page.getAttribute('#mix-music','aria-label'),expected==='fr'?'Musique':'Music')
 }
@@ -193,12 +193,12 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
       }
     }
     assert.equal(await page.getAttribute('html','lang'),fr?'fr':'en')
-    assert.equal(await page.getAttribute('#loader','aria-label'),fr?'Chargement de Petit Goal':'Loading Petit Goal')
+    assert.equal(await page.getAttribute('#loader','aria-label'),fr?'Chargement de Petit Poto':'Loading Petit Poto')
     await check('start','Jouer','Play')
     await check('train','Entraînement','Training')
     await check('rule','La Santé','La Santé')
     await page.click('#rules [data-step="1"]')
-    await check('rule','Petit Goal','Petit Goal')
+    await check('rule','Petit Poto','Petit Poto')
     await check('desc','3 buts ou 3 min. Nul possible.','3 goals or 3 min. Draws stand.')
     const setup=async(teams,pitch)=>{
       assert.ok((await page.textContent('#home .place')).includes(pitch.toUpperCase()))
@@ -338,7 +338,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
         await page.waitForSelector('#matchPlayers article')
         assert.equal(await page.textContent('#timeLeft'),clock)
         assert.equal(await page.locator('#matchPlayers article').count(),6)
-        assert.match(await page.textContent('#details .caption'),lang==='fr'?/Petit Goal.*3 buts/:/Petit Goal.*3 goals/)
+        assert.match(await page.textContent('#details .caption'),lang==='fr'?/Petit Poto.*3 buts/:/Petit Poto.*3 goals/)
         assert.equal((await page.textContent('#continue')).trim(),lang==='fr'?'Reprendre':'Resume')
       }
     }

@@ -2,7 +2,7 @@
   "name": "petit-goal-relay",
   "private": true,
   "type": "module",
-  "description": "Relais en direct de Petit Goal (PartyServer sur Cloudflare), non branché au jeu. Voir README.md.",
+  "description": "Relais en direct de Petit Poto (PartyServer sur Cloudflare), non branché au jeu. Voir README.md.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

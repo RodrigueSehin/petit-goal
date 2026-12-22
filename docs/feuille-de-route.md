@@ -1,4 +1,4 @@
-# Suite de Petit Goal
+# Suite de Petit Poto
 
 ## 18 décembre 2026 · 0.8.0
 

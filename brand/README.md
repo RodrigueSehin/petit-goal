@@ -1,4 +1,4 @@
-# Petit Goal · Kit de marque
+# Petit Poto · Kit de marque
 
 Les logos transparents reprennent le lettrage du menu. Le ballon du O et l’étoile forment l’icône. Les affiches montrent un duel à Yaoundé, sur le terrain de Chez Mado. Les captures en vue de dessus couvrent les dix stades.
 

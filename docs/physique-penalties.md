@@ -23,7 +23,7 @@ Pour la puissance `p` et le sang-froid `c`, l’écart type en mètres vaut `0,0
 
 Dans **La Santé**, un nul après trois minutes déclenche la [séance de tirs au but](fin-match.md). Dans la cage de 5,80 × 2,60 m, la portée nominale du plongeon vaut 39 % de la largeur, soit 2,262 m. La portée effective varie selon la hauteur et le temps écoulé depuis l’impulsion.
 
-En **Petit Goal**, les deux équipes jouent sans gardien. Une égalité à trois minutes reste un nul. Dans les deux modes, les tacles ne provoquent aucun penalty.
+En **Petit Poto**, les deux équipes jouent sans gardien. Une égalité à trois minutes reste un nul. Dans les deux modes, les tacles ne provoquent aucun penalty.
 
 ## Contact et animation
 

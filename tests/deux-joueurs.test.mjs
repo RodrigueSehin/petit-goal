@@ -293,7 +293,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     assert.equal(await page.textContent('#rule'),'La Santé')
     if(mini){
       await page.click('#rules [data-step="1"]')
-      assert.equal(await page.textContent('#rule'),'Petit Goal')
+      assert.equal(await page.textContent('#rule'),'Petit Poto')
     }
     await page.click('#duo')
     assert.equal(await page.textContent('#duoTitle'),page===a?'Two players':'Deux joueurs')
@@ -303,7 +303,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
     await inspect(page)
   }
   async function kickoff(title){
-    const mini=title==='Petit Goal'
+    const mini=title==='Petit Poto'
     for(const page of [a,b]){
       await page.locator('body.duoPlay[data-view=play]').waitFor({state:'attached'})
       assert.equal((await page.textContent('#timer')).replace(/\s+/g,' '),title+' · 3:00')
@@ -388,7 +388,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   await a.click('#duoClubs button[value="11"]')
   await b.locator('#duoClubs button[value="11"]:disabled:not([aria-pressed])').waitFor()
   await b.click('#duoClubs button[value="12"]')
-  await kickoff('Petit Goal')
+  await kickoff('Petit Poto')
   assert.deepEqual(errors,[])
 })
 

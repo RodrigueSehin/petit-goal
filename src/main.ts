@@ -215,7 +215,7 @@ function locationLabel(){
 }
 function pitchLabel(){
  const venue=state==='home'||state==='lineup'||state==='guide'&&guideFrom==='home'?homeBackdrop:game.stadium
- el('pitch').setAttribute('aria-label','Petit Goal, '+venue.name+bi(' à ',' in ')+venue.city)
+ el('pitch').setAttribute('aria-label','Petit Poto, '+venue.name+bi(' à ',' in ')+venue.city)
 }
 change(0,0)
 locationLabel()

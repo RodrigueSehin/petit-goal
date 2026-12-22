@@ -15,7 +15,7 @@ const titles=[
 const shots=[...a,...b,...c,...d,{id:'logo',section:'end',view:'logo',frames:120,
   reason:'Le ballon de l’emblème prend le relais de celui de la coupe. L’adresse reste visible jusqu’à la dernière image.'}]
 let frames=0
-const table=['# Petit Goal · Le foot de quartier, en plus grand','','Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images et la simulation tourne à 120 Hz. Les lettres A et B renvoient aux variantes de caméra du studio. Les coordonnées, graines, commandes et identifiants figurent dans plans.json.','','| Plan | Images | Secondes | Terrain | Clubs | Caméra | Intention |','|---|---|---|---|---|---|---|']
+const table=['# Petit Poto · Le foot de quartier, en plus grand','','Le premier numéro est inclus, le dernier est exclu. Une seconde vaut 60 images et la simulation tourne à 120 Hz. Les lettres A et B renvoient aux variantes de caméra du studio. Les coordonnées, graines, commandes et identifiants figurent dans plans.json.','','| Plan | Images | Secondes | Terrain | Clubs | Caméra | Intention |','|---|---|---|---|---|---|---|']
 for(const s of shots){
   s.from=frames
   s.to=frames+=s.frames

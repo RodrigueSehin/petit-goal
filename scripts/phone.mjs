@@ -9,7 +9,7 @@ import { isIPv4 } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import QRCode from 'qrcode'
 
-const page = new URL('../portable/Petit-Goal.html', import.meta.url)
+const page = new URL('../portable/Petit-Poto.html', import.meta.url)
 export const lifetime = 15 * 60 * 1000
 
 export function privateAddress(ip) {
@@ -68,7 +68,7 @@ export async function terminalQR(url) {
 }
 
 export function isGame(html) {
-  return html.includes('<title>Petit Goal') && html.includes('window.__pg')
+  return html.includes('<title>Petit Poto') && html.includes('window.__pg')
 }
 
 export async function readPage() {

@@ -128,7 +128,7 @@ export class Match {
   readonly report = new MatchReport()
   readonly series: Series
   shootout = false
-  // En Petit Goal les six mêmes joueurs passent sur le grand but pour
+  // En Petit Poto les six mêmes joueurs passent sur le grand but pour
   // la séance. La relecture et l'invité suivent le même indicateur.
   get hasKeepers() { return this.options.rule === 'timed' || this.shootout }
   get pitch(): Pitch { return this.hasKeepers ? PITCH : SMALL_PITCH }

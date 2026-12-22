@@ -1,4 +1,4 @@
--- Petit Goal sur Neon : schéma initial.
+-- Petit Poto sur Neon : schéma initial.
 -- Chaque instruction se termine par un point-virgule en fin de ligne :
 -- scripts/migrate.mjs découpe le fichier ainsi. Le même fichier se colle
 -- tel quel dans l'éditeur SQL de la console Neon.

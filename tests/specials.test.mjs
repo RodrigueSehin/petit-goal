@@ -268,7 +268,7 @@ test('22 • aucune spéciale au tirage ou pendant une tentative, même avec la 
   }
 }))
 
-test('Tonnerre au troisième but • le sillage s’arrête, seul Petit Goal se termine',()=>campaign(()=>{
+test('Tonnerre au troisième but • le sillage s’arrête, seul Petit Poto se termine',()=>campaign(()=>{
   setSquads(0,1)
   for(const rule of ['timed','mini']){
     const m=new Match({rule,control:'team',difficulty:1,seed:7})

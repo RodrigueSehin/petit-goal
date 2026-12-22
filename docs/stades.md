@@ -1,10 +1,10 @@
-# Les seize terrains de Petit Goal
+# Les seize terrains de Petit Poto
 
 La [version 0.8](stades/README.md) précise les sources de chaque ville, les retouches du décor et les budgets mesurés. Les paragraphes suivants décrivent le premier aménagement.
 
 ## Choix et principes
 
-Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Goal**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Adjamé. En **La Santé**, les Flamboyants de Cocody affrontent les Têtus d’Abobo [Chez DJESS](stades/chezln.md).
+Le changement de règle rétablit le terrain et les équipes du mode choisi. En **Petit Poto**, Inter et Rose se retrouvent sur **Le Terrain Rouge** à Adjamé. En **La Santé**, les Flamboyants de Cocody affrontent les Têtus d’Abobo [Chez DJESS](stades/chezln.md).
 
 Dans les deux modes, **Équipes et terrain** donne accès aux seize équipes et aux seize terrains. **Surprise** tire au sort un nouveau terrain à chaque rencontre. La [Coupe des Quartiers](coupe.md) réunit les seize équipes et tire quinze terrains distincts. En entraînement, les exercices guidés restent dans la cour de Mado. Le jeu libre reprend la règle, les équipes et le terrain du menu.
 

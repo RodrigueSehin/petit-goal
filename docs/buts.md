@@ -61,7 +61,7 @@ Chaque palier garde les pièces des précédents et grossit de 14 % : formes, su
 
 **But décisif**. Après un but, `decisif` dans `buts-regles.ts` lit le score et le temps partagés avec l’invité du Wi-Fi. À l’entraînement, aucun but ne déclenche cet effet. En match, trois situations le déclenchent.
 
-- Dans **Petit Goal**, le troisième but d’une équipe, à tout instant.
+- Dans **Petit Poto**, le troisième but d’une équipe, à tout instant.
 - Dans **les deux modes**, à partir de 2 min 30 s de jeu, un but qui égalise ou donne un but d’avance à l’équipe qui marque.
 - Aux tirs au but de **La Santé**, le tir marqué qui donne la victoire.
 

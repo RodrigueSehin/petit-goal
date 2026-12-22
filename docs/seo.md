@@ -1,4 +1,4 @@
-# Référencement et partage de Petit Goal
+# Référencement et partage de Petit Poto
 
 ## Une adresse publique
 

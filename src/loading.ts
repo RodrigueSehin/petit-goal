@@ -36,7 +36,7 @@ export function stage(percent:number,label:Label){
 // Le titre et le conseil peuvent dépendre des modes et des niveaux.
 // Les relire une fois que tous les libellés du menu sont à jour.
 onLanguageChange(()=>queueMicrotask(()=>{
-  element('loader').setAttribute('aria-label',bi('Chargement de Petit Goal','Loading Petit Goal'))
+  element('loader').setAttribute('aria-label',bi('Chargement de Petit Poto','Loading Petit Poto'))
   element('progress').parentElement!.setAttribute('aria-label',bi('Chargement du terrain','Loading pitch'))
   stage(progress,caption)
   hint()

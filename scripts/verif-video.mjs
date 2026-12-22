@@ -1,4 +1,4 @@
-// Depuis Petit Goal : node scripts/verif-video.mjs (ffprobe et ffmpeg dans le PATH).
+// Depuis Petit Poto : node scripts/verif-video.mjs (ffprobe et ffmpeg dans le PATH).
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -1,4 +1,4 @@
-"""Petit Goal. Rebuild the eight jointed characters with Blender 5.3, in background mode.
+"""Petit Poto. Rebuild the eight jointed characters with Blender 5.3, in background mode.
 
 blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/players.py
 Optional contact sheets: append -- /absolute/path/to/lineup.png /absolute/path/to/sprint.png /absolute/path/to/faces.png
@@ -18,7 +18,7 @@ bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
 scene.view_settings.view_transform = 'Standard'
-cloth = bpy.data.materials.new('Pigments • Petit Goal')
+cloth = bpy.data.materials.new('Pigments • Petit Poto')
 cloth.use_nodes = True
 cloth.use_backface_culling = True
 shader = cloth.node_tree.nodes.get('Principled BSDF')

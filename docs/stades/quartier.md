@@ -1,6 +1,6 @@
 # Le Terrain Rouge · Adjamé
 
-À 16 h 30, l'ombre des manguiers gagne la piste. Ce coin d’Adjamé est imaginaire. Inter et Rose s'y retrouvent quand on choisit Petit Goal. La Santé peut aussi y jouer avec ses grandes cages et ses gardiens.
+À 16 h 30, l'ombre des manguiers gagne la piste. Ce coin d’Adjamé est imaginaire. Inter et Rose s'y retrouvent quand on choisit Petit Poto. La Santé peut aussi y jouer avec ses grandes cages et ses gardiens.
 
 **Palette** — terre cuite `#b35d38`, vert `#088553`, rouge `#e43736` et jaune `#ffbf27`.
 

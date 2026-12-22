@@ -1,4 +1,4 @@
-"""Original Petit Goal cup, rendered in Blender 5.x.
+"""Original Petit Poto cup, rendered in Blender 5.x.
 
 From the project root, run
     blender --background --factory-startup --python-exit-code 1 --python art/cup/trophy.py
@@ -150,7 +150,7 @@ block("Corniche", (0,0,.485), (1.63,.98,.075), light, .029)
 block("Corniche d’or", (0,0,.545), (1.50,.88,.072), gold, .028)
 block("Plaque", (0,-.447,.32), (1.388,.044,.251), gold,.017)
 block("Émail", (0,-.467,.32), (1.35,.032,.223), dark,.013)
-sign("PETIT GOAL", .365, .99,.095)
+sign("PETIT POTO", .365, .99,.095)
 sign("COUPE DES QUARTIERS", .265, 1.10,.055)
 for side in (-1,1):
     x = side*.613
@@ -179,7 +179,7 @@ for i in range(24):
     faces = [(j,j+1,j+4,j+3) for j in range(len(verts)-3) if j%3<2]
     mesh("Ciselure", verts, faces, light if i%2==0 else gold)
 
-# Racing diamonds around the lip echo the geometric bands on Petit Goal's UI.
+# Racing diamonds around the lip echo the geometric bands on Petit Poto's UI.
 drum("Frise",.948,2.244,.168,dark)
 drum("Jonc bas",.961,2.151,.054,light)
 for i in range(32):

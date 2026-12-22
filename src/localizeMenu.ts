@@ -10,7 +10,7 @@ const labels:Record<string,string>={
   '3 de champ + 1 gardien':'3 outfield players + 1 keeper','3 min au chrono. Égalité ? Pénos.':'3 min on the clock. Draw? Penalties.',
   'Niveau de l’IA':'AI difficulty','Débutant':'Beginner','Confirmé':'Intermediate',
   'Chargement…':'Loading…','Entraînement':'Training','Développé par':'Developed by',
-  'Petit Goal sur GitHub, nouvel onglet':'Petit Goal on GitHub, opens in a new tab',
+  'Petit Poto sur GitHub, nouvel onglet':'Petit Poto on GitHub, opens in a new tab',
   'Galerie':'Gallery','Commandes':'Controls','Couper le son':'Mute sound','Plein écran':'Full screen',
   'Moment de la journée':'Time of day','Jour · Après-midi · Nuit · N':'Day · Afternoon · Night · N','Changer de caméra':'Switch camera',
   'Commandes tactiles':'Touch controls','Spéciale':'Special','Maintiens Tir':'Hold Shoot','Voir le geste':'Watch move',
@@ -39,9 +39,9 @@ for(const attr of ['aria-label','title']){
 const description=document.querySelector<HTMLMetaElement>('meta[name="description"]')
 const original=description?.content??''
 function apply(){
-  document.title=bi('Petit Goal · Le jeu de foot de quartier','Petit Goal · Street football')
+  document.title=bi('Petit Poto · Le jeu de foot de quartier','Petit Poto · Street football')
   if(description)description.content=bi(original,
-    'Play street football in Côte d’Ivoire. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Goal.')
+    'Play street football in Côte d’Ivoire. Pick your team and pitch, train, face the AI or play with a friend in La Santé or Petit Poto.')
   for(const bind of bindings)bind()
 }
 apply()

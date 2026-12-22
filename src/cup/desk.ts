@@ -37,7 +37,7 @@ const clubRow=(g:CupGame,id:number,i:number,me:number)=>{
 }
 
 function formatRules(rule:Rule,rules:MatchRules){
-  const mode=rule==='mini'?'Petit Goal':'La Santé'
+  const mode=rule==='mini'?'Petit Poto':'La Santé'
   return mode+' · '+(rules.seconds?'':bi('Sans chrono · ','No timer · '))+ruleSummary(rules)
 }
 

@@ -21,7 +21,7 @@ test('Avant-match • ouverture et finale uniquement, avec un gros plan du troph
   }
 })
 
-for(const [mode,rule,size] of [['La Santé','timed',4],['Petit Goal','mini',3]]){
+for(const [mode,rule,size] of [['La Santé','timed',4],['Petit Poto','mini',3]]){
   test(mode+' • les deux autocars freinent séparément, chaque joueur emprunte la bonne porte',()=>{
     const arrived=new Set()
     for(let i=0;i<lineupAt*60;i++){

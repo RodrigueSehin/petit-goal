@@ -1,4 +1,4 @@
-# Petit Goal · Le quartier
+# Petit Poto · Le quartier
 
 **18 décembre 2026.** La place est une interprétation fictive de Biyem-Assi, à Yaoundé. Le tracé des rues, les habitants et la boutique « Chez Mado » ont été imaginés pour le jeu. Les volumes, les lettres de l’enseigne, les motifs et le feuillage sont originaux. La vidéo reçue sert de repère pour la lumière, la profondeur et la densité des détails. Il reste à confronter la proposition aux souvenirs des joueurs du quartier.
 

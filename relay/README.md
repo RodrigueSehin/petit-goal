@@ -78,7 +78,7 @@ Sur Cloudflare, formule **Workers Free** :
 2. Choisir un secret partagé (`openssl rand -base64 32`). Dans le Worker, **Settings → Variables and Secrets**, l’ajouter en type Secret sous `RELAY_SECRET`.
 3. Vérifier `ALLOWED_ORIGINS` dans [wrangler.jsonc](wrangler.jsonc) : le site du jeu.
 
-Dans Vercel, projet Petit Goal, **Settings → Environment Variables**, pour Production :
+Dans Vercel, projet Petit Poto, **Settings → Environment Variables**, pour Production :
 
 - `RELAY_SECRET` : la même valeur que dans Cloudflare.
 - `RELAY_URL` : l’adresse du relais, par exemple `https://petit-goal-relay.<sous-domaine>.workers.dev`.

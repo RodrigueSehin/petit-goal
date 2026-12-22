@@ -5,7 +5,7 @@ export const DEFAULT=0
 export const PETIT_GOAL=1
 export const modes:[MatchOptions['rule'],string,string][]=[
   ['timed','La Santé',''],
-  ['mini','Petit Goal',''],
+  ['mini','Petit Poto',''],
 ]
 function describe(){
   modes[DEFAULT][2]=bi('3 min au chrono. Égalité ? Pénos.','3 min on the clock. Draw? Penalties.')
@@ -20,7 +20,7 @@ export function initial(params:URLSearchParams,storage?:Pick<Storage,'getItem'|'
       storage.setItem('pg.settings.v2','timed')
     }
   }catch{/* Mode privé */}
-  // Les anciens liens « three » ouvrent Petit Goal, « sunday » revient à La Santé.
+  // Les anciens liens « three » ouvrent Petit Poto, « sunday » revient à La Santé.
   const request=params.get('mode')
   return params.get('penos')!=='1'&&(request==='mini'||request==='three')?PETIT_GOAL:DEFAULT
 }
