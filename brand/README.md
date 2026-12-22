@@ -22,27 +22,27 @@ Les dimensions sont données en pixels, largeur × hauteur. Pour les SVG, elles 
 | [captures/portrait-dschang.jpg](captures/portrait-dschang.jpg) | 1080 × 1920 | 575933 | Match en vue de dessus · portrait · Le marché A (Dschang) |
 | [captures/portrait-naples.jpg](captures/portrait-naples.jpg) | 1080 × 1920 | 505144 | Match en vue de dessus · portrait · Quartieri Spagnoli (Naples) |
 | [captures/portrait-tokyo.jpg](captures/portrait-tokyo.jpg) | 1080 × 1920 | 490707 | Match en vue de dessus · portrait · Ikebukuro (Tokyo) |
-| [icone/icone-1024.png](icone/icone-1024.png) | 1024 × 1024 | 113948 | Icône standard · original |
-| [icone/icone-192.png](icone/icone-192.png) | 192 × 192 | 16311 | Icône standard · manifeste |
-| [icone/icone-512.png](icone/icone-512.png) | 512 × 512 | 46636 | Icône standard · manifeste |
-| [icone/maskable-1024.png](icone/maskable-1024.png) | 1024 × 1024 | 110069 | Icône adaptative · original |
-| [icone/maskable-192.png](icone/maskable-192.png) | 192 × 192 | 14785 | Icône adaptative · manifeste |
-| [icone/maskable-512.png](icone/maskable-512.png) | 512 × 512 | 44404 | Icône adaptative · manifeste |
-| [logos/fond-clair-1024.png](logos/fond-clair-1024.png) | 1024 × 294 | 74716 | Sur fond clair |
-| [logos/fond-clair-2048.png](logos/fond-clair-2048.png) | 2048 × 587 | 165050 | Sur fond clair |
-| [logos/fond-clair-256.png](logos/fond-clair-256.png) | 256 × 73 | 16599 | Sur fond clair |
-| [logos/fond-clair-512.png](logos/fond-clair-512.png) | 512 × 147 | 35100 | Sur fond clair |
-| [logos/fond-clair.svg](logos/fond-clair.svg) | 600 × 172 | 2637 | Sur fond clair · vectoriel |
-| [logos/fond-sombre-1024.png](logos/fond-sombre-1024.png) | 1024 × 301 | 81623 | Sur fond sombre |
-| [logos/fond-sombre-2048.png](logos/fond-sombre-2048.png) | 2048 × 603 | 181313 | Sur fond sombre |
-| [logos/fond-sombre-256.png](logos/fond-sombre-256.png) | 256 × 75 | 17804 | Sur fond sombre |
-| [logos/fond-sombre-512.png](logos/fond-sombre-512.png) | 512 × 151 | 38311 | Sur fond sombre |
-| [logos/fond-sombre.svg](logos/fond-sombre.svg) | 605 × 178 | 2735 | Sur fond sombre · vectoriel |
-| [logos/monochrome-1024.png](logos/monochrome-1024.png) | 1024 × 287 | 31498 | Impression une couleur |
-| [logos/monochrome-2048.png](logos/monochrome-2048.png) | 2048 × 574 | 75962 | Impression une couleur |
-| [logos/monochrome-256.png](logos/monochrome-256.png) | 256 × 72 | 6555 | Impression une couleur |
-| [logos/monochrome-512.png](logos/monochrome-512.png) | 512 × 144 | 13668 | Impression une couleur |
-| [logos/monochrome.svg](logos/monochrome.svg) | 592 × 166 | 1695 | Impression une couleur · vectoriel |
+| [icone/icone-1024.png](icone/icone-1024.png) | 1024 × 1024 | 139865 | Icône standard · original |
+| [icone/icone-192.png](icone/icone-192.png) | 192 × 192 | 11611 | Icône standard · manifeste |
+| [icone/icone-512.png](icone/icone-512.png) | 512 × 512 | 48510 | Icône standard · manifeste |
+| [icone/maskable-1024.png](icone/maskable-1024.png) | 1024 × 1024 | 107889 | Icône adaptative · original |
+| [icone/maskable-192.png](icone/maskable-192.png) | 192 × 192 | 9371 | Icône adaptative · manifeste |
+| [icone/maskable-512.png](icone/maskable-512.png) | 512 × 512 | 38070 | Icône adaptative · manifeste |
+| [logos/fond-clair-1024.png](logos/fond-clair-1024.png) | 1024 × 342 | 355385 | Sur fond clair |
+| [logos/fond-clair-2048.png](logos/fond-clair-2048.png) | 2048 × 684 | 1250734 | Sur fond clair |
+| [logos/fond-clair-256.png](logos/fond-clair-256.png) | 256 × 86 | 35009 | Sur fond clair |
+| [logos/fond-clair-512.png](logos/fond-clair-512.png) | 512 × 171 | 107693 | Sur fond clair |
+| [logos/fond-clair.svg](logos/fond-clair.svg) | 1024 × 342 | 472232 | Sur fond clair · SVG enveloppant le PNG |
+| [logos/fond-sombre-1024.png](logos/fond-sombre-1024.png) | 1024 × 342 | 379524 | Sur fond sombre |
+| [logos/fond-sombre-2048.png](logos/fond-sombre-2048.png) | 2048 × 684 | 1334514 | Sur fond sombre |
+| [logos/fond-sombre-256.png](logos/fond-sombre-256.png) | 256 × 86 | 36097 | Sur fond sombre |
+| [logos/fond-sombre-512.png](logos/fond-sombre-512.png) | 512 × 171 | 113006 | Sur fond sombre |
+| [logos/fond-sombre.svg](logos/fond-sombre.svg) | 1024 × 342 | 544776 | Sur fond sombre · SVG enveloppant le PNG |
+| [logos/monochrome-1024.png](logos/monochrome-1024.png) | 1024 × 342 | 12683 | Impression une couleur |
+| [logos/monochrome-2048.png](logos/monochrome-2048.png) | 2048 × 684 | 37838 | Impression une couleur |
+| [logos/monochrome-256.png](logos/monochrome-256.png) | 256 × 86 | 1657 | Impression une couleur |
+| [logos/monochrome-512.png](logos/monochrome-512.png) | 512 × 171 | 4190 | Impression une couleur |
+| [logos/monochrome.svg](logos/monochrome.svg) | 1024 × 342 | 73048 | Impression une couleur · SVG enveloppant le PNG |
 | [reseaux/en/capsule-616.jpg](reseaux/en/capsule-616.jpg) | 616 × 353 | 137331 | Capsule de boutique · Your street. Your game. |
 | [reseaux/en/capsule-920.jpg](reseaux/en/capsule-920.jpg) | 920 × 430 | 240172 | En-tête de boutique · Your street. Your game. |
 | [reseaux/en/facebook.jpg](reseaux/en/facebook.jpg) | 851 × 315 | 96052 | Couverture Facebook · Your street. Your game. |

@@ -32,7 +32,7 @@ body:has(#overlay:not([hidden])) :is(#hud,#tools){visibility:hidden}
 .rim,.rim i,.rim:before,.rim:after {position:absolute;pointer-events:none}
 .rim {inset:var(--rim);border:1.5px solid #f5cb73;border-radius:.81em;box-shadow:0 .08em #021f24,inset 0 .11em #021f24}
 .rim:before,.rim:after {
-  content:"";left:2em;right:2em;height:.95em;background:#064044 url('./mado.svg') repeat-x center / auto 100%;
+  content:"";left:2em;right:2em;height:.95em;background:#064044 url('./pagne.svg') repeat-x center / auto 100%;
   border:1px solid #f8cb6a;border-radius:3em
 }
 .rim:before{top:-.23em}

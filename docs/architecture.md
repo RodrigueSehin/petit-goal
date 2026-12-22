@@ -31,7 +31,7 @@ La simulation reste à 120 Hz. Le changement de tenue et la prévisualisation du
 8. [course.ts](../src/course.ts) construit le parcours et le sélecteur des exercices. [training.ts](../src/training.ts) gère les six bases, la jauge, les quatre combos et l’attaque du club choisi. [defence.ts](../src/defence.ts) termine le parcours avec le pressing, l’interception et le tacle. Le jeu libre reprend ensuite le match sans limite de temps. Le menu de pause donne aussi accès aux attaques et aux spéciales de gardien des onze clubs.
 9. [street.css](../src/street.css) règle les proportions de la cour, du guide, des objectifs et de l’annonce de but. [guide.ts](../src/guide.ts) partage les actions entre les quatre onglets de commandes. [glyphs.ts](../src/glyphs.ts) fournit le même SVG au guide, aux rappels et aux défis.
 
-10. [signboard.ts](../src/signboard.ts) prépare le score et les actions du panneau. Le chrono du match et la pause utilisent le même calcul. [signboard.css](../src/signboard.css) habille la pause, la fin de partie et le guide avec [l’enseigne](../src/mado.svg). [matchday.css](../src/matchday.css) reprend ces couleurs sur le terrain. Le navigateur charge d’abord la vue du manguier correspondant à la lumière choisie et réutilise chaque image après son chargement.
+10. [signboard.ts](../src/signboard.ts) prépare le score et les actions du panneau. Le chrono du match et la pause utilisent le même calcul. [signboard.css](../src/signboard.css) habille la pause, la fin de partie et le guide avec [l’enseigne](../src/pagne.svg). [matchday.css](../src/matchday.css) reprend ces couleurs sur le terrain. Le navigateur charge d’abord la vue du manguier correspondant à la lumière choisie et réutilise chaque image après son chargement.
 
 ## Animation
 
