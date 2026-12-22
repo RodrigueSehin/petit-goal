@@ -12,7 +12,7 @@ const game={
   genre:['Sport','Football'],gamePlatform:['Navigateur web','Ordinateur','Téléphone'],
   playMode:['https://schema.org/SinglePlayer','https://schema.org/MultiPlayer'],
   numberOfPlayers:{'@type':'QuantitativeValue',minValue:1,maxValue:2},
-  publisher:{'@type':'Person',name:'SGR'}
+  publisher:{'@type':'Person',name:'SEHIN'}
 }
 const manifest={
   id:SITE_URL,name,short_name:name,description,lang:'fr',scope:SITE_URL,start_url:SITE_URL,

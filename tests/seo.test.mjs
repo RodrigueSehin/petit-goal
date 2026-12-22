@@ -141,7 +141,7 @@ test('SEO • fiche VideoGame lisible sans exécuter le jeu',()=>{
   assert.deepEqual(game.gamePlatform,['Navigateur web','Ordinateur','Téléphone'])
   assert.deepEqual(game.playMode,['https://schema.org/SinglePlayer','https://schema.org/MultiPlayer'])
   assert.deepEqual(game.numberOfPlayers,{'@type':'QuantitativeValue',minValue:1,maxValue:2})
-  assert.equal(game.publisher.name,'LN')
+  assert.equal(game.publisher.name,'SEHIN')
 })
 
 test('SEO • les quatre aperçus hors ligne embarquent les images et les titres du build',()=>{
