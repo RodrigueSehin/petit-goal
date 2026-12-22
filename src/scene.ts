@@ -246,7 +246,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt
     const mini=m.options.rule==='mini'
     animate(clock,elapsed>=3.35||still,m,false,0,mini)
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
@@ -263,7 +263,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt
     animate(clock,!shot.street,m,true,shot.street?5:0)
     const mini=m.options.rule==='mini'
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
@@ -290,7 +290,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     const s=m.spot
     clock+=dt
     const X=m.pitch.halfLength
-    updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id)
+    updateGrass(clock,!menu&&!m.hasKeepers,menu?undefined:m.stadium.id,!menu&&m.maracana)
     animate(clock,!menu && m.phase==='goal',menu?undefined:m,demo>=0)
     const ratio=innerWidth/innerHeight
     const portrait=ratio<.98
@@ -848,7 +848,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lostBall.enabled=false
     cam.camera!.rect=full
     app.autoRender=true
-    clock+=dt;animate(clock,false,match);updateGrass(clock,!!match&&!match.hasKeepers,match?.stadium.id)
+    clock+=dt;animate(clock,false,match);updateGrass(clock,!!match&&!match.hasKeepers,match?.stadium.id,!!match?.maracana)
     dress()
     ball.setLocalScale(.423,.423,.423)
     ballShadow.setLocalScale(.62,1,.55)
@@ -892,7 +892,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     rain.hide()
     podium.hide()
     const small=!match.hasKeepers
-    updateGrass(clock,small,match.stadium.id)
+    updateGrass(clock,small,match.stadium.id,match.maracana)
     animate(clock,false,match)
     lostBall.enabled=players.enabled=ball.enabled=ballShadow.enabled=ring.enabled=partnerRing.enabled=false
     for(const shadow of shadows)shadow.enabled=false
@@ -1012,7 +1012,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     clock+=dt;elapsed+=dt
     const mini=m.options.rule==='mini'
     animate(clock,won,m,false,0,mini)
-    updateGrass(clock,mini,m.stadium.id)
+    updateGrass(clock,mini,m.stadium.id,m.maracana)
     cam.camera!.rect=full
     cam.camera!.fov=360/Math.PI*Math.atan(Math.max(2.65,5.45*innerHeight/innerWidth)/10)
     cam.setPosition(3.8,1.03,3.9)

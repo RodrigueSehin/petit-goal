@@ -238,6 +238,7 @@ const cup=new CupDesk({
 })
 // Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
 let friendly:EngineRule|undefined
+const maracanaName=()=>'Maracana'
 const competitions=new CompetitionChoice({
   tchin:()=>cup.open(getSquads()[0],difficulty),
   maracana:()=>{friendly='maracana';openMatch()},
@@ -539,7 +540,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   if(practiceKicks)audio.start(game)
   else if(ticket&&prelude.start(game,preferences.motion,inputType()))count=2.15
   else if(ticket)spin(()=>stageName(game.options.cupRound!)+'  ·  '+levels()[game.options.difficulty],()=>club(0).short+'  –  '+club(1).short,game.stadium)
-  else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
+  else spin(()=>(game.maracana?maracanaName():modes[index][1])+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
   friendly=undefined
@@ -586,7 +587,7 @@ function panel(s:'guide'|'end'|'pause'){
     picker=mountPicker(el('drillPicker'),practice.step,practiceClubs![0],training)
   }else{
     const owner=duo.mode?bi('Or','Gold'):undefined
-    const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):modes[index][1],levels()[game.options.difficulty],owner)
+    const board=matchBoard(game,s==='end',ticket?stageName(ticket.round):game.maracana?maracanaName():modes[index][1],levels()[game.options.difficulty],owner)
     const [a,b]=game.shootout?game.penaltyScore:game.score
     set('title',s==='end'&&duo.mode==='versus'&&a!==b?club(a>b?0:1).short+bi(' gagne !',' wins!'):board.title)
     set('timeLeft',board.clock)
@@ -696,7 +697,7 @@ function hud(target=-1){
   const spot=shootout||game.penaltyActive
   const watching=duo.secondSeat&&game.secondActive>=0?game.secondActive:game.active
   const mySide=game.players[watching].team
-  const title=ticket?stageName(ticket.round):modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
+  const title=ticket?stageName(ticket.round):game.maracana?maracanaName():modes[rule==='mini'?PETIT_GOAL:DEFAULT][1]
   set('timer',shootout?bi('Pénos  ','Pens  ')+game.penaltyScore.join(' – ')+bi('   ·   Tir ','   ·   Kick ')+
     Math.min(ticket?Infinity:10,Math.max(...game.penaltyShots)+(game.restartKind&&team===0?1:0)||1):
     title+'  ·  '+matchClock(game))

@@ -1,4 +1,4 @@
-import type {Pitch} from './match.ts'
+import {MARACANA_PITCH,type Pitch} from './match.ts'
 import {earthCourt,laterite} from './laterite.ts'
 import {atlasTurf} from './atlasTurf.ts'
 import {puddles,wet,type Stadium} from './stadiums.ts'
@@ -275,10 +275,11 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   const paint=earth?.chalk??(id==='kribi'?'#a94827':id==='atlas'?'#fffef9':'#fff5dfed')
   c.strokeStyle=paint;c.lineWidth=.102;c.strokeRect(-X,-Z,2*X,2*Z)
   line([0,-Z,0,Z],paint,.087)
-  for(const [x,r] of [[0,2.9],[0,.095],[spot,.09],[-spot,.09]]){
+  if(pitch===MARACANA_PITCH)handballLines(c,pitch,paint,line)
+  else for(const [x,r] of [[0,2.9],[0,.095],[spot,.09],[-spot,.09]]){
     c.beginPath();c.arc(x,0,r,0,tau);c.stroke()
   }
-  for(const s of [-1,1]){
+  if(pitch!==MARACANA_PITCH)for(const s of [-1,1]){
     c.strokeRect(s*X,-boxHalfWidth,-s*boxDepth,2*boxHalfWidth)
     c.beginPath();c.arc(s*(X-boxDepth),0,1.48,s>0?.5*Math.PI:-.5*Math.PI,s>0?1.5*Math.PI:.5*Math.PI);c.stroke()
     for(const z of [-Z,Z]){
@@ -296,4 +297,37 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
   }
   c.putImageData(data,0,0)
   return c
+}
+
+/** Tracé du terrain de Maracana : zone interdite de 6 m (pleine), ligne de tir de 9 m (pointillée), point central. */
+function handballLines(c:CanvasRenderingContext2D,pitch:Pitch,paint:string,line:(points:number[],color:string,width:number)=>void){
+  const X=pitch.halfLength,post=pitch.goalHalfWidth,steps=32
+  c.fillStyle=paint
+  c.beginPath();c.arc(0,0,.13,0,Math.PI*2);c.fill()
+  // Un arc de rayon r autour de chaque montant, relié par un segment parallèle à la ligne de but.
+  const ring=(s:number,r:number)=>{
+    const upper:number[][]=[],lower:number[][]=[]
+    for(let i=0;i<=steps;i++){
+      const t=Math.PI/2*i/steps
+      upper.push([s*(X-r*Math.sin(t)),post+r*Math.cos(t)])
+      lower.push([s*(X-r*Math.sin(t)),-(post+r*Math.cos(t))])
+    }
+    return [...upper,...lower.reverse()]
+  }
+  for(const s of [-1,1]){
+    line(ring(s,6).flat(),paint,.102)
+    // Ligne de tir de 9 m en tirets de 0,32 m tous les 0,32 m.
+    const chain=ring(s,9)
+    let run=0,on=true,seg:number[]=[]
+    for(let i=0;i<chain.length-1;i++){
+      const [x0,z0]=chain[i],[x1,z1]=chain[i+1]
+      run+=Math.hypot(x1-x0,z1-z0)
+      if(on)seg.push(x0,z0,x1,z1)
+      if(run>.32){
+        if(on)line(seg,paint,.087)
+        seg=[];on=!on;run=0
+      }
+    }
+    if(on&&seg.length)line(seg,paint,.087)
+  }
 }
