@@ -1,4 +1,4 @@
-// Menu de la Coupe du Monde de Maracana : trophée, écusson et cinq entrées (Jouer, Équipes,
+// Menu de la Coupe du Monde de Maracana : écusson et cinq entrées (Jouer, Équipes,
 // Calendrier, Classements, Règles), plus le palmarès et le niveau en haut à droite.
 import { bi, onLanguageChange } from '../i18n.ts'
 import type { ControlsState } from '../controls.ts'
@@ -7,7 +7,6 @@ import { NATIONS, FORMAT, confederationName, nationName, type Confederation, typ
 import { rules } from './rules.ts'
 import './menu.css'
 
-const trophy = new URL('./trophy.webp', import.meta.url).href
 const crest = new URL('./crest.webp', import.meta.url).href
 const arena = new URL('./arena.webp', import.meta.url).href
 const logo = new URL('../logo.webp', import.meta.url).href
@@ -136,13 +135,12 @@ export class MaracanaMenu {
     const entry = (act: string, cls: string, svg: string, title: string, sub: string) =>
       `<button class="mEntry ${cls}" data-act="${act}"><span class="mIcon">${svg}</span><span><b>${title}</b><small>${sub}</small></span></button>`
     return `<div class="mHome">
-        <img class="mTrophy" src="${trophy}" alt="${bi('Trophée de la Coupe du Monde de Maracana', 'Maracana World Cup trophy')}">
         <div class="mTitle">
           <img class="mCrest" src="${crest}" alt="${bi('Coupe du Monde de Maracana', 'Maracana World Cup')}">
           <p class="mRibbon">${bi('La compétition mondiale du Maracana', 'The world Maracana competition')}</p>
         </div>
         <nav class="mEntries" aria-label="${bi('Menu de la Coupe du Monde', 'World Cup menu')}">
-          ${entry('play', 'play', icon.play, bi('Jouer', 'Play'), bi('Match d’essai', 'Trial match') + ' · ' + levelName(this.level))}
+          ${entry('play', 'play', icon.play, bi('Jouer', 'Play'), bi('Choisis ta nation', 'Choose your nation'))}
           ${entry('teams', 'teams', icon.teams, bi('Équipes', 'Teams'), bi('24 nations', '24 nations'))}
           ${entry('calendar', 'calendar', icon.calendar, bi('Calendrier', 'Fixtures'), bi('Matchs et résultats', 'Matches and results'))}
           ${entry('standings', 'standings', icon.standings, bi('Classements', 'Standings'), bi('Poules et phase finale', 'Groups and knockout'))}

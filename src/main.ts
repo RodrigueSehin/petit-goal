@@ -57,6 +57,7 @@ import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { CompetitionChoice } from './ui/competitions.ts'
 import { MaracanaMenu } from './maracana/menu.ts'
+import { MaracanaPick } from './maracana/pick.ts'
 import { createGradeBanner } from './ui/gradeBanner.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
@@ -247,8 +248,13 @@ const competitions=new CompetitionChoice({
   maracana:()=>maracana.open(difficulty),
   resumable:()=>!!cup.run&&cup.run.champion===null
 })
+const maracanaPick=new MaracanaPick({
+  play(_nation,level){friendly='maracana';friendlyLevel=level;openMatch()},
+  back(){maracana.open(friendlyLevel)},
+  reset(){controls.clear();menuDirty=true}
+})
 const maracana=new MaracanaMenu({
-  play(level){friendly='maracana';friendlyLevel=level;openMatch()},
+  play(level){maracanaPick.open(level)},
   reset(){controls.clear();menuDirty=true}
 })
 el('cup').onclick=()=>competitions.open()
@@ -370,7 +376,7 @@ document.addEventListener('close',event=>{
   // « close » est différé. Une nouvelle flèche ou un Tab a pu passer entre-temps.
   if(showFocus&&document.activeElement===el(homeItem)||document.activeElement?.matches('a'))return
   if(dialog.id==='pgFixture')focusHome('clubs')
-  if(dialog.id==='cupDesk'||dialog.id==='cupChoice'||dialog.id==='maracanaMenu')focusHome('cup')
+  if(dialog.id==='cupDesk'||dialog.id==='cupChoice'||dialog.id==='maracanaMenu'||dialog.id==='maracanaPick')focusHome('cup')
   if(dialog.id==='duoDesk')focusHome('duo')
 },true)
 let skipReturn=false
@@ -384,6 +390,7 @@ window.addEventListener('keydown',e=>{
   if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
   if(maracana.active){maracana.key(e);return}
+  if(maracanaPick.active){maracanaPick.key(e);return}
   if(competitions.active){competitions.key(e);return}
   if(parade.active){parade.key(e);return}
   if(state==='play'&&ends.step==='results'&&!e.repeat){
@@ -1023,6 +1030,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
     if(maracana.active){maracana.read(input);return}
+    if(maracanaPick.active){maracanaPick.read(input);return}
     if(competitions.active){competitions.read(input);return}
     if(prelude.active){
       prelude.frame(scene,game,input,dt,inputType(),audio)

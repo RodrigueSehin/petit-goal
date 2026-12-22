@@ -1,0 +1,10 @@
+/* Choix de la nation : la grille passe à six colonnes pour les 24 nations. */
+#maracanaPick .cupForm{max-width:36em;width:54%}
+#maracanaPick .cupClubs{grid-template-columns:repeat(6,minmax(0,1fr));gap:.42em}
+#maracanaPick .cupClubs button{flex-direction:column;justify-content:center;gap:.18em;min-height:3.5em;font-size:.96em;letter-spacing:.04em}
+#maracanaPick .cupClubs svg{width:1.7em;height:1.8em}
+#maracanaPick .cupHero img{filter:drop-shadow(0 0 1.6em #ffc94a55) drop-shadow(0 .54em .35em #010d2f8f)}
+@media (orientation:portrait),(max-width:760px){
+  #maracanaPick .cupForm{width:100%}
+  #maracanaPick .cupClubs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

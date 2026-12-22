@@ -23,10 +23,9 @@
 .mRound svg{width:1.7em;height:1.7em}
 .mRound:hover{border-color:#fff}
 
-.mHome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.15fr);align-items:center;gap:2em}
-.mTrophy{width:100%;max-height:72dvh;object-fit:contain;filter:drop-shadow(0 0 2.5em #ffbf3f55) drop-shadow(0 1em 1.4em #000c)}
-.mTitle{display:grid;justify-items:center;gap:.4em;align-self:start;margin-top:2em}
-.mCrest{width:min(100%,24em);filter:drop-shadow(0 .6em 1.4em #000c)}
+.mHome{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:3em;max-width:80em;width:100%;justify-self:center}
+.mTitle{display:grid;justify-items:center;gap:.6em}
+.mCrest{width:min(100%,30em);max-height:66dvh;object-fit:contain;filter:drop-shadow(0 0 2.4em #ffc94a44) drop-shadow(0 .6em 1.4em #000c)}
 .mRibbon{margin:0;padding:.45em 1.5em;transform:rotate(-3deg);font:700 1.25em/1.1 var(--bold);font-style:italic;color:#2a1a00;
   background:linear-gradient(180deg,#ffe27a,#f2b600);border-radius:.4em;box-shadow:0 .25em 0 #a86b00,0 .5em 1em #000a}
 
@@ -71,9 +70,7 @@
 
 @media (orientation:portrait),(max-width:760px){
   #maracanaMenu{font-size:clamp(11px,2.6vw,20px)}
-  .mHome{grid-template-columns:1fr 1.4fr;grid-template-areas:'trophy title' 'entries entries';gap:1em}
-  .mTrophy{grid-area:trophy;max-height:34dvh}
-  .mTitle{grid-area:title;margin-top:0}
-  .mEntries{grid-area:entries}
+  .mHome{grid-template-columns:1fr;gap:1.2em}
+  .mCrest{max-height:34dvh}
   .mPots,.mRules{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
