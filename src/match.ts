@@ -9,6 +9,7 @@ import { SIGNATURES } from './signatures.ts'
 import { signature } from './specials/catalog.ts'
 import { layout, setTeamSize } from './layout.ts'
 import { inZone, outOfZone } from './maracanaZones.ts'
+import { Discipline, GRADE, type Grade } from './discipline.ts'
 import { type Flight,passFlight,shotFlight,bendFlight,bounceFlight } from './specials/flight.ts'
 import { type Move,begin,carry,carryOffset } from './specials/play.ts'
 import { MatchReport } from './ui/report.ts'
@@ -40,7 +41,7 @@ export type Input = {
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
-export type MatchEvent = 'refused' | 'zone' | 'combo' | 'rush' | 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
+export type MatchEvent = 'grade' | 'refused' | 'zone' | 'combo' | 'rush' | 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
 export type RestartKind = 'throw' | 'goalKick' | 'corner' | 'penalty'
 type XZ = { x: number; z: number }
 type Body = XZ & { vx: number; vz: number }
@@ -237,6 +238,8 @@ export class Match {
   trick:Trick|null=null
   private availableTrick=[0,0]
   private lastKick = -1
+  readonly discipline = new Discipline(12)
+  get lastCard() { return this.discipline.last }
   // Position du ballon à la dernière frappe : le tir doit partir de l'intérieur des 9 m (Maracana).
   private kickFrom: { x: number; z: number } | null = null
   private penaltyBounces = 0
@@ -548,6 +551,7 @@ export class Match {
       this.remainder -= STEP
       const at=this.events.length,paused=this.interval>0
       const settle=this.step(keys)
+      if(this.maracana)this.park(paused)
       // Attribuer la parade tant que le porteur ou le dernier contact
       // désigne encore le gardien, avant le coup de sifflet.
       if(!this.training&&!paused)this.report.record(this,at,STEP)
@@ -756,6 +760,7 @@ export class Match {
     this.interval = 3
     if (extra) this.extraTime = true
     else this.secondHalf = true
+    this.discipline.newHalf()
   }
 
   private settleMatch() {
@@ -927,8 +932,8 @@ export class Match {
     const p = this.players[id]
     const dir = direction(team)
     const edge = b.z < 0 ? -1 : 1
-    const attackers = this.players.filter(q => q.team === team && q !== p && !this.isKeeper(q.id))
-    const defenders = this.players.filter(q => q.team !== team && !this.isKeeper(q.id))
+    const attackers = this.players.filter(q => q.team === team && q !== p && !this.isKeeper(q.id) && !this.discipline.isAway(q.id))
+    const defenders = this.players.filter(q => q.team !== team && !this.isKeeper(q.id) && !this.discipline.isAway(q.id))
     // Les adversaires sont à distance du tireur. Sur grand but, le gardien
     // reste dans sa surface et seuls les partenaires de champ proposent un appel.
     if (kind === 'throw') {
@@ -1423,7 +1428,7 @@ export class Match {
     let d = Infinity
     for (const p of this.players) {
       if (p.team !== team || p.id === exclude || p.id === unavailable || (fieldOnly && this.isKeeper(p.id))) continue
-      const cost = distance(p, target) + Math.max(0, p.recovery) * 4
+      const cost = distance(p, target) + Math.max(0, p.recovery) * 4 + (this.discipline.isAway(p.id) ? 1e6 : 0)
       if (cost < d) { best = p.id; d = cost }
     }
     return best
@@ -2124,6 +2129,8 @@ export class Match {
         continue
       }
       if(this.escape(p,q))continue
+      // À la Maracana, le contact est une faute : le porteur garde le ballon.
+      if(this.maracana){this.contact(q,p);break}
       p.stumble=q.slide?.36:.22
       p.recovery=.52
       if(q.slide){
@@ -2447,6 +2454,50 @@ export class Match {
       else this.out('corner', attacking, true)
     } else return false
     return true
+  }
+
+  /** Contact sur le porteur : une glissade est un avertissement, un autre contact une faute technique. */
+  private contact(q: Player, victim: Player) {
+    this.missed(q)
+    victim.stumble = 0.22
+    this.caution(q, q.slide ? GRADE.warn : GRADE.tech)
+  }
+
+  private caution(p: Player, grade: Grade) {
+    const given = this.discipline.give(p.id, p.team, grade, this.time, this.secondHalf ? 2 : 1)
+    this.events.push('grade')
+    if (given.some(c => c.grade === GRADE.out)) this.exclude(p)
+  }
+
+  /** Le joueur quitte le terrain et son équipe joue en infériorité jusqu'à la fin du décompte. */
+  private exclude(p: Player) {
+    if (this.owner === p.id) this.owner = -1
+    if (this.receiver === p.id) this.receiver = -1
+    p.dx = p.dz = p.vx = p.vz = 0
+    p.lunge = p.press = 0
+    if (this.active === p.id) {
+      const n = this.nearest(p.team, p, p.id)
+      if (n >= 0 && n !== this.secondActive) this.select(n, 0.3)
+    }
+    if (this.secondActive === p.id) {
+      const n = this.nearest(p.team, p, p.id, false, this.active)
+      if (n >= 0) this.selectSecond(n, 0.3)
+    }
+  }
+
+  /** Chronomètre du retrait pendant le jeu et placement des joueurs retirés à la zone de remplacement. */
+  private park(paused: boolean) {
+    if (!paused && this.phase === 'play') {
+      for (const id of this.discipline.tick(STEP)) this.players[id].recovery = 0.5
+    }
+    const rank = [0, 0]
+    for (const p of this.players) {
+      if (!this.discipline.isAway(p.id)) continue
+      p.x = (p.team === 0 ? -1 : 1) * (3.5 + 1.3 * rank[p.team]++)
+      p.z = this.Z + 1.9
+      p.vx = p.vz = p.dx = p.dz = 0
+      p.fx = 0; p.fz = -1
+    }
   }
 
   /** But refusé : un attaquant dans la zone des 6 m, ou un tir parti de l'extérieur des 9 m. */
@@ -2958,7 +3009,7 @@ export class Match {
     let best = -Infinity
     const strength = norm(dx, dz)
     for (const q of this.players) {
-      if (q.team !== p.team || q.id === p.id) continue
+      if (q.team !== p.team || q.id === p.id || this.discipline.isAway(q.id)) continue
       const aligned = strength > 0.1
         ? ((q.x - p.x) * dx + (q.z - p.z) * dz) / Math.max(0.01, strength * distance(q, p))
         : 0
@@ -3090,6 +3141,7 @@ export class Match {
       if (this.owner >= 0 && (!beginner || (!opening && this.age > 0.72)) &&
         (distance(p, b) < 1.28 || distance(p, this.players[this.owner]) < 1.01)
         && this.rand() < skill.challenge) {
+          if(this.maracana)return
           if(this.techniques[p.id].kind==='defence'&&this.aiSpecial(p))this.startMove(p)
           else this.tackle(p)
         }

@@ -1,0 +1,79 @@
+/* Menu de la Coupe du Monde de Maracana. */
+#maracanaMenu{
+  --gold:#ffd23f;--ink:#06121f;
+  color:#fff;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;
+  background:#04101c;overflow:auto;overscroll-behavior:contain;isolation:isolate;
+  font-size:clamp(11px,min(1.35vw,2.3dvh),28px)
+}
+#maracanaMenu::backdrop{background:#04101c}
+/* Le fond reste flou et sombre : seul le décor de la salle doit se lire, pas les légendes. */
+.mWorld{position:fixed;inset:-24px;z-index:-1;filter:blur(7px) brightness(.62) saturate(1.15);background:
+  radial-gradient(ellipse at 50% 40%,#0b2a4a00 0%,#04101ccc 70%),
+  linear-gradient(180deg,#04101cee 0%,#04101c66 30%,#04101c55 60%,#04101cf2 100%),
+  var(--arena) center 62%/cover no-repeat}
+.mWrap{min-height:100%;display:grid;grid-template-rows:auto 1fr;gap:1em;
+  padding:max(2.4dvh,env(safe-area-inset-top)) max(3.2vw,env(safe-area-inset-right)) max(2.4dvh,env(safe-area-inset-bottom)) max(3.2vw,env(safe-area-inset-left))}
+.mTop{position:relative;z-index:1;display:flex;align-items:center;gap:1em}
+.mSpacer{flex:1}
+.mLogo{height:3.6em;filter:drop-shadow(0 .2em .3em #000a)}
+#maracanaMenu button{font:inherit;color:inherit;cursor:pointer}
+#maracanaMenu button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.mRound{width:3.6em;height:3.6em;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 50% 35%,#1d3a5a,#0a1a2d);border:2px solid #6fa8dc88;box-shadow:0 .2em .6em #0008}
+.mRound svg{width:1.7em;height:1.7em}
+.mRound:hover{border-color:#fff}
+
+.mHome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.15fr);align-items:center;gap:2em}
+.mTrophy{width:100%;max-height:72dvh;object-fit:contain;filter:drop-shadow(0 0 2.5em #ffbf3f55) drop-shadow(0 1em 1.4em #000c)}
+.mTitle{display:grid;justify-items:center;gap:.4em;align-self:start;margin-top:2em}
+.mCrest{width:min(100%,24em);filter:drop-shadow(0 .6em 1.4em #000c)}
+.mRibbon{margin:0;padding:.45em 1.5em;transform:rotate(-3deg);font:700 1.25em/1.1 var(--bold);font-style:italic;color:#2a1a00;
+  background:linear-gradient(180deg,#ffe27a,#f2b600);border-radius:.4em;box-shadow:0 .25em 0 #a86b00,0 .5em 1em #000a}
+
+.mEntries{display:grid;gap:.85em}
+.mEntry{display:flex;align-items:center;justify-content:flex-start;gap:1em;text-align:left;padding:.55em 1.4em .55em .55em;border-radius:2.2em;
+  border:3px solid #ffffff55;box-shadow:inset 0 .18em 0 #ffffff55,0 .35em 0 #0006,0 .7em 1.4em #0008;transition:transform .14s,filter .14s}
+.mEntry:hover,.mEntry:focus-visible{transform:translateY(-2px) scale(1.015);filter:brightness(1.1)}
+.mEntry b{display:block;font:400 2em/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.mEntry small{display:block;font:700 1.12em/1.15 var(--bold);opacity:.95}
+.mIcon{flex:none;width:3.7em;height:3.7em;border-radius:50%;display:grid;place-items:center;background:#0002;box-shadow:inset 0 0 0 2px #fff3}
+.mIcon svg{width:2em;height:2em}
+.mEntry.play{background:linear-gradient(180deg,#ffe25a,#f5b400);color:#1b1300;border-color:#fff3b0}
+.mEntry.play .mIcon{background:none;box-shadow:none}
+.mEntry.teams{background:linear-gradient(180deg,#2fb24a,#11752c)}
+.mEntry.calendar{background:linear-gradient(180deg,#2777d6,#11458f)}
+.mEntry.standings{background:linear-gradient(180deg,#9b4fe0,#5b22a0)}
+.mEntry.rules{background:linear-gradient(180deg,#1f5f86,#0d3550)}
+
+.mPanel{max-width:64em;width:100%;justify-self:center;align-self:start;padding:1.6em 2em;border-radius:1em;
+  background:#071a2be6;border:2px solid #ffd23f66;box-shadow:0 1em 2.5em #000a}
+.mPanel h2{margin:0;font:400 2.2em/1.05 var(--display);text-transform:uppercase;color:var(--gold)}
+.mPanel h3{margin:1.1em 0 .45em;font:400 1.25em/1 var(--display);text-transform:uppercase;color:#9fd8ff}
+.mLead{margin:.4em 0 0;font:600 1.1em/1.35 var(--bold);color:#e8f1ff}
+.mNote{margin:1.2em 0 0;font:600 1em/1.35 var(--bold);color:#bcd2e8}
+.mNations{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.45em .9em}
+.mNations li{display:flex;align-items:center;gap:.6em;font:700 1.05em/1.2 var(--bold)}
+.mNations em{font-style:normal;font-size:.72em;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);margin-left:auto}
+.mSwatch{flex:none;width:2em;height:1.35em;border-radius:.2em;box-shadow:0 0 0 1px #fff7;
+  background:linear-gradient(90deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.mStages{list-style:none;margin:1.2em 0 0;padding:0;display:grid;gap:.6em}
+.mStages li{display:flex;gap:1em;align-items:baseline;padding:.7em 1em;border-radius:.6em;background:#0d2a44}
+.mStages b{font:400 1.25em/1 var(--display);text-transform:uppercase;min-width:11em;color:var(--gold)}
+.mStages span{font:600 1.02em/1.3 var(--bold)}
+.mPots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em}
+.mPots .mNations{grid-template-columns:1fr}
+.mArena{display:block;width:100%;margin:1.2em 0 .4em;border-radius:.7em;box-shadow:0 .4em 1em #000a}
+.mRules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2em}
+.mRules ul{margin:0;padding-left:1.2em;display:grid;gap:.35em;font:600 1.02em/1.35 var(--bold)}
+.mLevels{display:flex;gap:1em;margin-top:1.4em}
+.mLevels button{padding:.7em 1.6em;border-radius:.6em;border:2px solid #ffffff55;background:#0d2a44;font:700 1.2em var(--bold)!important}
+.mLevels button[aria-pressed=true]{background:var(--gold);color:#1b1300!important;border-color:#fff}
+
+@media (orientation:portrait),(max-width:760px){
+  #maracanaMenu{font-size:clamp(11px,2.6vw,20px)}
+  .mHome{grid-template-columns:1fr 1.4fr;grid-template-areas:'trophy title' 'entries entries';gap:1em}
+  .mTrophy{grid-area:trophy;max-height:34dvh}
+  .mTitle{grid-area:title;margin-top:0}
+  .mEntries{grid-area:entries}
+  .mPots,.mRules{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

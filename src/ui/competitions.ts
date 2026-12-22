@@ -1,4 +1,6 @@
 import { bi, onLanguageChange } from '../i18n.ts'
+import type { ControlsState } from '../controls.ts'
+import { moveFocus } from '../cup/desk.ts'
 import './competitions.css'
 
 interface Hooks {
@@ -31,6 +33,16 @@ export class CompetitionChoice {
     onLanguageChange(() => { if (root.open) this.render() })
   }
   get active() { return this.root.open }
+  read(input: ControlsState) {
+    if (input.back || input.pause) this.close()
+    else if (input.navX || input.navY) moveFocus(this.root, input.navX, input.navY)
+    else if (input.confirm && document.activeElement instanceof HTMLButtonElement && this.root.contains(document.activeElement)) document.activeElement.click()
+  }
+  key(e: KeyboardEvent) {
+    if (!e.key.startsWith('Arrow')) return
+    e.preventDefault()
+    moveFocus(this.root, Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'), Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))
+  }
   open() {
     this.root.showModal()
     this.render()
@@ -53,9 +65,9 @@ export class CompetitionChoice {
         </button>
         <button data-act="maracana" class="choiceCard maracana">
           <b>${bi('Coupe du Monde de Maracana', 'Maracana World Cup')}</b>
-          <span>${bi('Nations du monde · 6 contre 6 sans gardien · terrain de 44 × 22 m. La compétition à 24 équipes arrive : pour l’instant, un match d’essai contre l’IA.',
-            'Nations of the world · 6 v 6 without keepers · 44 × 22 m pitch. The 24-team competition is on its way: for now, a trial match against the AI.')}</span>
-          <em>${bi('Match d’essai', 'Trial match')}</em>
+          <span>${bi('Nations du monde · 6 contre 6 sans gardien · terrain de 44 × 22 m. 24 nations, poules puis phase finale.',
+            'Nations of the world · 6 v 6 without keepers · 44 × 22 m pitch. 24 nations, groups then knockout.')}</span>
+          <em>${bi('Ouvrir le menu', 'Open the menu')}</em>
         </button>
       </div>
       <button data-act="close" class="choiceClose">${bi('Retour', 'Back')}</button>

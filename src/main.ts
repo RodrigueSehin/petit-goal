@@ -56,6 +56,8 @@ import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { CompetitionChoice } from './ui/competitions.ts'
+import { MaracanaMenu } from './maracana/menu.ts'
+import { createGradeBanner } from './ui/gradeBanner.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
 import { CupIntro } from './cup/intro'
@@ -237,12 +239,17 @@ const cup=new CupDesk({
   }
 })
 // Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
-let friendly:EngineRule|undefined
+let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
+const gradeBanner=createGradeBanner()
 const maracanaName=()=>'Maracana'
 const competitions=new CompetitionChoice({
   tchin:()=>cup.open(getSquads()[0],difficulty),
-  maracana:()=>{friendly='maracana';openMatch()},
+  maracana:()=>maracana.open(difficulty),
   resumable:()=>!!cup.run&&cup.run.champion===null
+})
+const maracana=new MaracanaMenu({
+  play(level){friendly='maracana';friendlyLevel=level;openMatch()},
+  reset(){controls.clear();menuDirty=true}
 })
 el('cup').onclick=()=>competitions.open()
 function backToCup(){
@@ -363,7 +370,7 @@ document.addEventListener('close',event=>{
   // « close » est différé. Une nouvelle flèche ou un Tab a pu passer entre-temps.
   if(showFocus&&document.activeElement===el(homeItem)||document.activeElement?.matches('a'))return
   if(dialog.id==='pgFixture')focusHome('clubs')
-  if(dialog.id==='cupDesk'||dialog.id==='cupChoice')focusHome('cup')
+  if(dialog.id==='cupDesk'||dialog.id==='cupChoice'||dialog.id==='maracanaMenu')focusHome('cup')
   if(dialog.id==='duoDesk')focusHome('duo')
 },true)
 let skipReturn=false
@@ -376,6 +383,8 @@ window.addEventListener('pointerdown',event=>{
 window.addEventListener('keydown',e=>{
   if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
+  if(maracana.active){maracana.key(e);return}
+  if(competitions.active){competitions.key(e);return}
   if(parade.active){parade.key(e);return}
   if(state==='play'&&ends.step==='results'&&!e.repeat){
     if(duo.shared&&e.code==='KeyF'){e.preventDefault();rematch(2);return}
@@ -530,7 +539,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
   game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
-    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?.rule??friendly??modes[index][0],
+    difficulty:ticket?.level??(friendly?friendlyLevel:difficulty as MatchOptions['difficulty']),rule:ticket?.rule??friendly??modes[index][0],
     rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?matchRules(friendly,undefined,true):formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
@@ -544,6 +553,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
 }
 function home(){
   friendly=undefined
+  ;(document.getElementById('gradeBanner') as HTMLElement|null)?.setAttribute('hidden','')
   duo.leave();endPractice();demonstration(false);audio.stop()
   if(ticket){
     const {squads}=ticket
@@ -1012,6 +1022,8 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     input.pick=touched;touched=undefined
     if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
+    if(maracana.active){maracana.read(input);return}
+    if(competitions.active){competitions.read(input);return}
     if(prelude.active){
       prelude.frame(scene,game,input,dt,inputType(),audio)
       if(!prelude.active){
@@ -1097,6 +1109,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         else duo.update(game,input,dt,power,approach,desk)
         impact(game)
         audio.update(game,dt,power.value)
+        gradeBanner(game,performance.now()/1000)
         const next=practice?.observe(dt)
         if(practice&&next!==undefined){
           const plan=course(practiceClubs![0])

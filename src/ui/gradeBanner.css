@@ -1,0 +1,9 @@
+#gradeBanner{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:.9em;
+  padding:.5em 1.1em;border-radius:.55em;border:2px solid #fff;font:400 clamp(15px,2.6vh,26px)/1.1 var(--display);
+  text-transform:uppercase;letter-spacing:.04em;color:#10222c;box-shadow:0 .2em 1.2em #0009;pointer-events:none}
+#gradeBanner[hidden]{display:none}
+#gradeBanner span{font:700 .8em var(--bold);color:inherit}
+#gradeBanner em{font:700 .62em var(--bold);font-style:normal;opacity:.8}
+#gradeBanner.grade0{background:#5aa9ff}
+#gradeBanner.grade1{background:#ffd23f}
+#gradeBanner.grade2{background:#ee4a43;color:#fff}
