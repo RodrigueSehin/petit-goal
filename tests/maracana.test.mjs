@@ -157,3 +157,47 @@ test('Maillot 2 : chaque nation peut jouer en tenue de rechange contre toutes le
     assert.doesNotThrow(() => palette(h, v), `${a.short} (2)-${b.short}`)
   }
 })
+
+function shotFrom(x, z, seed = 2) {
+  const m = create('maracana', seed)
+  m.update(1 / 60, { ...idle, x: 1 })
+  for (let i = 0; i < 240; i++) m.update(1 / 120, idle)
+  const p = m.players[m.active]
+  for (const q of m.players) if (q.team === 1) { q.x = -10; q.z = q.id % 2 ? 6 : -6 }
+  p.x = x; p.z = z; p.vx = p.vz = 0
+  Object.assign(m.ball, { x: x + .4, z, vx: 0, vz: 0, y: .18 })
+  m.owner = p.id
+  const events = []
+  for (let i = 0; i < 120 * 4; i++) {
+    m.update(1 / 120, { ...idle, shoot: i > 3 && i < 20 })
+    events.push(...m.events)
+    if (m.events.includes('goal') || m.events.includes('refused')) break
+  }
+  return { m, events }
+}
+
+test('Maracana : un tir parti de l\'intérieur des 9 m entre et compte', () => {
+  const { m, events } = shotFrom(14.5, 0)
+  assert.ok(events.includes('goal'))
+  assert.equal(m.score[0], 1)
+  assert.equal(m.refusal, null)
+})
+
+test('Maracana : un but refusé reste au fond du filet puis repart au pied depuis les 6 m', () => {
+  const { m, events } = shotFrom(11.5, 0)
+  assert.ok(events.includes('refused'))
+  assert.equal(m.refusal.reason, 'nine')
+  assert.equal(m.score[0], 0)
+  // Le filet a arrêté le ballon : il reste dans la cage pendant l'annonce.
+  assert.ok(m.ball.x > m.pitch.halfLength && m.ball.x < m.pitch.halfLength + 1)
+  assert.equal(m.ball.vx, 0)
+  for (let i = 0; i < 120 * 2; i++) m.update(1 / 120, idle)
+  assert.equal(m.restartKind, 'goalKick')
+  assert.equal(m.restartTeam, 1)
+})
+
+test('Maracana : le tireur qui frappe depuis la zone des 6 m voit son but refusé', () => {
+  const { events, m } = shotFrom(17, 0)
+  assert.ok(events.includes('refused'))
+  assert.equal(m.refusal.reason, 'zone')
+})

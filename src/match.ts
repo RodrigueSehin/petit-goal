@@ -243,6 +243,12 @@ export class Match {
   get lastCard() { return this.discipline.last }
   // Position du ballon à la dernière frappe : le tir doit partir de l'intérieur des 9 m (Maracana).
   private kickFrom: { x: number; z: number } | null = null
+  // Un attaquant se trouvait dans la zone des 6 m au moment de la frappe (Maracana).
+  private kickInZone = false
+  /** Dernier but refusé et sa raison, pour l'annonce : tir hors des 9 m ou attaquant dans la zone des 6 m. */
+  refusal: { reason: 'nine' | 'zone'; team: Side } | null = null
+  // Le ballon reste un instant au fond du filet avant la remise en jeu d'un but refusé.
+  private refusedTime = 0
   private penaltyBounces = 0
   private foulCooldown = 0
   get lastKicker(){return this.lastKick}
@@ -581,6 +587,17 @@ export class Match {
         // L'équipe qui n'a pas engagé la période précédente prend la balle.
         this.restart(this.extraTime && this.secondHalf ? 0 : 1)
       }
+      return
+    }
+    if (this.refusedTime > 0) {
+      this.ball.y = Math.max(R, this.ball.y - 3 * STEP)
+      for (const p of this.players) {
+        p.vx *= 0.9
+        p.vz *= 0.9
+        p.kick = Math.max(0, p.kick - STEP)
+      }
+      this.refusedTime = Math.max(0, this.refusedTime - STEP)
+      if (!this.refusedTime && this.refusal) this.out('goalKick', this.refusal.team === 0 ? 1 : 0)
       return
     }
     if (this.warmupGoalTime > 0) {
@@ -2448,9 +2465,16 @@ export class Match {
     } else if (Math.abs(b.x) >= this.X + R) {
       const attacking = b.x > 0 ? 0 : 1
       if (this.inGoalMouth()) {
-        if (this.maracana && this.refused(attacking)) {
+        const reason = this.maracana ? this.refused(attacking) : null
+        if (reason) {
+          // Le filet arrête le ballon comme pour un but, puis la remise se fait au pied depuis les 6 m.
+          this.refusal = { reason, team: attacking }
           this.events.push('refused')
-          this.out('goalKick', attacking === 0 ? 1 : 0, true)
+          this.owner = this.receiver = -1
+          this.link = this.rush = this.trick = null
+          this.boosted = false
+          Object.assign(b, { x: direction(attacking) * (this.X + 0.42), vx: 0, vz: 0, vy: Math.min(0, b.vy) })
+          this.refusedTime = 1.3
         } else this.goal(attacking)
       } else if (this.maracana || lastTeam === attacking) this.out('goalKick', attacking === 0 ? 1 : 0, true)
       else this.out('corner', attacking, true)
@@ -2502,11 +2526,12 @@ export class Match {
     }
   }
 
-  /** But refusé : un attaquant dans la zone des 6 m, ou un tir parti de l'extérieur des 9 m. */
-  private refused(attacking: Side) {
-    const s = attacking === 0 ? 1 : -1, X = this.X, post = this.goalHalfWidth
-    if (this.players.some(p => p.team === attacking && inZone(p.x, p.z, s, X, post, 6))) return true
-    return !!this.kickFrom && !inZone(this.kickFrom.x, this.kickFrom.z, s, X, post, 9, 0)
+  /** Raison d'un but refusé : un attaquant dans la zone des 6 m au moment du tir, ou un tir parti de l'extérieur des 9 m. */
+  private refused(attacking: Side): 'nine' | 'zone' | null {
+    const s = attacking === 0 ? 1 : -1
+    if (this.kickInZone) return 'zone'
+    if (this.kickFrom && !inZone(this.kickFrom.x, this.kickFrom.z, s, this.X, this.goalHalfWidth, 9, 0)) return 'nine'
+    return null
   }
 
   /** Un défenseur dans sa zone des 6 m provoque un penalty central. Renvoie vrai si le jeu est interrompu. */
@@ -2655,6 +2680,8 @@ export class Match {
     if (this.backPassHeld) this.backPassAngle = Math.atan2(this.pending.z, -this.pending.x)
     this.receiverTime = 1.55
     this.kickFrom = { x: b.x, z: b.z }
+    this.kickInZone = this.maracana && this.players.some(q => q.team === p.team &&
+      inZone(q.x, q.z, direction(p.team), this.X, this.goalHalfWidth, 6))
     this.lastKick = p.id
     this.closingDefender = -1
     p.think = 0

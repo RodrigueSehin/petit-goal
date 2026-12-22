@@ -255,6 +255,7 @@ const competitions=new CompetitionChoice({
 })
 const maracanaPick=new MaracanaPick({
   next(nation,level){maracanaGroups.open(nation,level)},
+  resume(){maracanaGroups.resume()},
   back(){maracana.open(friendlyLevel)},
   reset(){controls.clear();menuDirty=true}
 })
@@ -269,7 +270,7 @@ const maracanaGroups=new MaracanaGroups({
   reset(){controls.clear();menuDirty=true}
 })
 const maracana=new MaracanaMenu({
-  play(level){if(!maracanaGroups.resume())maracanaPick.open(level)},
+  play(level){maracanaPick.open(level)},
   reset(){controls.clear();menuDirty=true}
 })
 el('cup').onclick=()=>competitions.open()
