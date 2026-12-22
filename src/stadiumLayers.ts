@@ -252,13 +252,12 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
         g.oval(x+.92,.11,z-1.23,.091,.079,.13,ivory,5)
       })
     }
-    drift('Colverts',m=>{
-      for(let i=0;i<3;i++){
-        m.oval(i,0,i*.4,.31,.17,.19,i?0x8e653c:0xe7dfca)
-        m.oval(i+.19,.18,i*.4,.14,.13,.14,0x306547)
-        m.rod([i+.21,.18,i*.4],[i+.44,.16,i*.4],.074,0xfabc4e,.041)
-      }
-    },(e,t)=>{e.setLocalPosition(4.49*sin(t*.27),.117+.042*cos(t*3),-23.31+cos(t*.27));e.setLocalEulerAngles(0,t*.27*180/PI,0)})
+    drift('Caïman du lac',m=>{
+      m.oval(0,0,0,.95,.09,.22,0x3d5a2e)
+      m.oval(1,.02,0,.36,.07,.14,0x486a34)
+      m.oval(.2,.1,.1,.07,.06,.06,0xf2d36b);m.oval(.2,.1,-.1,.07,.06,.06,0xf2d36b)
+      for(let i=1;i<6;i++)m.oval(-.2*i-.5,.03,0,.28-.03*i,.06,.1,0x35502a)
+    },(e,t)=>{e.setLocalPosition(4.49*sin(t*.27),.04+.02*cos(t*3),-23.31+cos(t*.27));e.setLocalEulerAngles(0,t*.27*180/PI,0)})
     drift('Libellules',m=>{
       for(let i=0;i<4;i++){
         m.rod([i,0,.13],[i,0,-.11],.021,0x47bfe3)
