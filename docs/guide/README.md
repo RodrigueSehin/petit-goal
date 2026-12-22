@@ -12,7 +12,7 @@ Développé par [LN](https://lndev.me/) · [Déploiement et statistiques](../pub
 
 [Bilan 0.9](../revision-09.md) · [Kit de marque](../../brand/README.md) · [Combos](../combos.md) · [Les 15 étapes de la 0.8.0](../revision-08.md) · [Avant et après](../renders/README.md) · [Les 44 spéciales](../specials.md) · [Les tirs au but](https://petitgoal.lndev.me/?penos=1) · [Onze équipes](../equipes.md) · [Onze terrains](../stades.md) · [Jouer à deux](../reseau.md) · [Décisions](../decisions.md)
 
-**Commandes → Réglages → Langue** permet de choisir **Auto**, **Français** ou **English** depuis l’accueil ou une pause. Le navigateur mémorise le choix. En mode Auto, l’interface s’affiche en français si la langue principale du navigateur est le français (`fr`, `fr-CM`, `fr-FR`…), en anglais dans les autres cas. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
+**Commandes → Réglages → Langue** permet de choisir **Français** ou **English** depuis l’accueil ou une pause. Le jeu s’ouvre toujours en français ; le navigateur mémorise ensuite le choix du joueur. Les noms des équipes, des joueurs et des spéciales, les voix et les répliques des tribunes gardent leur langue d’origine.
 
 Choisis **Équipes et terrain** pour voir les lieux et les surnoms de chaque équipe. Par défaut, les Mboms du Bloc affrontent les Têtus du Carrefour sur le terrain [Chez LN](../stades/chezln.md), en tête de la liste. Si tu as déjà enregistré tes choix, le jeu les conserve. À chaque chargement du jeu, l’accueil a autant de chances de montrer la terrasse de LN que la cour de Mado. Ce tirage ne change pas le terrain du prochain match.
 

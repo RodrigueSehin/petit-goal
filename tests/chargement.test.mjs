@@ -11,7 +11,7 @@ const bytes=Buffer.byteLength(style+section)+['src/logo.webp','src/loading.ts',
 test('Premier affichage autonome, avant le jeu, sans portrait ni aperçu',()=>{
   assert.ok(bytes<150000)
   assert.ok(html.indexOf(section)<html.indexOf('<main'))
-  assert.doesNotMatch(section,/portrait|venueArt|postcard|data:image|canvas|avatars|players|<image/i)
+  assert.doesNotMatch(section,/portrait|venueArt|postcard|data:image|canvas|avatars|players|<image(?![^>]*src\/embleme\.webp)/i)
   assert.equal(section.match(/<img\s/g).length,1)
   assert.match(section,/src="\/src\/logo.webp"/)
   assert.match(style,/prefers-reduced-motion:reduce/)

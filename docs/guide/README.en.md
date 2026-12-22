@@ -84,7 +84,7 @@ Tap the hand icon to show or hide touch controls. In **Controls**, adjust the bu
 
 ### Settings
 
-- **Language.** From the home screen or pause menu, open **Controls → Settings → Language**. Choose **Auto**, **Français** or **English**. Auto uses French when your browser’s primary language is French (including `fr`, `fr-CM` and `fr-FR`) and English otherwise. The browser remembers your selection. Team names, player names, special moves, voices and crowd lines keep their original wording.
+- **Language.** From the home screen or pause menu, open **Controls → Settings → Language**. Choose **Français** or **English**. The game always opens in French; the browser then remembers your selection. Team names, player names, special moves, voices and crowd lines keep their original wording.
 - **Camera.** The first match starts in **Overhead** view. The camera button cycles through **Side**, **Angled** and back to **Overhead**. The game remembers your last choice. All views use the same anime art style.
 - **Time of day.** Choose **Day**, **Afternoon** or **Night**. To [change the lighting](../eclairage.md) during play, click the DualSense touchpad or press **View** on Xbox. If your browser doesn’t detect that button, press **N** or tap the lighting icon. A light shower can last 15–29 seconds.
 - **Sound.** Sound starts on. Your device remembers mute and volume settings. Crowd speech bubbles remain visible when muted. The crowd provides all spoken lines. See [crowd reactions and voice credits](../sons.md).

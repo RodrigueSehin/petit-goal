@@ -18,7 +18,7 @@ async function switchLanguage(page,choice,expected){
   await pitch.dispose()
   assert.equal(await page.getAttribute('html','lang'),expected)
   assert.equal(await page.getAttribute('html','data-language'),choice)
-  assert.equal(await page.evaluate(()=>localStorage.getItem('pg.language')),choice==='auto'?null:choice)
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pg.language')),choice)
   assert.deepEqual(await page.locator('#language [aria-pressed=true]').evaluateAll(buttons=>buttons.map(b=>b.id)),['language-'+choice])
   assert.equal(await page.getAttribute('#language','aria-label'),expected==='fr'?'Langue':'Language')
   assert.equal(await page.getAttribute('#loader','aria-label'),expected==='fr'?'Chargement de Petit Poto':'Loading Petit Poto')
@@ -90,7 +90,7 @@ async function checkSettings(page,capture){
     assert.deepEqual(await icons.evaluateAll(keys=>keys.map(k=>k.dataset.keycap)),expected)
     assert.doesNotMatch(await page.textContent('#shotTip'),/<svg/)
   }
-  await pressed('language-auto')
+  await pressed('language-fr')
   await shotKeys(['arrows','space','shift','Ctrl'])
   await page.click('#input1')
   await page.click('#guideCombo')
@@ -146,7 +146,7 @@ async function checkSettings(page,capture){
   await page.click('#guide')
   await pressed('language-en')
   await preserved()
-  await switchLanguage(page,'auto','fr')
+  await switchLanguage(page,'fr','fr')
   await preserved()
 
   // Sur un téléphone, la langue change sans fermer les réglages ni perdre l’onglet.
@@ -160,7 +160,7 @@ async function checkSettings(page,capture){
   await shotKeys([])
   await pressed('input3')
   await capture('settings-phone')
-  await switchLanguage(page,'auto','fr')
+  await switchLanguage(page,'fr','fr')
   await page.click('#showControls')
   await pressed('input3')
   await page.setViewportSize({width:1280,height:800})
@@ -180,6 +180,8 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     const page=await browser.newPage({locale,viewport:{width:1280,height:800}})
     // Le scénario de manette installe ses propres ports. Ignorer les appareils de la machine.
     await page.addInitScript(()=>{navigator.getGamepads=()=>[]})
+    // Le français est la langue par défaut : les scénarios anglais choisissent l'anglais.
+    if(!fr)await page.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
     page.setDefaultTimeout(25000)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -230,7 +232,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     if(fr)await checkSettings(page,capture)
     if(locale==='es-MX'){
       await switchLanguage(page,'fr','fr')
-      await switchLanguage(page,'auto','en')
+      await switchLanguage(page,'en','en')
     }
     await page.click('#continue')
     if(fr){
@@ -331,7 +333,7 @@ test('Navigateur • chargeur, réglages, modes, pause et entraînement bilingue
     assert.equal(await page.locator('#matchPlayers article').count(),fr?8:6)
     if(locale==='en-GB'){
       const clock=await page.textContent('#timeLeft')
-      for(const [choice,lang] of [['fr','fr'],['auto','en']]){
+      for(const [choice,lang] of [['fr','fr'],['en','en']]){
         await page.click('#matchGuide')
         await switchLanguage(page,choice,lang)
         await page.click('#continue')

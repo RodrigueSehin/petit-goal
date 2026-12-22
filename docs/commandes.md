@@ -2,7 +2,7 @@
 
 Ouvre **Commandes** depuis le menu ou la pause. À gauche, choisis Clavier, PS5, Xbox ou Tactile. À droite, **Réglages** regroupe la langue, le son et les volumes, la visée tactile des tirs au but, les effets, la caméra et l’éclairage du terrain. Sur un téléphone en portrait, les deux onglets sont en haut. Les options de côté du stick et de taille des boutons s’affichent sur les appareils tactiles ou quand on consulte les commandes tactiles.
 
-**Auto** utilise la langue principale du navigateur. Une variante de français ouvre le jeu en français, toute autre langue en anglais. **Français** et **English** s’appliquent immédiatement et restent enregistrés dans le navigateur. Reviens à **Auto** pour suivre la langue du navigateur. Les répliques, les voix, les noms des clubs et des techniques restent les mêmes.
+Le jeu s’ouvre toujours en français, quelle que soit la langue du navigateur. **Français** et **English** s’appliquent immédiatement et restent enregistrés dans le navigateur : au prochain lancement, le jeu reprend la langue choisie. Les répliques, les voix, les noms des clubs et des techniques restent les mêmes.
 
 Au clavier, utilise Tab pour parcourir les réglages. Avec la manette, va à droite après l’onglet Tactile. Monte ou descends pour changer de ligne et déplace-toi latéralement pour choisir une valeur. Confirme avec ✕ ou A. Pour revenir aux commandes, va à gauche depuis le début d’un groupe de boutons.
 

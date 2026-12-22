@@ -81,7 +81,7 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
     <path fill="url(#pgMesh)" d="M318 423l292-9 29 166-357 9z"/>
     <path fill="none" stroke="#0b3838" stroke-width="15" d="M282 591l38-168 293-7 28 165M320 427l4 178m290-188 12 179"/>
     <path fill="none" stroke="#fff4c6" stroke-width="10" d="M283 586l37-165 291-9 29 165M317 605l3-184 291-9 14 185"/>
-    <path fill="#ffce24" stroke="#073937" stroke-width="7" d="M459 454l11 29 32-1-25 21 10 31-28-18-27 20 8-32-25-19 33-2z"/>
+    <image href="/src/embleme.webp" x="372" y="462" width="196" height="173"/>
     <path fill="#ffeba1" opacity=".72" d="M106 726l97-10-4 6zM674 711l36-3 31 7zM702 629l77-8-12 6z"/>
     <ellipse class="pgDrop" fill="#532428" cx="470" cy="657" rx="62" ry="11"/>
     <g transform="translate(470 603)"><g id="spin">
@@ -102,14 +102,12 @@ body:not(.boot) #loader{visibility:hidden;opacity:0;pointer-events:none}
   </div>
 </section>
 <script>
-  // Le premier écran doit déjà parler la langue du navigateur, avant le chargement de la 3D.
+  // Le premier écran parle français par défaut, ou la langue choisie par le joueur, avant le chargement de la 3D.
   let preferred
   try { preferred = localStorage.getItem('pg.language') } catch {}
   const root = document.documentElement
-  root.dataset.language = preferred === 'fr' || preferred === 'en' ? preferred : 'auto'
-  root.lang = root.dataset.language === 'auto'
-    ? (/^fr(?:-|$)/i.test(navigator.language || navigator.languages?.[0] || '') ? 'fr' : 'en')
-    : root.dataset.language
+  root.dataset.language = preferred === 'en' ? 'en' : 'fr'
+  root.lang = root.dataset.language
   if (document.documentElement.lang === 'en') {
     document.title = 'Petit Poto · Street football'
     document.getElementById('loader').setAttribute('aria-label', 'Loading Petit Poto')

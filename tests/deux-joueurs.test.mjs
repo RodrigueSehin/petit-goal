@@ -272,6 +272,7 @@ test('Deux navigateurs • invitations et coups d’envoi en anglais et en fran�
   const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'en-GB',viewport:{width:1120,height:740}})
   const b=await browser.newPage({locale:'fr-CM',viewport:{width:850,height:390},hasTouch:true})
+  await a.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   const capture=async(page,stage)=>{
     if(process.env.PG_DUO_CAPTURE!=='1')return
     await page.mouse.move(1,1)
@@ -396,6 +397,7 @@ test('Face à face • terrain pendant la recherche, retour, IA et adversaire tr
   const {browser,url}=await duoBrowser(t)
   const a=await browser.newPage({locale:'fr-CM',viewport:{width:1280,height:800}})
   const b=await browser.newPage({locale:'en-GB',viewport:{width:844,height:390},hasTouch:true})
+  await b.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   const capture=async(page,name)=>{
     if(!process.env.PG_WARMUP_CAPTURE)return
     await page.mouse.move(1,1)

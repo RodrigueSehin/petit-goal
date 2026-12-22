@@ -210,6 +210,7 @@ test('Coupe · du tirage au souvenir des champions, reprise et retour au match r
   // Le deuxième appui passe la scène sans déclencher une passe sur le terrain.
   const pad=await browser.newPage({viewport:{width:390,height:844},locale:'en-GB',reducedMotion:'reduce'})
   pad.on('pageerror',e=>errors.push(e.message))
+  await pad.addInitScript(()=>{if(!localStorage.getItem('pg.language'))localStorage.setItem('pg.language','en')})
   await pad.addInitScript(()=>{
     window.cross={pressed:false,value:0}
     const gamepad={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',
