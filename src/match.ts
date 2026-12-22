@@ -31,6 +31,10 @@ export type MatchOptions = {
   duo?: 'versus' | 'coop'
   cupRound?: number
   classicPenalties?: boolean // relecture des entrées 0.6.0
+  /** Météo choisie (Maracana) : sans pluie, pluie tout le match, ou tirage selon la saison. */
+  weather?: 'dry' | 'rain'
+  /** Saison (Maracana) : la saison des pluies rend les averses plus fréquentes. */
+  season?: 'dry' | 'wet'
 }
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean

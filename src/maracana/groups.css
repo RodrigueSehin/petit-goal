@@ -70,3 +70,5 @@
 #maracanaGroups .cupSixteen .cupSide span{overflow:visible;text-overflow:clip}
 #maracanaGroups .cupSixteen .cupGame{column-gap:.8em;padding:.13em .36em .2em}
 #maracanaGroups .mgSide .cupGo small.mgVenue{opacity:.75;font-size:.52em}
+#maracanaGroups .mgHint{display:flex;align-items:center;gap:.5em}
+#maracanaGroups .mgLooks{margin-left:auto;flex:none;padding:.25em .6em;border-radius:.35em;border:1px solid #ffd46599;background:#10424a;color:#fff2bc;font:700 .9em var(--bold);text-transform:uppercase;cursor:pointer}

@@ -7,7 +7,9 @@ export const MIN_SECONDS=90,MAX_SECONDS=480,MAX_GOALS=10,EXTRA_SECONDS=30
 // Un match sans horloge se termine forcément sur une cible de buts.
 export function matchRules(rule:EngineRule,overrides:Partial<MatchRules>={},cup=false):MatchRules{
   const seconds=overrides?.seconds,goals=overrides?.goals
-  const duration=seconds===0?0:typeof seconds==='number'&&seconds>=MIN_SECONDS&&seconds<=MAX_SECONDS&&seconds%30===0?seconds:rule==='maracana'?240:180
+  // La Maracana accepte la durée officielle, deux mi-temps de 10 minutes.
+  const longest=rule==='maracana'?1200:MAX_SECONDS
+  const duration=seconds===0?0:typeof seconds==='number'&&seconds>=(rule==='maracana'?60:MIN_SECONDS)&&seconds<=longest&&seconds%30===0?seconds:rule==='maracana'?240:180
   const target=goals===0?0:typeof goals==='number'&&Number.isInteger(goals)&&goals>=2&&goals<=MAX_GOALS?goals:rule==='mini'?3:0
   return {
     seconds:duration,goals:target||(!duration?3:0),

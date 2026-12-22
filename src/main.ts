@@ -57,6 +57,7 @@ import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { CompetitionChoice } from './ui/competitions.ts'
 import { applyNames } from './customNames.ts'
+import { applyLooks } from './maracana/looks.ts'
 import { MaracanaMenu } from './maracana/menu.ts'
 import { MaracanaPick } from './maracana/pick.ts'
 import { matchPair } from './maracana/squads.ts'
@@ -65,6 +66,7 @@ import { WorldVictory } from './maracana/victory.ts'
 import { Bench } from './maracana/bench.ts'
 import { benchInfo, benchMarkup } from './maracana/benchPane.ts'
 import { addGoals } from './maracana/records.ts'
+import { loadPrefs as maracanaPrefs } from './maracana/store.ts'
 import type { WorldCup } from './maracana/competition.ts'
 import { playNations, member } from './squads.ts'
 import { createGradeBanner } from './ui/gradeBanner.ts'
@@ -251,9 +253,11 @@ const cup=new CupDesk({
 // Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
 // Noms de joueurs choisis par le joueur pour les clubs TCHIN-TCHIN.
 applyNames()
+applyLooks()
 let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
 // Match de la Coupe du Monde de Maracana en cours : son résultat est enregistré à la fin.
-let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench,stadium:Match['stadium']['id']}|undefined
+let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench,stadium:Match['stadium']['id'],
+  weather?:MatchOptions['weather'],season:MatchOptions['season']}|undefined
 // Échange en cours dans la pause : poste sur le terrain et remplaçant choisis.
 const subPick={slot:-1,index:-1}
 const benchLine=document.createElement('div')
@@ -276,7 +280,11 @@ const maracanaGroups=new MaracanaGroups({
   // Premier match de poule ; la visiteuse passe en tenue de rechange si les maillots se confondent.
   play(home,away,level,knockout,starters,barred,stadium){
     playNations(matchPair(home,away),[starters,[0,1,2,3,4,5]])
-    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false,bench:new Bench(barred),stadium}
+    // Paramètres de la Coupe du Monde : durée des mi-temps, moment de la journée, météo et saison.
+    const prefs=maracanaPrefs()
+    worldMatch={rules:matchRules('maracana',{seconds:prefs.half*120,halves:true,penalties:knockout},knockout),recorded:false,
+      bench:new Bench(barred),stadium,weather:prefs.weather==='auto'?undefined:prefs.weather,season:prefs.season}
+    cupLight=prefs.light;updateLight()
     friendly='maracana';friendlyLevel=level;openMatch()
   },
   back(running){if(running)maracana.open(friendlyLevel);else maracanaPick.open()},
@@ -599,7 +607,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   game=new Match({stadium:ticket?.stadium??worldMatch?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
     difficulty:ticket?.level??(friendly?friendlyLevel:difficulty as MatchOptions['difficulty']),rule:ticket?.rule??friendly??modes[index][0],
     rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?worldMatch?.rules??matchRules(friendly):formats[modes[index][0]])),
-    cupRound:ticket?.round,control:'team',duo:duo.mode})
+    cupRound:ticket?.round,control:'team',duo:duo.mode,weather:worldMatch?.weather,season:worldMatch?.season})
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
   count=practiceKicks?0:3.1
@@ -611,6 +619,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
 }
 function home(){
   friendly=undefined
+  if(worldMatch){cupLight=undefined;updateLight()}
   worldMatch=undefined
   playNations(null)
   ;(document.getElementById('gradeBanner') as HTMLElement|null)?.setAttribute('hidden','')

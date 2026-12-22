@@ -113,13 +113,36 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
     leg:get('_Thigh'+side),shin:get('_Shin'+side),upper:get('_Arm'+side),lower:get('_Forearm'+side)
   }))
   const wrists=['L','R'].map(s=>get('_Hand'+s))
+  // Accessoires choisis pour les joueurs des équipes nationales : bandeau au front, poignets aux mains.
+  // L'os de la tête a les yeux à 18,6 cm au-dessus de lui (expression.ts) : le bandeau passe au-dessus.
+  const band=new pc.StandardMaterial()
+  band.gloss=.25;band.update()
+  const ring=(parent:pc.Entity|undefined,name:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{
+    const e=new pc.Entity(name)
+    e.addComponent('render',{type:'cylinder',castShadows:false,material:band})
+    parent?.addChild(e)
+    e.setLocalPosition(x,y,z);e.setLocalScale(w,h,d)
+    e.enabled=false
+    return e
+  }
+  const headband=ring(get('_Head'),'Bandeau',0,.275,.02,.4,.065,.39)
+  const cuffs=wrists.map(w=>ring(w,'Poignet',0,-.015,0,.088,.075,.088))
+  let worn=''
+  function wear(){
+    const m=member(id),key=m.accessory+m.band
+    if(key===worn)return
+    worn=key
+    band.diffuse.fromString(m.band);band.update()
+    headband.enabled=m.accessory==='headband'||m.accessory==='both'
+    for(const c of cuffs)c.enabled=m.accessory==='wristbands'||m.accessory==='both'
+  }
   const hands=limbs.map(l=>l.lower.render?.meshInstances[0]?.morphInstance)
   function grip(side:number,value:number){if(bodyMorph)bodyMorph.setWeight(side,value);else hands[side]?.setWeight(0,value)}
   const face=(skin??get('_Head')).render?.meshInstances[0]?.morphInstance
   const mood=expression(face,id),look=attention()
   // La couche corps existe avant le graphe d'allures et le tissu, qui la consultent.
   const corps=creerCorps(entity)
-  return {corps,gaze:gaze(entity,get('_Head'),id),down:0,lod,mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
+  return {wear,corps,gaze:gaze(entity,get('_Head'),id),down:0,lod,mood,look,grip,entity,wrists,graph:surface?movementGraph(entity):null,cloth:surface?fabric(entity,pitch.groundAt,()=>pitch.pad(entity)):null,body:get('_Body'),head:get('_Head'),hair:get('_Hair'),locks:locks(get('_Hair'),id),limbs,stride:id*2,angle:side(id)===0?Math.PI/2:-Math.PI/2,run:0}
 }
 export type PlayerRig=ReturnType<typeof rig>
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void,home:HomeBackdrop=HOME_STADIUM) {
@@ -181,6 +204,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     for(const [i,r] of rigs.entries())if(r.entity.enabled){
       // Filet : un personnage visible resté en phase de jeu est remis en place avant le rendu.
       if(r.corps.jeu)incarner(r,i,idleCloth,0)
+      r.wear()
       r.gaze.project(eye)
     }
   }

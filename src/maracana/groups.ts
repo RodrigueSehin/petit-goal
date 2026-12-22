@@ -14,6 +14,7 @@ import { loadPrefs, savePrefs, type Level } from './store.ts'
 import { ROUND_SIZES, loadCup, nextMatch, startersOf, venueOf, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
 import { addCup } from './records.ts'
 import { STADIUMS, stadiumById, type StadiumId } from '../stadiums.ts'
+import { LookEditor } from './lookEditor.ts'
 import './groups.css'
 
 interface Hooks {
@@ -58,6 +59,8 @@ export class MaracanaGroups {
   private lineup = [0, 1, 2, 3, 4, 5]
   /** Joueur choisi pour un échange titulaire-remplaçant (indice dans l'effectif). */
   private swap = -1
+  // Apparence des joueurs (teint, visage, coiffure, accessoire).
+  private looks = new LookEditor()
   /** En phase finale, affiche les poules au lieu du tableau. */
   private showGroups = false
 
@@ -134,12 +137,14 @@ export class MaracanaGroups {
   }
 
   read(input: ControlsState) {
+    if (this.looks.active) return
     if (input.back || input.pause) this.leave()
     else if (input.navX || input.navY) moveFocus(this.root, input.navX, input.navY)
     else if (input.confirm && document.activeElement instanceof HTMLButtonElement && this.root.contains(document.activeElement)) document.activeElement.click()
   }
 
   key(e: KeyboardEvent) {
+    if (this.looks.active) return
     if (!e.key.startsWith('Arrow')) return
     e.preventDefault()
     moveFocus(this.root, Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'), Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))
@@ -154,6 +159,7 @@ export class MaracanaGroups {
   private action(btn: HTMLButtonElement) {
     const { act, kit, team, player } = btn.dataset
     if (player != null) return this.pickPlayer(Number(player))
+    if (act === 'looks') return this.looks.open(this.nation.id, () => this.render('[data-act="looks"]'))
     if (act === 'back') return this.leave()
     if (kit != null) {
       this.kit = Number(kit) as 0 | 1
@@ -299,7 +305,8 @@ export class MaracanaGroups {
         `<em>${bi('Suspendu', 'Suspended')}</em>` : `<small>${roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small>`}</button></li>`
     }
     const bench = squad.players.map((_, i) => i).filter(i => !starters.includes(i))
-    return `<p class="mgHint">${bi('Touche un titulaire puis un remplaçant pour les échanger.', 'Tap a starter then a substitute to swap them.')}</p>
+    return `<p class="mgHint">${bi('Touche un titulaire puis un remplaçant pour les échanger.', 'Tap a starter then a substitute to swap them.')}
+        <button class="mgLooks" data-act="looks">${bi('Apparence', 'Looks')}</button></p>
       <ol class="mgPlayers mgPick">${starters.map(row).join('')}</ol>
       <h4>${bi('Remplaçants', 'Substitutes')}</h4><ol class="mgPlayers mgPick">${bench.map(row).join('')}</ol>`
   }

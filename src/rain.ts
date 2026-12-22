@@ -6,9 +6,13 @@ type Shower={start:number,duration:number,slope:number}
 
 // Une seule décision pour tout le match. La graine commune ne consomme
 // aucun tirage de la simulation et permet de rejoindre la partie en cours.
-export function rainWindow(seed:number):Shower|null{
+export function rainWindow(seed:number,weather?:'dry'|'rain',season?:'dry'|'wet'):Shower|null{
   const rng=makeRng(seed^0x73af9621)
-  if(rng.next()>=.35)return null
+  if(weather==='dry')return null
+  // Pluie choisie : elle tombe dès le coup d'envoi et jusqu'à la fin.
+  if(weather==='rain')return {start:0,duration:1e6,slope:rng.sign()*rng.range(.085,.149)}
+  const chance=season==='wet'?.7:season==='dry'?.08:.35
+  if(rng.next()>=chance)return null
   return {
     start:rng.next()<.2?rng.range(10,36):rng.range(60,100),
     duration:rng.range(15,29),
@@ -86,7 +90,7 @@ export function createRain(app:pc.Application,cam:pc.Entity){
   let previous:number|undefined,shower:Shower|null=null,last=-1,clock=0
   function hide(){instance.visible=false}
   function update(m:Match,seed:number,reduced=false,light=false,dt?:number){
-    if(previous!==seed){previous=seed;shower=rainWindow(seed);last=-1}
+    if(previous!==seed){previous=seed;shower=rainWindow(seed,m.options.weather,m.options.season);last=-1}
     const amount=rainAmount(m,shower)
     if(!amount||!shower||!cam.enabled){hide();last=-1;return 0}
     // Seule la chute est interpolée entre deux instantanés réseau ou lors
