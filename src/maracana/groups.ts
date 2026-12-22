@@ -11,13 +11,14 @@ import { drawGroups, firstMatch, groupLetter, nationById, type Groups } from './
 import { alternate, squadOf } from './squads.ts'
 import { flagShield, flagUrl } from './flagArt.ts'
 import { loadPrefs, savePrefs, type Level } from './store.ts'
-import { ROUND_SIZES, loadCup, nextMatch, startersOf, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
+import { ROUND_SIZES, loadCup, nextMatch, startersOf, venueOf, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
 import { addCup } from './records.ts'
+import { STADIUMS, stadiumById, type StadiumId } from '../stadiums.ts'
 import './groups.css'
 
 interface Hooks {
   /** Lance un match de la nation dans le maillot choisi ; en phase finale, une égalité va aux tirs au but. */
-  play(home: Club, away: Club, level: Level, knockout: boolean, starters: number[], barred: number[]): void
+  play(home: Club, away: Club, level: Level, knockout: boolean, starters: number[], barred: number[], stadium: StadiumId): void
   /** Retour : au choix de la nation avant le départ, au menu de la Coupe du Monde ensuite. */
   back(running: boolean): void
   reset(): void
@@ -37,6 +38,8 @@ export function shirt(team: Club) {
 }
 
 const name = (id: string) => nationName(nationById(id)!)
+/** Terrain du prochain match : un terrain différent à chaque match, la finale au Palais du Maracana. */
+const venue = (cup: WorldCup | null) => stadiumById(cup ? venueOf(cup, STADIUMS.map(s => s.id), 'salle') : STADIUMS[0].id)
 const flag = (id: string) => `<img src="${flagUrl(nationById(id)!.flag)}" alt="" loading="lazy">`
 const dayName = (d: number) => bi(`Journée ${d + 1}`, `Matchday ${d + 1}`)
 const stageLabel = (knockout: boolean, round: number) => knockout ? roundName(round, !english) : dayName(round)
@@ -191,7 +194,7 @@ export class MaracanaGroups {
       const home = this.home(), level = this.level
       this.close()
       const starters = startersOf(this.cup, home.players.length)
-      this.hooks.play(home, away, level, knockout, starters, Object.keys(this.cup.suspended ?? {}).map(Number))
+      this.hooks.play(home, away, level, knockout, starters, Object.keys(this.cup.suspended ?? {}).map(Number), venue(this.cup).id)
     }
   }
 
@@ -328,6 +331,7 @@ export class MaracanaGroups {
     const label = next ? stageLabel(next.knockout, next.round) : bi('Journée 1', 'Matchday 1')
     return `${kitCard}${lineup}
       <button class="cupGo" data-act="play"><span class="mgGo">${cup ? bi('Jouer', 'Play') : bi('Lancer la coupe', 'Start the cup')} ${arrow}</span>
-        <small>${label} · ${nationName(this.nation)} – ${name(opponent)}</small></button>`
+        <small>${label} · ${nationName(this.nation)} – ${name(opponent)}</small>
+        ${cup ? `<small class="mgVenue">${venue(cup).name} · ${venue(cup).city}</small>` : ''}</button>`
   }
 }

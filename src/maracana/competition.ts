@@ -193,6 +193,21 @@ export function startersOf(cup: WorldCup | null, size: number, lineup: number[] 
   return starters.map(i => out.has(i) ? spare.shift() ?? i : i)
 }
 
+/**
+ * Terrain du prochain match : chaque coupe tire son ordre de terrains (jamais deux fois de suite le
+ * même), et la finale se joue toujours dans la salle `final`.
+ */
+export function venueOf(cup: WorldCup, ids: readonly string[], final: string) {
+  const next = nextMatch(cup)
+  const index = !next ? 0 : next.knockout ? 3 + next.round : next.round
+  if (next?.knockout && next.round === ROUND_SIZES.length - 1) return final
+  let seed = 0
+  for (const c of cup.groups.flat().join('')) seed = (seed * 31 + c.charCodeAt(0)) >>> 0
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296)
+  const order = ids.filter(id => id !== final).map(id => ({ id, k: rand() })).sort((a, b) => a.k - b.k).map(v => v.id)
+  return order[index % order.length]
+}
+
 export const roundName = (r: number, fr: boolean) =>
   (fr ? ['Huitièmes de finale', 'Quarts de finale', 'Demi-finales', 'Finale'] : ['Round of 16', 'Quarter-finals', 'Semi-finals', 'Final'])[r]
 

@@ -14,10 +14,11 @@ import abidjan from './fonds/abidjan.ts'
 import atlas from './fonds/atlas.ts'
 import quartier from './fonds/quartier.ts'
 import chezln from './fonds/chezln.ts'
+import salle from './fonds/salle.ts'
 import type {StadiumId} from './stadiums.ts'
 import type {Scenery} from './scenery.ts'
 
-export const margins={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln,quartier,rose,dakar,abidjan,atlas}
+export const margins={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln,quartier,rose,dakar,abidjan,atlas,salle}
 export const limitX=(id:StadiumId,X:number)=>X+margins[id].setback
 
 // Le premier contact se fait sur la face interne de la bordure.

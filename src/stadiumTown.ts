@@ -11,6 +11,7 @@ import {terraceDog} from './terraceDog.ts'
 import {terraceMarket} from './terraceMarket.ts'
 import {limitX,endLine} from './perimeter.ts'
 import {buildAway} from './awayGrounds.ts'
+import {buildHall} from './hallGround.ts'
 import {isStreetPitch} from './stadiums.ts'
 import {buildQuartier} from './quartier.ts'
 import {quartierTraffic,streetDog} from './quartierTraffic.ts'
@@ -821,7 +822,7 @@ export function buildTown(app:pc.Application,venue:Stadium,small:boolean){
   }
   const block={g,wind,lit,root,random,motion,house,grove,palm,cloth,sign,edge:limitX(id,X),Z}
   const custom=id==='rose'||id==='dakar'||id==='abidjan'||id==='atlas'
-  const details=id==='quartier'?buildQuartier(block):custom?buildAway(id,block)
+  const details=id==='quartier'?buildQuartier(block):id==='salle'?buildHall(block):custom?buildAway(id,block)
     :placeLayers({g,wind,lit,id,X,Z,random,motion})
   if(isStreetPitch(id)||['biyem','douala','buenos','dschang','kribi'].includes(id)){
     const dust=new Scenery()

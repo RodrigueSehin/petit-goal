@@ -253,7 +253,7 @@ const cup=new CupDesk({
 applyNames()
 let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
 // Match de la Coupe du Monde de Maracana en cours : son résultat est enregistré à la fin.
-let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench}|undefined
+let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench,stadium:Match['stadium']['id']}|undefined
 // Échange en cours dans la pause : poste sur le terrain et remplaçant choisis.
 const subPick={slot:-1,index:-1}
 const benchLine=document.createElement('div')
@@ -274,9 +274,9 @@ const maracanaPick=new MaracanaPick({
 })
 const maracanaGroups=new MaracanaGroups({
   // Premier match de poule ; la visiteuse passe en tenue de rechange si les maillots se confondent.
-  play(home,away,level,knockout,starters,barred){
+  play(home,away,level,knockout,starters,barred,stadium){
     playNations(matchPair(home,away),[starters,[0,1,2,3,4,5]])
-    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false,bench:new Bench(barred)}
+    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false,bench:new Bench(barred),stadium}
     friendly='maracana';friendlyLevel=level;openMatch()
   },
   back(running){if(running)maracana.open(friendlyLevel);else maracanaPick.open()},
@@ -596,7 +596,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   audio.stop();audio.enable(enabled)
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
-  game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
+  game=new Match({stadium:ticket?.stadium??worldMatch?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
     difficulty:ticket?.level??(friendly?friendlyLevel:difficulty as MatchOptions['difficulty']),rule:ticket?.rule??friendly??modes[index][0],
     rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?worldMatch?.rules??matchRules(friendly):formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode})

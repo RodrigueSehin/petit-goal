@@ -47,6 +47,8 @@ const wardrobe:Record<StadiumId,Wardrobe>={
   dakar:{skin:[0,1,2,3,4],hair:[1,0,3],cloth:[0xf9bb24,0x195e7a,0xc2382b,0xf7eac7,0x00a381],fabric:4,cold:0},
   abidjan:{skin:[0,2,3,1,4,5],hair:[2,1,0,3],cloth:[0xf77f00,0x6946b9,0xffdf65,0x009e60,0x327a9f],fabric:2,cold:0},
   atlas:{skin:[3,4,5,7,8,6],hair:[0,2,1,4],cloth:[0x137454,0xe64954,0xf6ebda,0x269b87,0x235774],fabric:5,cold:2},
+  // Public de la finale du monde : les couleurs de plusieurs nations dans la même salle.
+  salle:{skin:[0,1,2,3,4,5,6,7,8],hair:[0,1,2,3,4],cloth:[0xf77f00,0x009e60,0xffdf00,0x1d4fa0,0xffffff,0xce1126],fabric:3,cold:0},
   quartier:{skin:[0,2,3,1,5,4],hair:[0,1,2,3],cloth:[0xfbb635,0x13a586,0xca3862,0x3765ab,0xffe1ba],fabric:2,cold:0},
   biyem:{skin:[1,2,3,4,0,5],hair:[0,1,2,3],cloth:[0xe9a431,0x248b86,0xc0483c,0x6e4775,0xffe3ad],fabric:1,cold:0},
   douala:{skin:[0,3,2,1,4,6],hair:[0,2,4,1],cloth:[0xeb6135,0x2069a5,0xf6b81d,0x13876c,0xc13784],fabric:2,cold:0},

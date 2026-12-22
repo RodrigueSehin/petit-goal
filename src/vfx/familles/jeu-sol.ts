@@ -32,7 +32,8 @@ const SOLS:Record<string,Sol>={
   naples:{nom:'pavés',nuage:.15,brins:0,grains:.85,gouttes:0,voile:'#d9d0c9',eclat:'#b3a69e',dur:true},
   buenos:{nom:'terre sèche',nuage:.8,brins:0,grains:.2,gouttes:0,voile:'#f5dcb4',eclat:'#dfae7c'},
   london:{nom:'béton en cage',nuage:.5,brins:0,grains:.5,gouttes:0,voile:'#cfdadd',eclat:'#93a5ab',dur:true},
-  tokyo:{nom:'gazon synthétique',nuage:0,brins:.4,grains:.6,gouttes:0,voile:'#8ff2e0',eclat:'#5b5f7a',herbe:'#8ff2e0',dur:true}
+  tokyo:{nom:'gazon synthétique',nuage:0,brins:.4,grains:.6,gouttes:0,voile:'#8ff2e0',eclat:'#5b5f7a',herbe:'#8ff2e0',dur:true},
+  salle:{nom:'parquet de la salle',nuage:.2,brins:0,grains:.8,gouttes:0,voile:'#cfe0ff',eclat:'#f7a24a',dur:true}
 }
 // Table plate : seuils cumulés, trois teintes, drapeaux.
 const CH=14,NUAGE=0,BRINS=1,GRAINS=2,VOILE=3,ECLAT=6,HERBE=9,DUR=12,TRACE=13

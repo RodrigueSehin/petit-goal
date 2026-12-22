@@ -43,6 +43,8 @@ export function badge(team:Club){
 
 // Une ligne de toit propre à chaque lieu derrière le nom du terrain.
 const skyline={
+  // Le dôme du Palais du Maracana, salle de la finale.
+  salle:'M7 61V38Q49 12 92 38v23M7 42h85M19 61V46M80 61V46M35 32v29M64 32v29M43 22h13',
   rose:'M9 61V32h80v29M6 30l40-12 47 12M18 61V48a10 10 0 0 1 20 0v13m17 0V48a10 10 0 0 1 20 0v13M80 43V17M64 14Q61 3 76 9q17-9 18 4 1 14-18 10-18 4-12-9Z',
   dakar:'M5 58q12-6 23 0t22 0t22 0t21 0M8 33q33 14 79-6L76 48H24ZM33 36l-9-19m29 15 15-20M9 11l11 16M38 21a12 12 0 0 1 24 0',
   abidjan:'M5 59V39l15-11 18 11v20M17 59V45h10v14m14 8h50M41 37q24 12 48-4M46 35v17m36-21v21M54 32V16h9v16m4 2V7h13v24',

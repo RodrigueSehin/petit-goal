@@ -207,7 +207,8 @@ const sols:Record<string,Sol>={
   naples:sol(.5,'#c2b8b2',GRAIN,'#8f8480',12),        // pavés : poussière grise, gravillons
   buenos:sol(1,'#e3b07a',GRAIN,'#c98f58',10),         // terre sèche : le plus de poussière
   london:sol(.2,'#c4ccd2',GOUTTE,'#bfe3f2',18),       // béton mouillé : éclaboussures
-  tokyo:sol(.2,'#b7d9cf',GRAIN,'#2c3a3c',20)          // synthétique : granulés noirs
+  tokyo:sol(.2,'#b7d9cf',GRAIN,'#2c3a3c',20),         // synthétique : granulés noirs
+  salle:sol(.12,'#cfe0ff',TRAIT_VITESSE,'#f7f9ff',14,true) // parquet : traits de glissade, presque pas de poussière
 }
 /** Un sol par stade, dans l'ordre de STADIUMS. */
 export const SOLS=STADIUMS.map(s=>{
