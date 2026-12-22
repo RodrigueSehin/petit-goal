@@ -55,6 +55,7 @@ import { createScene } from './scene'
 import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
+import { CompetitionChoice } from './ui/competitions.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
 import { CupIntro } from './cup/intro'
@@ -235,7 +236,14 @@ const cup=new CupDesk({
     openMatch()
   }
 })
-el('cup').onclick=()=>cup.open(getSquads()[0],difficulty)
+// Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
+let friendly:EngineRule|undefined
+const competitions=new CompetitionChoice({
+  tchin:()=>cup.open(getSquads()[0],difficulty),
+  maracana:()=>{friendly='maracana';openMatch()},
+  resumable:()=>!!cup.run&&cup.run.champion===null
+})
+el('cup').onclick=()=>competitions.open()
 function backToCup(){
   home()
   cup.open(getSquads()[0],difficulty,true)
@@ -354,7 +362,7 @@ document.addEventListener('close',event=>{
   // « close » est différé. Une nouvelle flèche ou un Tab a pu passer entre-temps.
   if(showFocus&&document.activeElement===el(homeItem)||document.activeElement?.matches('a'))return
   if(dialog.id==='pgFixture')focusHome('clubs')
-  if(dialog.id==='cupDesk')focusHome('cup')
+  if(dialog.id==='cupDesk'||dialog.id==='cupChoice')focusHome('cup')
   if(dialog.id==='duoDesk')focusHome('duo')
 },true)
 let skipReturn=false
@@ -521,8 +529,8 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
   game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
-    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?.rule??modes[index][0],
-    rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:formats[modes[index][0]])),
+    difficulty:ticket?.level??difficulty as MatchOptions['difficulty'],rule:ticket?.rule??friendly??modes[index][0],
+    rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?matchRules(friendly,undefined,true):formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode})
   if(practiceKicks)game.startShootoutForTesting()
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
@@ -534,6 +542,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   else spin(()=>modes[index][1]+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
+  friendly=undefined
   duo.leave();endPractice();demonstration(false);audio.stop()
   if(ticket){
     const {squads}=ticket
@@ -557,7 +566,7 @@ function toggleSound(){
 el('sound').onclick=toggleSound
 el('guide').onclick=()=>panel('guide')
 el('matchGuide').onclick=()=>panel('guide')
-play.onclick=()=>openMatch()
+play.onclick=()=>{friendly=undefined;openMatch()}
 setupFullscreen(document,el('fullscreen'))
 function panel(s:'guide'|'end'|'pause'){
   if(s==='guide')guideFrom=state==='pause'?'pause':'home'

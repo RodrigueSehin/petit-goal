@@ -5,7 +5,7 @@ import {overhead,TOP} from './camera.ts'
 import {trickPose} from './trickPose'
 import {trickFrame} from './gestes.ts'
 import { listenFrom } from './terrace'
-import {paintDraft} from './squads.ts'
+import {paintDraft,member} from './squads.ts'
 import { followReturn } from './returnCamera'
 import { chargeAt } from './specials/visual'
 import {fade,type Take} from './shootout/cinema'
@@ -54,6 +54,7 @@ import { HOME_STADIUM, type HomeBackdrop } from './stadiums'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
 import { names } from './roster'
+import { BODIES } from './layout.ts'
 
 
 async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<ArrayBuffer>){
@@ -67,6 +68,23 @@ async function glb(app:pc.Application,file:string,read:(f:string)=>Promise<Array
       ok(scene)
     })
   })
+}
+/** Les quatre modèles de champ P0 à P3 sont clonés en P8 à P11 pour le grand match à douze. Les noms des
+ * enfants suivent la racine : le rig et les couches retrouvent ainsi leurs os par préfixe. */
+function spare(root:pc.Entity,count:number){
+  for(let k=8;k<count;k++){
+    const from=root.findByName('P'+(k-8)) as pc.Entity|null
+    if(!from||root.findByName('P'+k))continue
+    const copy=from.clone() as pc.Entity
+    const prefix='P'+(k-8)
+    const rename=(e:pc.GraphNode)=>{
+      if(e.name===prefix||e.name.startsWith(prefix+'_'))e.name='P'+k+e.name.slice(prefix.length)
+      for(const c of e.children)rename(c)
+    }
+    rename(copy)
+    from.parent!.addChild(copy)
+    copy.enabled=false
+  }
 }
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v))
 const follow=(v:number,target:number,s:number)=>v+(target-v)*s
@@ -126,7 +144,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   const rim=new pc.Entity('Ciel')
   rim.addComponent('light',{type:'directional',color:new pc.Color(.87,.93,1),intensity:.41})
   rim.setLocalEulerAngles(-52,-35,0);app.root.addChild(rim)
-  const pitch=makePitch(app,names.length,home)
+  const pitch=makePitch(app,BODIES,home)
   const {ball,shadows,ballShadow,ring,netMotion,frames,updateGrass}=pitch
   const lostBall=ball.clone()
   ball.parent!.addChild(lostBall)
@@ -147,9 +165,10 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // ombres de contact du tissu et la simulation des cheveux, inscrites à la création des rigs.
   let avantRendu=()=>{}
   app.on('prerender',()=>avantRendu())
+  spare(players,BODIES)
   const dress=makeInk(players)
   dress()
-  const rigs=names.map((_,i)=>rig(players,i,pitch))
+  const rigs=Array.from({length:BODIES},(_,i)=>rig(players,i,pitch))
   avantRendu=()=>{
     const eye=cam.getPosition()
     for(const [i,r] of rigs.entries())if(r.entity.enabled){
@@ -326,7 +345,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
     // Bandeau de but : minutage et écriture dans src/vfx/ecran.ts.
-    annonceBut(m,goal?lensTime:0,names[hero],variant,quiet||reduced.matches)
+    annonceBut(m,goal?lensTime:0,names[hero]??member(hero).name,variant,quiet||reduced.matches)
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
@@ -336,7 +355,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     goalLabel.classList.toggle('glory',close)
     if(goal){
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
-      goalLabel.dataset.scorer=names[hero]
+      goalLabel.dataset.scorer=names[hero]??member(hero).name
     }
     const holdId=!delivery?.self&&m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
     const wide=view===1

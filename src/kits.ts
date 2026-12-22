@@ -1,10 +1,11 @@
+import {layout} from './layout.ts'
 import {club,member,sideOf,tone} from './squads.ts'
 import {palette} from './contrast.ts'
 import {ivory,outfits,type Clothes} from './outfits.ts'
 
 export function kitFor(id:number,keeper:boolean){
   const side=sideOf(id), c=club(side), motif=c.id
-  const slot=c.key?(id<6?id%3:3):0
+  const slot=c.key?(layout.size>3?id%layout.size%3:id<6?id%3:3):0
   const colors=palette(club(0),club(1))
   const shirt=keeper?colors.keepers[side]:colors.field[side].tops[slot]
   const number=keeper?1:member(id).number

@@ -63,7 +63,9 @@ const originalTee=['#078d94','#10b9ae','#0ba6ba','#eb4842','#db3557','#fe5d47','
 
 function recolor(id:number,part:string,keeper:boolean,shirt:string){
   const side=sideOf(id),team=club(side),player=member(id)
-  const base=squads[side].players[id>=6?3:id%3]
+  // Le modèle de départ du corps : les corps 8 à 11 sont des copies des modèles 0 à 3.
+  const model=id>=8?id-8:id
+  const base=squads[model<3||model===6?0:1].players[model>=6?3:model%3]
   const old=linear(base.skin),skin=linear(player.skin)
   const primary=linear(keeper?kitFor(id,true).shirt:shirt)
   const stripe=linear(keeper?'#f5eed4':shirt===team.primary?team.secondary:team.primary)
