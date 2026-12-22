@@ -73,3 +73,9 @@
   .mCrest{max-height:34dvh}
   .mPots,.mRules{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.mTable{list-style:none;margin:0;padding:0;display:grid;gap:.3em}
+.mTable li{display:flex;align-items:center;gap:.5em;font:700 1em/1.2 var(--bold)}
+.mTable li span{flex:1}
+.mTable li b{color:var(--gold)}
+.mTable li.me{color:var(--gold)}
+.mStages li span{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}

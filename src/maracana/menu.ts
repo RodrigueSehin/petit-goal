@@ -1,11 +1,13 @@
 // Menu de la Coupe du Monde de Maracana : écusson et cinq entrées (Jouer, Équipes,
 // Calendrier, Classements, Règles), plus le palmarès et le niveau en haut à droite.
-import { bi, onLanguageChange } from '../i18n.ts'
+import { bi, english, onLanguageChange } from '../i18n.ts'
 import type { ControlsState } from '../controls.ts'
 import { moveFocus } from '../cup/desk.ts'
 import { NATIONS, FORMAT, confederationName, nationName, type Confederation, type Nation } from './nations.ts'
 import { rules } from './rules.ts'
 import { flagUrl } from './flagArt.ts'
+import { groupLetter, nationById } from './draw.ts'
+import { loadCup, roundName, standings, type Fixture, type WorldCup } from './competition.ts'
 import './menu.css'
 
 const crest = new URL('./crest.webp', import.meta.url).href
@@ -150,6 +152,20 @@ export class MaracanaMenu {
       </div>`
   }
 
+  /** Matchs de la nation du joueur : trois journées puis la phase finale. */
+  private fixtures(cup: WorldCup) {
+    const me = (f: Fixture) => f.a === cup.nation || f.b === cup.nation
+    const line = (label: string, f: Fixture) => {
+      const a = nationById(f.a)!, b = nationById(f.b)!
+      const score = f.score ? `${f.score[0]} – ${f.score[1]}${f.pens ? ` (${f.pens[0]}–${f.pens[1]})` : ''}` : bi('À jouer', 'To play')
+      return `<li><b>${label}</b><span>${swatch(a)}${nationName(a)} · ${score} · ${nationName(b)}${swatch(b)}</span></li>`
+    }
+    const g = cup.groups.findIndex(group => group.includes(cup.nation))
+    const days = cup.fixtures[g].filter(me).map((f, d) => line(bi(`Journée ${d + 1}`, `Matchday ${d + 1}`), f))
+    const finals = cup.rounds.flatMap((round, r) => round.filter(me).map(f => line(roundName(r, !english), f)))
+    return `<ol class="mStages">${[...days, ...finals].join('')}</ol>`
+  }
+
   private panel() {
     const head = (title: string, sub: string) => `<h2>${title}</h2><p class="mLead">${sub}</p>`
     if (this.page === 'teams') {
@@ -158,6 +174,11 @@ export class MaracanaMenu {
         groups.map(c => `<h3>${confederationName(c)}</h3><ul class="mNations">${NATIONS.filter(x => x.confederation === c)
           .map(x => `<li>${swatch(x)}${nationName(x)}${x.pot === 1 ? `<em>${bi('Tête de série', 'Seed')}</em>` : ''}</li>`).join('')}</ul>`).join('')
     }
+    const cup = loadCup()
+    if (this.page === 'calendar' && cup) return head(bi('Calendrier', 'Fixtures'), bi('Les matchs de ta nation et leurs résultats.', 'Your nation’s matches and results.')) + this.fixtures(cup)
+    if (this.page === 'standings' && cup) return head(bi('Classements', 'Standings'), bi('Les six poules, mises à jour après chaque journée.', 'The six groups, updated after every matchday.')) +
+      `<div class="mPots">${cup.groups.map((_, g) => `<div><h3>${bi('Poule', 'Group')} ${groupLetter(g)}</h3><ol class="mTable">${standings(cup, g).map(r =>
+        `<li${r.id === cup.nation ? ' class="me"' : ''}>${swatch(nationById(r.id)!)}<span>${nationName(nationById(r.id)!)}</span><b>${r.points}</b></li>`).join('')}</ol></div>`).join('')}</div>`
     if (this.page === 'calendar') {
       const stages = [
         [bi('Phase de poules', 'Group stage'), bi(`${FORMAT.groups} poules de ${FORMAT.perGroup} · 3 journées · ${FORMAT.groupMatches} matchs`, `${FORMAT.groups} groups of ${FORMAT.perGroup} · 3 matchdays · ${FORMAT.groupMatches} matches`)],

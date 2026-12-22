@@ -35,3 +35,30 @@
   .mgBody{grid-template-columns:1fr}
   .mgGroups{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Classements des poules. */
+.mgHead{display:grid;grid-template-columns:1.75em minmax(0,1fr) 1.5em 2.1em 1.8em;gap:.35em;padding:0 .55em .2em;font:700 .7em var(--bold);letter-spacing:.08em;text-transform:uppercase;color:#9fc9bd;text-align:center}
+#maracanaGroups .mgGroup button i,#maracanaGroups .mgGroup button b{flex:none;font-style:normal;text-align:center;font:700 .9em var(--bold)}
+#maracanaGroups .mgGroups.scored .mgGroup button{display:grid;grid-template-columns:1.75em minmax(0,1fr) 1.5em 2.1em 1.8em;gap:.35em}
+#maracanaGroups .mgGroup button i{color:#bfe3d6}
+#maracanaGroups .mgGroup button b{color:var(--gold)}
+#maracanaGroups .mgGroups.scored .mgGroup button.me span{color:var(--gold)}
+#maracanaGroups .mgGroup li.through button{box-shadow:inset .22em 0 var(--mint)}
+/* Tableau de la phase finale. */
+.mgBracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;align-items:center;font-size:.92em}
+.mgBracket section{display:grid;gap:.5em}
+.mgBracket h3{margin:0 0 .2em}
+.mgTie{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.4em;padding:.38em .5em;border-radius:.5em;background:#062a36d9;border:1px solid #7fcab23d;font:700 .92em/1.15 var(--bold)}
+.mgTie span{display:flex;align-items:center;gap:.35em;color:#bcd3cc;min-width:0}
+.mgTie span:last-child{flex-direction:row-reverse}
+.mgTie span.won{color:#fff}
+.mgTie span.me{color:var(--gold)}
+.mgTie img{width:1.5em;height:1.1em;object-fit:cover;border-radius:.12em;box-shadow:0 0 0 1px #fff5}
+.mgTie b{font:400 1.05em var(--display);color:var(--mint)}
+.mgTie b{text-align:center;white-space:nowrap}
+.mgTie b small{display:block;font:700 .62em var(--bold);color:#bfe3d6}
+/* Bilan. */
+.mgFate b{font:400 1.6em/1.05 var(--display);text-transform:uppercase;color:#fff}
+.mgFate.won b{color:var(--gold)}
+.mgFate p{margin:0;display:flex;align-items:center;gap:.45em;font:700 1em var(--bold);color:#fbeeca}
+.mgFate p img{width:1.6em;height:1.2em;object-fit:cover;border-radius:.12em}
+@media (orientation:portrait),(max-width:860px){.mgBracket{grid-template-columns:repeat(2,minmax(0,1fr))}}

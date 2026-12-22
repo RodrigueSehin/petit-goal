@@ -142,7 +142,8 @@ export class Match {
   shootout = false
   // En Petit Poto les six mêmes joueurs passent sur le grand but pour
   // la séance. La relecture et l'invité suivent le même indicateur.
-  get hasKeepers() { return this.options.rule === 'timed' || this.shootout }
+  // La séance de tirs au but de la Maracana se joue aussi sans gardien.
+  get hasKeepers() { return this.options.rule === 'timed' || this.shootout && !this.maracana }
   get maracana() { return this.options.rule === 'maracana' }
   get pitch(): Pitch { return this.maracana ? MARACANA_PITCH : this.hasKeepers ? PITCH : SMALL_PITCH }
   get goalHalfWidth() { return this.pitch.goalHalfWidth }
@@ -1286,7 +1287,8 @@ export class Match {
   private classicPenalty(team: Side) {
     const dir = direction(team)
     const solo = this.options.control === 'solo' && !(this.shootout && this.options.rule === 'mini')
-    const order = this.options.rule === 'mini' ? this.series.order[team] : SHOOTERS[team]
+    const order = this.maracana ? Array.from({ length: layout.size }, (_, i) => team * layout.size + i) :
+      this.options.rule === 'mini' ? this.series.order[team] : SHOOTERS[team]
     const id = team === 0 && solo ? 0 : order[this.penaltyShots[team] % order.length]
     this.prepare('penalty', team, id, team === 0 || this.versus ? 6 : 1.65 + this.rand() * 0.75)
     this.penaltyTeam = team
