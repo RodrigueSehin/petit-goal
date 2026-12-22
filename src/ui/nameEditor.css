@@ -1,0 +1,16 @@
+#nameEditor{width:min(30em,92vw);padding:1.2em 1.4em;border:2px solid #ffd465;border-radius:.8em;color:#fff6d0;
+  background:linear-gradient(164deg,#0d3a44,#08202d);font-size:clamp(13px,min(1.5vw,2.3dvh),22px);box-shadow:0 .4em 2em #000a}
+#nameEditor::backdrop{background:#031420cc}
+#nameEditor form{display:grid;gap:.7em}
+#nameEditor h2{display:flex;align-items:center;gap:.5em;margin:0;font:400 1.4em/1.1 var(--display);text-transform:uppercase;color:#ffedaa}
+#nameEditor h2 .pgBadge{width:1.6em;height:1.6em;flex:none}
+#nameEditor p{margin:0;font:600 .9em/1.3 var(--bold);color:#e9f3ea}
+#nameEditor label{display:grid;grid-template-columns:8.5em 1fr;align-items:center;gap:.6em;font:700 .9em var(--bold);text-transform:uppercase;letter-spacing:.04em;color:#77f3ca}
+#nameEditor label span{display:flex;align-items:center;gap:.5em}
+#nameEditor label b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:.3em;background:#031b29;color:#ffd465;font:400 1em var(--display)}
+#nameEditor input{min-width:0;padding:.45em .6em;border-radius:.4em;border:1px solid #7fcab266;background:#031b29;color:#fff;font:700 1.05em var(--bold)}
+#nameEditor input:focus{outline:2px solid #ffd465;outline-offset:1px}
+.neButtons{display:flex;flex-wrap:wrap;gap:.5em;justify-content:flex-end;margin-top:.3em}
+#nameEditor button{padding:.5em 1em;border-radius:.45em;border:1px solid #ddd9aa55;background:#082333;color:inherit;font:700 .95em var(--bold);text-transform:uppercase;cursor:pointer}
+#nameEditor button.neSave{background:linear-gradient(171deg,#ffea72 40%,#ffcf2c 41%,#ffb11c);color:#1b1300;border-color:#fff3b0}
+#nameEditor button:focus-visible{outline:2px solid #fff;outline-offset:2px}

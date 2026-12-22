@@ -9,6 +9,7 @@ import {rulesIcon,ruleSummary} from '../ui/matchSettings.ts'
 import {advanceCup,awards,cupStage,cupStadium,currentGame,drawCup,loadCup,saveCup,type Cup,type CupGame} from './competition.ts'
 import {localAsset} from '../streams.ts'
 const trophy=localAsset('cup/trophy.webp'),spin=localAsset('cup/spin.webp')
+import {NameEditor} from '../ui/nameEditor.ts'
 import './desk.css'
 
 type Level=MatchOptions['difficulty']
@@ -106,6 +107,8 @@ export class CupDesk{
   private rule:Rule='timed'
   private rules=matchRules(this.rule,undefined,true)
   private saved=true
+  // Fenêtre de modification des noms des joueurs du club choisi.
+  private names=new NameEditor()
   private hooks:Hooks
   constructor(hooks:Hooks){
     this.hooks=hooks
@@ -168,11 +171,13 @@ export class CupDesk{
     this.render()
   }
   read(input:ControlsState){
+    if(this.names.active)return
     if(input.back||input.pause)this.back()
     else if(input.navX||input.navY)moveFocus(this.root,input.navX,input.navY)
     else if(input.confirm&&document.activeElement instanceof HTMLButtonElement&&this.root.contains(document.activeElement))document.activeElement.click()
   }
   key(e:KeyboardEvent){
+    if(this.names.active)return
     if(e.key.startsWith('Arrow')){
       e.preventDefault()
       moveFocus(this.root,Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))
@@ -185,6 +190,10 @@ export class CupDesk{
       if(team!=null)this.team=team==='random'?Math.floor(Math.random()*squads.length):Number(team)
       if(level!=null)this.level=Number(level) as Level
       this.updatePick()
+      return
+    }
+    if(act==='names'&&this.page==='pick'){
+      this.names.open(this.team,()=>{btn.focus({preventScroll:true})})
       return
     }
     if(act==='settings'&&this.page==='pick'){
@@ -241,6 +250,7 @@ export class CupDesk{
     return `<div class="cupForm">${heading()}
       <p class="cupLead">${bi('16 équipes · 4 victoires pour soulever la coupe','16 teams · 4 wins to lift the cup')}</p>
       <div class="cupPickTitle"><span>${bi('Ton équipe','Your team')}</span><b aria-live="polite" id="cupPicked"></b>
+      <button data-act="names" title="${bi('Modifier les noms des joueurs','Edit player names')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${bi('Noms','Names')}</button>
       <button data-team="random"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" rx="5" width="26" height="26"/><path stroke-width="4" d="M10 10h.1M22 10h.1M16 16h.1M10 22h.1M22 22h.1"/></svg>${bi('Hasard','Random')}</button></div>
       <div class="cupClubs">${squads.map(c=>`<button data-team="${c.id}" title="${c.name} · ${c.city}" aria-label="${c.name}">${badge(c)}${c.short}</button>`).join('')}</div>
       <div class="cupLevel" role="group" aria-label="${bi('Niveau','Difficulty')}">${levels().map((l,i)=>`<button data-cup-level="${i}">${l}</button>`).join('')}</div>

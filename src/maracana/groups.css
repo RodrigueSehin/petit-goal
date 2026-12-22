@@ -43,22 +43,29 @@
 #maracanaGroups .mgGroup button b{color:var(--gold)}
 #maracanaGroups .mgGroups.scored .mgGroup button.me span{color:var(--gold)}
 #maracanaGroups .mgGroup li.through button{box-shadow:inset .22em 0 var(--mint)}
-/* Tableau de la phase finale. */
-.mgBracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;align-items:center;font-size:.92em}
-.mgBracket section{display:grid;gap:.5em}
-.mgBracket h3{margin:0 0 .2em}
-.mgTie{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.4em;padding:.38em .5em;border-radius:.5em;background:#062a36d9;border:1px solid #7fcab23d;font:700 .92em/1.15 var(--bold)}
-.mgTie span{display:flex;align-items:center;gap:.35em;color:#bcd3cc;min-width:0}
-.mgTie span:last-child{flex-direction:row-reverse}
-.mgTie span.won{color:#fff}
-.mgTie span.me{color:var(--gold)}
-.mgTie img{width:1.5em;height:1.1em;object-fit:cover;border-radius:.12em;box-shadow:0 0 0 1px #fff5}
-.mgTie b{font:400 1.05em var(--display);color:var(--mint)}
-.mgTie b{text-align:center;white-space:nowrap}
-.mgTie b small{display:block;font:700 .62em var(--bold);color:#bfe3d6}
 /* Bilan. */
 .mgFate b{font:400 1.6em/1.05 var(--display);text-transform:uppercase;color:#fff}
 .mgFate.won b{color:var(--gold)}
 .mgFate p{margin:0;display:flex;align-items:center;gap:.45em;font:700 1em var(--bold);color:#fbeeca}
 .mgFate p img{width:1.6em;height:1.2em;object-fit:cover;border-radius:.12em}
-@media (orientation:portrait),(max-width:860px){.mgBracket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Choix des titulaires. */
+.mgHint{margin:0;font:600 .82em/1.25 var(--bold);color:#bfe3d6}
+.mgCard h4{margin:.2em 0 0;font:700 .78em var(--bold);letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
+#maracanaGroups .mgPick{grid-template-columns:1fr 1fr;gap:.25em}
+#maracanaGroups .mgPick li{display:block;padding:0;background:none}
+#maracanaGroups .mgPick button{width:100%;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;align-items:center;gap:.35em;padding:.22em .35em;border-radius:.35em;
+  background:#0b40478c;border:1px solid transparent;color:inherit;font:700 .98em/1.1 var(--bold);text-align:left;cursor:pointer}
+#maracanaGroups .mgPick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#maracanaGroups .mgPick button b{display:grid;place-items:center;height:1.5em;border-radius:.3em;background:#031b29;color:var(--gold);font:400 1.05em var(--display)}
+#maracanaGroups .mgPick button[aria-pressed=true]{border-color:var(--gold);background:#11555c}
+#maracanaGroups .mgPick em{font-style:normal;font-size:.72em;text-transform:uppercase;color:#ff9b8a}
+#maracanaGroups .mgPick small{display:none}
+/* Drapeaux à la place des écussons dans le tableau de la phase finale. */
+#maracanaGroups .cupSide .mgFlag{width:1.45em;height:1.09em;object-fit:cover;border-radius:.12em;box-shadow:0 0 0 1px #fff6}
+#maracanaGroups .mgDraw:has(.cupTree){align-self:stretch}
+/* En phase finale, le tableau prend la place : panneau plus étroit, drapeaux et codes plus compacts. */
+.mgBody:has(.cupTree){grid-template-columns:minmax(0,1fr) minmax(15em,17em)}
+#maracanaGroups .cupSixteen .cupSide{font-size:.98em;gap:.2em}
+#maracanaGroups .cupSixteen .cupSide .mgFlag{width:1.15em;height:.86em}
+#maracanaGroups .cupSixteen .cupSide span{overflow:visible;text-overflow:clip}
+#maracanaGroups .cupSixteen .cupGame{column-gap:.8em;padding:.13em .36em .2em}

@@ -8,7 +8,11 @@ import { rules } from './rules.ts'
 import { flagUrl } from './flagArt.ts'
 import { groupLetter, nationById } from './draw.ts'
 import { loadCup, roundName, standings, type Fixture, type WorldCup } from './competition.ts'
-import { loadRecords } from './records.ts'
+import { loadRecords, topScorers } from './records.ts'
+import { squadOf } from './squads.ts'
+import { strength, qualifiers as qualified } from './competition.ts'
+import { roleLabel } from '../squads.ts'
+import { flagShield } from './flagArt.ts'
 import './menu.css'
 
 const crest = new URL('./crest.webp', import.meta.url).href
@@ -42,6 +46,8 @@ const swatch = (nation: Nation) => `<img class="mSwatch" src="${flagUrl(nation.f
 export class MaracanaMenu {
   private root = document.createElement('dialog')
   private page: Page = 'home'
+  /** Nation ouverte dans l'écran des équipes (identifiant), ou null pour la grille. */
+  private nation: string | null = null
   private level: Level = 1
   private opener = 'play'
   private hooks: Hooks
@@ -78,6 +84,7 @@ export class MaracanaMenu {
   }
 
   private back() {
+    if (this.page === 'teams' && this.nation) { this.nation = null; return this.render() }
     if (this.page === 'home') return this.close()
     this.page = 'home'
     this.render()
@@ -97,7 +104,14 @@ export class MaracanaMenu {
   }
 
   private action(btn: HTMLButtonElement) {
-    const { act, level } = btn.dataset
+    const { act, level, nation } = btn.dataset
+    if (nation != null) {
+      this.nation = nation || null
+      this.render()
+      const target = this.nation ? '[data-nation=""]' : `[data-nation="${nation}"]`
+      this.root.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
+      return
+    }
     if (level != null) {
       this.level = Number(level) as Level
       this.page = 'home'
@@ -153,6 +167,46 @@ export class MaracanaMenu {
       </div>`
   }
 
+  /** Grille animée des 24 nations, par confédération : un clic ouvre la fiche de l'équipe. */
+  private nationGrid() {
+    const groups: Confederation[] = ['africa', 'europe', 'south', 'north', 'asia']
+    const r = loadRecords()
+    let k = 0
+    return `<h2>${bi('Les 24 nations', 'The 24 nations')}</h2><p class="mLead">${bi('Touche une équipe pour voir sa composition, son palmarès et ses meilleurs joueurs.', 'Tap a team to see its line-up, honours and best players.')}</p>` +
+      groups.map(c => `<h3>${confederationName(c)}</h3><div class="mNationGrid">${NATIONS.filter(x => x.confederation === c).map(x => {
+        const titles = r.champions[x.id] ?? 0
+        return `<button class="mNationCard" data-nation="${x.id}" style="--i:${k++}"><span class="mFlagWave"><img src="${flagUrl(x.flag)}" alt=""></span>
+          <b>${nationName(x)}</b><small>${x.pot === 1 ? bi('Tête de série', 'Seed') : bi('Chapeau ', 'Pot ') + x.pot}${titles ? ' · ' + '★'.repeat(Math.min(titles, 5)) : ''}</small></button>`
+      }).join('')}</div>`).join('')
+  }
+
+  /** Fiche d'une nation : force, composition, palmarès, meilleurs joueurs et parcours dans la coupe en cours. */
+  private nationCard(id: string) {
+    const n = NATIONS.find(x => x.id === id)!
+    const team = squadOf(n), r = loadRecords(), cup = loadCup()
+    const force = Math.max(1, Math.min(5, Math.round((strength(id) - 64) / 5)))
+    const scorers = topScorers(r, id)
+    const best = scorers.length ? scorers.map(([name, goals]) => `<li><b>${goals}</b><span>${name}</span><small>${goals > 1 ? bi('buts', 'goals') : bi('but', 'goal')}</small></li>`).join('') :
+      [team.players[1], team.players[0]].map((p, i) => `<li><b>${p.number}</b><span>${p.name}</span><small>${i ? bi('Buteur', 'Striker') : bi('Meneur de jeu', 'Playmaker')}</small></li>`).join('')
+    let journey = ''
+    if (cup) {
+      const g = cup.groups.findIndex(group => group.includes(id))
+      const row = standings(cup, g).findIndex(x => x.id === id) + 1
+      const ko = cup.rounds.map(round => round.some(f => f.a === id || f.b === id)).lastIndexOf(true)
+      journey = `<p class="mNote">${bi('Coupe en cours', 'Current cup')} · ${bi('Poule', 'Group')} ${groupLetter(g)}, ${row}${row === 1 ? bi('er', 'st') : bi('e', row === 2 ? 'nd' : row === 3 ? 'rd' : 'th')}${
+        ko >= 0 ? ' · ' + roundName(ko, !english) : cup.stage !== 'groups' && !qualified(cup).seeds.includes(id) ? ' · ' + bi('éliminée en poule', 'out in the groups') : ''}${cup.champion === id ? ' · ' + bi('championne du monde', 'world champion') : ''}</p>`
+    }
+    const titles = r.champions[id] ?? 0, finals = r.finalists[id] ?? 0
+    return `<div class="mNationHead">${flagShield(n.flag, 'fiche-' + id, '0 0 32 34')}<div><h2>${nationName(n)}</h2>
+        <p class="mLead">${confederationName(n.confederation)} · ${n.pot === 1 ? bi('Tête de série', 'Seed') : bi('Chapeau ', 'Pot ') + n.pot} · <span class="mForce" aria-label="${bi('Force', 'Strength')} ${force}/5">${'★'.repeat(force)}<i>${'★'.repeat(5 - force)}</i></span></p></div>
+        <button class="mClose" data-nation="">${bi('Toutes les nations', 'All nations')}</button></div>${journey}
+      <div class="mNationBody">
+        <section><h3>${bi('Composition', 'Line-up')}</h3><ol class="mSquad">${team.players.map((p, i) => `<li${i > 5 ? ' class="sub"' : ''}><b>${p.number}</b><span>${p.name}</span><small>${i > 5 ? bi('Remplaçant', 'Substitute') : roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small></li>`).join('')}</ol></section>
+        <section><h3>${bi('Palmarès', 'Honours')}</h3><div class="mStats"><div><strong>${titles}</strong><small>${bi('Titres', 'Titles')}</small></div><div><strong>${finals}</strong><small>${bi('Finales', 'Finals')}</small></div></div>
+          <h3>${scorers.length ? bi('Meilleurs buteurs', 'Top scorers') : bi('Joueurs clés', 'Key players')}</h3><ol class="mSquad mBest">${best}</ol></section>
+      </div>`
+  }
+
   /** Matchs de la nation du joueur : trois journées puis la phase finale. */
   private fixtures(cup: WorldCup) {
     const me = (f: Fixture) => f.a === cup.nation || f.b === cup.nation
@@ -169,12 +223,7 @@ export class MaracanaMenu {
 
   private panel() {
     const head = (title: string, sub: string) => `<h2>${title}</h2><p class="mLead">${sub}</p>`
-    if (this.page === 'teams') {
-      const groups: Confederation[] = ['africa', 'europe', 'south', 'north', 'asia']
-      return head(bi('Les 24 nations', 'The 24 nations'), bi('Pays réels, joueurs fictifs. Les effectifs de six arrivent avec la compétition.', 'Real countries, fictional players. Six-player squads arrive with the competition.')) +
-        groups.map(c => `<h3>${confederationName(c)}</h3><ul class="mNations">${NATIONS.filter(x => x.confederation === c)
-          .map(x => `<li>${swatch(x)}${nationName(x)}${x.pot === 1 ? `<em>${bi('Tête de série', 'Seed')}</em>` : ''}</li>`).join('')}</ul>`).join('')
-    }
+    if (this.page === 'teams') return this.nation ? this.nationCard(this.nation) : this.nationGrid()
     const cup = loadCup()
     if (this.page === 'calendar' && cup) return head(bi('Calendrier', 'Fixtures'), bi('Les matchs de ta nation et leurs résultats.', 'Your nation’s matches and results.')) + this.fixtures(cup)
     if (this.page === 'standings' && cup) return head(bi('Classements', 'Standings'), bi('Les six poules, mises à jour après chaque journée.', 'The six groups, updated after every matchday.')) +

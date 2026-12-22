@@ -3,7 +3,7 @@ import type {Match,Side} from '../match.ts'
 import {EXTRA_SECONDS} from '../matchRules.ts'
 import {verdict} from '../shootout/series.ts'
 import {badge} from '../badges.ts'
-import {club,member,sideOf,matchShirts} from '../squads.ts'
+import {club,member,sideOf,matchShirts,playingNations} from '../squads.ts'
 import {result} from './report.ts'
 import {endText as copy} from './endText.ts'
 import {bi,english} from '../i18n.ts'
@@ -27,6 +27,7 @@ type View={
 const teams=[0,1] as const
 const icons={
   rematch:'M20 11a8 8 0 1 0-2.2 6.4 M20 4v7h-7',
+  next:'M4 12h15M13 6l6 6-6 6',
   change:'M3 8h18l-5-5M21 16H3l5 5',
   home:'M3 5h18M3 12h18M3 19h18',
   skip:'m4 5 10 7-10 7ZM19 5v14',
@@ -152,7 +153,9 @@ export function finalMarkup(m:Match,v:View){
       ${summary(r)}${timeline(m,r)}
     </div>
     <div class="pgButtons">
-      ${cup?`<button id="pgAgain">${bi("Tableau de la coupe","Cup bracket")}</button>`:`<button id="pgAgain" ${v.waiting&&!v.local?'disabled':''}>${icon('rematch')}${v.waiting?copy.waiting:copy.rematch}</button>
+      ${cup?`<button id="pgAgain">${bi("Tableau de la coupe","Cup bracket")}</button>`:
+      // Coupe du Monde de Maracana : « Suivant » ramène aux matchs et résultats.
+      playingNations()?`<button id="pgAgain">${icon('next')}${bi('Suivant','Next')}</button>`:`<button id="pgAgain" ${v.waiting&&!v.local?'disabled':''}>${icon('rematch')}${v.waiting?copy.waiting:copy.rematch}</button>
       <button id="pgChange">${icon('change')}${copy.change}</button>`}
       <button id="pgHome">${icon('home')}${copy.home}</button>
     </div>

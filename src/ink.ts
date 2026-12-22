@@ -4,7 +4,7 @@ import { digits } from './digits.ts'
 import { styleMesh } from './appearance.ts'
 import { streetLegs } from './streetLegs.ts'
 import { tankTop } from './tankTop.ts'
-import { club, sideOf, matchShirts, paintDraft } from './squads.ts'
+import { club, sideOf, matchShirts, paintDraft, lineupKey } from './squads.ts'
 import { layout } from './layout.ts'
 import { tissu } from './encre/tissu.ts'
 import { yeux } from './encre/yeux.ts'
@@ -115,7 +115,7 @@ export function makeInk(root:pc.Entity){
       const {mesh,original,id,cotton,paint}=p
       const team=id<0||!cotton?-1:id===green?0:id===red?1:-1
       // La taille d'équipe change l'appartenance des corps : 3 contre 3 ou 6 contre 6.
-      const palette=pair+'/'+layout.size+'/'+team
+      const palette=pair+'/'+layout.size+'/'+lineupKey()+'/'+team
       if(palette===p.previous)continue
       p.previous=palette
       // Le tampon de sommets distingue les plis du coton et les pigments de peau.
@@ -137,7 +137,7 @@ export function makeInk(root:pc.Entity){
   return (green=-1,red=-1,draft?:[number,number])=>{
     const current=club(0).id+'/'+club(1).id
     const pair=draft?draft[0]+'/'+draft[1]:current
-    const key=pair+'/'+layout.size+'/'+green+'/'+red
+    const key=pair+'/'+layout.size+'/'+lineupKey()+'/'+green+'/'+red
     if(last===key)return
     // Uniquement quand la tenue change, sans valider l'affiche de l'aperçu.
     if(draft&&pair!==current)paintDraft(draft,()=>paintTeam(pair,green,red))

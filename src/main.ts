@@ -56,13 +56,17 @@ import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { CompetitionChoice } from './ui/competitions.ts'
+import { applyNames } from './customNames.ts'
 import { MaracanaMenu } from './maracana/menu.ts'
 import { MaracanaPick } from './maracana/pick.ts'
 import { matchPair } from './maracana/squads.ts'
 import { MaracanaGroups } from './maracana/groups.ts'
 import { WorldVictory } from './maracana/victory.ts'
+import { Bench } from './maracana/bench.ts'
+import { benchInfo, benchMarkup } from './maracana/benchPane.ts'
+import { addGoals } from './maracana/records.ts'
 import type { WorldCup } from './maracana/competition.ts'
-import { playNations } from './squads.ts'
+import { playNations, member } from './squads.ts'
 import { createGradeBanner } from './ui/gradeBanner.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
@@ -245,9 +249,16 @@ const cup=new CupDesk({
   }
 })
 // Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
+// Noms de joueurs choisis par le joueur pour les clubs TCHIN-TCHIN.
+applyNames()
 let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
 // Match de la Coupe du Monde de Maracana en cours : son résultat est enregistré à la fin.
-let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup}|undefined
+let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench}|undefined
+// Échange en cours dans la pause : poste sur le terrain et remplaçant choisis.
+const subPick={slot:-1,index:-1}
+const benchLine=document.createElement('div')
+benchLine.id='benchInfo'
+benchLine.setAttribute('aria-live','polite')
 const gradeBanner=createGradeBanner()
 const maracanaName=()=>'Maracana'
 const competitions=new CompetitionChoice({
@@ -263,9 +274,9 @@ const maracanaPick=new MaracanaPick({
 })
 const maracanaGroups=new MaracanaGroups({
   // Premier match de poule ; la visiteuse passe en tenue de rechange si les maillots se confondent.
-  play(home,away,level,knockout){
-    playNations(matchPair(home,away))
-    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false}
+  play(home,away,level,knockout,starters,barred){
+    playNations(matchPair(home,away),[starters,[0,1,2,3,4,5]])
+    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false,bench:new Bench(barred)}
     friendly='maracana';friendlyLevel=level;openMatch()
   },
   back(running){if(running)maracana.open(friendlyLevel);else maracanaPick.open()},
@@ -468,6 +479,20 @@ function selectCard(event:Event){
 }
 rosterPane.addEventListener('focusin',selectCard)
 rosterPane.addEventListener('click',selectCard)
+// Remplacements de la Maracana : un joueur sur le terrain puis un remplaçant, dans un ordre ou l'autre.
+rosterPane.addEventListener('click',e=>{
+  const btn=(e.target as Element).closest<HTMLButtonElement>('[data-sub-field],[data-sub-bench]')
+  if(!btn||!worldMatch)return
+  const {subField,subBench}=btn.dataset
+  if(subField!=null)subPick.slot=subPick.slot===Number(subField)?-1:Number(subField)
+  if(subBench!=null)subPick.index=subPick.index===Number(subBench)?-1:Number(subBench)
+  if(subPick.slot>=0&&subPick.index>=0){
+    worldMatch.bench.substitute(game,0,subPick.slot,subPick.index)
+    subPick.slot=subPick.index=-1
+  }
+  rosterPane.innerHTML=benchMarkup(game,worldMatch.bench,subPick)
+  rosterPane.querySelector<HTMLButtonElement>(subField!=null?`[data-sub-field="${subField}"]`:`[data-sub-bench="${subBench}"]`)?.focus()
+})
 el('drillPicker').addEventListener('focusin',e=>{
   if(state!=='pause'||!practice)return
   const i=buttons().indexOf((e.target as HTMLElement).id)
@@ -496,8 +521,9 @@ function mode(s:typeof state){
   modal.classList.toggle('quiet',preferences.motion)
   if(s==='pause'){
     el('drillPicker').hidden=!practice
-    set('tabPlayers',practice?bi('Exercices','Drills'):bi('Joueurs','Players'))
-    rosterPane.innerHTML=practice?'':pauseMarkup(game,inputType(),duo.secondSeat)
+    set('tabPlayers',practice?bi('Exercices','Drills'):worldMatch?bi('Remplacements','Substitutions'):bi('Joueurs','Players'))
+    subPick.slot=subPick.index=-1
+    rosterPane.innerHTML=practice?'':worldMatch?benchMarkup(game,worldMatch.bench,subPick):pauseMarkup(game,inputType(),duo.secondSeat)
     rosterPane.scrollTop=0
     showPlayers(false)
   }
@@ -641,7 +667,7 @@ function panel(s:'guide'|'end'|'pause'){
   el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0
   el('continue').querySelector('span')!.textContent=s==='guide'?(guideFrom==='pause'?bi('Retour à la pause','Back to pause menu'):bi('Retour','Back')):
-    s==='end'?duo.stopped?bi('Terminer','Finish'):bi('Revanche','Rematch'):bi('Reprendre','Resume')
+    s==='end'?duo.stopped?bi('Terminer','Finish'):worldMatch?bi('Suivant','Next'):bi('Revanche','Rematch'):bi('Reprendre','Resume')
   el('retry').hidden=s!=='pause'||!!ticket
   el('matchGuide').hidden=s!=='pause'
   el('leave').hidden=s==='guide'
@@ -1151,6 +1177,12 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         impact(game)
         audio.update(game,dt,power.value)
         gradeBanner(game,performance.now()/1000)
+        if(worldMatch&&game.maracana){
+          worldMatch.bench.update(game,dt)
+          if(!benchLine.isConnected)document.querySelector('.score')?.append(benchLine)
+          const line=benchInfo(game)
+          if(benchLine.textContent!==line)benchLine.textContent=line
+        }else if(benchLine.textContent)benchLine.textContent=''
         const next=practice?.observe(dt)
         if(practice&&next!==undefined){
           const plan=course(practiceClubs![0])
@@ -1159,7 +1191,13 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         desk.draw(game)
       }
       if(worldMatch&&game.phase==='end'&&!worldMatch.recorded){
-        const cup=maracanaGroups.complete(game)
+        const cup=maracanaGroups.complete(game,[...worldMatch.bench.sentOff])
+        // Buteurs du match, pour le palmarès des nations.
+        for(const side of [0,1]){
+          const goals:Record<string,number>={}
+          for(let id=side*6;id<side*6+6;id++)if(game.report.goals[id])goals[member(id).name]=(goals[member(id).name]??0)+game.report.goals[id]
+          addGoals(club(side).short.toLowerCase(),goals)
+        }
         worldMatch.recorded=true
         if(cup?.champion&&cup.champion===cup.nation)worldMatch.champion=cup
       }

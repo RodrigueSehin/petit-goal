@@ -59,11 +59,11 @@
 .cupClubs,.cupLevel{display:grid;gap:.56em;grid-template-columns:repeat(4,minmax(0,1fr))}
 :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button{gap:.46em;text-transform:uppercase;font-size:1.08em;box-shadow:0 .2em #031522,inset 0 .08em #fff1;background:#0b4047;border:1px solid #7fcab24d;min-height:3.37em;border-radius:.4em;transform:skew(-4deg)}
 :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs svg{width:2em;height:2.12em;transform:skew(4deg)}
-:is(#cupDesk,#maracanaPick,#maracanaGroups) [data-team=random]{font-size:.88em;border:1px solid #77e7df66;border-radius:.39em;background:#10424a;color:#fff2bc;gap:.36em;padding:.32em .6em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) :is([data-team=random],[data-act=names]){font-size:.88em;border:1px solid #77e7df66;border-radius:.39em;background:#10424a;color:#fff2bc;gap:.36em;padding:.32em .6em}
 .cupPickTitle{gap:.52em;padding-top:.35em}
 .cupPickTitle b{margin-right:auto;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
 .cupPickTitle>span{white-space:nowrap}
-:is(#cupDesk,#maracanaPick,#maracanaGroups) [data-team=random] svg{width:1.43em}
+:is(#cupDesk,#maracanaPick,#maracanaGroups) :is([data-team=random],[data-act=names]) svg{width:1.43em}
 .cupLevel{grid-template-columns:repeat(3,1fr);background:#031b29;border-radius:.5em;padding:.2em;gap:.16em}
 :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupLevel button{padding:.48em .25em;font-size:1.04em;border-radius:.34em}
 :is(#cupDesk,#maracanaPick,#maracanaGroups) .cupClubs button[aria-pressed=true]{color:var(--night);background:linear-gradient(172deg,#ffed93 49%,#ffdb50 50%);border-color:#fff4a4;box-shadow:0 .2em #d77521,0 .32em var(--night)}
