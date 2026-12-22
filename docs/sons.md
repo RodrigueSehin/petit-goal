@@ -2,6 +2,10 @@
 
 Le son est activé par défaut à la première partie. Dans **Commandes → Réglages → Ambiance sonore**, la piste **Effets** démarre à 80 %, le **Public** à 40 % et la **Musique** à 0 %. Le navigateur mémorise les niveaux et le choix du haut-parleur. Les bulles restent réservées aux tribunes, y compris en mode muet.
 
+## Boucle musicale
+
+Quand la **Musique** dépasse 0 %, [musicLoop.ts](../src/musicLoop.ts) joue une boucle originale de quatre mesures à 124 battements par minute, d’inspiration zouglou et coupé-décalé. Elle est synthétisée en direct avec Web Audio : kick syncopé, claps sur les temps 2 et 4, hi-hats, congas, basse, accords mineurs en « stabs » (i, bVII, bVI, V) et motif de marimba aux mesures 2 et 4. Aucun échantillon, aucune reprise. La fondamentale est celle du carillon du terrain. Les notes sont programmées 0,32 s à l’avance et rien ne joue quand la musique est à 0 %, en pause ou hors partie. Rendu hors ligne de 16 s : crête 0,42 et niveau efficace 0,043 (environ −27 dBFS) sur le bus, sans écrêtage. Le rythme et les accords sont à faire valider par des musiciens ivoiriens.
+
 ## Ce que l’on entend
 
 - Les joueurs émettent un souffle d’effort, un cri bref à la frappe et un cri de joie sans parole. Leurs anciens appels, leurs 20 MP3, les scripts de montage et de synchronisation labiale et les phrases des 44 spéciales ont été retirés. Les appuis, impacts et sifflets restent sur la piste Effets.
