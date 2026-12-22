@@ -8,6 +8,7 @@ import { attendants, Delivery, origins, returnHome, type Attendant, type Retriev
 import { SIGNATURES } from './signatures.ts'
 import { signature } from './specials/catalog.ts'
 import { layout, setTeamSize } from './layout.ts'
+import { inZone, outOfZone } from './maracanaZones.ts'
 import { type Flight,passFlight,shotFlight,bendFlight,bounceFlight } from './specials/flight.ts'
 import { type Move,begin,carry,carryOffset } from './specials/play.ts'
 import { MatchReport } from './ui/report.ts'
@@ -39,7 +40,7 @@ export type Input = {
   sight?:{u:number;v:number;power:number;type?:PenaltyShot['type']}
 }
 type PassType = 'normal' | 'through' | 'lob'
-export type MatchEvent = 'combo' | 'rush' | 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
+export type MatchEvent = 'refused' | 'zone' | 'combo' | 'rush' | 'trick' | 'pass' | 'kick' | 'tackle' | 'dodge' | 'post' | 'goal' | 'end' | 'out' | 'penalty' | 'boost' | 'miss' | 'save'
 export type RestartKind = 'throw' | 'goalKick' | 'corner' | 'penalty'
 type XZ = { x: number; z: number }
 type Body = XZ & { vx: number; vz: number }
@@ -236,6 +237,10 @@ export class Match {
   trick:Trick|null=null
   private availableTrick=[0,0]
   private lastKick = -1
+  // Position du ballon à la dernière frappe : le tir doit partir de l'intérieur des 9 m (Maracana).
+  private kickFrom: { x: number; z: number } | null = null
+  private penaltyBounces = 0
+  private foulCooldown = 0
   get lastKicker(){return this.lastKick}
   private call = 0
   private buffer = 0
@@ -624,6 +629,7 @@ export class Match {
       this.playPenalty(keys)
       return
     }
+    if (this.maracana && this.phase === 'play' && !this.restartKind && !this.awaitingKickoff && !this.shootout && this.zoneRules()) return
     if(this.delivery){
       const skip=keys.pass||keys.shoot||keys.swap||this.secondKeys.pass||this.secondKeys.shoot||this.secondKeys.swap
       if(this.delivery.tick(this,skip)){
@@ -970,6 +976,12 @@ export class Match {
       Object.assign(defenders[2], { x: dir * 5.4, z: 0 })
     }
     if (layout.size > 3) this.scatter(attackers, defenders, kind, dir, edge)
+    // Personne ne se place dans une zone de 6 m à la remise en jeu, sauf le tireur sur sa ligne.
+    // Le tireur garde 2,5 s pour sortir de la zone sans être sanctionné.
+    if (this.maracana) this.foulCooldown = 2.5
+    if (this.maracana) for (const q of this.players) if (q !== p) {
+      for (const s of [-1, 1]) ({ x: q.x, z: q.z } = outOfZone(q.x, q.z, s, this.X, this.goalHalfWidth, 6.6))
+    }
     for (const q of this.players) {
       if (this.isKeeper(q.id) && q !== p) {
         q.x = -direction(q.team) * this.keeperHome
@@ -1106,7 +1118,7 @@ export class Match {
   spot:Spot|null=null
   private penaltyBook:[PenaltyShot[],PenaltyShot[]]=[[],[]]
   private penalty(team:Side){
-    if(this.options.classicPenalties)return this.classicPenalty(team)
+    if(this.options.classicPenalties||this.maracana)return this.classicPenalty(team)
     if(!this.shootout||!this.penaltyShots.some(Boolean))this.penaltyBook=[[],[]]
     const dir=direction(team),manual=team===0||this.versus
     const solo=!this.shootout&&this.options.control==='solo'
@@ -1273,9 +1285,10 @@ export class Match {
     const id = team === 0 && solo ? 0 : order[this.penaltyShots[team] % order.length]
     this.prepare('penalty', team, id, team === 0 || this.versus ? 6 : 1.65 + this.rand() * 0.75)
     this.penaltyTeam = team
-    this.keeper = team === 0 ? 5 : solo ? 0 : 2
-    this.active = this.options.control==='solo' ? 0 : team === 0 ? id : this.keeper
-    if (this.versus) this.secondActive = team === 1 ? id : this.keeper
+    this.keeper = this.maracana ? -1 : team === 0 ? 5 : solo ? 0 : 2
+    this.penaltyBounces = 0
+    this.active = this.options.control==='solo' ? 0 : this.maracana ? (team === 0 ? id : this.active) : team === 0 ? id : this.keeper
+    if (this.versus) this.secondActive = this.maracana ? (team === 1 ? id : this.secondActive) : team === 1 ? id : this.keeper
     else if (this.options.duo) this.secondActive = -1
     this.penaltyAim = team === 0 || this.versus ? 0 : (this.rand() < 0.5 ? -1 : 1)
       * (this.rand() < 0.17 ? 0.18 : 0.86) * (this.goalHalfWidth - R)
@@ -1293,7 +1306,7 @@ export class Match {
         p.z = 0
       } else {
         p.x = dir * (this.pitch.spot - 3.35 - 0.48 * (rank % 2))
-        p.z = [-4.5, 4.5, -2.4, 2.4, -6.6, 6.6][rank++]
+        p.z = this.maracana ? (rank % 2 ? 1 : -1) * (2.4 + 1.6 * Math.floor(rank++ / 2)) : [-4.5, 4.5, -2.4, 2.4, -6.6, 6.6][rank++]
       }
     }
     this.events.push('penalty')
@@ -1329,7 +1342,7 @@ export class Match {
       kicker.fx = dir * Math.cos(angle)
       kicker.fz = Math.sin(angle)
       if (this.restartTime > 1e-8 && !(manual && keys.shoot)) return
-      const error = (manual ? 0.11 : [0.74, 0.49, 0.28][difficulty]) * this.goalHalfWidth / PENALTY_BASE
+      const error = this.maracana ? (manual ? 0.45 : 0.95) : (manual ? 0.11 : [0.74, 0.49, 0.28][difficulty]) * this.goalHalfWidth / PENALTY_BASE
       const target = this.penaltyAim + (this.rand() * 2 - 1) * error
       if (team === 0 && !this.versus) {
         // Le gardien s’engage sur un côté et ne corrige plus sa lecture ensuite.
@@ -1343,15 +1356,18 @@ export class Match {
       if (this.shootout) this.penaltyShots[team]++
       this.penaltyFlight = true
       this.resumePlay()
-      this.launch(kicker, dir * (this.X + 0.2), target, 16.6, this.hasKeepers ? 4.25 : 2.8, -1)
+      this.launch(kicker, dir * (this.X + 0.2), target, this.maracana ? 21 : 16.6, this.maracana ? 2.2 : this.hasKeepers ? 4.25 : 2.8, -1)
       return
     }
 
     this.age += STEP
     const shooter = this.players[this.lastKick]
     shooter.kick = Math.max(0, shooter.kick - STEP)
+    const fall = this.ball.vy
     this.advanceBall()
     const b = this.ball
+    // Penalty central : le ballon entre directement ou après un seul rebond.
+    if (this.maracana && fall < 0 && b.vy > 0) this.penaltyBounces++
     if (keeper && Math.abs(b.x - keeper.x) < 0.22 && Math.abs(keeper.z - b.z) < 0.67 * scale) {
       this.events.push('tackle')
       this.penaltyMiss()
@@ -1359,7 +1375,7 @@ export class Match {
       this.events.push('post')
       this.penaltyMiss()
     } else if (Math.abs(b.x) >= this.X + R) {
-      if (this.inGoalMouth()) this.goal(team)
+      if (this.inGoalMouth() && this.penaltyBounces <= 1) this.goal(team)
       else this.penaltyMiss()
     }
   }
@@ -1848,6 +1864,9 @@ export class Match {
   }
 
   private runTo(p: Player, x: number, z: number, speed: number) {
+    if (this.maracana && !this.restartKind) {
+      for (const s of [-1, 1]) ({ x, z } = outOfZone(x, z, s, this.X, this.goalHalfWidth, 7))
+    }
     const dx = x - p.x
     const dz = z - p.z
     const factor = Math.min(5, speed / Math.max(0.01, norm(dx, dz)))
@@ -2419,11 +2438,38 @@ export class Match {
       this.out('throw', lastTeam === 0 ? 1 : 0, true)
     } else if (Math.abs(b.x) >= this.X + R) {
       const attacking = b.x > 0 ? 0 : 1
-      if (this.inGoalMouth()) this.goal(attacking)
-      else if (this.maracana || lastTeam === attacking) this.out('goalKick', attacking === 0 ? 1 : 0, true)
+      if (this.inGoalMouth()) {
+        if (this.maracana && this.refused(attacking)) {
+          this.events.push('refused')
+          this.out('goalKick', attacking === 0 ? 1 : 0, true)
+        } else this.goal(attacking)
+      } else if (this.maracana || lastTeam === attacking) this.out('goalKick', attacking === 0 ? 1 : 0, true)
       else this.out('corner', attacking, true)
     } else return false
     return true
+  }
+
+  /** But refusé : un attaquant dans la zone des 6 m, ou un tir parti de l'extérieur des 9 m. */
+  private refused(attacking: Side) {
+    const s = attacking === 0 ? 1 : -1, X = this.X, post = this.goalHalfWidth
+    if (this.players.some(p => p.team === attacking && inZone(p.x, p.z, s, X, post, 6))) return true
+    return !!this.kickFrom && !inZone(this.kickFrom.x, this.kickFrom.z, s, X, post, 9, 0)
+  }
+
+  /** Un défenseur dans sa zone des 6 m provoque un penalty central. Renvoie vrai si le jeu est interrompu. */
+  private zoneRules() {
+    if (this.foulCooldown > 0) { this.foulCooldown -= STEP; return false }
+    const X = this.X, post = this.goalHalfWidth
+    for (const p of this.players) {
+      const s = p.team === 0 ? -1 : 1
+      // Une marge de 0,35 m évite de sanctionner un simple frôlement de la ligne.
+      if (!inZone(p.x, p.z, s, X, post, 6, 0.35)) continue
+      this.events.push('zone')
+      this.foulCooldown = 1
+      this.penalty(p.team === 0 ? 1 : 0)
+      return true
+    }
+    return false
   }
 
   private advanceBall() {
@@ -2555,6 +2601,7 @@ export class Match {
     this.backPassHeld = receiver === 2 && this.isKeeper(receiver) && this.options.control === 'team' && this.pending.x < -0.2
     if (this.backPassHeld) this.backPassAngle = Math.atan2(this.pending.z, -this.pending.x)
     this.receiverTime = 1.55
+    this.kickFrom = { x: b.x, z: b.z }
     this.lastKick = p.id
     this.closingDefender = -1
     p.think = 0
@@ -3121,7 +3168,9 @@ export class Match {
       this.notice(p)
       return
     }
-    if (ready && d < skill.range && (Math.abs(p.z) < 4.7 || d < 5.3)) {
+    // À la Maracana, l'IA ne tire que depuis l'intérieur de la ligne de 9 m.
+    const inShootingZone = !this.maracana || inZone(p.x, p.z, direction(p.team), this.X, this.goalHalfWidth, 9, 0.3)
+    if (ready && inShootingZone && d < skill.range && (Math.abs(p.z) < 4.7 || d < 5.3)) {
       const corner = this.corner(p)
       if (this.space(p, goal, corner) > 0.53 || pressure < 1.35 || d < 3.6 || this.age > 2.4) {
         const special=(s.kind==='shot'||s.id==='clear'||s.id==='skid')&&!s.condition&&this.aiSpecial(p)

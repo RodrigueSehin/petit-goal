@@ -43,3 +43,48 @@ test('Le 3 contre 3 reprend ses repères après un match de Maracana', () => {
   assert.equal(layout.size, 3)
   assert.equal(m.players.length, 6)
 })
+
+import { inZone, outOfZone } from '../src/maracanaZones.ts'
+
+test('Maracana : la zone de 6 m suit l\'ouverture de la cage, comme au handball', () => {
+  const X = 22, post = 1.5
+  assert.ok(inZone(20, 0, 1, X, post, 6), '2 m devant la cage')
+  assert.ok(!inZone(15.5, 0, 1, X, post, 6), '6,5 m devant la cage')
+  assert.ok(inZone(21, 5, 1, X, post, 6), 'sur le côté, à 3,5 m du montant')
+  assert.ok(!inZone(21, 8, 1, X, post, 6), 'à 6,5 m du montant')
+  assert.ok(inZone(-20, 0, -1, X, post, 6), 'cage de gauche')
+  const out = outOfZone(20, 0, 1, X, post, 6.4)
+  assert.ok(Math.abs(out.x - (X - 6.4)) < 1e-9 && out.z === 0, 'projeté sur le bord')
+})
+
+test('Maracana : un défenseur dans sa zone de 6 m provoque un penalty central', () => {
+  const m = create('maracana')
+  m.update(1 / 60, { ...idle, x: 1 })
+  for (let i = 0; i < 120 * 3; i++) m.update(1 / 120, idle)
+  const defender = m.players.find(p => p.team === 1)
+  defender.x = 21; defender.z = 0
+  let foul = false
+  for (let i = 0; i < 20; i++) {
+    m.update(1 / 120, idle)
+    if (m.events.includes('zone')) foul = true
+  }
+  assert.ok(foul, 'entrée en zone signalée')
+  assert.equal(m.restartKind, 'penalty')
+  assert.equal(m.ball.x, 0, 'tiré depuis le centre')
+  assert.equal(m.restartTeam, 0, 'accordé à l\'équipe adverse')
+})
+
+test('Maracana : le penalty central se joue sans valeur invalide et se termine', () => {
+  const m = create('maracana')
+  m.update(1 / 60, { ...idle, x: 1 })
+  for (let i = 0; i < 120 * 3; i++) m.update(1 / 120, idle)
+  const defender = m.players.find(p => p.team === 1)
+  defender.x = 21; defender.z = 0
+  let ended = false
+  for (let i = 0; i < 120 * 30; i++) {
+    m.update(1 / 120, { ...idle, shoot: m.restartKind === 'penalty' })
+    for (const p of m.players) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z))
+    if (m.phase === 'goal' || (!m.restartKind && !m.penaltyActive && i > 240)) { ended = true; break }
+  }
+  assert.ok(ended, 'le penalty se résout')
+})
