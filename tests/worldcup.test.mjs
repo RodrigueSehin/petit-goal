@@ -85,3 +85,20 @@ test('Maracana : la séance de tirs au but se joue sans gardien jusqu\'à un vai
   assert.equal(m.phase, 'end')
   assert.notEqual(m.penaltyScore[0], m.penaltyScore[1])
 })
+
+test('Palmarès : une coupe terminée compte, un titre est inscrit pour la nation', async () => {
+  const store = new Map()
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) }
+  try {
+    const { addCup, loadRecords } = await import('../src/maracana/records.ts')
+    const won = run(5, () => ({ score: [4, 0] })).cup
+    const lost = run(9, () => ({ score: [0, 3] })).cup
+    addCup(won)
+    addCup(won)
+    addCup(lost)
+    const r = loadRecords()
+    assert.equal(r.played, 3)
+    assert.equal(r.titles.civ, 2)
+    assert.equal(r.finals, 2)
+  } finally { delete globalThis.localStorage }
+})

@@ -31,7 +31,7 @@ function fireworks(ctx:CanvasRenderingContext2D,t:number,w:number,h:number){
   }
   ctx.restore()
 }
-function decorate(ctx:CanvasRenderingContext2D,t:number,w:number,h:number){
+export function decorate(ctx:CanvasRenderingContext2D,t:number,w:number,h:number){
   fireworks(ctx,t,w,h)
   const size=Math.min(w,h)/95
   for(let i=0;i<126;i++){

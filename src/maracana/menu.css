@@ -79,3 +79,7 @@
 .mTable li b{color:var(--gold)}
 .mTable li.me{color:var(--gold)}
 .mStages li span{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
+.mStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em;margin:1.2em 0}
+.mStats div{display:grid;justify-items:center;padding:.7em;border-radius:.6em;background:#0d2a44}
+.mStats strong{font:400 2.2em/1 var(--display);color:var(--gold)}
+.mStats small{font:700 .9em var(--bold);text-transform:uppercase;letter-spacing:.06em;color:#bcd2e8}

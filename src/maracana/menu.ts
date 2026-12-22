@@ -8,6 +8,7 @@ import { rules } from './rules.ts'
 import { flagUrl } from './flagArt.ts'
 import { groupLetter, nationById } from './draw.ts'
 import { loadCup, roundName, standings, type Fixture, type WorldCup } from './competition.ts'
+import { loadRecords } from './records.ts'
 import './menu.css'
 
 const crest = new URL('./crest.webp', import.meta.url).href
@@ -202,7 +203,15 @@ export class MaracanaMenu {
         `<div class="mRules">${rules().map(r => `<div><h3>${r.title}</h3><ul>${r.lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`).join('')}</div>`
     }
     if (this.page === 'records') {
-      return head(bi('Palmarès', 'Roll of honour'), bi('Aucun titre pour l’instant. Le premier champion du monde de Maracana s’inscrira ici.', 'No title yet. The first Maracana world champion will be listed here.'))
+      const r = loadRecords()
+      const won = NATIONS.filter(n => r.titles[n.id]).sort((a, b) => r.titles[b.id] - r.titles[a.id])
+      const total = won.reduce((sum, n) => sum + r.titles[n.id], 0)
+      const stats = `<div class="mStats"><div><strong>${total}</strong><small>${bi('Titres', 'Titles')}</small></div>
+        <div><strong>${r.finals}</strong><small>${bi('Finales', 'Finals')}</small></div>
+        <div><strong>${r.played}</strong><small>${bi('Coupes jouées', 'Cups played')}</small></div></div>`
+      return head(bi('Palmarès', 'Roll of honour'), won.length ? bi('Tes nations championnes du monde.', 'Your world champion nations.') :
+        bi('Aucun titre pour l’instant. Ton premier titre de champion du monde s’inscrira ici.', 'No title yet. Your first world title will be listed here.')) + stats +
+        (won.length ? `<ul class="mNations">${won.map(n => `<li>${swatch(n)}${nationName(n)}<em>${'★'.repeat(Math.min(5, r.titles[n.id]))}${r.titles[n.id] > 5 ? ' ×' + r.titles[n.id] : ''}</em></li>`).join('')}</ul>` : '')
     }
     return head(bi('Niveau', 'Level'), bi('Le niveau de l’IA pour les matchs de la Coupe du Monde.', 'AI level for World Cup matches.')) +
       `<div class="mLevels">${([0, 1, 2] as const).map(l => `<button data-level="${l}" aria-pressed="${l === this.level}">${levelName(l)}</button>`).join('')}</div>`

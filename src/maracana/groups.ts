@@ -12,6 +12,7 @@ import { alternate, squadOf } from './squads.ts'
 import { flagShield, flagUrl } from './flagArt.ts'
 import { loadPrefs, savePrefs, type Level } from './store.ts'
 import { loadCup, nextMatch, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
+import { addCup } from './records.ts'
 import './groups.css'
 
 interface Hooks {
@@ -95,12 +96,15 @@ export class MaracanaGroups {
     return true
   }
 
-  /** Enregistre le résultat du match de la nation qui vient de se terminer. */
+  /** Enregistre le résultat du match de la nation qui vient de se terminer. Renvoie la coupe mise à jour. */
   complete(g: Match) {
     const cup = loadCup()
-    if (!cup || !nextMatch(cup)) return
+    if (!cup || !nextMatch(cup)) return null
     record(cup, [g.score[0], g.score[1]], g.shootout ? [g.penaltyScore[0], g.penaltyScore[1]] : null)
     saveCup(cup)
+    // Une coupe terminée (titre ou élimination) entre au palmarès.
+    if (cup.stage === 'done') addCup(cup)
+    return cup
   }
 
   private show() {
