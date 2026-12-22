@@ -1,4 +1,4 @@
-import { squads,techniqueSquads,member,techniqueClub } from '../squads.ts'
+import { squads,techniqueSquads,member,techniqueClub,club,sideOf } from '../squads.ts'
 import { bi } from '../i18n.ts'
 import { englishMoves } from './english.ts'
 
@@ -140,5 +140,18 @@ const assignments=new Map(squads.flatMap(team=>{
     return [player,skill] as const
   })
 }))
-export const signature=(id:number)=>assignments.get(member(id))!
+// Les joueurs des équipes nationales empruntent le geste d'un joueur de champ d'un club,
+// choisi d'après leur nation et leur poste : chaque effectif garde des gestes variés.
+const guests=new Map<object,Signature>()
+function guest(id:number){
+  const player=member(id),known=guests.get(player)
+  if(known)return known
+  const team=club(sideOf(id)),slot=team.players.indexOf(player)
+  const base=techniqueSquads[(team.id+slot)%techniqueSquads.length]
+  const move=byPlayer.get(base.players[[0,1,3][slot%3]].name)!
+  const skill:Signature=Object.create(move,{player:{value:player.name,enumerable:true},club:{value:team.id,enumerable:true}})
+  guests.set(player,skill)
+  return skill
+}
+export const signature=(id:number)=>assignments.get(member(id))??guest(id)
 export const axes=(s:Signature)=>[s.effect,s.profile,s.trigger+' / '+s.counter,s.gesture,s.motif+s.color,s.sound]

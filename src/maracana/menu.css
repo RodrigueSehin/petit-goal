@@ -6,11 +6,11 @@
   font-size:clamp(11px,min(1.35vw,2.3dvh),28px)
 }
 #maracanaMenu::backdrop{background:#04101c}
-/* Le fond reste flou et sombre : seul le décor de la salle doit se lire, pas les légendes. */
-.mWorld{position:fixed;inset:-24px;z-index:-1;filter:blur(7px) brightness(.62) saturate(1.15);background:
-  radial-gradient(ellipse at 50% 40%,#0b2a4a00 0%,#04101ccc 70%),
-  linear-gradient(180deg,#04101cee 0%,#04101c66 30%,#04101c55 60%,#04101cf2 100%),
-  var(--arena) center 62%/cover no-repeat}
+/* Carte du monde aux couleurs de la Côte d'Ivoire, légèrement assombrie sur les bords pour les boutons. */
+.mWorld{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(ellipse at 50% 45%,#04101c00 35%,#04101c99 100%),
+  linear-gradient(180deg,#04101c99 0%,#04101c00 22%,#04101c00 70%,#04101c66 100%),
+  var(--world) center/cover no-repeat}
 .mWrap{min-height:100%;display:grid;grid-template-rows:auto 1fr;gap:1em;
   padding:max(2.4dvh,env(safe-area-inset-top)) max(3.2vw,env(safe-area-inset-right)) max(2.4dvh,env(safe-area-inset-bottom)) max(3.2vw,env(safe-area-inset-left))}
 .mTop{position:relative;z-index:1;display:flex;align-items:center;gap:1em}
@@ -53,8 +53,7 @@
 .mNations{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.45em .9em}
 .mNations li{display:flex;align-items:center;gap:.6em;font:700 1.05em/1.2 var(--bold)}
 .mNations em{font-style:normal;font-size:.72em;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);margin-left:auto}
-.mSwatch{flex:none;width:2em;height:1.35em;border-radius:.2em;box-shadow:0 0 0 1px #fff7;
-  background:linear-gradient(90deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.mSwatch{flex:none;width:2em;height:1.5em;object-fit:cover;border-radius:.2em;box-shadow:0 0 0 1px #fff7}
 .mStages{list-style:none;margin:1.2em 0 0;padding:0;display:grid;gap:.6em}
 .mStages li{display:flex;gap:1em;align-items:baseline;padding:.7em 1em;border-radius:.6em;background:#0d2a44}
 .mStages b{font:400 1.25em/1 var(--display);text-transform:uppercase;min-width:11em;color:var(--gold)}

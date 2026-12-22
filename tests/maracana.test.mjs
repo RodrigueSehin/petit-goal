@@ -88,3 +88,72 @@ test('Maracana : le penalty central se joue sans valeur invalide et se termine',
   }
   assert.ok(ended, 'le penalty se résout')
 })
+
+import { nationSquads, matchPair } from '../src/maracana/squads.ts'
+import { NATIONS } from '../src/maracana/nations.ts'
+import { playNations, member, club } from '../src/squads.ts'
+import { palette } from '../src/contrast.ts'
+import { signature } from '../src/specials/catalog.ts'
+
+test('Nations : 24 effectifs de six joueurs, prénoms et numéros distincts', () => {
+  assert.equal(nationSquads.length, 24)
+  assert.equal(NATIONS.filter(n => n.pot === 1).length, 6)
+  for (const team of nationSquads) {
+    assert.equal(team.players.length, 6, team.short)
+    assert.equal(new Set(team.players.map(p => p.name)).size, 6, team.short)
+    assert.equal(new Set(team.players.map(p => p.number)).size, 6, team.short)
+    assert.ok(team.players.every(p => p.role !== 'Gardien'), team.short)
+    assert.ok(team.id >= 100, 'identifiant hors des clubs')
+  }
+})
+
+test('Nations : chaque affiche a deux tenues distinctes, avec tenue de rechange si besoin', () => {
+  for (const a of nationSquads) for (const b of nationSquads) if (a !== b) {
+    const [h, v] = matchPair(a, b)
+    assert.doesNotThrow(() => palette(h, v), `${a.short}-${b.short}`)
+  }
+})
+
+test('Nations : un match de Maracana fait jouer les douze joueurs des deux nations', () => {
+  const [home, away] = matchPair(nationSquads[0], nationSquads[1])
+  playNations([home, away])
+  try {
+    const m = create('maracana', 3)
+    assert.equal(club(0).short, 'CIV')
+    assert.equal(club(1).short, 'BRA')
+    const names = m.players.map(p => member(p.id).name)
+    assert.deepEqual(names.slice(0, 6), home.players.map(p => p.name))
+    assert.deepEqual(names.slice(6), away.players.map(p => p.name))
+    for (let id = 0; id < 12; id++) assert.ok(signature(id)?.kind, 'geste pour le joueur ' + id)
+    for (let i = 0; i < 120 * 30; i++) m.update(1 / 120, i < 240 ? { ...idle, x: 1 } : idle)
+    for (const p of m.players) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z))
+  } finally { playNations(null) }
+  assert.notEqual(club(0).short, 'CIV')
+})
+
+import { drawGroups, firstMatch, validGroups } from '../src/maracana/draw.ts'
+import { alternate } from '../src/maracana/squads.ts'
+
+test('Poules : six poules de quatre, une nation de chaque chapeau, confédérations équilibrées', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    let s = seed
+    const rand = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296)
+    const groups = drawGroups(rand)
+    assert.ok(validGroups(groups))
+    for (const g of groups) {
+      const nations = g.map(id => NATIONS.find(n => n.id === id))
+      assert.deepEqual(nations.map(n => n.pot), [1, 2, 3, 4])
+      for (const c of ['south', 'north', 'asia']) assert.ok(nations.filter(n => n.confederation === c).length <= 1, c)
+      for (const c of ['europe', 'africa']) assert.ok(nations.filter(n => n.confederation === c).length <= 2, c)
+    }
+    const { group, opponent } = firstMatch(groups, 'civ')
+    assert.ok(groups[group].includes('civ') && groups[group].includes(opponent) && opponent !== 'civ')
+  }
+})
+
+test('Maillot 2 : chaque nation peut jouer en tenue de rechange contre toutes les autres', () => {
+  for (const a of nationSquads) for (const b of nationSquads) if (a !== b) {
+    const [h, v] = matchPair(alternate(a), b)
+    assert.doesNotThrow(() => palette(h, v), `${a.short} (2)-${b.short}`)
+  }
+})

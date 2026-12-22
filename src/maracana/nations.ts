@@ -12,10 +12,16 @@ export interface Nation {
   confederation: Confederation
   /** Chapeau du tirage au sort : 1 pour les têtes de série. */
   pot: 1 | 2 | 3 | 4
+  /** Code du drapeau dans flag-icons (public/flags/<code>.svg). */
+  flag: string
 }
 
+const FLAGS: Record<string, string> = {
+  civ: 'ci', bra: 'br', fra: 'fr', arg: 'ar', sen: 'sn', mar: 'ma', cmr: 'cm', nga: 'ng', esp: 'es', ger: 'de', por: 'pt', eng: 'gb-eng',
+  gha: 'gh', egy: 'eg', ita: 'it', uru: 'uy', col: 'co', mex: 'mx', usa: 'us', jpn: 'jp', kor: 'kr', ksa: 'sa', aus: 'au', qat: 'qa',
+}
 const n = (id: string, fr: string, en: string, colors: [string, string, string], confederation: Confederation, pot: Nation['pot']): Nation =>
-  ({ id, fr, en, colors, confederation, pot })
+  ({ id, fr, en, colors, confederation, pot, flag: FLAGS[id] })
 
 export const NATIONS: readonly Nation[] = [
   n('civ', 'Côte d’Ivoire', 'Ivory Coast', ['#f77f00', '#ffffff', '#009e60'], 'africa', 1),

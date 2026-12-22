@@ -5,10 +5,12 @@ import type { ControlsState } from '../controls.ts'
 import { moveFocus } from '../cup/desk.ts'
 import { NATIONS, FORMAT, confederationName, nationName, type Confederation, type Nation } from './nations.ts'
 import { rules } from './rules.ts'
+import { flagUrl } from './flagArt.ts'
 import './menu.css'
 
 const crest = new URL('./crest.webp', import.meta.url).href
 const arena = new URL('./arena.webp', import.meta.url).href
+const world = new URL('./world.webp', import.meta.url).href
 const logo = new URL('../logo.webp', import.meta.url).href
 
 type Page = 'home' | 'teams' | 'calendar' | 'standings' | 'rules' | 'records' | 'level'
@@ -32,8 +34,7 @@ const icon = {
 }
 
 const levelName = (l: Level) => [bi('Débutant', 'Beginner'), bi('Confirmé', 'Skilled'), bi('Expert', 'Expert')][l]
-const swatch = (nation: Nation) =>
-  `<i class="mSwatch" style="--a:${nation.colors[0]};--b:${nation.colors[1]};--c:${nation.colors[2]}" aria-hidden="true"></i>`
+const swatch = (nation: Nation) => `<img class="mSwatch" src="${flagUrl(nation.flag)}" alt="" loading="lazy">`
 
 export class MaracanaMenu {
   private root = document.createElement('dialog')
@@ -113,7 +114,7 @@ export class MaracanaMenu {
   }
 
   private render() {
-    this.root.innerHTML = `<div class="mWorld" style="--arena:url('${arena}')"></div>
+    this.root.innerHTML = `<div class="mWorld" style="--world:url('${world}')"></div>
       <div class="mWrap">
         <div class="mTop">
           ${this.page === 'home'

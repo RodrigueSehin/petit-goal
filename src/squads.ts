@@ -6,7 +6,7 @@ import {bi,english} from './i18n.ts'
 // Le quatrième joueur de chaque équipe entre pour les grandes cages.
 type Cut='taper'|'boucles'|'cornrows'|'vanilles'|'afro'|'chignon'|'tresses'|'court'|'crête'|'couettes'|'queue'|'locks'
 type Build='vif'|'élancé'|'solide'|'compact'
-type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
+export type Entry=[name:string,gender:'F'|'M',tone:number,hair:Cut,build:Build,dye:string]
 type Rule='timed'|'mini'
 type StreetStyle='inter'|'rose'|'dakar'|'abidjan'
 type Shirt=StreetStyle|'atlas'|'pagne'|'kita'|'wax'|'baoulé'|'korhogo'|'rails'|'biais'|'galon'|'fanions'|'filet'|'éclair'
@@ -34,6 +34,10 @@ export type Member=ReturnType<typeof person>
 export type Club={
   id:number;key?:StreetStyle;name:string;short:string;city:string;home:string;primary:string;secondary:string;
   accent:string;pattern:Shirt;players:Member[]
+  /** Couleurs du pays pour l'écusson d'une équipe nationale (Coupe du Monde de Maracana). */
+  flag?:[string,string,string]
+  /** Code du drapeau (public/flags/<code>.svg). */
+  flagCode?:string
 }
 export const squads:Club[]=[]
 function add(name:string,short:string,city:string,home:string,palette:[string,string,string],pattern:Shirt,players:[Entry,Entry,Entry,Entry]){
@@ -99,10 +103,16 @@ export const techniqueClub=(id:number)=>guestSkills[id-techniqueSquads.length]??
 export const defaultSquads=(rule:Rule):[number,number]=>rule==='mini'?[techniqueSquads.length,techniqueSquads.length+1]:[0,1]
 const selected=defaultSquads('timed')
 export const getSquads=():[number,number]=>[...selected]
-export const club=(side:number)=>squads[selected[side]]
+// Pendant un match de la Coupe du Monde de Maracana, les deux équipes nationales remplacent les clubs.
+let nations:[Club,Club]|null=null
+export const club=(side:number)=>nations?nations[side]:squads[selected[side]]
+export const playingNations=()=>!!nations
 export const sideOf=(i:number)=>layout.size>3?(i<layout.size?0:1):i<3||i===6?0:1
 // À six, chaque poste reprend l'un des trois joueurs de champ du club.
-export const member=(id:number)=>club(sideOf(id)).players[layout.size>3?id%layout.size%3:id<6?id%3:3]
+export const member=(id:number)=>{
+  const team=club(sideOf(id))
+  return team.players[layout.size>3?(team.players.length>=layout.size?id%layout.size:id%layout.size%3):id<6?id%3:3]
+}
 const listeners=new Set<()=>void>()
 export function onSquads(change:()=>void){listeners.add(change);return ()=>listeners.delete(change)}
 export function setSquads(home:number,away:number){
@@ -113,6 +123,22 @@ export function setSquads(home:number,away:number){
   }
   return true
 }
+/** Met en jeu deux équipes nationales, ou rend la main aux clubs avec null. */
+export function playNations(pair:[Club,Club]|null){
+  if(nations===pair)return
+  nations=pair
+  for(const listener of listeners)listener()
+}
+
+const nationRoles=['Pointe','Relais','Appui','Relais','Appui','Pointe'] as const
+const nationNumbers=[9,10,8,7,5,11]
+/** Équipe nationale de six joueurs de champ, sans gardien. */
+export function nationTeam(id:number,name:string,short:string,flag:[string,string,string],flagCode:string,players:Entry[]):Club{
+  const [primary,secondary,accent]=flag
+  return {id,name,short,city:name,home:'maracana',primary,secondary,accent,pattern:'galon',flag,flagCode,
+    players:players.map((p,i)=>({...person(p,id,i),number:nationNumbers[i],role:nationRoles[i]}))}
+}
+
 export function shirts(home:Club,away:Club){
   return palette(home,away).field.map(s=>s.tops[0])
 }

@@ -4,15 +4,16 @@ import { bi, onLanguageChange } from '../i18n.ts'
 import type { ControlsState } from '../controls.ts'
 import { moveFocus } from '../cup/desk.ts'
 import { NATIONS, nationName, type Nation } from './nations.ts'
+import { loadPrefs, savePrefs } from './store.ts'
+import { flagShield } from './flagArt.ts'
 import './pick.css'
 
 const trophy = new URL('./trophy.webp', import.meta.url).href
-const STORE = 'pg.maracana.v1'
 
 type Level = 0 | 1 | 2
 interface Hooks {
-  /** Lance le match de la nation choisie au niveau choisi. */
-  play(nation: Nation, level: Level): void
+  /** Passe aux poules avec la nation et le niveau choisis. */
+  next(nation: Nation, level: Level): void
   /** Retour au menu de la Coupe du Monde. */
   back(): void
   reset(): void
@@ -22,22 +23,8 @@ const levels = () => [bi('Débutant', 'Beginner'), bi('Confirmé', 'Skilled'), b
 const back = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 const arrow = '<svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 10h20M14 3l8 7-8 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-/** Écusson aux couleurs de la nation : trois bandes verticales dans un blason. */
-export function nationBadge(n: Nation) {
-  const clip = 'nb-' + n.id
-  const [a, b, c] = n.colors
-  return `<svg viewBox="0 0 32 34" aria-hidden="true"><defs><clipPath id="${clip}"><path d="M16 1.5 29 5.5v11.2c0 8-5.6 13.4-13 15.8C8.6 30.1 3 24.7 3 16.7V5.5z"/></clipPath></defs>
-    <g clip-path="url(#${clip})"><rect x="0" y="0" width="11.4" height="34" fill="${a}"/><rect x="11.3" y="0" width="9.4" height="34" fill="${b}"/><rect x="20.6" y="0" width="12" height="34" fill="${c}"/></g>
-    <path d="M16 1.5 29 5.5v11.2c0 8-5.6 13.4-13 15.8C8.6 30.1 3 24.7 3 16.7V5.5z" fill="none" stroke="#031522" stroke-width="1.6"/></svg>`
-}
-
-function load(): { nation: number; level: Level } {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORE) ?? '{}')
-    const nation = NATIONS.findIndex(n => n.id === data.nation)
-    return { nation: nation >= 0 ? nation : 0, level: [0, 1, 2].includes(data.level) ? data.level : 1 }
-  } catch { return { nation: 0, level: 1 } }
-}
+/** Écusson de la nation, rempli par son drapeau. */
+export const nationBadge = (n: Nation, key = '') => flagShield(n.flag, n.id + key)
 
 export class MaracanaPick {
   private root = document.createElement('dialog')
@@ -62,8 +49,8 @@ export class MaracanaPick {
   get chosen() { return NATIONS[this.nation] }
 
   open(level?: number) {
-    const saved = load()
-    this.nation = saved.nation
+    const saved = loadPrefs()
+    this.nation = Math.max(0, NATIONS.findIndex(n => n.id === saved.nation))
     this.level = (level ?? saved.level) as Level
     this.hooks.reset()
     this.root.showModal()
@@ -94,7 +81,7 @@ export class MaracanaPick {
   }
 
   private save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ nation: NATIONS[this.nation].id, level: this.level })) } catch { /* stockage indisponible */ }
+    savePrefs({ nation: NATIONS[this.nation].id, level: this.level })
   }
 
   private action(btn: HTMLButtonElement) {
@@ -113,7 +100,7 @@ export class MaracanaPick {
       this.save()
       const nation = this.chosen, level = this.level
       this.close()
-      this.hooks.play(nation, level)
+      this.hooks.next(nation, level)
     }
   }
 
@@ -139,11 +126,11 @@ export class MaracanaPick {
           <button data-team="random"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" rx="5" width="26" height="26"/><path stroke-width="4" d="M10 10h.1M22 10h.1M16 16h.1M10 22h.1M22 22h.1"/></svg>${bi('Hasard', 'Random')}</button></div>
           <div class="cupClubs">${NATIONS.map((n, i) => `<button data-team="${i}" title="${nationName(n)}" aria-label="${nationName(n)}">${nationBadge(n)}${n.id}</button>`).join('')}</div>
           <div class="cupLevel" role="group" aria-label="${bi('Niveau', 'Difficulty')}">${levels().map((l, i) => `<button data-cup-level="${i}">${l}</button>`).join('')}</div>
-          <button class="cupGo" data-act="play">${bi('Jouer', 'Play')} ${arrow}</button>
+          <button class="cupGo" data-act="play">${bi('Voir les poules', 'See the groups')} ${arrow}</button>
         </div>
         <div class="cupHero" aria-hidden="true"><div class="cupLight"></div><img src="${trophy}" alt=""><div class="cupBase"></div></div>
        </div>
-       <div class="cupFoot">${bi('Match d’essai contre l’IA en attendant la compétition', 'Trial match against the AI until the competition opens')}</div>
+       <div class="cupFoot">${bi('Tirage des poules à l’étape suivante', 'Group draw on the next screen')}</div>
       </div>`
     this.update()
     root.scrollTop = 0

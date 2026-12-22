@@ -53,7 +53,6 @@ import { makePitch } from './pitch'
 import { HOME_STADIUM, type HomeBackdrop } from './stadiums'
 import { side, type Match } from './match'
 import { ballDepth } from './net'
-import { names } from './roster'
 import { BODIES } from './layout.ts'
 
 
@@ -353,7 +352,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     lensTime=goal?(preview??(lensTime+dt)):0
     const close=lensTime>.69
     // Bandeau de but : minutage et écriture dans src/vfx/ecran.ts.
-    annonceBut(m,goal?lensTime:0,names[hero]??member(hero).name,variant,quiet||reduced.matches)
+    annonceBut(m,goal?lensTime:0,member(hero).name,variant,quiet||reduced.matches)
     frames.enabled=!close
     const onPost=m.events.includes('post')?Math.sign(b.x):0
     const netTime=s?.result==='goal'?Math.max(.008,((s.tick-s.strike)/120)-.29):demo>=0?preview??0:lensTime
@@ -363,7 +362,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     goalLabel.classList.toggle('glory',close)
     if(goal){
       goalLabel.style.setProperty('--cue-in',String(Math.min(1,lensTime*8)))
-      goalLabel.dataset.scorer=names[hero]??member(hero).name
+      goalLabel.dataset.scorer=member(hero).name
     }
     const holdId=!delivery?.self&&m.restartKind==='throw'&&(!delivery||delivery.catch>0)?m.restartPlayer:-1
     const wide=view===1

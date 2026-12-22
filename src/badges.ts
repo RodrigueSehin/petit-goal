@@ -1,6 +1,7 @@
 import type { Club } from './squads.ts'
 import type { StadiumId } from './stadiums.ts'
 import type { Period } from './ui/daylight.ts'
+import { localAsset } from './streams.ts'
 
 // Dessins en quatre encres sur les écussons, dans un repère de 80 px.
 const symbols=[
@@ -21,7 +22,17 @@ const symbols=[
   '<path d="M40 12l6 17 15-6-11 13 13 11-17-3-6 19-5-19-18 3 12-11-9-13 15 6Z"/><path d="M40 26l6 10-6 9-6-9z" fill="#ed7095"/>',
   '<path d="M15 47 32 21l6 10 6-13 21 29H53l-9-14-5 11-7-10-7 13Z"/><path fill="#d52c49" d="M22 51h36l-18 9z"/>'
 ]
+let flagClips=0
 export function badge(team:Club){
+  if(team.flag){
+    const [a,b,c]=team.flag,clip='pgFlag'+team.id+'-'+(++flagClips)
+    const fill=team.flagCode?`<image href="${localAsset('flags/'+team.flagCode+'.svg')}" x="8" y="2" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>`:
+      `<rect x="0" y="0" width="31" height="80" fill="${a}"/><rect x="30" y="0" width="21" height="80" fill="${b}"/><rect x="50" y="0" width="30" height="80" fill="${c}"/>`
+    return `<svg viewBox="0 0 80 80" class="pgBadge" aria-hidden="true" style="--badge:${team.primary}"><defs><clipPath id="${clip}"><path d="M11 14Q40 3 69 14L64 45Q59 60 40 71Q20 60 16 45Z"/></clipPath></defs>
+    <path fill="#08232c" stroke="#fff3cb" stroke-width="2" d="M6 10Q40-3 74 10L69 47Q62 65 40 77Q17 65 11 47Z"/>
+    <g clip-path="url(#${clip})">${fill}</g>
+    <path d="M12 14Q33 6 57 11L18 48Z" fill="#ffffff16"/></svg>`
+  }
   const fg=team.id===9||team.id===10?team.secondary:team.id===1?team.accent:team.secondary
   return `<svg viewBox="0 0 80 80" class="pgBadge" aria-hidden="true" style="--badge:${team.primary};color:${fg}">
     <path fill="#08232c" stroke="#fff3cb" stroke-width="2" d="M6 10Q40-3 74 10L69 47Q62 65 40 77Q17 65 11 47Z"/>

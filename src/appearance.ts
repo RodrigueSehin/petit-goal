@@ -65,15 +65,17 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
   const side=sideOf(id),team=club(side),player=member(id)
   // Le modèle de départ du corps : les corps 8 à 11 sont des copies des modèles 0 à 3.
   const model=id>=8?id-8:id
-  const base=squads[model<3||model===6?0:1].players[model>=6?3:model%3]
+  // Le tissu et la carnation d'origine sont ceux du modèle, quel que soit le camp du match.
+  const modelSide=model<3||model===6?0:1
+  const base=squads[modelSide].players[model>=6?3:model%3]
   const old=linear(base.skin),skin=linear(player.skin)
   const primary=linear(keeper?kitFor(id,true).shirt:shirt)
   const stripe=linear(keeper?'#f5eed4':shirt===team.primary?team.secondary:team.primary)
-  const sameTeam=team.id===side&&team.primary===shirt
+  const sameTeam=side===modelSide&&team.id===modelSide&&team.primary===shirt
   const head=part==='Head'||part==='Skin'
   const tee=part==='Surface'||part==='Body'||part.startsWith('Arm')
   const keeperColor=keeper&&tee
-  const component=side===0?1:0
+  const component=modelSide===0?1:0
   return (x:number,y:number,r:number,g:number,b:number)=>{
     if(part==='Skin'){
       if(g===0&&b===0)return skin.map(v=>r*v)
@@ -82,11 +84,11 @@ function recolor(id:number,part:string,keeper:boolean,shirt:string){
     if(part==='ArmL'||part==='ArmR')y+=1.359
     else if(part==='Body')y+=.91
     // Isoler la teinture du coton. Le pigment des contours a r=.032 et b=.030.
-    const fabric=tee&&y>.99&&(side===0?
+    const fabric=tee&&y>.99&&(modelSide===0?
       (Math.min(g,b)>.026&&g>1.68*r&&b>1.29*r):
       (r>.086&&(r>g*5.05||r>g*3.4&&b>g*1.04)&&b>g*.46&&r>b*1.5))
     if(fabric&&(!sameTeam||keeperColor)){
-      const scale=Math.min(1.21,(component===0?r:g)/originalTee[id][component])
+      const scale=Math.min(1.21,(component===0?r:g)/originalTee[model][component])
       const c=motif(team.pattern,x,y)?stripe:primary
       return [c[0]*scale,c[1]*scale,c[2]*scale]
     }
