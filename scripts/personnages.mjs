@@ -502,7 +502,7 @@ function kit(options){
       if(S.ceremony(gala.m,6,true))return true
       await new Promise(r=>setTimeout(r,50))
     }
-    throw Error('La coupe (public/cup/trophy.glb) ne s’est pas chargée')
+    throw Error('La coupe (public/cup/trophy_tchin-tchin.glb) ne s’est pas chargée')
   }
   function ceremony(name,i,rate){
     const def=ceremonies[name],m=gala.m

@@ -68,7 +68,8 @@ import { applyNames } from './customNames.ts'
 import { applyLooks } from './maracana/looks.ts'
 import { MaracanaMenu } from './maracana/menu.ts'
 import { MaracanaPick } from './maracana/pick.ts'
-import { matchPair } from './maracana/squads.ts'
+import { matchPair, squadOf } from './maracana/squads.ts'
+import { NATIONS } from './maracana/nations.ts'
 import { MaracanaGroups } from './maracana/groups.ts'
 import { WorldVictory } from './maracana/victory.ts'
 import { Bench } from './maracana/bench.ts'
@@ -352,6 +353,7 @@ function backToWorldCup(){
 }
 const parade=new Victory(backToCup)
 const worldWin=new WorldVictory(backToWorldCup)
+let worldTrophy=false
 const prelude=new CupIntro()
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-level]'))b.onclick=()=>change(1,Number(b.dataset.level)-difficulty)
 for(const b of document.querySelectorAll<HTMLButtonElement>('#rules [data-step]'))b.onclick=()=>change(0,Number(b.dataset.step))
@@ -1065,6 +1067,23 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
   ready=true;(el('cup') as HTMLButtonElement).disabled=false;(el('train') as HTMLButtonElement).disabled=false;(el('roster') as HTMLButtonElement).disabled=false;play.disabled=false;play.querySelector('span')!.textContent=bi('Jouer','Play')
   duo.afterLoad()
   if(quick&&!duo.openDialog)openMatch(false,true)
+  // Hors production : ?ceremony=world (side=1 : nation à l'extérieur) ou ?ceremony=cup lance la remise des
+  // trophées sans jouer une coupe entière, pour la vérifier à l'écran.
+  if(import.meta.env.DEV&&localDev&&params.has('ceremony')){
+    if(params.get('ceremony')==='world'){
+      const side=Number(params.get('side'))===1?1:0
+      const [civ,bra]=[NATIONS[0],NATIONS[1]],[home,away]=side===0?[civ,bra]:[bra,civ]
+      playNations(matchPair(squadOf(home),squadOf(away)),[[0,1,2,3,4,5],[0,1,2,3,4,5]])
+      worldMatch={rules:matchRules('maracana',{seconds:240,halves:true,penalties:true},true),recorded:true,bench:new Bench([]),stadium:'salle',season:maracanaPrefs().season}
+      friendly='maracana';openMatch();ended.add(game);reveal()
+      const at=Number(params.get('at'))||0
+      worldWin.start({v:1,nation:civ.id,level:1,kit:0,groups:[],stage:'final',day:0,fixtures:[],rounds:[[{a:civ.id,b:bra.id,score:[2,1],pens:null}]],champion:civ.id,out:false} as never,side)
+      worldWin.seek(at)
+    }else{
+      openMatch();ended.add(game);reveal()
+      parade.start({team:0,rounds:[[{a:0,b:1,score:[2,1],pens:null}]]} as never)
+    }
+  }
   const lesson=Number(params.get('atelierCombo'))
   if(localDev&&!duo.openDialog&&Number.isInteger(lesson)&&lesson>=drills.length&&lesson<lessons.length)training(lesson)
   if(import.meta.env.DEV&&localDev&&new URLSearchParams(location.search).has('atelier')){
@@ -1161,8 +1180,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
       }
       return
     }
+    // Le trophée de la remise se charge pendant les matchs de la Coupe du Monde, pour être prêt à la finale.
+    if(worldMatch&&!worldTrophy){worldTrophy=true;scene.prepareTrophy('maracana')}
     if(worldWin.active){
-      worldWin.frame(input,dt,preferences.motion,()=>audio.liftCup(game))
+      worldWin.frame(scene,game,input,dt,preferences.motion,()=>audio.liftCup(game))
       return
     }
     if(parade.active){
@@ -1287,7 +1308,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
       if(worldMatch?.champion&&finishAge>=1.45){
         // Titre de champion du monde : la cérémonie remplace l'écran de fin.
         desk.hide();ends.hide();replay.hidden=true;controls.clear()
-        worldWin.start(worldMatch.champion)
+        // Camp de la nation victorieuse dans cette finale : le club 0 est l'équipe à domicile (ou sa tenue de rechange).
+        // (l'abréviation d'un club de nation est l'identifiant de la nation en majuscules ; la tenue de rechange la garde)
+        const champion=worldMatch.champion
+        worldWin.start(champion,club(0).short===champion.nation.toUpperCase()?0:1)
         worldMatch.champion=undefined
         return
       }

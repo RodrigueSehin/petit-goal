@@ -80,7 +80,6 @@ export function createArrival(app:pc.Application,cam:pc.Entity,sun:pc.Entity,rig
       prize.root.enabled=!street
       prize.root.setPosition(0,1,1.08)
       prize.root.setEulerAngles(0,0,0)
-      prize.breeze.setValue(still?0:t)
     }
     ball.enabled=!street&&!prize?.ready
     if(ball.enabled){

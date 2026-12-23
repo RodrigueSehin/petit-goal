@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {GraphNode,Mat4,Vec3} from 'playcanvas'
 import {joueur} from './fixtures/vivant.mjs'
-import {winnerCeremony} from '../src/cup/ceremony.ts'
+import {winnerCeremony,lineup} from '../src/cup/ceremony.ts'
 import {handOffset} from '../src/throw.ts'
 import {tailoring} from '../src/tailoring.ts'
 import {CLAVICULE} from '../src/corps/epaules.ts'
@@ -15,9 +15,11 @@ import {PLI_MIN} from '../src/corps/secondaire.ts'
 globalThis.innerWidth??=1280;globalThis.innerHeight??=720;globalThis.window??={}
 const deg=180/Math.PI,v=new Vec3(),w=new Vec3(),inverse=new Mat4()
 // Scène minimale : pas de moteur de rendu, la coupe est un nœud vide que la cérémonie place elle-même.
-function plateau(){
- const horloge={t:0},appels=Array(8).fill(0)
- const rigs=Array.from({length:8},(_,i)=>Object.assign(joueur(i),{lod(){},mood(){},grip(){},cloth:null,hair:null,locks(){},gaze(){}}))
+function plateau(n=8){
+ const horloge={t:0},appels=Array(n).fill(0)
+ let capitaine=0
+ // Le modèle distribué a huit corps : à la Maracana, les corps 8 à 11 reprennent les corps 0 à 3 (de champ).
+ const rigs=Array.from({length:n},(_,i)=>Object.assign(joueur(i<8?i:i-8),{lod(){},mood(){},grip(){},cloth:null,hair:null,locks(){},gaze(){}}))
  // Hors navigateur, une racine active remplace celle de l'application (comme tests/fixtures/rigs.mjs).
  const scene=new class extends GraphNode{get enabled(){return true}}()
  for(const r of rigs)scene.addChild(r.entity)
@@ -30,23 +32,30 @@ function plateau(){
  const paumes=[new Vec3(),new Vec3()]
  const incarner=(r,id,p,dt,libre=false,virage=0,regard=null,etat={},coupure=false)=>{
   appels[id]++
-  if(id===0)for(let k=0;k<2;k++){
+  if(id===capitaine)for(let k=0;k<2;k++){
    r.limbs[k].lower.getWorldTransform().transformPoint(handOffset(k?-1:1),v)
    inverse.copy(r.get('Hand'+'LR'[k]).getWorldTransform()).invert().transformPoint(v,paumes[k])
   }
   r.corps.appliquer(dt,{id,horloge:horloge.t,vitesse:{x:p.vx,z:p.vz},allure:r.run,phase:r.stride,virage,cap:r.angle,regard,libre,coupure,etat})
  }
  const podium=winnerCeremony(app,cam,new GraphNode(),rigs,ombres,incarner)
- const coupe=podium.prepare().root
+ // Les deux trophées : la coupe TCHIN-TCHIN et celle de la Coupe du Monde de Maracana.
+ const tr={tchin:podium.prepare('tchin'),maracana:podium.prepare('maracana')},coupe=tr.tchin.root
  // Comme scene.ts : l'horloge avance de la durée de l'image, donc pas du tout en mouvement réduit.
- const jouer=(t,fixe=false,mini=false)=>{const dt=podium.advance(t,fixe);horloge.t+=dt;podium.pose(t,dt,fixe,mini)}
+ // monde : camp de la nation victorieuse à la Maracana (0 ou 1), sinon la Coupe TCHIN-TCHIN.
+ const jouer=(t,fixe=false,mini=false,monde=-1)=>{
+  capitaine=monde>=0?monde*6:0
+  const dt=podium.advance(t,fixe);horloge.t+=dt
+  podium.pose(t,dt,fixe,lineup(monde>=0?'world':mini?'mini':'cup',Math.max(0,monde)))
+ }
  // Écart entre la paume du capitaine et l'angle du socle que la cérémonie vise.
- const prise=k=>{
-  rigs[0].get('Hand'+'LR'[k]).getWorldTransform().transformPoint(paumes[k],v)
-  coupe.getWorldTransform().transformPoint(w.set(.786*(k?-1:1),.014,.024),w)
+ const prise=(k,kind='tchin')=>{
+  const {root,grip}=tr[kind]
+  rigs[capitaine].get('Hand'+'LR'[k]).getWorldTransform().transformPoint(paumes[k],v)
+  root.getWorldTransform().transformPoint(w.set(grip.x*(k?-1:1),grip.y,grip.z),w)
   return v.distance(w)
  }
- return {rigs,coupe,jouer,appels,prise,ombres,cam}
+ return {rigs,coupe,jouer,appels,prise,ombres,cam,tr}
 }
 const tangage=n=>{n.getWorldTransform().transformVector(v.set(0,0,1),v);return -Math.asin(Math.max(-1,Math.min(1,v.y)))*deg}
 function pli(r,k){
@@ -198,3 +207,53 @@ test('Remise de la coupe • en mouvement réduit, la pose de la photo est la m�
  assert.ok(d<1e-5,'la pose dérive de '+d)
  for(let k=0;k<2;k++)assert.ok(prise(k)<.005)
 })
+
+// La remise de la Coupe du Monde de Maracana : six joueurs de champ, d'un côté ou de l'autre du match.
+for(const side of [0,1]){
+ const base=side*6
+ test('Remise Maracana (camp '+side+') • les six vainqueurs seuls, mains sur le socle, bras voisins séparés, cadre de la photo',t=>{
+  const {rigs,jouer,appels,ombres,cam,prise,coupe,tr}=plateau(12)
+  const taille=[innerWidth,innerHeight]
+  t.after(()=>{[globalThis.innerWidth,globalThis.innerHeight]=taille})
+  const r=rigs[base]
+  let ecart=0,leve=0
+  for(let f=0;f<=390;f++){
+   const t=f/60
+   jouer(t,false,false,side)
+   for(const [i,p] of rigs.entries()){
+    assert.equal(p.entity.enabled,i>=base&&i<base+6,'corps '+i+' à '+t.toFixed(2)+' s')
+    assert.equal(ombres[i].enabled,i>=base&&i<base+6)
+    if(i>=base&&i<base+6)assert.equal(p.corps.jeu,false,'joueur '+i+' resté en phase de jeu')
+   }
+   for(let k=0;k<2;k++)ecart=Math.max(ecart,prise(k,'maracana'))
+   leve=Math.max(leve,tr.maracana.root.getPosition().y)
+   // Le trophée Maracana est seul visible ; celui de TCHIN-TCHIN reste caché.
+   assert.equal(tr.maracana.root.enabled,true);assert.equal(tr.tchin.root.enabled,false)
+   if(f>=132){
+    // De gauche à droite : le 3e (dehors), le 1er, le capitaine, le 2e, le 4e et le 5e.
+    let droite=-Infinity
+    for(const i of [3,1,0,2,4,5].map(x=>base+x)){
+     const q=rigs[i],xs=q.limbs.flatMap(({upper,lower},k)=>[upper,lower,q.wrists[k]]).map(n=>n.getPosition().x)
+     assert.ok(Math.min(...xs)-droite>.105,'bras voisins trop proches (corps '+i+') à '+t.toFixed(2))
+     droite=Math.max(...xs)
+    }
+   }
+  }
+  assert.deepEqual(appels.map(n=>n>0),appels.map((_,i)=>i>=base&&i<base+6))
+  console.log('Maracana camp',side,'• paume à',(ecart*1000).toFixed(1),'mm du socle au plus, socle levé à',leve.toFixed(2),'m')
+  assert.ok(ecart<.005,'paume à '+ecart+' m du socle')
+  assert.ok(leve>1.8,'trophée levé à '+leve)
+  // La photo reste en cadre sur un écran large et sur un téléphone en hauteur.
+  for(const [width,height] of [[1280,720],[390,844],[844,390]]){
+   globalThis.innerWidth=width;globalThis.innerHeight=height
+   jouer(0,true,false,side)
+   const view=new Mat4().copy(cam.getWorldTransform()).invert()
+   const horizontal=p=>{
+    const local=view.transformPoint(p,new Vec3())
+    return local.x/(-local.z*Math.tan(cam.camera.fov/2/deg)*width/height)
+   }
+   for(let k=0;k<6;k++)for(const node of [rigs[base+k].head,...rigs[base+k].wrists])assert.ok(Math.abs(horizontal(node.getPosition()))<.97,'joueur '+k+' hors cadre à '+width+'×'+height)
+   for(let k=0;k<2;k++)assert.ok(prise(k,'maracana')<.005)
+  }
+ })
+}

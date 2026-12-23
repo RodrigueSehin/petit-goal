@@ -39,7 +39,7 @@ try {
     assert.ok(files.includes('chez-djess.webp'))
     assert.equal(files.filter(name=>name.startsWith('tribunes/')).length,150)
     assert.deepEqual(files.filter(name=>name.startsWith('models/')).sort(),['models/anims.glb','models/motion.glb','models/town.glb'])
-    assert.deepEqual(files.filter(name=>name.startsWith('cup/')).sort(),['cup/spin.webp','cup/trophy.glb','cup/trophy.webp'])
+    assert.deepEqual(files.filter(name=>name.startsWith('cup/')).sort(),['cup/spin.webp','cup/trophy.webp','cup/trophy_tchin-tchin.glb'])
     assert.deepEqual(files.filter(name=>name.startsWith('maracana/')).sort(),['maracana/trophy.glb'])
     await page.click('#cup')
     await page.waitForFunction(()=>document.querySelector('.cupHero img')?.naturalWidth>0)
