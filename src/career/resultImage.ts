@@ -3,6 +3,7 @@
 // natif du téléphone quand il accepte les images, sinon enregistrement de l'image.
 import { bi, english } from '../i18n.ts'
 import { SITE_URL } from '../site.ts'
+import { awardBadge, bestAward } from './rewards.ts'
 import { avatarSvg, QUARTIER_COLORS } from './avatar.ts'
 import { levelOf } from './progress.ts'
 import type { Career, HistoryEntry } from './store.ts'
@@ -48,6 +49,9 @@ export async function drawCard(career: Career, match: HistoryEntry) {
   ctx.fillText((career.profile.pseudo || bi('Joueur', 'Player')).toUpperCase(), size - 210, 410, 380)
   ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 34px "Barlow Condensed"'
   ctx.fillText(`${bi('Niveau', 'Level')} ${levelOf(career.xp)} · ${career.profile.quartier} · N° ${career.profile.number}`, size - 210, 462, 420)
+  // Plus beau titre gagné en ligne, sous le niveau.
+  const best = bestAward(career.awards)
+  if (best) { const b = awardBadge(best); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px "Barlow Condensed"'; ctx.fillText(`${b.icon} ${b.title.toUpperCase()} · ${b.when.toUpperCase()}`, size - 210, 505, 420) }
   const verdict = match.result === 'win' ? bi('Victoire !', 'Victory!') : match.result === 'draw' ? bi('Match nul', 'Draw') : bi('Défaite', 'Defeat')
   ctx.fillStyle = match.result === 'win' ? '#ffd23f' : '#ffffff'; ctx.font = '96px "Permanent Marker"'
   ctx.fillText(verdict, size / 2, 590, size - 120)

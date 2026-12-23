@@ -116,3 +116,29 @@ test('Divisions : points de saison, et descente d’une division à la saison su
   assert.equal(divisionOf(10, 0).relegated, false)
   assert.match(seasonName('2027-T1'), /1 · 2027/)
 })
+
+test('Récompenses : titres gardés, couronne et maillots seulement s’ils sont gagnés', async () => {
+  const { mergeAwards, keepEarned, bestAward, awardBadge, validAward } = await import('../src/career/rewards.ts')
+  const { avatarSvg } = await import('../src/career/avatar.ts').catch(() => ({}))
+  const list = []
+  const added = mergeAwards(list, [{ kind: 'weekend', period: '2027-01-08', rank: 2 }, { kind: 'king', period: '2027-01', quartier: 0 }, { kind: 'king', period: '2027-01', quartier: 0 }, { kind: 'roi', period: 'x' }])
+  assert.equal(added.length, 2, 'doublons et titres inconnus ignorés')
+  assert.equal(mergeAwards(list, [{ kind: 'king', period: '2027-01', quartier: 0 }]).length, 0)
+  assert.equal(validAward({ kind: 'weekend', period: '2027-01-08', rank: 4 }), false)
+  const profile = { crown: true, jersey: 'champion' }
+  keepEarned(profile, list)
+  assert.deepEqual(profile, { crown: true, jersey: 'quartier' }, 'roi : couronne gardée ; pas champion : maillot retiré')
+  keepEarned(profile, [])
+  assert.equal(profile.crown, false)
+  assert.equal(bestAward(list).kind, 'king')
+  assert.match(awardBadge(list[1]).title, /Yopougon/)
+  void avatarSvg
+})
+
+test('Carrière : titres relus et nettoyés au chargement', () => {
+  const raw = JSON.stringify({ v: 1, profile: { pseudo: 'Ama', crown: true, jersey: 'king' }, awards: [{ kind: 'champion', period: '2027-T1' }, 'faux'] })
+  const c = loadCareer({ getItem: () => raw })
+  assert.deepEqual(c.awards, [{ kind: 'champion', period: '2027-T1' }])
+  assert.equal(c.profile.crown, false, 'pas roi : pas de couronne')
+  assert.equal(c.profile.jersey, 'quartier')
+})

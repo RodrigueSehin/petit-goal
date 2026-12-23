@@ -265,4 +265,11 @@ test('ROI DU QUARTIER, saison, week-end et Hall of Fame',async()=>{
   const [,me]=await players({...ctx({action:'me',id:yao.id,key:yao.key}),now})
   assert.deepEqual([me.season.id,me.season.points,me.season.played],['2027-T1',33,13])
   assert.equal((await leaderboard({sql,body:{board:'players',period:'kings'},now}))[0],400)
+  // Titres permanents : roi de janvier, podiums des week-ends terminés (pas celui en cours).
+  assert.deepEqual(me.awards,[{kind:'king',period:'2027-01',quartier:5},{kind:'weekend',period:'2027-01-08',rank:1},{kind:'weekend',period:'2027-02-05',rank:1}])
+  const [,ibra]=await players({...ctx({action:'me',id:ibrahim.id,key:ibrahim.key}),now})
+  assert.deepEqual(ibra.awards.map(a=>a.kind+':'+a.period+':'+(a.rank??a.quartier)),['king:2027-01:6','weekend:2027-01-08:2','weekend:2027-02-05:2'])
+  assert.deepEqual(hall.weekends.map(w=>[w.weekend,w.pseudo]),[['2027-02-05','Yao'],['2027-01-08','Yao']])
+  const [,afterSeason]=await players({...ctx({action:'me',id:yao.id,key:yao.key}),now:new Date('2027-04-02T00:00:00Z')})
+  assert.ok(afterSeason.awards.some(a=>a.kind==='champion'&&a.period==='2027-T1'))
 })

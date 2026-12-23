@@ -1,4 +1,5 @@
 import {ELIGIBLE, range} from './periods.mjs'
+import {weekendPodiums} from './awards.mjs'
 
 // Classements, en lecture seule (GET), mis en cache par Vercel pour ne pas
 // réveiller Neon à chaque visite.
@@ -95,5 +96,8 @@ async function hall(sql,now) {
     )
     SELECT slot, p.pseudo, p.quartier, r.points, r.played, r.wins FROM r JOIN players p ON p.id = r.player
     WHERE n = 1 ORDER BY slot DESC`,[twoYears,season,ELIGIBLE])
-  return {kings:kingRows.map(({slot,...r})=>({month:slot,...r})),champions:champions.map(({slot,...r})=>({season:slot,...r}))}
+  // Vainqueurs des huit derniers tournois du week-end terminés.
+  const weekend=range('weekend',now),end=weekend.until>now?weekend.since:weekend.until
+  const weekends=(await weekendPodiums(sql,new Date(end.getTime()-8*7*86400000),end,1)).map(({slot,player,rank,...r})=>({weekend:slot,...r}))
+  return {kings:kingRows.map(({slot,...r})=>({month:slot,...r})),champions:champions.map(({slot,...r})=>({season:slot,...r})),weekends}
 }
