@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto'
 import {digest, limit, token, uint, uuid} from './http.mjs'
+import {range} from './periods.mjs'
 
 // Profils sans compte ni e-mail : un pseudo et une clé que le navigateur
 // garde (localStorage). Perdre la clé, c'est perdre le profil, sauf si on a
@@ -39,7 +40,7 @@ export async function verifyPlayer(sql,secret,player) {
 
 const taken=e=>e?.code==='23505'
 
-export async function players({sql,body,scope,secret}) {
+export async function players({sql,body,scope,secret,now=new Date()}) {
   const {action}=body
   if (action==='create') {
     const pseudo=cleanPseudo(body.pseudo)
@@ -109,7 +110,20 @@ export async function players({sql,body,scope,secret}) {
              coalesce(sum(s.goals_against), 0)::int AS goals_against
       FROM players p LEFT JOIN match_sides s ON s.player = p.id
       WHERE p.id = ${id} GROUP BY p.pseudo, p.quartier`
-    return [200,me]
+    // Saison et tournoi du week-end en cours : de quoi placer le joueur dans sa division.
+    const window=async (period,at=now)=>{
+      const {since,until}=range(period,at)
+      const [w]=await sql`
+        SELECT count(*)::int AS played,
+               (3 * count(*) FILTER (WHERE outcome = 1) + count(*) FILTER (WHERE outcome = 0))::int AS points
+        FROM counted_sides WHERE player = ${id} AND confirmed_at >= ${since} AND confirmed_at < ${until}`
+      return w
+    }
+    // Saison précédente : la division de départ en dépend (une division de moins).
+    const before=new Date(range('season',now).since.getTime()-1)
+    return [200,{...me,season:{id:range('season',now).id,...await window('season')},
+      previous:{id:range('season',before).id,...await window('season',before)},
+      weekend:{id:range('weekend',now).id,...await window('weekend')}}]
   }
   if (action==='delete') {
     await sql`DELETE FROM players WHERE id = ${id}`

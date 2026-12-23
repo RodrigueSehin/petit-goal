@@ -209,3 +209,60 @@ test('pseudos grossiers refusés, même déguisés',async()=>{
     assert.equal((await players(ctx({action:'create',pseudo})))[0],400,pseudo)
   assert.equal((await players(ctx({action:'create',pseudo:'Kouadio',quartier:3})))[0],201)
 })
+
+import {seasonOf, weekendOf, range} from '../lib/periods.mjs'
+
+test('périodes : saison au trimestre, tournoi du vendredi 18 h au lundi 0 h',()=>{
+  assert.equal(seasonOf(new Date('2027-02-14T10:00:00Z')).id,'2027-T1')
+  assert.equal(seasonOf(new Date('2027-10-01T00:00:00Z')).since.toISOString(),'2027-10-01T00:00:00.000Z')
+  // Samedi : le week-end en cours. Jeudi : le précédent, encore affiché.
+  const sat=weekendOf(new Date('2027-01-09T12:00:00Z'))
+  assert.equal(sat.since.toISOString(),'2027-01-08T18:00:00.000Z');assert.equal(sat.until.toISOString(),'2027-01-11T00:00:00.000Z')
+  assert.equal(weekendOf(new Date('2027-01-14T12:00:00Z')).id,'2027-01-08')
+  assert.equal(weekendOf(new Date('2027-01-15T18:00:00Z')).id,'2027-01-15')
+  assert.equal(range('kings',new Date('2027-03-31T23:00:00Z')).id,'2027-03')
+  assert.equal(range('autre'),null)
+})
+
+test('ROI DU QUARTIER, saison, week-end et Hall of Fame',async()=>{
+  await sql`DELETE FROM matches`
+  const mk=async(pseudo,quartier)=>(await players(ctx({action:'create',pseudo,quartier},'phase3-'+pseudo)))[1]
+  const [yao,adjoua,ibrahim]=[await mk('Yao',5),await mk('Adjoua',5),await mk('Ibrahim',6)]
+  let round=0
+  const play=async(home,away,score,at)=>{
+    const result={rule:0,ground:1,clubs:[1,2],score,pens:null,seconds:180},session='phase3'
+    // Une portée par manche : la limite de 20 envois par minute et par réseau ne gêne pas le test.
+    await matches(ctx({action:'report',session,round,side:0,result,player:{id:home.id,key:home.key}},'phase3-'+round))
+    await matches(ctx({action:'report',session,round,side:1,result,player:{id:away.id,key:away.key}},'phase3-'+round))
+    await sql`UPDATE matches SET confirmed_at = ${at} WHERE session = ${session} AND round = ${round}`
+    round++
+  }
+  // Janvier 2027 : Yao bat Ibrahim cinq fois sur deux jours (plafond de trois par jour).
+  for (const day of ['2027-01-08T19:00:00Z','2027-01-09T19:00:00Z'])
+    for (let k=0;k<3;k++) await play(yao,ibrahim,[2,0],new Date(new Date(day).getTime()+k*60000))
+  // Février : Adjoua gagne deux fois contre Yao, Yao en gagne cinq contre Ibrahim.
+  for (let k=0;k<2;k++) await play(adjoua,yao,[1,0],new Date(Date.UTC(2027,1,3,20,k)))
+  for (let k=0;k<5;k++) await play(yao,ibrahim,[3,1],new Date(Date.UTC(2027,1,4+k,20)))
+  const now=new Date('2027-02-20T12:00:00Z')
+  const board=async body=>(await leaderboard({sql,body,now}))[1]
+
+  const kings=await board({board:'kings'})
+  assert.equal(kings.id,'2027-02')
+  const koumassi=kings.rows.find(r=>r.quartier===5)
+  assert.deepEqual([koumassi.pseudo,koumassi.points,koumassi.played,koumassi.eligible],['Yao',15,7,true])
+  assert.equal(kings.rows.find(r=>r.quartier===6).eligible,true,'Ibrahim mène Marcory, cinq matchs joués')
+
+  const hall=await board({board:'hall'})
+  assert.deepEqual(hall.kings.map(k=>[k.month,k.quartier,k.pseudo,k.points]),[['2027-01',5,'Yao',18],['2027-01',6,'Ibrahim',0]])
+  assert.deepEqual(hall.champions,[],'la saison 2027-T1 n’est pas terminée')
+  const later=(await leaderboard({sql,body:{board:'hall'},now:new Date('2027-04-02T00:00:00Z')}))[1]
+  assert.deepEqual(later.champions.map(c=>[c.season,c.pseudo,c.points]),[['2027-T1','Yao',33]])
+
+  const season=await board({board:'players',period:'season'})
+  assert.equal(season.id,'2027-T1');assert.equal(season.rows[0].pseudo,'Yao')
+  const weekend=await board({board:'players',period:'weekend'})
+  assert.equal(weekend.id,'2027-02-19');assert.deepEqual(weekend.rows,[])
+  const [,me]=await players({...ctx({action:'me',id:yao.id,key:yao.key}),now})
+  assert.deepEqual([me.season.id,me.season.points,me.season.played],['2027-T1',33,13])
+  assert.equal((await leaderboard({sql,body:{board:'players',period:'kings'},now}))[0],400)
+})

@@ -12,7 +12,8 @@ import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
-import { claimProfile, fetchBoard, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardRow, type Period } from './online.ts'
+import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type Me, type Period } from './online.ts'
+import { DIVISIONS, divisionOf, seasonName } from './divisions.ts'
 import './profile.css'
 
 type Tab = 'profile' | 'progress' | 'history' | 'online'
@@ -35,8 +36,8 @@ export class CareerDesk {
   private career: Career = loadCareer()
   private onClose: () => void = () => {}
   // État de l'onglet En ligne.
-  private net: { busy: boolean; note: string; code: string; board: Board; period: Period; rows: BoardRow[] | null | 'error' } =
-    { busy: false, note: '', code: '', board: 'quartiers', period: 'week', rows: null }
+  private net: { busy: boolean; note: string; code: string; board: Board; period: Period; rows: BoardData | null | 'error'; me: Me | null } =
+    { busy: false, note: '', code: '', board: 'quartiers', period: 'season', rows: null, me: null }
 
   constructor(host: Element | null) {
     this.root.id = 'careerDesk'
@@ -75,6 +76,8 @@ export class CareerDesk {
   open(tab: Tab = 'profile', onClose: () => void = () => {}) {
     this.career = loadCareer()
     this.tab = tab
+    // Classement et saison relus à chaque ouverture : un match a pu être confirmé entre-temps.
+    this.net.rows = null; this.net.me = null
     this.onClose = onClose
     this.root.showModal()
     this.render(`[data-tab="${tab}"]`)
@@ -253,9 +256,13 @@ export class CareerDesk {
     this.net.rows = null
     this.render(focus)
     const { board, period } = this.net
+    // Bilan du joueur (division) chargé une fois avec le premier classement.
+    if (!this.net.me && loadOnline()) void fetchMe().then(r => {
+      if (r.status === 200 && r.body) { this.net.me = r.body; if (this.root.open && this.tab === 'online') this.render() }
+    })
     const r = await fetchBoard(board, period)
     if (board !== this.net.board || period !== this.net.period) return
-    this.net.rows = r.status === 200 && r.body ? r.body.rows : 'error'
+    this.net.rows = r.status === 200 && r.body ? r.body : 'error'
     if (this.root.open && this.tab === 'online') this.render(focus)
   }
 
@@ -272,22 +279,68 @@ export class CareerDesk {
           <button data-net="claim"${n.busy ? ' disabled' : ''}>${bi('Récupérer', 'Restore')}</button></div>`
     const toggle = (attr: string, list: [string, string][], current: string) =>
       list.map(([id, label]) => `<button data-${attr}="${id}" aria-pressed="${current === id}">${label}</button>`).join('')
-    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')]], n.board)
-    const periods = toggle('period', [['week', bi('Semaine', 'Week')], ['month', bi('Mois', 'Month')], ['all', bi('Toujours', 'All time')]], n.period)
+    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')], ['kings', bi('Rois du quartier', 'Neighbourhood kings')], ['hall', 'Hall of Fame']], n.board)
+    const periods = n.board === 'kings' || n.board === 'hall' ? ''
+      : toggle('period', [['season', bi('Saison', 'Season')], ['weekend', bi('Week-end', 'Weekend')], ['week', bi('7 jours', '7 days')], ['month', bi('30 jours', '30 days')], ['all', bi('Toujours', 'All time')]], n.period)
     const place = (q: number | null) => q == null ? '—' : QUARTIERS[q] ?? '—'
-    const table = n.rows === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
-      : n.rows === 'error' ? `<p class="cdNote">${netMessage(0)}</p>`
-      : !n.rows.length ? `<p class="cdNote">${bi('Aucun match classé sur cette période. Invite un ami à jouer à deux !', 'No ranked match in this period. Invite a friend to play!')}</p>`
+    const data = n.rows, list = data && data !== 'error' ? data.rows ?? [] : []
+    const table = data === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
+      : data === 'error' ? `<p class="cdNote">${netMessage(0)}</p>`
+      : n.board === 'kings' ? this.kings(data)
+      : n.board === 'hall' ? this.hall(data)
+      : !list.length ? `<p class="cdNote">${bi('Aucun match classé sur cette période. Invite un ami à jouer à deux !', 'No ranked match in this period. Invite a friend to play!')}</p>`
       : `<table class="cdBoard"><thead><tr><th>#</th><th>${n.board === 'players' ? bi('Joueur', 'Player') : bi('Quartier', 'Neighbourhood')}</th>
           <th>${n.board === 'players' ? bi('Quartier', 'Area') : bi('Joueurs', 'Players')}</th><th>${bi('J', 'P')}</th><th>${bi('V', 'W')}</th><th>${bi('Buts', 'Goals')}</th><th>Pts</th></tr></thead>
-        <tbody>${n.rows.map((r, i) => `<tr class="${n.board === 'players' ? (me && r.pseudo === me.pseudo ? 'me' : '') : (place(r.quartier) === p.quartier ? 'me' : '')}"><td>${i + 1}</td>
+        <tbody>${list.map((r, i) => `<tr class="${n.board === 'players' ? (me && r.pseudo === me.pseudo ? 'me' : '') : (place(r.quartier) === p.quartier ? 'me' : '')}"><td>${i + 1}</td>
           <td>${n.board === 'players' ? escape(r.pseudo ?? '') : place(r.quartier)}</td><td>${n.board === 'players' ? place(r.quartier) : r.players}</td>
           <td>${r.played}</td><td>${r.wins}</td><td>${r.goals_for}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table>`
-    return `${account}${n.note ? `<p class="cdOnlineNote" role="status">${n.note}</p>` : ''}
+    const window = data && data !== 'error' && n.board !== 'hall' && data.id ? `<p class="cdWindow">${this.windowLabel(data)}</p>` : ''
+    return `${account}${me ? this.season() : ''}${n.note ? `<p class="cdOnlineNote" role="status">${n.note}</p>` : ''}
       <h3>${bi('Classements', 'Rankings')}</h3>
-      <div class="cdRow">${boards}</div><div class="cdRow">${periods}</div>
+      <div class="cdRow">${boards}</div>${periods ? `<div class="cdRow">${periods}</div>` : ''}${window}
       ${table}
       <p class="cdNote">${bi('3 points la victoire, 1 le nul. Au plus trois matchs par jour comptent contre le même adversaire. Les matchs contre l’ordinateur rapportent de l’XP mais restent hors classement.', '3 points a win, 1 a draw. At most three matches a day count against the same opponent. Matches against the computer earn XP but stay out of the rankings.')}</p>`
+  }
+
+  /** Carte « Ma saison » : division, points, montée ou descente, tournoi du week-end. */
+  private season() {
+    const me = this.net.me
+    if (!me) return `<div class="cdSeason"><p class="cdNote">${bi('Chargement de ta saison…', 'Loading your season…')}</p></div>`
+    const d = divisionOf(me.season.points, me.previous.points)
+    const ladder = DIVISIONS.map((v, i) => `<i class="${i === d.index ? 'on' : i < d.index ? 'past' : ''}" style="--c:${v.color}" title="${v.label()} · ${v.from} pts"></i>`).join('')
+    const move = d.next ? bi(`Encore ${d.missing} pts pour monter en ${d.next.label()}`, `${d.missing} more pts to reach ${d.next.label()}`) : bi('Tout en haut : défends ta place !', 'At the top: hold your place!')
+    return `<div class="cdSeason" style="--c:${d.division.color}">
+        <div><small>${seasonName(me.season.id)}</small><strong>${d.division.label()}</strong><span>${me.season.points} pts · ${me.season.played} ${bi('matchs', 'matches')}</span></div>
+        <div class="cdLadder">${ladder}</div>
+        <p>${move}${d.relegated ? ' · ' + bi(`Saison passée en ${DIVISIONS[d.floor + 1].label()} : tu repars une division plus bas.`, `Last season in ${DIVISIONS[d.floor + 1].label()}: you restart one division lower.`) : ''}</p>
+        <p>${bi('Tournoi du week-end', 'Weekend tournament')} : <b>${me.weekend.points} pts</b> · ${me.weekend.played} ${bi('matchs', 'matches')}</p>
+      </div>`
+  }
+
+  private windowLabel(data: BoardData) {
+    const day = (iso: string) => new Date(iso).toLocaleDateString(bi('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    if (this.net.board === 'kings') return bi(`ROI DU QUARTIER · ${day(data.since!)} – ${day(new Date(Date.parse(data.until!) - 1).toISOString())} · couronne après ${data.eligible} matchs`, `NEIGHBOURHOOD KING · ${day(data.since!)} – ${day(new Date(Date.parse(data.until!) - 1).toISOString())} · crowned after ${data.eligible} matches`)
+    if (this.net.period === 'season') return seasonName(data.id!) + ' · ' + bi('jusqu’au ', 'until ') + day(new Date(Date.parse(data.until!) - 1).toISOString())
+    if (this.net.period === 'weekend') return bi('Tournoi du week-end · du vendredi 18 h au dimanche soir', 'Weekend tournament · Friday 6 pm to Sunday night') + ` (${day(data.since!)})`
+    return ''
+  }
+
+  private kings(data: BoardData) {
+    const rows = data.rows ?? [], me = loadOnline(), p = this.career.profile
+    return `<ol class="cdKings">${QUARTIERS.map((q, i) => {
+      const k = rows.find(r => r.quartier === i)
+      return `<li class="${q === p.quartier ? 'me' : ''}"><span>${q}</span>${k
+        ? `<b>${k.eligible ? '👑 ' : ''}${escape(k.pseudo)}</b><small>${k.points} pts · ${k.played} ${bi('matchs', 'matches')}${k.eligible ? '' : ' · ' + bi(`prétendant (${k.played}/${data.eligible})`, `contender (${k.played}/${data.eligible})`)}${me && k.pseudo === me.pseudo ? ' · ' + bi('toi', 'you') : ''}</small>`
+        : `<b class="cdEmpty">—</b><small>${bi('Trône libre', 'Throne open')}</small>`}</li>`
+    }).join('')}</ol>`
+  }
+
+  private hall(data: BoardData) {
+    const month = (id: string) => new Date(id + '-01T00:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    const kings = data.kings ?? [], champions = data.champions ?? []
+    if (!kings.length && !champions.length) return `<p class="cdNote">${bi('Le Hall of Fame se remplit à la fin de chaque mois (rois du quartier) et de chaque saison (champions).', 'The Hall of Fame fills up at the end of each month (neighbourhood kings) and each season (champions).')}</p>`
+    return `${champions.length ? `<h3>${bi('Champions de saison', 'Season champions')}</h3><ul class="cdHall">${champions.map(c => `<li><span>🏆 ${seasonName(c.season)}</span><b>${escape(c.pseudo)}</b><small>${c.quartier != null ? QUARTIERS[c.quartier] + ' · ' : ''}${c.points} pts</small></li>`).join('')}</ul>` : ''}
+      ${kings.length ? `<h3>${bi('Rois du quartier', 'Neighbourhood kings')}</h3><ul class="cdHall">${kings.map(k => `<li><span>👑 ${month(k.month!)}</span><b>${escape(k.pseudo)}</b><small>${QUARTIERS[k.quartier]} · ${k.points} pts</small></li>`).join('')}</ul>` : ''}`
   }
 
   private progress() {

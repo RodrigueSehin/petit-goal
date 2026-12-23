@@ -91,3 +91,24 @@
 #onlineCount i{width:.6em;height:.6em;border-radius:50%;background:#2ee88a;box-shadow:0 0 .5em #2ee88a;animation:pgOnline 2s ease-in-out infinite}
 @keyframes pgOnline{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){#onlineCount i{animation:none}}
+
+/* Phase 3 : saison et division, rois du quartier, Hall of Fame. */
+.cdSeason{display:grid;gap:.35em;margin:.6em 0;padding:.65em .8em;border-radius:.6em;border:1px solid color-mix(in srgb,var(--c,#77f3ca) 60%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--c,#77f3ca) 22%,#0b4047),#062f38)}
+.cdSeason>div:first-child{display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap}
+.cdSeason small{font:700 .72em var(--bold);text-transform:uppercase;letter-spacing:.08em;color:#bfe3d6}
+.cdSeason strong{font:400 1.6em/1 var(--display);text-transform:uppercase;color:var(--c)}
+.cdSeason span,.cdSeason p{margin:0;font:700 .85em var(--bold);color:#e6f6f0}
+.cdLadder{display:grid;grid-template-columns:repeat(5,1fr);gap:.3em}
+.cdLadder i{height:.45em;border-radius:1em;background:#ffffff1f}
+.cdLadder i.past{background:color-mix(in srgb,var(--c) 55%,transparent)}
+.cdLadder i.on{background:var(--c);box-shadow:0 0 .6em var(--c)}
+.cdWindow{margin:.2em 0 .5em;font:700 .78em var(--bold);color:#bfe3d6}
+.cdKings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em;margin:0;padding:0;list-style:none}
+.cdKings li,.cdHall li{display:grid;gap:.1em;padding:.45em .55em;border-radius:.45em;background:#0b40478c;font:700 .85em var(--bold)}
+.cdKings li.me{background:#1f9a5c66}
+.cdKings span,.cdHall span{font-size:.75em;text-transform:uppercase;letter-spacing:.06em;color:#77f3ca}
+.cdKings b,.cdHall b{color:#ffedaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdKings b.cdEmpty{color:#5a7b80}
+.cdKings small,.cdHall small{font-size:.75em;color:#bfe3d6}
+.cdHall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em;margin:0;padding:0;list-style:none}
+@media (max-width:640px){.cdKings{grid-template-columns:repeat(2,minmax(0,1fr))}.cdHall{grid-template-columns:1fr}}
