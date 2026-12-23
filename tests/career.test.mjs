@@ -184,3 +184,50 @@ test('Calendrier : mêmes dates que le serveur, en cours avant à venir, fêtes 
   assert.equal(calendar(now).some(e => e.id.startsWith('independence')), false)
   assert.equal(calendar(new Date('2027-07-01T00:00:00Z')).some(e => e.id === 'independence-2027'), true)
 })
+
+test('Boutique : catalogue complet, prix fixes, achat unique, niveau jamais acheté, essai sans effet', async () => {
+  const { shopItems, shopState, buy, wear, worn, lockOf, unlocked } = await import('../src/career/unlocks.ts')
+  const items = shopItems()
+  assert.equal(items.length, 19, 'tout ce qui est verrouillé est en vente')
+  assert.ok(items.every(i => (i.coins !== undefined) !== (i.level !== undefined)), 'un prix en POTO COINS ou un niveau, pas les deux')
+  assert.deepEqual([...new Set(items.map(i => i.field))], ['hair', 'dye', 'face', 'accessory', 'band', 'theme'], 'rangé par catégorie')
+  assert.ok(items.filter(i => i.field === 'face').every(i => Number.isInteger(i.value)))
+
+  const career = loadCareer({ getItem: () => JSON.stringify({ v: 1, coins: 100, xp: 0 }) })
+  const cornrows = items.find(i => i.key === 'hair:cornrows'), bleu = items.find(i => i.key === 'dye:#2f6fd6'), locks = items.find(i => i.key === 'hair:locks')
+  assert.deepEqual([shopState(career, cornrows), shopState(career, bleu), shopState(career, locks)], ['buy', 'buy', 'level'])
+  // Un article réservé à un niveau ne s'achète pas, même avec assez de pièces.
+  assert.equal(buy(career, locks.field, locks.value), false)
+  assert.equal(career.coins, 100)
+  // Un achat dépense exactement le prix affiché, une seule fois.
+  assert.equal(buy(career, cornrows.field, cornrows.value), true)
+  assert.equal(career.coins, 100 - lockOf('hair', 'cornrows').coins)
+  assert.equal(buy(career, cornrows.field, cornrows.value), false)
+  assert.equal(career.coins, 40, 'pas de deuxième débit')
+  assert.deepEqual([shopState(career, cornrows), shopState(career, bleu)], ['yours', 'poor'])
+  assert.equal(buy(career, bleu.field, bleu.value), false)
+  assert.equal(career.coins, 40, 'trop cher : rien n’est débité')
+  // Porter exige de posséder l'article ; un thème se porte comme une coiffure.
+  assert.equal(wear(career, locks), false)
+  assert.equal(career.profile.look.hair, undefined)
+  assert.equal(wear(career, cornrows), true)
+  assert.equal(career.profile.look.hair, 'cornrows')
+  assert.equal(worn(career, cornrows), true)
+  career.xp = 400
+  const pagne = items.find(i => i.key === 'theme:pagne')
+  assert.equal(unlocked(career, pagne.field, pagne.value), true, 'niveau atteint : à lui sans payer')
+  assert.equal(wear(career, pagne), true)
+  assert.equal(career.profile.theme, 'pagne')
+})
+
+test('Boutique : jamais de hasard ni d’argent réel, achats comptés sans nom d’article', async () => {
+  const fs = await import('node:fs')
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')
+  for (const f of ['../src/career/shop.ts', '../src/career/unlocks.ts']) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ''), /Math\.random|randomInt|crypto\.getRandom/, f + ' : aucun tirage au sort')
+  const shop = read('../src/career/shop.ts'), profile = read('../src/career/profile.ts')
+  assert.match(shop, /Aucun tirage au sort, aucun achat avec de l’argent réel/)
+  assert.match(profile, /\['shop', bi\('Boutique', 'Shop'\)\]/)
+  // Achat en deux temps, puis un seul compteur anonyme : ni l'article, ni le prix ne partent.
+  assert.match(profile, /else if \(verb === 'ask'\) this\.shop\.confirm = key/)
+  assert.match(profile, /measure\(\{ name: 'buy' \}\)/)
+})

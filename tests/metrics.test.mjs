@@ -60,6 +60,6 @@ test('tableau d’audience : matchs par visite, taux de matchs terminés et reto
     'pg:m:2026-12-01:end:mini:win': 9, 'pg:m:2026-12-01:end:maracana:loss': 3, 'pg:m:2026-12-01:left:mini': 6,
     'pg:r:2026-12-01:0': 10, 'pg:r:2026-12-01:1': 4 }
   const table = report(values, ['2026-12-01'])
-  assert.match(table, /\| 2026-12-01 \| 10 \| 20 \| 12 \| 6 \| 2\.00 \| 60 % \| 0 \| 0 \| 0 \| 40 % \| 0 % \| 0 % \|/)
+  assert.match(table, /\| 2026-12-01 \| 10 \| 20 \| 12 \| 6 \| 2\.00 \| 60 % \| 0 \| 0 \| 0 \| 0 \| 40 % \| 0 % \| 0 % \|/)
   assert.ok(keysFor(['2026-12-01']).includes('pg:r:2026-12-01:7'))
 })

@@ -11,14 +11,15 @@ import { QUARTIER_COLORS, avatarSvg } from './avatar.ts'
 import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
-import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
+import { THEMES, buy, lockOf, shopItems, unlocked, wear, type Theme } from './unlocks.ts'
+import { describe, freshShop, shopMarkup } from './shop.ts'
 import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type CupRound, type CupTeam, type Me, type Period } from './online.ts'
 import { DIVISIONS, divisionOf, seasonName } from './divisions.ts'
 import { calendar, range as eventRange, when } from './calendar.ts'
 import { JERSEYS, awardBadge, has, mergeAwards, type Jersey } from './rewards.ts'
 import './profile.css'
 
-type Tab = 'profile' | 'progress' | 'history' | 'online'
+type Tab = 'profile' | 'progress' | 'history' | 'online' | 'shop'
 
 const escape = (v: string) => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 
@@ -37,6 +38,8 @@ export class CareerDesk {
   private tab: Tab = 'profile'
   private career: Career = loadCareer()
   private onClose: () => void = () => {}
+  // Boutique : article à l'essai, achat en attente de confirmation, dernier message.
+  private shop = freshShop()
   // État de l'onglet En ligne.
   private net: { busy: boolean; note: string; code: string; board: Board | 'calendar'; period: Period; rows: BoardData | null | 'error'; me: Me | null } =
     { busy: false, note: '', code: '', board: 'quartiers', period: 'season', rows: null, me: null }
@@ -82,6 +85,7 @@ export class CareerDesk {
   open(tab: Tab = 'profile', onClose: () => void = () => {}) {
     this.career = loadCareer()
     this.tab = tab
+    this.shop = freshShop()
     // Classement et saison relus à chaque ouverture : un match a pu être confirmé entre-temps.
     this.net.rows = null; this.net.me = null
     this.onClose = onClose
@@ -141,6 +145,7 @@ export class CareerDesk {
       this.career.profile.jersey = j.id as Jersey; this.save()
       return this.render(`[data-jersey="${j.id}"]`)
     }
+    if (btn.dataset.shop) return this.shopAction(btn.dataset.shop)
     if (act === 'close') return this.close()
     if (tab) {
       this.tab = tab as Tab
@@ -173,7 +178,7 @@ export class CareerDesk {
 
   private render(focus = '') {
     const c = this.career, p = c.profile, lv = levelProgress(c.xp)
-    const tabs = ([['profile', bi('Profil', 'Profile')], ['progress', bi('Progression', 'Progress')], ['history', bi('Historique', 'History')], ['online', bi('En ligne', 'Online')]] as const)
+    const tabs = ([['profile', bi('Profil', 'Profile')], ['progress', bi('Progression', 'Progress')], ['history', bi('Historique', 'History')], ['online', bi('En ligne', 'Online')], ['shop', bi('Boutique', 'Shop')]] as const)
       .map(([id, label]) => `<button data-tab="${id}" aria-pressed="${this.tab === id}">${label}</button>`).join('')
     this.root.setAttribute('aria-label', bi('Ton profil', 'Your profile'))
     this.root.innerHTML = `<div class="cdHead"><span class="cdFace">${avatarSvg(p)}</span>
@@ -182,7 +187,7 @@ export class CareerDesk {
         <i class="csBar" style="--p:${Math.round(lv.ratio * 100)}%"></i><small>${c.xp - lv.from} / ${lv.to - lv.from} XP</small></div>
         <button class="cdClose" data-act="close" aria-label="${bi('Fermer', 'Close')}">✕</button></div>
       <nav class="cdTabs">${tabs}</nav>
-      <section class="cdBody">${this.tab === 'profile' ? this.profile() : this.tab === 'progress' ? this.progress() : this.tab === 'online' ? this.online() : this.history()}</section>`
+      <section class="cdBody">${this.tab === 'profile' ? this.profile() : this.tab === 'progress' ? this.progress() : this.tab === 'online' ? this.online() : this.tab === 'shop' ? shopMarkup(c, this.shop) : this.history()}</section>`
     ;(focus ? this.root.querySelector<HTMLElement>(focus) : null)?.focus({ preventScroll: true })
   }
 
@@ -248,6 +253,32 @@ export class CareerDesk {
     }).join('')
     return `<h3>${bi('Récompenses', 'Rewards')}</h3>${badges}
       <div class="cdRow">${crown}</div><div class="cdRow">${jerseys}</div>`
+  }
+
+  /** Boutique : essayer, acheter (en deux temps), porter. Un essai ne s'enregistre jamais ; la fermeture le vide. */
+  private shopAction(cmd: string) {
+    const [verb, key] = cmd.split('|'), item = shopItems().find(i => i.key === key)
+    const keep = (k: string) => `[data-item="${CSS.escape(k)}"] button`
+    this.shop.note = ''
+    if (verb === 'clear') { this.shop.tried = null; return this.render('[data-tab="shop"]') }
+    if (!item) return
+    if (verb === 'try') { this.shop.tried = this.shop.tried?.key === key ? null : item; this.shop.confirm = null }
+    else if (verb === 'ask') this.shop.confirm = key
+    else if (verb === 'cancel') this.shop.confirm = null
+    else if (verb === 'buy') {
+      this.shop.confirm = null
+      // L'achat vérifie lui-même le prix et le niveau : un clic de trop ne dépense rien d'indu.
+      if (buy(this.career, item.field, item.value)) {
+        wear(this.career, item)
+        this.shop.tried = null
+        this.shop.note = bi('Acheté et porté : ', 'Bought and worn: ') + describe(item).label
+        this.save()
+        measure({ name: 'buy' })
+      } else this.shop.note = bi('Pas assez de POTO COINS pour le moment.', 'Not enough POTO COINS yet.')
+    } else if (verb === 'wear') {
+      if (wear(this.career, item)) { this.shop.tried = null; this.save() }
+    }
+    this.render(keep(key))
   }
 
   private netNote(note: string) {
