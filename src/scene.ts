@@ -46,7 +46,7 @@ import { creerCorps, type Etat } from './corps/index.ts'
 import { fabric } from './fabric'
 import { strikePose,displayContact } from './strike'
 import { stridePose, placeShoe } from './stride'
-import { winnerCeremony } from './cup/ceremony.ts'
+import { winnerCeremony, lineup } from './cup/ceremony.ts'
 import { createArrival } from './cup/arrival.ts'
 import type { Shot } from './cup/entrance.ts'
 import { resultPose } from './resultPose.ts'
@@ -276,7 +276,8 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   // Hors simulation, comme la galerie. Le décor reste celui de la finale,
   // même si le dernier tir a basculé sur la caméra des penalties.
   const podium=winnerCeremony(app,cam,sun,rigs,shadows,incarner)
-  function ceremony(m:Match,elapsed:number,quiet=false){
+  // side : camp de la nation victorieuse à la Maracana (0 ou 1) ; sans objet à la Coupe TCHIN-TCHIN.
+  function ceremony(m:Match,elapsed:number,quiet=false,side=0){
     rain.hide();referees.hide()
     const still=quiet||reduced.matches
     const dt=podium.advance(elapsed,still)
@@ -287,11 +288,12 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     cam.camera!.rect=full
     frames.enabled=ball.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
-    if(mini)dress();else dress(2,5)
+    // À la Maracana, six joueurs de champ par camp et pas de gardien.
+    if(mini||m.maracana)dress();else dress(2,5)
     wasMenu=true
     app.autoRender=false
     app.renderNextFrame=true
-    return podium.pose(elapsed,dt,still,mini)
+    return podium.pose(elapsed,dt,still,lineup(m.maracana?'world':mini?'mini':'cup',side))
   }
   let guests:ReturnType<typeof createArrival>|undefined
   function arrival(m:Match,shot:Shot,cut:boolean,dt:number,still:boolean){
@@ -305,7 +307,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     frames.enabled=ballShadow.enabled=lostBall.enabled=ring.enabled=partnerRing.enabled=false
     players.enabled=true
     if(mini)dress();else dress(2,5)
-    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare():undefined,m.options.rule==='maracana'?'timed':m.options.rule)
+    guests??=createArrival(app,cam,sun,rigs,shadows,ball,incarner,m.options.cupRound===3?podium.prepare('tchin'):undefined,m.options.rule==='maracana'?'timed':m.options.rule)
     guests.pose(shot,cut,dt,still)
     wasMenu=true
     app.autoRender=false
@@ -314,7 +316,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
   function frame(m:Match,dt:number,options:Frame) {
     if(guests){guests.destroy();guests=undefined}
     podium.hide()
-    if(m.options.cupRound===3&&m!==start)podium.prepare()
+    if(m.options.cupRound===3&&m!==start)podium.prepare('tchin')
     const {menu=false,view=TOP,speech=null,charge=0,preview,partner=-1,approach=0,
       previewVariant=0,runStudy=false,demo=-1}=options
     const {take,quiet=false}=options
@@ -1076,5 +1078,7 @@ export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number
     wasMenu=true
     app.autoRender=false;app.renderNextFrame=true
   }
-  return {app,frame,playerAt,showcase,timeOfDay,scout,fullTime,fitting,ceremony,arrival}
+  /** Charge à l'avance le trophée de la remise (à la finale), pour qu'il soit prêt au coup de sifflet final. */
+  const prepareTrophy=(kind:'tchin'|'maracana')=>void podium.prepare(kind)
+  return {app,frame,playerAt,showcase,timeOfDay,scout,fullTime,fitting,ceremony,arrival,prepareTrophy}
 }

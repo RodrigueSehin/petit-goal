@@ -374,7 +374,7 @@ Après fusion `motion.glb` pesait 2 024 180 octets et la somme `motion + anims +
 | Démonstrations d'entraînement, exercices de défense (`training.ts`, `defence.ts`, `course.ts`) | Passent par `Match` et `frame()` | Rien à changer : chemin normal, couche corps comprise. Vu sur une leçon filmée par `scripts/filme-combos.mjs` (`lecons/clavier/jauge` : démonstration, tour passif, trois réussites, leçon validée) et sur le combo `petits/une-deux` ; les fichiers commités de `docs/renders/combos` ne sont pas remplacés |
 | `tests/keeperPose.test.mjs`, `tests/spotRig.test.mjs` | Squelette construit à la main depuis `motion.glb`, sans couche | Inchangés par `main` hors de la règle ; passent sur les 66 os |
 | Visage | `main` n'appelle que `r.mood(t, sourire, 0)` ; aucune lecture de la clé `Blink` supprimée | Rien à changer |
-| `public/cup/trophy.glb` (511 760 octets) | Modèle à part, chargé à la finale ; hors de `motion.glb` et de son plafond | Rien à changer |
+| `public/cup/trophy_tchin-tchin.glb` (2,8 Mo) | Modèle à part, chargé à la finale et dans l’écran de la coupe ; hors de `motion.glb` et de son plafond. Remplace l’ancien `trophy.glb` (511 760 octets), supprimé | Rien à changer |
 
 Conflits git : `docs/decisions.md`, `docs/journal.md`, `docs/relecture.md` seulement, les deux textes gardés. `docs/architecture.md`, `docs/gardien.md` et les sources se sont fusionnés seuls. `public/models/motion.glb` recompilé depuis les scripts fusionnés : identique à l'octet près (1 915 364 octets).
 

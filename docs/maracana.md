@@ -8,7 +8,7 @@ La Maracana se joue à six contre six, sans gardien, sur un terrain proche de ce
 2. **Voir les poules** affiche le tirage : six poules de quatre, une nation de chaque chapeau. **Nouveau tirage** le relance tant que la coupe n’a pas commencé.
 3. Choisis ton maillot (principal ou de rechange) et tes six titulaires parmi les neuf joueurs, puis **Lancer la coupe**.
 4. Après chaque match, **Suivant** ramène au tableau de bord : classements des poules, puis tableau de la phase finale.
-5. Une victoire en finale ouvre la cérémonie de remise du trophée, avec une **Photo souvenir**.
+5. Une victoire en finale ouvre la remise du trophée dans la scène 3D du Palais du Maracana : les six joueurs de la nation arrivent en courant, le capitaine soulève le trophée, puis une **Photo souvenir** reprend l’image de la scène.
 
 La coupe est sauvegardée après chaque match. Lancer une coupe avec une autre nation remplace la coupe en cours.
 
@@ -82,15 +82,16 @@ Les drapeaux viennent de [flag-icons](https://github.com/lipis/flag-icons) (lice
 | `src/maracana/competition.ts` | Calendrier, simulation, classements, phase finale, suspensions |
 | `src/maracana/nations.ts`, `squads.ts`, `draw.ts` | Nations, effectifs, tirage des poules, tenues de rechange |
 | `src/maracana/bench.ts`, `benchPane.ts` | Banc, remplacements, ligne de l’arbitre sous le score |
-| `src/maracana/menu.ts`, `pick.ts`, `groups.ts`, `victory.ts` | Menu, choix de la nation, tableau de bord, cérémonie |
+| `src/maracana/menu.ts`, `pick.ts`, `groups.ts`, `victory.ts` | Menu, choix de la nation, tableau de bord, cérémonie (texte, confettis et photo par-dessus la scène 3D) |
+| `src/cup/ceremony.ts`, `src/cup/podium.ts` | La remise des trophées en 3D, commune aux deux coupes : le trophée, la prise des mains, le cadre de la caméra, et qui arrive où (`podium.ts`, pur et testé) |
 | `src/maracana/records.ts`, `store.ts` | Palmarès et préférences gardés dans le navigateur |
 | `src/hallGround.ts`, `src/stadiumFloor.ts` | Décor et parquet du Palais du Maracana (terrain `salle`) |
-| `src/ui/trophyStage.ts` | Trophée 3D qui tourne dans les écrans (choix de la nation, cérémonie de victoire), avec celui de la Coupe TCHIN-TCHIN |
-| `public/maracana/trophy.glb`, `art/maracana/trophy.py`, `scripts/optimize-trophy.mjs` | Le modèle du trophée (50 000 triangles, 3,2 Mo) et le procédé qui le prépare |
+| `src/ui/trophyStage.ts` | Trophée 3D qui tourne dans les écrans de choix (nation de Maracana, coupe TCHIN-TCHIN) |
+| `public/maracana/trophy.glb`, `public/cup/trophy_tchin-tchin.glb`, `art/maracana/trophy.py`, `scripts/optimize-trophy.mjs` | Les deux modèles de trophée (50 000 triangles, 3,2 et 2,8 Mo) et le procédé qui les prépare |
 
 ### Le trophée 3D
 
-Le modèle d’origine (`source/trophy_maracana.glb`, hors du dépôt) pèse 168 Mo : un seul maillage de 5 millions de triangles et trois textures de 4096 px. Il n’est pas utilisable tel quel (limite d’un fichier statique sur Vercel, mémoire des téléphones). On le prépare en trois temps, tous reproductibles :
+Les deux trophées suivent le même procédé. Les modèles d’origine (`source/trophy_maracana.glb`, 168 Mo, et `source/trophy_tchin-tchin.glb`, 39 Mo, hors du dépôt) ne sont pas utilisables tels quels. Pour Maracana, le modèle d’origine pèse 168 Mo : un seul maillage de 5 millions de triangles et trois textures de 4096 px. Il n’est pas utilisable tel quel (limite d’un fichier statique sur Vercel, mémoire des téléphones). On le prépare en trois temps, tous reproductibles :
 
 1. `node scripts/optimize-trophy.mjs source/trophy_maracana.glb detaille.glb 800000 2048 plain` : simplification qui garde les textures d’origine (800 000 triangles, erreur 0,09 %), sans compression, pour Blender.
 2. `blender --background --factory-startup --python-exit-code 1 --python art/maracana/trophy.py -- detaille.glb cuit.glb 50000 2048` : maillage léger, nouveau dépliage de texture, puis cuisson de la couleur, du relief et du métal/rugosité du modèle détaillé. Le lanceur Blender du Microsoft Store n’affiche rien : lire le journal `cuit.glb.log` et attendre `cuit.glb.done`.
@@ -108,5 +109,11 @@ Tests : `tests/maracana.test.mjs` (moteur, zones, nations, tirage), `tests/disci
 
 - La durée par défaut est de 4 minutes en deux mi-temps, loin des 2 × 10 minutes officielles.
 - Il n’y a pas d’arbitres visibles sur le terrain ni de voix propres à la Maracana.
-- La cérémonie de victoire est une surimpression animée, pas une scène 3D avec les joueurs.
+- Le trophée TCHIN-TCHIN porte l’inscription « COUPE DES QUARTIERS » sur son socle, alors que la coupe s’appelle TCHIN-TCHIN dans le jeu.
 - La force des nations simulées dépend de leur chapeau ; les matchs de l’IA ne comptent pas de buteurs.
+
+### La remise des trophées en 3D
+
+`src/cup/ceremony.ts` pose les joueurs de la nation victorieuse dans la scène du match : le capitaine (corps 0, ou 6 si la nation jouait de l’autre côté) tient le socle du trophée par deux points (`TROPHIES`, mètres), les coéquipiers courent chacun sur un trajet (`src/cup/podium.ts`, cinq à Maracana, deux ou trois à TCHIN-TCHIN), puis tout le monde fête la victoire. Les deux trophées sont ramenés à 0,78 m et posés sur leur socle à l’origine. Un peu de lumière propre leur est ajoutée, l’or cuit restant sombre sous les projecteurs.
+
+Pour la voir sans jouer une coupe entière, en développement local seulement (`npm run dev`) : `?ceremony=world` (Maracana ; `&side=1` pour la nation à l’extérieur ; `&at=2.5` pour démarrer à 2,5 s) ou `?ceremony=cup` (TCHIN-TCHIN). Ajouter « mouvement réduit » dans le navigateur saute directement à la pose de la photo. Le déclencheur n’existe pas dans la version publiée. Dans Chromium sans écran, utiliser `--use-angle=swiftshader` pour que les joueurs s’affichent.

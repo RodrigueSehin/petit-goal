@@ -6,42 +6,8 @@ import { guided } from '../sole.ts'
 import { reachPalm } from '../throw.ts'
 import { victoryArm } from '../resultPose.ts'
 import {localAsset} from '../streams.ts'
+import {lineup,type Lineup,type Path,type TrophyKind,type View} from './podium.ts'
 
-// Le ciel bleu, la ligne sombre du quartier et les deux rampes de lumière
-// se reflètent dans l'or suivant la normale et l’angle réel de la caméra.
-export const goldShader=`
-vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) {
-  vec3 n=normalize(litArgs_worldNormal);
-  vec3 v=normalize(dViewDirW);
-  vec3 r=reflect(-v,n);
-  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-  float clear=smoothstep(-.03,.32,r.y);
-  float horizon=smoothstep(.0,.16,abs(r.y+.086));
-  float strip=1.-smoothstep(.065,.20,abs(abs(r.x)-.62));
-  float glint=1.-smoothstep(.04,.105,abs(r.y-.29-.09*r.x));
-  vec3 reflection=mix(vec3(.83,.45,.22),vec3(1.05,1.10,1.38),clear);
-  vec3 base=albedo*(.32*dDiffuseLight+reflection*(.17+.89*horizon));
-  vec3 shine=vec3(1.0,.78,.42)*(rim*.62+strip*.63+glint*.32);
-  return base+shine+min(vec3(.8),dSpecularLight);
-}`
-// Le nœud reste solidaire de l'anse. L'onde gagne les pointes au moment
-// où le capitaine freine la coupe. Ces trois rubans sont des maillages fixes.
-const ribbons=`
-attribute vec4 vertex_position;
-uniform mat4 matrix_viewProjection;
-uniform mat4 matrix_model;
-uniform float pgCupTime;
-mat4 getModelMatrix(){return matrix_model;}
-vec3 getLocalPosition(vec3 p){
-  float tail=clamp((2.27-p.y)*.71,0.,1.)*smoothstep(.92,1.09,abs(p.x));
-  float beat=pgCupTime-.27*tail;
-  float flick=smoothstep(2.87,3.37,beat)*(1.-smoothstep(3.37,3.91,beat));
-  float wind=sin(beat*4.4+sign(p.x))*.071;
-  p.x+=tail*(wind+.32*sign(p.x)*flick);
-  p.z+=tail*(.065*sin(beat*5.1)+.084*flick);
-  p.y+=tail*tail*.092*flick;
-  return p;
-}`
 const {PI,sin,cos}=Math
 const unit=(x:number)=>Math.min(1,Math.max(0,x))
 const ease=(x:number)=>{x=unit(x);return x*x*(3-2*x)}
@@ -56,59 +22,59 @@ const standing={x:0,z:0,vx:0,vz:0,victory:true}
 // bras levés, réduite pour le capitaine dont les mains tiennent la coupe.
 const CAPTAIN_CHEER=.35
 
-// La maquette Blender fait 3,60 unités jusqu'au sommet du ballon.
-// On la charge dès la finale, dans le contexte WebGL du match.
-function prize(app:pc.Application){
-  const root=new pc.Entity('Coupe des Quartiers')
-  root.setLocalScale(.217,.217,.217)
+// Les deux trophées sont des modèles cuits (art/maracana/trophy.py), ramenés à la même hauteur et posés sur
+// leur socle à l'origine : la remise place la coupe par son pied. `grip` : où les mains tiennent le socle
+// (distance à l'axe, hauteur, profondeur), en mètres.
+const TROPHIES:Record<TrophyKind,{url:string,height:number,grip:{x:number,y:number,z:number}}>={
+  tchin:{url:'cup/trophy_tchin-tchin.glb',height:.78,grip:{x:.26,y:.05,z:0}},
+  maracana:{url:'maracana/trophy.glb',height:.78,grip:{x:.21,y:.05,z:0}}
+}
+// On charge le modèle dès la finale, dans le contexte WebGL du match.
+function prize(app:pc.Application,kind:TrophyKind){
+  const {url,height,grip}=TROPHIES[kind]
+  const root=new pc.Entity(kind==='maracana'?'Coupe du Monde de Maracana':'Coupe TCHIN-TCHIN')
   root.enabled=false
   app.root.addChild(root)
   let ready=false
-  const breeze=app.graphicsDevice.scope.resolve('pgCupTime')
-  app.assets.loadFromUrlAndFilename(localAsset('cup/trophy.glb'),'trophy.glb','container',(err,asset)=>{
-    if(err||!asset){console.warn('Trophy GLB',err);return}
+  app.assets.loadFromUrlAndFilename(localAsset(url),'trophy.glb','container',(err,asset)=>{
+    if(err||!asset){console.warn('Trophy GLB',kind,err);return}
     const model=(asset.resource as pc.ContainerResource).instantiateRenderEntity({castShadows:true,receiveShadows:false})
-    // La nuit, la pelouse ne dispose pas d'une carte de réflexion. Garder
-    // une base dorée et des accents brillants sous les projecteurs du terrain.
+    // Sous les projecteurs du terrain, sans carte de réflexion, l'or cuit reste sombre : un peu de lumière propre.
     const seen=new Set<pc.StandardMaterial>()
-    for(const part of model.findComponents('render') as pc.RenderComponent[]){
-      for(const mesh of part.meshInstances){
-        const mat=mesh.material as pc.StandardMaterial
-        if(seen.has(mat))continue
-        seen.add(mat)
-        const metal=mat.metalness>.3
-        mat.shaderChunksVersion='2.25'
-        const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
-        if(mat.name.startsWith('Ruban '))chunks.set('transformCoreVS',ribbons)
-        if(metal){
-          chunks.set('combinePS',goldShader)
-          mat.metalness=.11
-        }else{
-          mat.emissive.copy(mat.diffuse)
-          mat.emissiveIntensity=.36
-        }
-        mat.update()
-      }
+    for(const part of model.findComponents('render') as pc.RenderComponent[])for(const mesh of part.meshInstances){
+      const mat=mesh.material as pc.StandardMaterial
+      if(seen.has(mat)||!mat.diffuseMap)continue
+      seen.add(mat)
+      mat.emissiveMap=mat.diffuseMap
+      mat.emissive.set(1,1,1)
+      mat.emissiveIntensity=.3
+      mat.update()
     }
+    model.syncHierarchy()
+    const box=new pc.BoundingBox()
+    ;(model.findComponents('render') as pc.RenderComponent[]).flatMap(r=>r.meshInstances).forEach((m,i)=>i?box.add(m.aabb):box.copy(m.aabb))
+    const k=height/Math.max(.0001,box.halfExtents.y*2)
+    model.setLocalScale(k,k,k)
+    model.setLocalPosition(-box.center.x*k,-(box.center.y-box.halfExtents.y)*k,-box.center.z*k)
     root.addChild(model)
     ready=true
   })
-  return {root,breeze,get ready(){return ready}}
+  return {root,grip,get ready(){return ready}}
 }
 
 // Plan au ras du socle, recul pour l'arrivée des partenaires,
 // contre-plongée sur l'impulsion, puis cadre commun pour la photo.
-function lens(cam:pc.Entity,t:number,mini:boolean){
+function lens(cam:pc.Entity,t:number,view:View){
   const aspect=innerWidth/innerHeight
   const wide=ease((t-.28)/2.09),rise=ease((t-2.55)/.87),settle=ease((t-3.65)/1.7)
   const sweep=-1.04+.92*wide+.18*ease((t-2.19)/1.58)-.10*settle
   const fov=aspect<1?46:35
-  const fit=Math.max(1.90,(mini?1.82:2.34)/aspect)
+  const fit=Math.max(view.min,view.span/aspect)
   const span=mix(Math.max(.68,.66/aspect),fit,wide)+.13*rise-.13*settle
   const distance=span/Math.tan(fov*PI/360)
   const eye=mix(1.43,1.36+.24*distance,wide)-(.89+.24*distance)*rise+.46*settle
   const aim=mix(1.327,1.12,wide)+.33*rise-.08*settle
-  const x=mini?0:.47*wide,z=.43*(1-wide)
+  const x=view.shift*wide,z=.43*(1-wide)
   cam.camera!.fov=fov
   cam.setPosition(x+distance*sin(sweep),eye,z+distance*cos(sweep))
   cam.lookAt(x,aim,z)
@@ -121,7 +87,7 @@ function photoFeet(r:PlayerRig,t:number,dt:number){
   for(const {shin} of r.limbs)guided.set(shin,{rotation:r.entity.getRotation(),planted:true})
 }
 
-function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner){
+function captain(r:PlayerRig,cup:pc.Entity,grip:{x:number,y:number,z:number},id:number,t:number,dt:number,incarner:Incarner){
   const crouch=ease((t-2.12)/.54)-ease((t-2.66)/.49)
   const effort=ease((t-2.67)/.78),peak=sin(PI*effort)
   const cheer=ease((t-3.34)/.65),look=ease((t-3.85)/1.04)
@@ -145,27 +111,19 @@ function captain(r:PlayerRig,cup:pc.Entity,t:number,dt:number,incarner:Incarner)
     placeShoe(r.body,l,hip,.177*side,.065*side,0)
     // Les coudes s'écartent des tempes, les clavicules finissent la levée.
     l.upper.setLocalPosition(side*(.205+.018*effort),.405+.071*effort,.039+.044*effort)
-    const target=cup.getWorldTransform().transformPoint(new pc.Vec3(.786*side,.014,.024))
+    const target=cup.getWorldTransform().transformPoint(new pc.Vec3(grip.x*side,grip.y,grip.z))
     reachPalm(l.upper,l.lower,side,target,cup.getRotation())
     r.grip(j,.34+.23*peak)
   }
   // Les poignets restent sur le socle pendant que clavicules et buste bougent
   // (prise), la poitrine sort une fois la coupe au-dessus de la tête (fete).
-  incarner(r,0,standing,dt,false,0,null,{prise:true,celebration:cheer>0,fete:CAPTAIN_CHEER*cheer})
+  incarner(r,id,standing,dt,false,0,null,{prise:true,celebration:cheer>0,fete:CAPTAIN_CHEER*cheer})
   photoFeet(r,t,dt)
   r.cloth?.(standing,dt,0,true,false,true)
 }
 
-const runners=[
-  {id:1,x:-1.115,z:-.29,dx:-1.34,dz:-4.45,end:1.73},
-  {id:6,x:1.12,z:-.405,dx:.79,dz:-4.64,end:1.89},
-  {id:2,x:2.16,z:-.55,dx:1.92,dz:-5.3,end:2.12}
-]
-// À trois, le joueur de droite emprunte le trajet intérieur. Il reste
-// à la même distance du capitaine que le partenaire de gauche.
-const miniRunners=[runners[0],{...runners[1],id:2}]
-function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,incarner:Incarner){
-  const {id,dx,dz,end}=path,dir=Math.sign(dx)
+function teammate(r:PlayerRig,path:Path,t:number,dt:number,incarner:Incarner){
+  const {id,slot,dx,dz,end}=path,dir=Math.sign(dx)
   const u=unit(t/end),rest=(1-u)**2
   const x=path.x+dx*rest,z=path.z+dz*rest
   const vx=-2*dx*(1-u)/end,vz=-2*dz*(1-u)/end
@@ -207,7 +165,7 @@ function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,inc
   for(const [j,{upper,lower}] of r.limbs.entries()){
     const side=j?-1:1
     const outside=side===dir
-    const high=id===1||(id===2?outside:!outside)
+    const high=slot===1||(slot===2?outside:!outside)
     const a=upper.getLocalRotation().clone(),b=lower.getLocalRotation().clone()
     const beat=sin(t*6.22+id+side*.72)
     if(raised===1)victoryArm(r,j,.58+.42*beat,high)
@@ -235,31 +193,29 @@ function teammate(r:PlayerRig,path:typeof runners[number],t:number,dt:number,inc
 }
 
 export function winnerCeremony(app:pc.Application,cam:pc.Entity,sun:pc.Entity,rigs:PlayerRig[],shadows:pc.Entity[],incarner:Incarner){
-  let cup:ReturnType<typeof prize>|undefined
+  const cups:Partial<Record<TrophyKind,ReturnType<typeof prize>>>={}
   let last=-1
-  function prepare(){return cup??=prize(app)}
+  function prepare(kind:TrophyKind){return cups[kind]??=prize(app,kind)}
   function hide(){
     if(last<0)return
     last=-1
-    if(cup)cup.root.enabled=false
+    for(const c of Object.values(cups))c.root.enabled=false
   }
   function advance(elapsed:number,still:boolean){
     const dt=still||last<0?0:Math.max(0,elapsed-last)
     last=elapsed
     return dt
   }
-  function pose(elapsed:number,dt:number,still:boolean,mini=false){
-    const trophy=prepare()
+  function pose(elapsed:number,dt:number,still:boolean,lineup:Lineup){
+    const trophy=prepare(lineup.trophy)
     const t=still?photo:elapsed
-    const paths=mini?miniRunners:runners
-    lens(cam,t,mini)
-    trophy.root.enabled=true
-    trophy.breeze.setValue(t)
+    lens(cam,t,lineup.view)
+    for(const [kind,c] of Object.entries(cups))c.root.enabled=kind===lineup.trophy
     // Le squelette se présente au code de pose comme avant la 0.10.
     for(const r of rigs)r.corps.reprendre()
     for(const [i,r] of rigs.entries()){
-      const path=paths.find(p=>p.id===i)
-      r.entity.enabled=shadows[i].enabled=i===0||!!path
+      const path=lineup.paths.find(p=>p.id===i)
+      r.entity.enabled=shadows[i].enabled=i===lineup.captain||!!path
       if(!r.entity.enabled)continue
       r.lod(false)
       for(const [j,l] of r.limbs.entries()){
@@ -269,7 +225,7 @@ export function winnerCeremony(app:pc.Application,cam:pc.Entity,sun:pc.Entity,ri
         r.wrists[j]?.setLocalEulerAngles(0,0,0)
       }
       if(path)teammate(r,path,t,dt,incarner)
-      else captain(r,trophy.root,t,dt,incarner)
+      else captain(r,trophy.root,trophy.grip,i,t,dt,incarner)
       if(r.hair)r.locks(dt,.54*sin(t*7+i),.42*cos(t*4+i))
       r.gaze(t,sun,t<4.2?trophy.root.getPosition():cam.getPosition())
       const pos=r.entity.getPosition()
@@ -279,3 +235,4 @@ export function winnerCeremony(app:pc.Application,cam:pc.Entity,sun:pc.Entity,ri
   }
   return {prepare,advance,pose,hide}
 }
+export {lineup}

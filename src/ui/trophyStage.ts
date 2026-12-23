@@ -14,13 +14,12 @@
 import * as pc from 'playcanvas'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { localAsset } from '../streams.ts'
-import { goldShader } from '../cup/ceremony.ts'
 
 export type TrophyKind = 'maracana' | 'tchin'
 /** yaw : angle de départ en degrés ; spin : degrés par seconde. */
 const MODELS: Record<TrophyKind, { url: string; yaw: number; spin: number }> = {
   maracana: { url: 'maracana/trophy.glb', yaw: -24, spin: 26 },
-  tchin: { url: 'cup/trophy.glb', yaw: -18, spin: 26 },
+  tchin: { url: 'cup/trophy_tchin-tchin.glb', yaw: -18, spin: 26 },
 }
 const FOV = 22
 const MARGIN = 1.12
@@ -108,7 +107,6 @@ class Stage {
       asset.on('error', (err: unknown) => { console.warn('Trophée 3D', kind, err); this.models.set(kind, null); done(null) })
       asset.on('load', () => {
         const model = (asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: false, receiveShadows: false })
-        if (kind === 'tchin') this.restyle(model)
         // Le trophée est centré à l'origine et ramené à une unité de haut : tous les modèles se cadrent pareil.
         model.syncHierarchy()
         const boxes = (model.findComponents('render') as pc.RenderComponent[]).flatMap(r => r.meshInstances)
@@ -126,24 +124,6 @@ class Stage {
       })
       app.assets.load(asset)
     })
-  }
-
-  /** Le trophée TCHIN-TCHIN est fait pour le soir du stade : même dorure que sa remise, sans les rubans animés. */
-  private restyle(model: pc.Entity) {
-    const seen = new Set<pc.StandardMaterial>()
-    for (const part of model.findComponents('render') as pc.RenderComponent[]) {
-      for (const mesh of part.meshInstances) {
-        const mat = mesh.material as pc.StandardMaterial
-        if (seen.has(mat)) continue
-        seen.add(mat)
-        mat.shaderChunksVersion = '2.25'
-        if (mat.metalness > .3) {
-          mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('combinePS', goldShader)
-          mat.metalness = .11
-        } else { mat.emissive.copy(mat.diffuse); mat.emissiveIntensity = .36 }
-        mat.update()
-      }
-    }
   }
 
   private show(kind: TrophyKind) {
