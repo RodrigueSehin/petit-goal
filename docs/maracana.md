@@ -85,6 +85,18 @@ Les drapeaux viennent de [flag-icons](https://github.com/lipis/flag-icons) (lice
 | `src/maracana/menu.ts`, `pick.ts`, `groups.ts`, `victory.ts` | Menu, choix de la nation, tableau de bord, cérémonie |
 | `src/maracana/records.ts`, `store.ts` | Palmarès et préférences gardés dans le navigateur |
 | `src/hallGround.ts`, `src/stadiumFloor.ts` | Décor et parquet du Palais du Maracana (terrain `salle`) |
+| `src/ui/trophyStage.ts` | Trophée 3D qui tourne dans les écrans (choix de la nation, cérémonie de victoire), avec celui de la Coupe TCHIN-TCHIN |
+| `public/maracana/trophy.glb`, `art/maracana/trophy.py`, `scripts/optimize-trophy.mjs` | Le modèle du trophée (50 000 triangles, 3,2 Mo) et le procédé qui le prépare |
+
+### Le trophée 3D
+
+Le modèle d’origine (`source/trophy_maracana.glb`, hors du dépôt) pèse 168 Mo : un seul maillage de 5 millions de triangles et trois textures de 4096 px. Il n’est pas utilisable tel quel (limite d’un fichier statique sur Vercel, mémoire des téléphones). On le prépare en trois temps, tous reproductibles :
+
+1. `node scripts/optimize-trophy.mjs source/trophy_maracana.glb detaille.glb 800000 2048 plain` : simplification qui garde les textures d’origine (800 000 triangles, erreur 0,09 %), sans compression, pour Blender.
+2. `blender --background --factory-startup --python-exit-code 1 --python art/maracana/trophy.py -- detaille.glb cuit.glb 50000 2048` : maillage léger, nouveau dépliage de texture, puis cuisson de la couleur, du relief et du métal/rugosité du modèle détaillé. Le lanceur Blender du Microsoft Store n’affiche rien : lire le journal `cuit.glb.log` et attendre `cuit.glb.done`.
+3. `node scripts/optimize-trophy.mjs cuit.glb public/maracana/trophy.glb 50000 1536` : textures à 1536 px et compression `EXT_meshopt_compression`, décodée par le jeu comme celle de `neighborhood.glb`. Chaque flux est vérifié à la relecture.
+
+Le jeu affiche ce trophée avec PlayCanvas dans un second canevas (`src/ui/trophyStage.ts`), qui passe d’un écran à l’autre et ne dessine que tant qu’un écran le montre. L’image fixe reste en repli (chargement, WebGL indisponible, contexte perdu). **Deux précautions, testées par `tests/trophy.test.mjs`** : PlayCanvas réécrit « l’application en cours » à la création de chaque application et au début de chaque image de sa boucle. Cette scène est donc créée avant celle du jeu (`createScene`) et **n’est jamais démarrée** : on appelle nous-mêmes `update()` et `render()`. Sinon les entités créées par le jeu se retrouvent dans la scène du trophée et disparaissent du match.
 
 Sauvegardes du navigateur : `pg.maracana.v1` (nation, niveau, maillot, tirage), `pg.maracana.cup.v1` (coupe en cours) et `pg.maracana.records.v1` (palmarès).
 

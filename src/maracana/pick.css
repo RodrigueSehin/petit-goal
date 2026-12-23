@@ -8,3 +8,4 @@
   #maracanaPick .cupForm{width:100%}
   #maracanaPick .cupClubs{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+#maracanaPick .cupHero canvas.trophyCanvas{filter:drop-shadow(0 0 1.6em #ffc94a55) drop-shadow(0 .54em .35em #010d2f8f)}

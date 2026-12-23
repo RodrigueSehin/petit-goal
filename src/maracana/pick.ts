@@ -8,6 +8,7 @@ import { loadPrefs, savePrefs } from './store.ts'
 import { loadCup } from './competition.ts'
 import { flagShield } from './flagArt.ts'
 import './pick.css'
+import { mountTrophy } from '../ui/trophyStage.ts'
 
 const trophy = new URL('./trophy.webp', import.meta.url).href
 
@@ -151,6 +152,8 @@ export class MaracanaPick {
        <div class="cupFoot" aria-live="polite"></div>
       </div>`
     this.update()
+    // Le trophée de la Coupe du Monde de Maracana, en 3D et qui tourne (l'image reste en repli).
+    mountTrophy(root.querySelector<HTMLElement>('.cupHero'), 'maracana')
     root.scrollTop = 0
     root.querySelector<HTMLButtonElement>('[data-team][aria-pressed="true"]')?.focus({ preventScroll: true })
   }

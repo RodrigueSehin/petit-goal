@@ -91,7 +91,7 @@ const started=new WeakMap<Match,MetricMode>(),ended=new WeakSet<Match>()
 // Progression du joueur (plan produit, phase 1) : combos comptés pendant le match, récompense du dernier match.
 const combos=new WeakMap<Match,number>()
 let lastReward:{game:Match,reward:Reward,index:number}|undefined
-const career=new CareerDesk(document.querySelector('#setup .brand'))
+const career=new CareerDesk(document.querySelector('#setup .brand'),()=>duo.openOnline())
 // Compteur de joueurs en ligne sous le profil, sur le site de production seulement.
 startPresence(metricsEnabled(),document.getElementById('careerStrip'))
 /** Résumé du match pour la carrière, vu de l'équipe du joueur (premier camp). */

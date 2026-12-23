@@ -296,6 +296,12 @@ export class Duo {
       this.play(this.settings())
     })
   }
+  /** Raccourci du profil : ouvre Deux joueurs directement sur l'onglet En ligne. */
+  openOnline(){
+    this.open(true)
+    this.tabs('online')
+    this.dialog.querySelector<HTMLButtonElement>('#duoSalonNew:not([disabled]), #duoFind:not([disabled])')?.focus()
+  }
   private open(fromInvite=false){
     this.dialog.showModal()
     this.resetPanel(!fromInvite&&pads().length?'local':'wifi')

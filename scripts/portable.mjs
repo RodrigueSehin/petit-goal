@@ -19,6 +19,8 @@ for(const name of ['motion.glb','town.glb','anims.glb']){
   files[id]=read(id,'base64')
 }
 for(const name of ['trophy.glb','trophy.webp','spin.webp'])files['cup/'+name]=read('cup/'+name,'base64')
+// Trophée 3D de la Coupe du Monde de Maracana (voir art/maracana/trophy.py et ui/trophyStage.ts).
+files['maracana/trophy.glb']=read('maracana/trophy.glb','base64')
 const voices=list('tribunes').filter(name=>name.endsWith('.mp3'))
 if(voices.length!==150)throw new Error('Inventaire des 150 répliques à vérifier')
 for(const name of voices)files['tribunes/'+name]=read('tribunes/'+name,'base64')
