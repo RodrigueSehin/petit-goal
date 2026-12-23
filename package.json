@@ -19,7 +19,8 @@
   "silhouettes": "node scripts/silhouettes.mjs",
   "planches": "node scripts/planches.mjs",
   "personnages": "node scripts/personnages.mjs",
-  "bench-cloth": "node --experimental-strip-types scripts/bench-cloth.mjs"
+  "bench-cloth": "node --experimental-strip-types scripts/bench-cloth.mjs",
+  "audience": "node scripts/audience.mjs"
  },
  "dependencies": {
   "@fontsource/anton": "5.3.1",

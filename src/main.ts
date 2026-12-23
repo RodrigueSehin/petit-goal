@@ -35,6 +35,7 @@ import { guidePage, devices } from './guide'
 import { buttonIcon, glyph, hints, touchLabels, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
 import { enableAnalytics } from './analytics'
+import { enableMetrics, measure, measureVisit, type MetricMode } from './audience.ts'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
 import { stage, reveal, spin } from './loading'
@@ -76,6 +77,13 @@ import { CupIntro } from './cup/intro'
 import './ui/buttons.css'
 
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
+enableMetrics(import.meta.env.PROD,location.origin,'__pg' in window)
+measureVisit()
+// Matchs lancés et terminés, pour la mesure anonyme (plan produit, phase 0).
+const started=new WeakMap<Match,MetricMode>(),ended=new WeakSet<Match>()
+function metricMode():MetricMode{
+  return worldMatch?'worldcup':ticket?'cup':duo.mode?'duo':practice?'training':game.options.rule
+}
 const el=(id:string)=>document.getElementById(id)!
 const set=(id:string,s:string)=>{if(el(id).textContent!==s)el(id).textContent=s}
 // Un seul tirage par chargement, indépendant du terrain choisi pour le match.
@@ -609,6 +617,8 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
     rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?worldMatch?.rules??matchRules(friendly):formats[modes[index][0]])),
     cupRound:ticket?.round,control:'team',duo:duo.mode,weather:worldMatch?.weather,season:worldMatch?.season})
   if(practiceKicks)game.startShootoutForTesting()
+  started.set(game,metricMode())
+  measure({name:'start',mode:started.get(game)!})
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
   count=practiceKicks?0:3.1
   previous='';mode('play');hud()
@@ -618,6 +628,7 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   else spin(()=>(game.maracana?maracanaName():modes[index][1])+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
+  if(started.has(game)&&!ended.has(game)){ended.add(game);measure({name:'left',mode:started.get(game)!})}
   friendly=undefined
   if(worldMatch){cupLight=undefined;updateLight()}
   worldMatch=undefined
@@ -1198,6 +1209,11 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
           training(practice.won?plan.next(practice.step):next)
         }
         desk.draw(game)
+      }
+      if(game.phase==='end'&&started.has(game)&&!ended.has(game)){
+        ended.add(game)
+        const [a,b]=game.shootout?game.penaltyScore:game.score
+        measure({name:'end',mode:started.get(game)!,result:a>b?'win':a<b?'loss':'draw'})
       }
       if(worldMatch&&game.phase==='end'&&!worldMatch.recorded){
         const cup=maracanaGroups.complete(game,[...worldMatch.bench.sentOff])

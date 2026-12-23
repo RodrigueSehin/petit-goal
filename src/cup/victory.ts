@@ -5,6 +5,7 @@ import type {Match} from '../match.ts'
 import type {Cup} from './competition.ts'
 import type {ControlsState} from '../controls.ts'
 import {moveFocus} from './desk.ts'
+import {measure} from '../audience.ts'
 type Stage=Awaited<ReturnType<typeof createScene>>
 const palette=['#ffca2e','#05e09b','#ff4637','#fff0b0','#ffe150']
 const tau=Math.PI*2
@@ -133,6 +134,7 @@ export class Victory{
     })
   }
   private download(){
+    measure({name:'share'})
     const shot=this.shot
     if(!shot)return
     const photo=document.createElement('canvas'),w=photo.width=shot.width,h=photo.height=shot.height
