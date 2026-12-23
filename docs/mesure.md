@@ -52,3 +52,11 @@ Après deux semaines de mesure, noter dans le plan produit :
 | Partages et invitations | Viralité de départ |
 
 Ces chiffres servent de référence pour juger la phase 1 (profil, XP, défis, carte de résultat) et pour décider de la phase 4 (le plan propose d’attendre un retour à J7 supérieur à 15 %).
+
+## Joueurs en ligne
+
+L’accueil affiche « N joueurs en ligne · M en match » sous le profil, à partir de deux joueurs. Le jeu ([src/presence.ts](../src/presence.ts)) envoie un signal à [api/presence.js](../api/presence.js) au démarrage, à chaque passage entre l’accueil et un match, puis une fois par minute tant que l’onglet est visible ; il prévient de son départ à la fermeture.
+
+- **Données.** L’onglet tire un identifiant au hasard, gardé dans `sessionStorage` (il disparaît avec l’onglet). Le serveur ([server/presence.mjs](../server/presence.mjs)) n’en garde que l’empreinte, dans deux ensembles Upstash (`pg:on:menu`, `pg:on:match`), et l’oublie 75 s après le dernier signal. Rien n’est lié au profil ni à l’adresse IP, qui ne sert qu’à limiter le débit (20 signaux par minute et par réseau).
+- **Coût.** Un signal coûte six commandes Upstash (deux pour la limite, quatre pour le compteur). Un onglet ouvert une heure en consomme environ 360 : la formule gratuite d’Upstash couvre donc un peu plus de mille heures de jeu par mois. Au-delà, espacer les signaux ou passer à la formule payante.
+- **Hors production.** Rien n’est envoyé en local ni dans la version hors ligne, et le compteur reste caché.

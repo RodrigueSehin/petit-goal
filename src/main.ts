@@ -35,7 +35,8 @@ import { guidePage, devices } from './guide'
 import { buttonIcon, glyph, hints, touchLabels, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
 import { enableAnalytics } from './analytics'
-import { enableMetrics, measure, measureVisit, type MetricMode } from './audience.ts'
+import { enableMetrics, measure, measureVisit, metricsEnabled, type MetricMode } from './audience.ts'
+import { refreshPresenceText, setPlace, startPresence } from './presence.ts'
 import { CareerDesk } from './career/profile.ts'
 import { loadCareer, recordMatch, saveCareer, type Reward } from './career/store.ts'
 import { localDay, type MatchSummary } from './career/progress.ts'
@@ -91,6 +92,8 @@ const started=new WeakMap<Match,MetricMode>(),ended=new WeakSet<Match>()
 const combos=new WeakMap<Match,number>()
 let lastReward:{game:Match,reward:Reward,index:number}|undefined
 const career=new CareerDesk(document.querySelector('#setup .brand'))
+// Compteur de joueurs en ligne sous le profil, sur le site de production seulement.
+startPresence(metricsEnabled(),document.getElementById('careerStrip'))
 /** Résumé du match pour la carrière, vu de l'équipe du joueur (premier camp). */
 function summary(m:Match,mode:MetricMode):MatchSummary{
   const [a,b]=m.shootout?m.penaltyScore:m.score
@@ -572,6 +575,7 @@ function mode(s:typeof state){
     showPlayers(false)
   }
   state=s;choice=0;modal.hidden=['home','play','lineup'].includes(s)
+  setPlace(s==='home'||s==='guide'?'menu':'match')
   pitchLabel()
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
@@ -1029,6 +1033,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
   light()
   onLanguageChange(()=>{
     fragments.clear();previous=''
+    refreshPresenceText()
     change(0,0);locationLabel();pitchLabel();sound();lens();tactile();light()
     replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
     if(ready)play.querySelector('span')!.textContent=bi('Jouer','Play')

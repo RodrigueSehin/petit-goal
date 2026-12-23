@@ -84,3 +84,10 @@
 .cdBoard td:first-child{border-radius:.4em 0 0 .4em;color:#bfe3d6;width:2em}
 .cdBoard td:last-child{border-radius:0 .4em .4em 0;color:#ffd465}
 .cdBoard tr.me td{background:#1f9a5c66}
+
+/* Joueurs en ligne (phase 2), sous le bandeau du profil. */
+#onlineCount{display:flex;align-items:center;gap:.45em;margin:-.25em 0 .45em .4em;font:700 .78em var(--bold);letter-spacing:.04em;text-transform:uppercase;color:#bfe3d6}
+#onlineCount[hidden]{display:none}
+#onlineCount i{width:.6em;height:.6em;border-radius:50%;background:#2ee88a;box-shadow:0 0 .5em #2ee88a;animation:pgOnline 2s ease-in-out infinite}
+@keyframes pgOnline{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#onlineCount i{animation:none}}

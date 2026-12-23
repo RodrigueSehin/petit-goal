@@ -17,6 +17,9 @@ export function enableMetrics(production: boolean, origin: string, portable: boo
   enabled = production && !portable && origin === new URL(SITE_URL).origin
 }
 
+/** Vrai sur le site de production : la mesure et le compteur de joueurs en ligne y tournent. */
+export const metricsEnabled = () => enabled
+
 export function measure(event: Metric) {
   if (!enabled) return
   const body = JSON.stringify(event)
