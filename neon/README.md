@@ -15,7 +15,8 @@ Ce dossier rassemble tout ce que [Neon](https://neon.com/) (Postgres serverless)
 | Matchs et historique | [lib/matches.mjs](lib/matches.mjs), [api/matches.js](api/matches.js) | Chaque appareil envoie le résultat. Le match compte seulement si les deux résultats concordent. |
 | Classements | [lib/leaderboard.mjs](lib/leaderboard.mjs), [api/leaderboard.js](api/leaderboard.js) | Joueurs, quartiers et clubs, sur la semaine, le mois ou depuis le début. 3 points la victoire, 1 le nul. Les tirs au but départagent un nul. Joueurs et quartiers ne comptent que les matchs entre deux profils, trois au plus par jour contre le même adversaire. |
 | Nettoyage | [lib/cleanup.mjs](lib/cleanup.mjs) | Neon ne fait pas expirer les lignes seul. Une requête sur 40 efface les invitations, tickets et présences périmés. |
-| Tests | [tests/](tests/) | 14 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
+| Saisons | [lib/periods.mjs](lib/periods.mjs) | Saison au trimestre civil, tournoi du week-end (vendredi 18 h – lundi 0 h), mois du ROI DU QUARTIER, en temps universel (l’heure d’Abidjan). Tout se calcule à partir des matchs confirmés : aucune table à remettre à zéro. |
+| Tests | [tests/](tests/) | 16 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
 
 ## Ce que Neon ne fait pas ici
 
@@ -50,7 +51,10 @@ Côté jeu, il restera à écrire les écrans. Toutes les routes prennent du JSO
 | `/api/players` | `{action:'create', pseudo}`, `{action:'rename'\|'me'\|'delete', id, key, …}` | `{id, pseudo, key}` à garder dans `localStorage` |
 | `/api/matches` | `{action:'report', session, round, side, result:{rule, ground, clubs:[d,e], score:[d,e], pens, seconds}, player?:{id,key}}` | `{status:'pending'\|'confirmed'\|'disputed'}` |
 | `/api/matches` | `{action:'history', player}` | Les 20 derniers matchs confirmés |
-| `/api/leaderboard` | `GET ?board=players\|clubs&period=week\|month\|all` | Les 20 premiers, mis en cache 60 s |
+| `/api/leaderboard` | `GET ?board=players\|quartiers\|clubs&period=week\|month\|all\|season\|weekend` | Les 20 premiers, mis en cache 60 s. `season` : le trimestre civil en cours ; `weekend` : du vendredi 18 h au lundi 0 h (UTC) |
+| `/api/leaderboard` | `GET ?board=kings` | ROI DU QUARTIER du mois civil en cours : le premier de chaque quartier, `eligible` à partir de 5 matchs |
+| `/api/leaderboard` | `GET ?board=hall` | Hall of Fame : rois des 12 derniers mois terminés, champions des 8 dernières saisons terminées (5 matchs minimum) |
+| `/api/players` | `{action:'me', id, key}` | Bilan, plus `season`, `previous` (saison précédente) et `weekend` : `{id, played, points}`, pour la division |
 
 `visitor` est un identifiant aléatoire tiré par l’onglet (`crypto.randomUUID()` sans tirets, par exemple). `session` et `round` existent déjà dans [Room](../src/duoRoom.ts) : l’hôte partage `session` avec l’invité à chaque message. Seuls les matchs en face à face s’envoient, pas la coopération contre l’IA.
 

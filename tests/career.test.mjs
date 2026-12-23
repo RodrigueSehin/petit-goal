@@ -103,3 +103,16 @@ test('Fin de match : XP du côté joué, jamais pour l’entraînement ni l’é
   assert.match(main, /if\(mode!=='training'&&side>=0\)/)
   assert.match(main, /goals:m\.score\[side\],conceded:m\.score\[other\]/)
 })
+
+test('Divisions : points de saison, et descente d’une division à la saison suivante', async () => {
+  const { divisionOf, rankOf, seasonName } = await import('../src/career/divisions.ts')
+  assert.deepEqual([0, 14, 15, 45, 90, 150, 400].map(rankOf), [0, 0, 1, 2, 3, 4, 4])
+  const start = divisionOf(0, 100)
+  assert.equal(start.division.id, 'or', 'Diamant la saison passée : on repart en Or')
+  assert.equal(start.relegated, true)
+  assert.equal(start.missing, 90)
+  assert.equal(divisionOf(95, 100).division.id, 'diamant')
+  assert.equal(divisionOf(200, 0).next, undefined)
+  assert.equal(divisionOf(10, 0).relegated, false)
+  assert.match(seasonName('2027-T1'), /1 · 2027/)
+})

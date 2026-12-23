@@ -7,9 +7,16 @@ import { QUARTIERS, type Quartier } from './store.ts'
 const KEY = 'pg.online.v1'
 
 export interface Online { id: string; key: string; pseudo: string }
-export type Board = 'players' | 'quartiers'
-export type Period = 'week' | 'month' | 'all'
+export type Board = 'players' | 'quartiers' | 'kings' | 'hall'
+export type Period = 'week' | 'month' | 'all' | 'season' | 'weekend'
 export interface BoardRow { pseudo?: string; quartier: number | null; players?: number; played: number; wins: number; draws: number; losses: number; goals_for: number; points: number }
+/** ROI DU QUARTIER : premier de son quartier sur le mois ; eligible après cinq matchs. */
+export interface KingRow { quartier: number; pseudo: string; points: number; played: number; wins: number; eligible?: boolean; month?: string }
+export interface ChampionRow { season: string; pseudo: string; quartier: number | null; points: number; played: number }
+/** Réponse du classement : rows (joueurs, quartiers, rois) ou kings et champions (Hall of Fame). */
+export interface BoardData { id?: string | null; since?: string; until?: string | null; eligible?: number; rows?: (BoardRow & KingRow)[]; kings?: KingRow[]; champions?: ChampionRow[] }
+export interface Window { id: string; played: number; points: number }
+export interface Me { pseudo: string; quartier: number | null; played: number; wins: number; season: Window; previous: Window; weekend: Window }
 /** Réponse d'une route : statut HTTP, ou 0 quand le réseau ou le service manque. */
 export type Reply<T> = { status: number; body?: T }
 
@@ -86,5 +93,12 @@ export async function reportMatch(t: Ranked, score: [number, number], pens: [num
 }
 
 export function fetchBoard(board: Board, period: Period) {
-  return call<{ rows: BoardRow[] }>(`/api/leaderboard?board=${board}&period=${period}`)
+  return call<BoardData>(board === 'kings' || board === 'hall' ? `/api/leaderboard?board=${board}` : `/api/leaderboard?board=${board}&period=${period}`)
+}
+
+/** Bilan en ligne du joueur : saison en cours, précédente et week-end (pour sa division). */
+export async function fetchMe() {
+  const me = loadOnline()
+  if (!me) return { status: 403 } as Reply<Me>
+  return call<Me>('/api/players', { action: 'me', id: me.id, key: me.key })
 }
