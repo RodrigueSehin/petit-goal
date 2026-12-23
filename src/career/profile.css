@@ -134,3 +134,12 @@
 .cdTeam.win{background:#1f9a5c88;color:#fff}
 .cdTeam.me{outline:2px solid #ffd23f}
 .cdTeam.none{color:#7fa5a8;font-weight:400}
+
+/* Calendrier des événements (phase 3). */
+.cdEvents{display:grid;gap:.4em;margin:0;padding:0;list-style:none}
+.cdEvents li{display:grid;grid-template-columns:auto 1fr;gap:.6em;align-items:start;padding:.5em .65em;border-radius:.5em;background:#0b40478c;border:1px solid transparent}
+.cdEvents li.live{border-color:#77f3ca88;background:#0f5a5aa6}
+.cdEvents i{font-style:normal;font-size:1.5em;line-height:1}
+.cdEvents b{display:block;font:700 .95em var(--bold);color:#ffedaa}
+.cdEvents small{display:block;font:700 .75em var(--bold);color:#77f3ca}
+.cdEvents span{display:block;margin-top:.15em;font:700 .8em var(--bold);color:#bfe3d6}

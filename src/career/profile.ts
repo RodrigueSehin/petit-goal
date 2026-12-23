@@ -14,6 +14,7 @@ import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
 import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type CupRound, type CupTeam, type Me, type Period } from './online.ts'
 import { DIVISIONS, divisionOf, seasonName } from './divisions.ts'
+import { calendar, range as eventRange, when } from './calendar.ts'
 import { JERSEYS, awardBadge, has, mergeAwards, type Jersey } from './rewards.ts'
 import './profile.css'
 
@@ -37,10 +38,14 @@ export class CareerDesk {
   private career: Career = loadCareer()
   private onClose: () => void = () => {}
   // État de l'onglet En ligne.
-  private net: { busy: boolean; note: string; code: string; board: Board; period: Period; rows: BoardData | null | 'error'; me: Me | null } =
+  private net: { busy: boolean; note: string; code: string; board: Board | 'calendar'; period: Period; rows: BoardData | null | 'error'; me: Me | null } =
     { busy: false, note: '', code: '', board: 'quartiers', period: 'season', rows: null, me: null }
 
-  constructor(host: Element | null) {
+  /** Ouvre le menu Deux joueurs (onglet En ligne), fourni par le jeu. */
+  private playOnline: () => void
+
+  constructor(host: Element | null, playOnline: () => void = () => {}) {
+    this.playOnline = playOnline
     this.root.id = 'careerDesk'
     document.body.appendChild(this.root)
     this.strip.id = 'careerStrip'
@@ -147,8 +152,9 @@ export class CareerDesk {
       void moveQuartier(quartier as Quartier)
       return this.render(`[data-quartier="${quartier}"]`)
     }
+    if (btn.dataset.play != null) { this.close(); return this.playOnline() }
     if (btn.dataset.net) return this.network(btn.dataset.net)
-    if (btn.dataset.board) { this.net.board = btn.dataset.board as Board; return this.loadBoard(`[data-board="${this.net.board}"]`) }
+    if (btn.dataset.board) { this.net.board = btn.dataset.board as Board | 'calendar'; return this.loadBoard(`[data-board="${this.net.board}"]`) }
     if (btn.dataset.period) { this.net.period = btn.dataset.period as Period; return this.loadBoard(`[data-period="${this.net.period}"]`) }
     if (field) {
       if (value && !unlocked(this.career, field as keyof Look, Number(value) || value) && !buy(this.career, field as keyof Look, Number(value) || value)) return
@@ -282,6 +288,8 @@ export class CareerDesk {
   }
 
   private async loadBoard(focus: string) {
+    // Le calendrier se calcule dans le jeu : pas de requête.
+    if (this.net.board === 'calendar') { this.net.rows = {}; return this.render(focus) }
     this.net.rows = null
     this.render(focus)
     const { board, period } = this.net
@@ -316,12 +324,12 @@ export class CareerDesk {
           <button data-net="claim"${n.busy ? ' disabled' : ''}>${bi('Récupérer', 'Restore')}</button></div>`
     const toggle = (attr: string, list: [string, string][], current: string) =>
       list.map(([id, label]) => `<button data-${attr}="${id}" aria-pressed="${current === id}">${label}</button>`).join('')
-    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')], ['kings', bi('Rois du quartier', 'Neighbourhood kings')], ['cup', bi('Coupe d’Abidjan', 'Abidjan Cup')], ['hall', 'Hall of Fame']], n.board)
-    const periods = n.board === 'kings' || n.board === 'hall' || n.board === 'cup' ? ''
+    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')], ['kings', bi('Rois du quartier', 'Neighbourhood kings')], ['cup', bi('Coupe d’Abidjan', 'Abidjan Cup')], ['calendar', bi('Calendrier', 'Calendar')], ['hall', 'Hall of Fame']], n.board)
+    const periods = n.board === 'kings' || n.board === 'hall' || n.board === 'cup' || n.board === 'calendar' ? ''
       : toggle('period', [['season', bi('Saison', 'Season')], ['weekend', bi('Week-end', 'Weekend')], ['week', bi('7 jours', '7 days')], ['month', bi('30 jours', '30 days')], ['all', bi('Toujours', 'All time')]], n.period)
     const place = (q: number | null) => q == null ? '—' : QUARTIERS[q] ?? '—'
     const data = n.rows, list = data && data !== 'error' ? data.rows ?? [] : []
-    const table = data === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
+    const table = n.board === 'calendar' ? this.events() : data === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
       : data === 'error' ? `<p class="cdNote">${netMessage(0)}</p>`
       : n.board === 'kings' ? this.kings(data)
       : n.board === 'cup' ? this.cup(data)
@@ -332,7 +340,7 @@ export class CareerDesk {
         <tbody>${list.map((r, i) => `<tr class="${n.board === 'players' ? (me && r.pseudo === me.pseudo ? 'me' : '') : (place(r.quartier) === p.quartier ? 'me' : '')}"><td>${i + 1}</td>
           <td>${n.board === 'players' ? escape(r.pseudo ?? '') : place(r.quartier)}</td><td>${n.board === 'players' ? place(r.quartier) : r.players}</td>
           <td>${r.played}</td><td>${r.wins}</td><td>${r.goals_for}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table>`
-    const window = data && data !== 'error' && n.board !== 'hall' && n.board !== 'cup' && data.id ? `<p class="cdWindow">${this.windowLabel(data)}</p>` : ''
+    const window = data && data !== 'error' && n.board !== 'hall' && n.board !== 'cup' && n.board !== 'calendar' && data.id ? `<p class="cdWindow">${this.windowLabel(data)}</p>` : ''
     return `${account}${me ? this.season() : ''}${n.note ? `<p class="cdOnlineNote" role="status">${n.note}</p>` : ''}
       <h3>${bi('Classements', 'Rankings')}</h3>
       <div class="cdRow">${boards}</div>${periods ? `<div class="cdRow">${periods}</div>` : ''}${window}
@@ -373,6 +381,14 @@ export class CareerDesk {
     }).join('')}</ol>`
   }
 
+  /** Calendrier : événements en cours et à venir (tournoi du week-end, coupe, rois, saison, fêtes). */
+  private events() {
+    const now = new Date(), list = calendar(now)
+    return `<p class="cdNote">${bi('Tout ce qui se joue en ligne et ce qui arrive, à l’heure d’Abidjan.', 'Everything that is on online and what is coming, on Abidjan time.')}</p>
+      <ul class="cdEvents">${list.map(e => `<li class="${e.kind}${e.from <= now ? ' live' : ''}"><i aria-hidden="true">${e.icon}</i>
+        <div><b>${e.title}</b><small>${eventRange(e)} · ${when(e, now)}</small><span>${e.note}</span></div></li>`).join('')}</ul>`
+  }
+
   /** Coupe d'Abidjan : tableau des quatre tours entre les neuf quartiers. */
   private cup(data: BoardData) {
     const rounds = data.rounds ?? [], mine = this.career.profile.quartier
@@ -388,7 +404,13 @@ export class CareerDesk {
       : `<span class="cdTeam${win ? ' win' : ''}${QUARTIERS[t.quartier] === mine ? ' me' : ''}"><i>${t.seed}</i>${QUARTIERS[t.quartier]}${tie.a && tie.b ? `<b>${t.points ?? 0}</b>` : ''}</span>`
     const champion = data.champion != null ? `<p class="cdOnlineNote">🏆 ${bi('Champion', 'Champion')} : <b>${QUARTIERS[data.champion]}</b></p>` : ''
     const edition = data.id ? new Date(data.id + '-01T00:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''
-    return `<p class="cdWindow">${bi('Coupe d’Abidjan', 'Abidjan Cup')} · ${edition}</p><p class="cdNote">${bi('Une coupe par mois entre les neuf quartiers, un tour par semaine. Chaque confrontation se joue aux points gagnés en ligne par les joueurs de chaque quartier pendant le tour (3 la victoire, 1 le nul). Les têtes de série viennent du classement du mois précédent.', 'One cup a month between the nine neighbourhoods, one round a week. Each tie is decided by the points the players of each neighbourhood win online during the round (3 a win, 1 a draw). Seeds come from last month’s ranking.')}</p>${champion}
+    // Les points viennent des matchs à deux sur deux appareils, avec un profil en ligne.
+    const play = loadOnline()
+      ? `<div class="cdRow"><button class="cdMain" data-play>${bi('Jouer pour mon quartier', 'Play for my neighbourhood')} · ${mine}</button></div>
+        <p class="cdNote">${bi('Joue un match à deux sur deux appareils contre un autre joueur : même Wi-Fi, un inconnu ou un salon privé avec un ami. Chaque victoire rapporte 3 points à ton quartier.', 'Play a two-player match on two devices against another player: same Wi-Fi, a stranger or a private room with a friend. Each win earns your neighbourhood 3 points.')}</p>`
+      : `<div class="cdRow"><button class="cdMain" data-net="join"${this.net.busy ? ' disabled' : ''}>${bi('Mettre mon profil en ligne pour jouer', 'Put my profile online to play')}</button></div>
+        <p class="cdNote">${bi('Seuls les matchs d’un profil en ligne rapportent des points à son quartier.', 'Only matches from an online profile earn points for its neighbourhood.')}</p>`
+    return `<p class="cdWindow">${bi('Coupe d’Abidjan', 'Abidjan Cup')} · ${edition}</p>${play}<p class="cdNote">${bi('Une coupe par mois entre les neuf quartiers, un tour par semaine. Chaque confrontation se joue aux points gagnés en ligne par les joueurs de chaque quartier pendant le tour (3 la victoire, 1 le nul). Les têtes de série viennent du classement du mois précédent.', 'One cup a month between the nine neighbourhoods, one round a week. Each tie is decided by the points the players of each neighbourhood win online during the round (3 a win, 1 a draw). Seeds come from last month’s ranking.')}</p>${champion}
       <div class="cdCup">${rounds.map(r => `<section class="cdRound ${r.status}"><h4>${names[r.id]} <small>${day(r.since)} – ${day(last(r.until))} · ${status[r.status]}</small></h4>
         ${r.ties.map(t => `<div class="cdTie">${side(t.a, t.winner != null && t.winner === t.a?.quartier, t)}<em>vs</em>${side(t.b, t.winner != null && t.winner === t.b?.quartier, t)}${t.provisional ? `<small>${bi('provisoire', 'provisional')}</small>` : ''}</div>`).join('')}</section>`).join('')}</div>`
   }

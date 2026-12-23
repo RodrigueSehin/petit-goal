@@ -142,3 +142,45 @@ test('Carrière : titres relus et nettoyés au chargement', () => {
   assert.equal(c.profile.crown, false, 'pas roi : pas de couronne')
   assert.equal(c.profile.jersey, 'quartier')
 })
+
+test('Coupe d’Abidjan : « Jouer pour mon quartier » ouvre Deux joueurs sur l’onglet En ligne', async () => {
+  const fs = await import('node:fs')
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')
+  const profile = read('../src/career/profile.ts'), main = read('../src/main.ts'), duo = read('../src/duo.ts')
+  assert.match(profile, /Jouer pour mon quartier/)
+  assert.match(profile, /if \(btn\.dataset\.play != null\) \{ this\.close\(\); return this\.playOnline\(\) \}/)
+  assert.match(main, /new CareerDesk\(document\.querySelector\('#setup \.brand'\),\(\)=>duo\.openOnline\(\)\)/)
+  assert.match(duo, /openOnline\(\)\{\s*this\.open\(true\)\s*this\.tabs\('online'\)/)
+  // Sans profil en ligne, le bouton propose d'abord de le mettre en ligne.
+  assert.match(profile, /Mettre mon profil en ligne pour jouer/)
+})
+
+test('Calendrier : mêmes dates que le serveur, en cours avant à venir, fêtes et horizon', async () => {
+  const { calendar, weekendWindow, cupRounds, seasonWindow, when } = await import('../src/career/calendar.ts')
+  const server = await import('../neon/lib/periods.mjs')
+  const cup = await import('../neon/lib/cup.mjs')
+  const iso = w => [w.from?.toISOString() ?? w.since.toISOString(), (w.to ?? w.until).toISOString()]
+  // Pendant le week-end (samedi), le serveur et le jeu parlent du même tournoi.
+  for (const at of ['2027-01-09T12:00:00Z', '2027-01-10T23:00:00Z', '2026-12-26T10:00:00Z'])
+    assert.deepEqual(iso(weekendWindow(new Date(at))), iso(server.weekendOf(new Date(at))))
+  // Saisons et tours de la coupe.
+  for (const at of ['2027-02-14T10:00:00Z', '2026-12-23T10:00:00Z', '2027-10-01T00:00:00Z'])
+    assert.deepEqual(iso(seasonWindow(new Date(at))), iso(server.seasonOf(new Date(at))))
+  assert.deepEqual(cupRounds(new Date('2027-02-01T00:00:00Z')).map(iso), cup.roundWindows('2027-02').map(iso))
+
+  const now = new Date('2026-12-23T12:00:00Z')
+  const list = calendar(now)
+  assert.ok(list.length > 0 && list.length <= 9)
+  assert.ok(list.every(e => e.to > now), 'rien de terminé')
+  const firstUpcoming = list.findIndex(e => e.from > now)
+  assert.ok(list.slice(firstUpcoming).every(e => e.from > now) && list.slice(0, firstUpcoming).every(e => e.from <= now), 'les événements en cours d’abord')
+  const kinds = new Set(list.map(e => e.kind))
+  for (const k of ['weekend', 'cup', 'kings', 'season', 'holiday']) assert.ok(kinds.has(k), k)
+  const christmas = list.find(e => e.id === 'christmas-2026')
+  assert.equal(christmas.from.toISOString(), '2026-12-25T00:00:00.000Z')
+  assert.match(when(christmas, now), /Dans 2 j|In 2 d/)
+  assert.equal(list.find(e => e.kind === 'weekend').from.toISOString(), '2026-12-25T18:00:00.000Z')
+  // La fête de l'indépendance (7 août) n'apparaît que dans l'horizon de 75 jours.
+  assert.equal(calendar(now).some(e => e.id.startsWith('independence')), false)
+  assert.equal(calendar(new Date('2027-07-01T00:00:00Z')).some(e => e.id === 'independence-2027'), true)
+})
