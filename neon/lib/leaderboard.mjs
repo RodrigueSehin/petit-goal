@@ -1,5 +1,6 @@
 import {ELIGIBLE, range} from './periods.mjs'
 import {weekendPodiums} from './awards.mjs'
+import {edition, monthId, shiftMonth} from './cup.mjs'
 
 // Classements, en lecture seule (GET), mis en cache par Vercel pour ne pas
 // réveiller Neon à chaque visite.
@@ -10,7 +11,7 @@ import {weekendPodiums} from './awards.mjs'
 // Joueurs, quartiers, rois et Hall of Fame ne comptent que les matchs entre deux
 // profils différents, trois au plus par jour contre le même adversaire (vue
 // counted_sides, migration 0002).
-const boards=['players','quartiers','clubs','kings','hall']
+const boards=['players','quartiers','clubs','kings','hall','cup']
 const FAR=new Date('9999-01-01T00:00:00Z')
 const stats=`count(*)::int AS played,
   (count(*) FILTER (WHERE outcome = 1))::int AS wins,
@@ -24,6 +25,7 @@ export async function leaderboard({sql,body,now=new Date()}) {
   if (!boards.includes(board)) return [400]
   if (board==='kings') return [200,{board,...await kings(sql,now)}]
   if (board==='hall') return [200,{board,...await hall(sql,now)}]
+  if (board==='cup') return [200,{board,...(await cups(sql,now)).current}]
   const period=body.period??'week',span=range(period,now)
   if (!span || period==='kings') return [400]
   const since=span.since,until=span.until??FAR
@@ -99,5 +101,32 @@ async function hall(sql,now) {
   // Vainqueurs des huit derniers tournois du week-end terminés.
   const weekend=range('weekend',now),end=weekend.until>now?weekend.since:weekend.until
   const weekends=(await weekendPodiums(sql,new Date(end.getTime()-8*7*86400000),end,1)).map(({slot,player,rank,...r})=>({weekend:slot,...r}))
-  return {kings:kingRows.map(({slot,...r})=>({month:slot,...r})),champions:champions.map(({slot,...r})=>({season:slot,...r})),weekends}
+  return {kings:kingRows.map(({slot,...r})=>({month:slot,...r})),champions:champions.map(({slot,...r})=>({season:slot,...r})),weekends,cups:(await cups(sql,now)).past}
+}
+
+// Coupe d'Abidjan (cup.mjs) : une seule requête rassemble, par mois, par tour
+// de la semaine et par quartier, les points des sept derniers mois ; les
+// éditions et leurs têtes de série (mois précédent) s'en déduisent.
+async function cups(sql,now) {
+  const current=monthId(now),first=shiftMonth(current,-7)
+  const since=new Date(first+'-01T00:00:00Z')
+  const rows=await sql.query(`
+    SELECT to_char(confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
+           CASE WHEN extract(day FROM confirmed_at AT TIME ZONE 'UTC') < 8 THEN 0
+                WHEN extract(day FROM confirmed_at AT TIME ZONE 'UTC') < 15 THEN 1
+                WHEN extract(day FROM confirmed_at AT TIME ZONE 'UTC') < 22 THEN 2 ELSE 3 END AS round,
+           quartier, ${stats}, sum(goals_for - goals_against)::int AS diff
+    FROM counted_sides WHERE quartier IS NOT NULL AND confirmed_at >= $1 AND confirmed_at < $2
+    GROUP BY 1, 2, 3`,[since,new Date(now.getTime()+86400000)])
+  const data={}
+  for (const r of rows) ((data[r.month]??={})[r.quartier]??=[{},{},{},{}])[r.round]={points:r.points,played:r.played,diff:r.diff,goals:r.goals_for}
+  const make=id=>edition(id,data[id],data[shiftMonth(id,-1)],now)
+  const past=[]
+  for (let k=1;k<=5;k++) {
+    const e=make(shiftMonth(current,-k)),final=e.rounds[3].ties[0]
+    // Une coupe où personne n'a joué n'a pas de champion : la tête de série ne suffit pas.
+    const played=Object.values(data[e.id]??{}).some(rounds=>rounds.some(r=>r.played>0))
+    if (e.champion!=null&&played) past.push({month:e.id,champion:e.champion,final:[final.a,final.b].map(t=>({quartier:t.quartier,points:t.points}))})
+  }
+  return {current:make(current),past}
 }

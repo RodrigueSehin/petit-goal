@@ -16,8 +16,9 @@ Ce dossier rassemble tout ce que [Neon](https://neon.com/) (Postgres serverless)
 | Classements | [lib/leaderboard.mjs](lib/leaderboard.mjs), [api/leaderboard.js](api/leaderboard.js) | Joueurs, quartiers et clubs, sur la semaine, le mois ou depuis le début. 3 points la victoire, 1 le nul. Les tirs au but départagent un nul. Joueurs et quartiers ne comptent que les matchs entre deux profils, trois au plus par jour contre le même adversaire. |
 | Nettoyage | [lib/cleanup.mjs](lib/cleanup.mjs) | Neon ne fait pas expirer les lignes seul. Une requête sur 40 efface les invitations, tickets et présences périmés. |
 | Saisons | [lib/periods.mjs](lib/periods.mjs) | Saison au trimestre civil, tournoi du week-end (vendredi 18 h – lundi 0 h), mois du ROI DU QUARTIER, en temps universel (l’heure d’Abidjan). Tout se calcule à partir des matchs confirmés : aucune table à remettre à zéro. |
+| Coupe d’Abidjan | [lib/cup.mjs](lib/cup.mjs) | Une coupe par mois entre les neuf quartiers, un tour par semaine (jours 1-7 barrage 8e/9e, 8-14 quarts, 15-21 demies, 22-fin finale). Chaque confrontation se joue sur les points des joueurs de chaque quartier pendant le tour ; têtes de série d’après le mois précédent ; égalité : différence de buts puis meilleure tête de série. Une coupe où personne n’a joué n’a pas de champion. Tout se recalcule des matchs confirmés. |
 | Titres | [lib/awards.mjs](lib/awards.mjs) | Titres d’un joueur sur les périodes terminées : roi d’un quartier sur un mois, champion d’une saison, podium d’un tournoi du week-end. Rien n’est stocké : ils se recalculent à partir des matchs confirmés. |
-| Tests | [tests/](tests/) | 16 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
+| Tests | [tests/](tests/) | 18 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
 
 ## Ce que Neon ne fait pas ici
 
@@ -54,7 +55,8 @@ Côté jeu, il restera à écrire les écrans. Toutes les routes prennent du JSO
 | `/api/matches` | `{action:'history', player}` | Les 20 derniers matchs confirmés |
 | `/api/leaderboard` | `GET ?board=players\|quartiers\|clubs&period=week\|month\|all\|season\|weekend` | Les 20 premiers, mis en cache 60 s. `season` : le trimestre civil en cours ; `weekend` : du vendredi 18 h au lundi 0 h (UTC) |
 | `/api/leaderboard` | `GET ?board=kings` | ROI DU QUARTIER du mois civil en cours : le premier de chaque quartier, `eligible` à partir de 5 matchs |
-| `/api/leaderboard` | `GET ?board=hall` | Hall of Fame : rois des 12 derniers mois terminés, champions des 8 dernières saisons terminées (5 matchs minimum), vainqueurs des 8 derniers tournois du week-end (3 matchs minimum) |
+| `/api/leaderboard` | `GET ?board=cup` | Coupe d’Abidjan du mois en cours : têtes de série, quatre tours (barrage, quarts, demies, finale), confrontations et champion |
+| `/api/leaderboard` | `GET ?board=hall` | Hall of Fame : rois des 12 derniers mois terminés, champions des 8 dernières saisons terminées (5 matchs minimum), vainqueurs des 8 derniers tournois du week-end (3 matchs minimum), champions des 5 dernières Coupes d’Abidjan |
 | `/api/players` | `{action:'me', id, key}` | Bilan, plus `season`, `previous` (saison précédente) et `weekend` : `{id, played, points}`, pour la division, et `awards` : titres permanents (`king`, `champion`, `weekend` avec son rang) qui débloquent couronne, maillots et badges dans le jeu |
 
 `visitor` est un identifiant aléatoire tiré par l’onglet (`crypto.randomUUID()` sans tirets, par exemple). `session` et `round` existent déjà dans [Room](../src/duoRoom.ts) : l’hôte partage `session` avec l’invité à chaque message. Seuls les matchs en face à face s’envoient, pas la coopération contre l’IA.
