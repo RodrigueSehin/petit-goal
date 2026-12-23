@@ -273,3 +273,57 @@ test('ROI DU QUARTIER, saison, week-end et Hall of Fame',async()=>{
   const [,afterSeason]=await players({...ctx({action:'me',id:yao.id,key:yao.key}),now:new Date('2027-04-02T00:00:00Z')})
   assert.ok(afterSeason.awards.some(a=>a.kind==='champion'&&a.period==='2027-T1'))
 })
+
+import {edition, roundWindows, seedsFrom, shiftMonth} from '../lib/cup.mjs'
+
+test('Coupe d’Abidjan : têtes de série, tours de la semaine, tableau et champion',()=>{
+  assert.equal(shiftMonth('2027-01',-1),'2026-12')
+  assert.deepEqual(roundWindows('2027-02').map(w=>w.since.toISOString().slice(0,10)),['2027-02-01','2027-02-08','2027-02-15','2027-02-22'])
+  assert.equal(roundWindows('2027-02')[3].until.toISOString().slice(0,10),'2027-03-01')
+  // Têtes de série : le mois précédent, puis l'ordre des quartiers.
+  assert.deepEqual(seedsFrom({4:[{points:9,played:3,diff:5,goals:6}],2:[{points:9,played:3,diff:2,goals:4}]}).slice(0,3),[4,2,0])
+  const pts=(points,diff=0)=>({points,played:1,diff,goals:diff})
+  // Barrage gagné par le 9e, quart serré gagné à la différence de buts, demi sans match : la tête de série passe.
+  const totals={8:[pts(3),pts(0),pts(0),pts(0)],0:[pts(0),pts(3,2),pts(0),pts(0)],7:[pts(0),pts(3,1),pts(0),pts(0)]}
+  const live=edition('2027-02',totals,{},new Date('2027-02-10T09:00:00Z'))
+  assert.deepEqual(live.rounds.map(r=>r.status),['done','live','soon','soon'])
+  assert.equal(live.rounds[0].ties[0].winner,8,'9e tête de série devant le 8e : 3 points contre 0')
+  const quarters=live.rounds[1].ties
+  assert.deepEqual([quarters[0].a.quartier,quarters[0].b.quartier,quarters[0].winner,quarters[0].provisional],[0,8,0,true])
+  assert.equal(live.rounds[2].ties[0].a,null,'les demies ne sont pas connues avant la fin des quarts')
+  assert.equal(live.champion,null)
+  const done=edition('2027-02',totals,{},new Date('2027-03-02T09:00:00Z'))
+  assert.deepEqual(done.rounds.map(r=>r.status),['done','done','done','done'])
+  assert.equal(typeof done.champion,'number')
+  assert.equal(done.rounds[3].ties[0].provisional,false)
+})
+
+test('Coupe d’Abidjan : points des quartiers par semaine, d’après les matchs confirmés',async()=>{
+  await sql`DELETE FROM matches`
+  const mk=async(pseudo,quartier)=>(await players(ctx({action:'create',pseudo,quartier},'cup-'+pseudo)))[1]
+  const yao=await mk('YaoCoupe',5),ibra=await mk('IbraCoupe',6)
+  let round=0
+  const play=async(a,b,score,at)=>{
+    const result={rule:0,ground:1,clubs:[1,2],score,pens:null,seconds:180},session='coupe'
+    await matches(ctx({action:'report',session,round,side:0,result,player:{id:a.id,key:a.key}},'cup-a'+round))
+    await matches(ctx({action:'report',session,round,side:1,result,player:{id:b.id,key:b.key}},'cup-b'+round))
+    await sql`UPDATE matches SET confirmed_at = ${at} WHERE session = ${session} AND round = ${round}`
+    round++
+  }
+  // Février 2027 : Yao (quartier 5) gagne un match pendant la semaine des quarts, Ibra (quartier 6) rien.
+  await play(yao,ibra,[2,0],new Date('2027-02-10T20:00:00Z'))
+  const board=async now=>(await leaderboard({sql,body:{board:'cup'},now}))[1]
+  const cup=await board(new Date('2027-02-12T09:00:00Z'))
+  assert.equal(cup.id,'2027-02')
+  const [, , ties]=[0,1,cup.rounds[1].ties]
+  const yaoTie=ties.find(t=>[t.a,t.b].some(x=>x?.quartier===5)),ibraTie=ties.find(t=>[t.a,t.b].some(x=>x?.quartier===6))
+  assert.equal(yaoTie.winner,5,'3 points contre 0 pour le quartier adverse')
+  assert.equal([yaoTie.a,yaoTie.b].find(x=>x.quartier===5).points,3)
+  assert.notEqual(ibraTie.winner,6)
+  assert.equal(cup.rounds[1].status,'live')
+  // Le mois suivant, la coupe de février est terminée et entre dans le Hall of Fame.
+  const hall=(await leaderboard({sql,body:{board:'hall'},now:new Date('2027-03-05T09:00:00Z')}))[1]
+  // Octobre, novembre, décembre et janvier : personne n'a joué, donc pas de champion.
+  assert.equal(hall.cups.length,1);assert.equal(hall.cups[0].month,'2027-02');assert.equal(typeof hall.cups[0].champion,'number')
+  assert.equal((await leaderboard({sql,body:{board:'cup',period:'week'},now:new Date('2027-02-12T09:00:00Z')}))[0],200)
+})

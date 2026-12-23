@@ -12,7 +12,7 @@ import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
-import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type Me, type Period } from './online.ts'
+import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type CupRound, type CupTeam, type Me, type Period } from './online.ts'
 import { DIVISIONS, divisionOf, seasonName } from './divisions.ts'
 import { JERSEYS, awardBadge, has, mergeAwards, type Jersey } from './rewards.ts'
 import './profile.css'
@@ -316,14 +316,15 @@ export class CareerDesk {
           <button data-net="claim"${n.busy ? ' disabled' : ''}>${bi('Récupérer', 'Restore')}</button></div>`
     const toggle = (attr: string, list: [string, string][], current: string) =>
       list.map(([id, label]) => `<button data-${attr}="${id}" aria-pressed="${current === id}">${label}</button>`).join('')
-    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')], ['kings', bi('Rois du quartier', 'Neighbourhood kings')], ['hall', 'Hall of Fame']], n.board)
-    const periods = n.board === 'kings' || n.board === 'hall' ? ''
+    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')], ['kings', bi('Rois du quartier', 'Neighbourhood kings')], ['cup', bi('Coupe d’Abidjan', 'Abidjan Cup')], ['hall', 'Hall of Fame']], n.board)
+    const periods = n.board === 'kings' || n.board === 'hall' || n.board === 'cup' ? ''
       : toggle('period', [['season', bi('Saison', 'Season')], ['weekend', bi('Week-end', 'Weekend')], ['week', bi('7 jours', '7 days')], ['month', bi('30 jours', '30 days')], ['all', bi('Toujours', 'All time')]], n.period)
     const place = (q: number | null) => q == null ? '—' : QUARTIERS[q] ?? '—'
     const data = n.rows, list = data && data !== 'error' ? data.rows ?? [] : []
     const table = data === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
       : data === 'error' ? `<p class="cdNote">${netMessage(0)}</p>`
       : n.board === 'kings' ? this.kings(data)
+      : n.board === 'cup' ? this.cup(data)
       : n.board === 'hall' ? this.hall(data)
       : !list.length ? `<p class="cdNote">${bi('Aucun match classé sur cette période. Invite un ami à jouer à deux !', 'No ranked match in this period. Invite a friend to play!')}</p>`
       : `<table class="cdBoard"><thead><tr><th>#</th><th>${n.board === 'players' ? bi('Joueur', 'Player') : bi('Quartier', 'Neighbourhood')}</th>
@@ -331,7 +332,7 @@ export class CareerDesk {
         <tbody>${list.map((r, i) => `<tr class="${n.board === 'players' ? (me && r.pseudo === me.pseudo ? 'me' : '') : (place(r.quartier) === p.quartier ? 'me' : '')}"><td>${i + 1}</td>
           <td>${n.board === 'players' ? escape(r.pseudo ?? '') : place(r.quartier)}</td><td>${n.board === 'players' ? place(r.quartier) : r.players}</td>
           <td>${r.played}</td><td>${r.wins}</td><td>${r.goals_for}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table>`
-    const window = data && data !== 'error' && n.board !== 'hall' && data.id ? `<p class="cdWindow">${this.windowLabel(data)}</p>` : ''
+    const window = data && data !== 'error' && n.board !== 'hall' && n.board !== 'cup' && data.id ? `<p class="cdWindow">${this.windowLabel(data)}</p>` : ''
     return `${account}${me ? this.season() : ''}${n.note ? `<p class="cdOnlineNote" role="status">${n.note}</p>` : ''}
       <h3>${bi('Classements', 'Rankings')}</h3>
       <div class="cdRow">${boards}</div>${periods ? `<div class="cdRow">${periods}</div>` : ''}${window}
@@ -372,11 +373,33 @@ export class CareerDesk {
     }).join('')}</ol>`
   }
 
+  /** Coupe d'Abidjan : tableau des quatre tours entre les neuf quartiers. */
+  private cup(data: BoardData) {
+    const rounds = data.rounds ?? [], mine = this.career.profile.quartier
+    const names: Record<CupRound['id'], string> = {
+      playoff: bi('Barrage', 'Play-off'), quarters: bi('Quarts de finale', 'Quarter-finals'),
+      semis: bi('Demi-finales', 'Semi-finals'), final: bi('Finale', 'Final'),
+    }
+    const status = { done: bi('Terminé', 'Done'), live: bi('En cours', 'Live'), soon: bi('À venir', 'Soon') }
+    const day = (iso: string) => new Date(iso).toLocaleDateString(bi('fr-FR', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    const last = (iso: string) => new Date(Date.parse(iso) - 1).toISOString()
+    const side = (t: CupTeam | null, win: boolean, tie: { a: CupTeam | null; b: CupTeam | null; winner: number | null }) => !t
+      ? `<span class="cdTeam none">${bi('À déterminer', 'To be decided')}</span>`
+      : `<span class="cdTeam${win ? ' win' : ''}${QUARTIERS[t.quartier] === mine ? ' me' : ''}"><i>${t.seed}</i>${QUARTIERS[t.quartier]}${tie.a && tie.b ? `<b>${t.points ?? 0}</b>` : ''}</span>`
+    const champion = data.champion != null ? `<p class="cdOnlineNote">🏆 ${bi('Champion', 'Champion')} : <b>${QUARTIERS[data.champion]}</b></p>` : ''
+    const edition = data.id ? new Date(data.id + '-01T00:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''
+    return `<p class="cdWindow">${bi('Coupe d’Abidjan', 'Abidjan Cup')} · ${edition}</p><p class="cdNote">${bi('Une coupe par mois entre les neuf quartiers, un tour par semaine. Chaque confrontation se joue aux points gagnés en ligne par les joueurs de chaque quartier pendant le tour (3 la victoire, 1 le nul). Les têtes de série viennent du classement du mois précédent.', 'One cup a month between the nine neighbourhoods, one round a week. Each tie is decided by the points the players of each neighbourhood win online during the round (3 a win, 1 a draw). Seeds come from last month’s ranking.')}</p>${champion}
+      <div class="cdCup">${rounds.map(r => `<section class="cdRound ${r.status}"><h4>${names[r.id]} <small>${day(r.since)} – ${day(last(r.until))} · ${status[r.status]}</small></h4>
+        ${r.ties.map(t => `<div class="cdTie">${side(t.a, t.winner != null && t.winner === t.a?.quartier, t)}<em>vs</em>${side(t.b, t.winner != null && t.winner === t.b?.quartier, t)}${t.provisional ? `<small>${bi('provisoire', 'provisional')}</small>` : ''}</div>`).join('')}</section>`).join('')}</div>`
+  }
+
   private hall(data: BoardData) {
     const month = (id: string) => new Date(id + '-01T00:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { month: 'long', year: 'numeric', timeZone: 'UTC' })
     const kings = data.kings ?? [], champions = data.champions ?? [], weekends = data.weekends ?? []
-    if (!kings.length && !champions.length && !weekends.length) return `<p class="cdNote">${bi('Le Hall of Fame se remplit à la fin de chaque mois (rois du quartier) et de chaque saison (champions).', 'The Hall of Fame fills up at the end of each month (neighbourhood kings) and each season (champions).')}</p>`
-    return `${champions.length ? `<h3>${bi('Champions de saison', 'Season champions')}</h3><ul class="cdHall">${champions.map(c => `<li><span>🏆 ${seasonName(c.season)}</span><b>${escape(c.pseudo)}</b><small>${c.quartier != null ? QUARTIERS[c.quartier] + ' · ' : ''}${c.points} pts</small></li>`).join('')}</ul>` : ''}
+    const cups = data.cups ?? []
+    if (!kings.length && !champions.length && !weekends.length && !cups.length) return `<p class="cdNote">${bi('Le Hall of Fame se remplit à la fin de chaque mois (rois du quartier) et de chaque saison (champions).', 'The Hall of Fame fills up at the end of each month (neighbourhood kings) and each season (champions).')}</p>`
+    const cupList = cups.length ? `<h3>${bi('Coupe d’Abidjan', 'Abidjan Cup')}</h3><ul class="cdHall">${cups.map(c => `<li><span>🏆 ${month(c.month)}</span><b>${QUARTIERS[c.champion]}</b><small>${bi('Finale', 'Final')} · ${c.final.map(f => `${QUARTIERS[f.quartier]} ${f.points}`).join(' – ')}</small></li>`).join('')}</ul>` : ''
+    return `${cupList}${champions.length ? `<h3>${bi('Champions de saison', 'Season champions')}</h3><ul class="cdHall">${champions.map(c => `<li><span>🏆 ${seasonName(c.season)}</span><b>${escape(c.pseudo)}</b><small>${c.quartier != null ? QUARTIERS[c.quartier] + ' · ' : ''}${c.points} pts</small></li>`).join('')}</ul>` : ''}
       ${kings.length ? `<h3>${bi('Rois du quartier', 'Neighbourhood kings')}</h3><ul class="cdHall">${kings.map(k => `<li><span>👑 ${month(k.month!)}</span><b>${escape(k.pseudo)}</b><small>${QUARTIERS[k.quartier]} · ${k.points} pts</small></li>`).join('')}</ul>` : ''}
       ${weekends.length ? `<h3>${bi('Tournois du week-end', 'Weekend tournaments')}</h3><ul class="cdHall">${weekends.map(w => `<li><span>🥇 ${new Date(w.weekend + 'T12:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span><b>${escape(w.pseudo)}</b><small>${w.quartier != null ? QUARTIERS[w.quartier] + ' · ' : ''}${w.points} pts</small></li>`).join('')}</ul>` : ''}`
   }
