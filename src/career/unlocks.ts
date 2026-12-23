@@ -49,6 +49,40 @@ export function buy(career: Career, field: keyof Look | 'theme', value: string |
   return true
 }
 
+// Boutique en POTO COINS (plan produit, phase 4, première étape) : le catalogue est tout ce qui est verrouillé.
+// Prix fixes et affichés, aucun tirage au sort, aucun achat réel, aucun avantage en match.
+export interface ShopItem { key: string; field: keyof Look | 'theme'; value: string | number; coins?: number; level?: number }
+export type ShopState = 'yours' | 'buy' | 'poor' | 'level'
+const ORDER = ['hair', 'dye', 'face', 'accessory', 'band', 'theme']
+
+/** Tous les articles, rangés par catégorie puis du moins cher au plus cher (les niveaux d'abord). */
+export function shopItems(): ShopItem[] {
+  return Object.values(LOCKED).map(l => {
+    const [field, raw] = l.id.split(':')
+    return { key: l.id, field: field as ShopItem['field'], value: field === 'face' ? Number(raw) : raw, coins: l.coins, level: l.level }
+  }).sort((a, b) => ORDER.indexOf(a.field) - ORDER.indexOf(b.field) || (a.level ?? 0) - (b.level ?? 0) || (a.coins ?? 0) - (b.coins ?? 0))
+}
+
+/** Où en est ce joueur avec cet article : à lui, achetable, trop cher pour l'instant, ou réservé à un niveau. */
+export function shopState(career: Career, item: ShopItem): ShopState {
+  if (unlocked(career, item.field, item.value)) return 'yours'
+  if (item.coins === undefined) return 'level'
+  return career.coins >= item.coins ? 'buy' : 'poor'
+}
+
+/** Porte l'article (il doit être à toi) : coiffure, couleur, visage, accessoire, bandeau ou thème de carte. */
+export function wear(career: Career, item: ShopItem) {
+  if (!unlocked(career, item.field, item.value)) return false
+  if (item.field === 'theme') career.profile.theme = item.value as Theme
+  else career.profile.look = { ...career.profile.look, [item.field]: item.value }
+  return true
+}
+
+/** L'article est-il porté en ce moment ? */
+export function worn(career: Career, item: ShopItem) {
+  return item.field === 'theme' ? career.profile.theme === item.value : career.profile.look[item.field as keyof Look] === item.value
+}
+
 /** Éléments débloqués en passant du niveau `before` au niveau `after`. */
 export const levelUnlocks = (before: number, after: number) =>
   Object.values(LOCKED).filter(l => l.level !== undefined && l.level > before && l.level <= after)

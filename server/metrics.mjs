@@ -14,6 +14,7 @@ import {network} from './invitations.mjs'
 //   pg:m:<jour>:left:<mode>                 matchs quittés avant la fin
 //   pg:m:<jour>:share, pg:m:<jour>:invite   partages et invitations
 //   pg:m:<jour>:online                      profils mis en ligne
+//   pg:m:<jour>:buy                         achats en POTO COINS à la boutique (jamais l'article)
 const TTL=400*86400
 export const MODES=['timed','mini','maracana','cup','worldcup','duo','training']
 const RESULTS=['win','draw','loss']
@@ -30,7 +31,7 @@ export function counters(event,today) {
     if (RETENTION.includes(age)) keys.push('pg:r:'+cohort+':'+age)
     return keys
   }
-  if (name==='share'||name==='invite'||name==='online') return ['pg:m:'+today+':'+name]
+  if (name==='share'||name==='invite'||name==='online'||name==='buy') return ['pg:m:'+today+':'+name]
   if (!MODES.includes(mode)) return null
   if (name==='start') return ['pg:m:'+today+':start:'+mode]
   if (name==='left') return ['pg:m:'+today+':left:'+mode]
