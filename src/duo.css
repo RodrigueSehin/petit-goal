@@ -41,6 +41,7 @@
 #duoDesk #duoJoin{width:100%;text-transform:uppercase;margin-top:1em;font:400 1.23em var(--display)}
 #duoInvite{text-align:center}
 #duoCode{color:#ffdf68;font:400 2.7em var(--display);letter-spacing:.16em}
+#duoWhatsApp{display:inline-block;padding:.4em .9em;border-radius:.45em;background:#1faa59;color:#fff;font:700 .95em var(--bold);text-decoration:none}
 #duoRooms{display:grid;gap:.45em;margin-bottom:1em}
 #duoRooms button{justify-content:flex-start;gap:.5em;text-align:left}
 #duoRooms b{color:#76ebca;margin-left:auto}

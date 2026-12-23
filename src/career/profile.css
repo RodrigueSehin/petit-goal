@@ -70,3 +70,17 @@
 .cdCoins{margin:0 0 .5em;font:700 .88em var(--bold);color:#bfe3d6}
 .cdCoins b{color:#ffd465}
 .pgCareer b.pgUnlock{color:#ffd23f}
+
+/* Onglet En ligne (phase 2) : profil en ligne, code de transfert, classements. */
+.cdOnline{margin:.2em 0;font:700 1em var(--bold)}
+.cdOnline b{color:#ffedaa}
+.cdOnlineNote{margin:.5em 0;padding:.45em .6em;border-radius:.4em;background:#ffd23f1f;border:1px solid #ffd23f55;font:700 .85em var(--bold);color:#ffedaa}
+#careerDesk button.cdMain{background:#ffd23f;color:#132a2e;border-color:#ffd23f}
+.cdCode{align-self:center;padding:.2em .6em;border-radius:.4em;background:#031b29;border:1px dashed #77f3ca;font:400 1.3em/1.2 var(--display);letter-spacing:.18em;color:#77f3ca;user-select:all}
+.cdForm:has([name="claim"]){grid-template-columns:1fr auto;align-items:end}
+.cdBoard{width:100%;border-collapse:collapse;font:700 .85em var(--bold)}
+.cdBoard th{padding:.3em .4em;text-align:left;font-size:.8em;text-transform:uppercase;letter-spacing:.06em;color:#77f3ca}
+.cdBoard td{padding:.35em .4em;background:#0b40478c;border-top:2px solid #052b33}
+.cdBoard td:first-child{border-radius:.4em 0 0 .4em;color:#bfe3d6;width:2em}
+.cdBoard td:last-child{border-radius:0 .4em .4em 0;color:#ffd465}
+.cdBoard tr.me td{background:#1f9a5c66}

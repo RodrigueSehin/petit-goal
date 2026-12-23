@@ -40,6 +40,7 @@ import { CareerDesk } from './career/profile.ts'
 import { loadCareer, recordMatch, saveCareer, type Reward } from './career/store.ts'
 import { localDay, type MatchSummary } from './career/progress.ts'
 import { shareCard, whatsappLink } from './career/resultImage.ts'
+import { reportMatch } from './career/online.ts'
 import { unlockLabel } from './career/unlocks.ts'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
@@ -1246,6 +1247,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         const [a,b]=game.shootout?game.penaltyScore:game.score
         measure({name:'end',mode:started.get(game)!,result:a>b?'win':a<b?'loss':'draw'})
         const mode=started.get(game)!
+        // Match à deux sur deux appareils : chacun envoie ce qu'il a vu ; le
+        // classement en ligne ne le compte que si les deux résultats concordent.
+        const ranked=mode==='duo'?duo.ranked:undefined
+        if(ranked)void reportMatch(ranked,[game.score[0],game.score[1]],game.shootout?[game.penaltyScore[0],game.penaltyScore[1]]:null,game.time)
         if(mode!=='duo'&&mode!=='training'){
           const data=loadCareer(),reward=recordMatch(data,summary(game,mode))
           saveCareer(data);career.refresh()

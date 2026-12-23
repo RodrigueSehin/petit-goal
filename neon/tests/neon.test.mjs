@@ -170,3 +170,42 @@ test('nettoyage des lignes expirées',async()=>{
   await clean(sql)
   assert.equal((await sql`SELECT count(*)::int AS n FROM rate_limits`)[0].n,0)
 })
+
+test('quartiers : points des habitants, plafond de trois matchs par adversaire et par jour',async()=>{
+  const [,awa]=await players(ctx({action:'create',pseudo:'Awa',quartier:0}))
+  const [,koffi]=await players(ctx({action:'create',pseudo:'Koffi',quartier:1}))
+  assert.equal(awa.quartier,0)
+  assert.equal((await players(ctx({action:'quartier',id:koffi.id,key:koffi.key,quartier:9})))[0],400)
+  const result={rule:0,ground:16,clubs:[3,15],score:[2,0],pens:null,seconds:180}
+  for (let round=0;round<5;round++) {
+    await matches(ctx({action:'report',session:'quartiers',round,side:0,result,player:{id:awa.id,key:awa.key}}))
+    assert.deepEqual(await matches(ctx({action:'report',session:'quartiers',round,side:1,result,player:{id:koffi.id,key:koffi.key}})),[200,{status:'confirmed'}])
+  }
+  // Koffi déménage : ses anciens matchs restent à Cocody.
+  await players(ctx({action:'quartier',id:koffi.id,key:koffi.key,quartier:4}))
+  const [,board]=await leaderboard(ctx({board:'quartiers',period:'week'}))
+  assert.deepEqual(board.rows.map(r=>[r.quartier,r.played,r.points]),[[0,3,9],[1,3,0]])
+  const [,top]=await leaderboard(ctx({board:'players',period:'week'}))
+  assert.deepEqual(top.rows.find(r=>r.pseudo==='Awa'),{...top.rows.find(r=>r.pseudo==='Awa'),played:3,wins:3,quartier:0})
+})
+
+test('code de transfert : une seule fois, dix minutes, nouvelle clé',async()=>{
+  const [,ama]=await players(ctx({action:'create',pseudo:'Transfert',quartier:2}))
+  const [s,made]=await players(ctx({action:'transfer',id:ama.id,key:ama.key}))
+  assert.equal(s,201);assert.match(made.code,/^[A-HJ-NP-Z2-9]{8}$/)
+  const [ok,moved]=await players(ctx({action:'claim',code:made.code.toLowerCase()},'reseau-b'))
+  assert.equal(ok,200);assert.deepEqual([moved.id,moved.pseudo,moved.quartier],[ama.id,'Transfert',2])
+  assert.notEqual(moved.key,ama.key)
+  assert.equal((await players(ctx({action:'claim',code:made.code},'reseau-b')))[0],404)
+  assert.equal((await players(ctx({action:'me',id:ama.id,key:ama.key})))[0],403)
+  assert.equal((await players(ctx({action:'me',id:ama.id,key:moved.key})))[0],200)
+  const [,again]=await players(ctx({action:'transfer',id:ama.id,key:moved.key}))
+  await sql`UPDATE player_transfers SET expires_at = now() - interval '1 second'`
+  assert.equal((await players(ctx({action:'claim',code:again.code},'reseau-c')))[0],404)
+})
+
+test('pseudos grossiers refusés, même déguisés',async()=>{
+  for (const pseudo of ['Merde','m3rde','Fuck_you','B.i.t.c.h','PD'])
+    assert.equal((await players(ctx({action:'create',pseudo})))[0],400,pseudo)
+  assert.equal((await players(ctx({action:'create',pseudo:'Kouadio',quartier:3})))[0],201)
+})

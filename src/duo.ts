@@ -18,6 +18,7 @@ import { Room } from './duoRoom'
 import { mountDuoHome } from './ui/duoHome'
 import { WarmupBar } from './ui/warmupBar'
 import type { Setup } from './duoProtocol'
+import type { Ranked } from './career/online'
 
 type Hooks={
   choices:()=>Pick<Setup,'rule'|'rules'|'level'|'fixture'>
@@ -75,6 +76,7 @@ const menu=`
     <strong id="duoCode"></strong>
     <canvas id="duoQR"></canvas>
     <p id="duoExplain"></p>
+    <a id="duoWhatsApp" target="_blank" rel="noopener"></a>
   </div>
   <form id="duoEnter" hidden>
     <p id="duoNearby"></p>
@@ -230,6 +232,12 @@ export class Duo {
   passPreview(game:Match,input:ControlsState){
     const aim=this.local&&this.primarySeat&&this.keys?this.keys:input
     return game.passPreview(aim.x,aim.z,this.secondSeat)
+  }
+  /** Match en face à face sur deux appareils : de quoi envoyer le résultat au classement en ligne. */
+  get ranked():Ranked|undefined{
+    const room=this.room,setup=this.active
+    if(!room||this.local||!setup||setup.mode!=='versus'||!room.session)return undefined
+    return {session:room.session,round:room.roundNumber,side:this.secondSeat?1:0,rule:setup.rule,ground:setup.fixture.ground,clubs:[setup.fixture.home,setup.fixture.away]}
   }
   get charge(){return this.power.value}
   get stopped(){return this.disconnected}
@@ -458,6 +466,11 @@ export class Duo {
         await QR.toCanvas(el('duoQR') as HTMLCanvasElement,inviteURL(code),{width:360,margin:4})
         if(session.closed)return
         el('duoCode').textContent=code
+        // Lien d'invitation à envoyer sur WhatsApp : il ouvre directement la partie
+        // (l'invitation reste limitée au même Wi-Fi, comme le code).
+        const wa=el('duoWhatsApp') as HTMLAnchorElement
+        wa.textContent=bi('Envoyer sur WhatsApp','Send on WhatsApp')
+        wa.href='https://wa.me/?text='+encodeURIComponent(bi('On joue à Petit Poto ? Rejoins ma partie (même Wi-Fi, 2 min) : ','Up for Petit Poto? Join my game (same Wi-Fi, 2 min): ')+inviteURL(code))
         const name=squads[setup.fixture.home].players[0].name
         this.caption(el('duoExplain'),()=>gameOf(name)+' · '+
           bi('Sur l’autre appareil, touche Rejoindre ou scanne ce QR. Invitation valable 2 min.','On the other device, tap Join or scan this QR code. The invitation expires in 2 minutes.'))

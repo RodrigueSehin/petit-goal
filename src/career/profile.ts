@@ -1,5 +1,6 @@
 // Profil du joueur (plan produit, phase 1) : bandeau d'accueil (avatar, niveau, défis du jour) et
-// fenêtre en trois onglets : profil et avatar, progression et défis, historique des matchs.
+// fenêtre en quatre onglets : profil et avatar, progression et défis, historique des matchs,
+// et (phase 2) profil en ligne avec les classements des joueurs et des quartiers.
 import { bi } from '../i18n.ts'
 import type { ControlsState } from '../controls.ts'
 import { moveFocus } from '../cup/desk.ts'
@@ -11,9 +12,21 @@ import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
+import { claimProfile, fetchBoard, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardRow, type Period } from './online.ts'
 import './profile.css'
 
-type Tab = 'profile' | 'progress' | 'history'
+type Tab = 'profile' | 'progress' | 'history' | 'online'
+
+const escape = (v: string) => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+
+// Messages des routes en ligne, selon le statut HTTP (0 : pas de réseau ou service absent).
+const netMessage = (status: number) =>
+  status === 409 ? bi('Ce pseudo est déjà pris en ligne : change-le dans l’onglet Profil.', 'This nickname is already taken online: change it in the Profile tab.')
+  : status === 400 ? bi('Pseudo refusé : 2 à 16 lettres ou chiffres, sans gros mots.', 'Nickname refused: 2 to 16 letters or digits, no rude words.')
+  : status === 404 ? bi('Code inconnu ou expiré.', 'Unknown or expired code.')
+  : status === 429 ? bi('Trop d’essais : attends une minute.', 'Too many tries: wait a minute.')
+  : status === 403 ? bi('Ce profil a été récupéré sur un autre appareil.', 'This profile was moved to another device.')
+  : bi('Le jeu en ligne ne répond pas pour le moment. Réessaie plus tard.', 'Online play is not answering right now. Try again later.')
 
 export class CareerDesk {
   private root = document.createElement('dialog')
@@ -21,6 +34,9 @@ export class CareerDesk {
   private tab: Tab = 'profile'
   private career: Career = loadCareer()
   private onClose: () => void = () => {}
+  // État de l'onglet En ligne.
+  private net: { busy: boolean; note: string; code: string; board: Board; period: Period; rows: BoardRow[] | null | 'error' } =
+    { busy: false, note: '', code: '', board: 'quartiers', period: 'week', rows: null }
 
   constructor(host: Element | null) {
     this.root.id = 'careerDesk'
@@ -88,7 +104,11 @@ export class CareerDesk {
 
   private edit(input: HTMLInputElement) {
     const p = this.career.profile
-    if (input.name === 'pseudo') { p.pseudo = cleanPseudo(input.value); input.value = p.pseudo }
+    if (input.name === 'claim') return
+    if (input.name === 'pseudo') {
+      p.pseudo = cleanPseudo(input.value); input.value = p.pseudo
+      if (p.pseudo && loadOnline()) void renameOnline(p.pseudo).then(status => { if (status !== 200) this.netNote(netMessage(status)) })
+    }
     if (input.name === 'number') { const n = Math.round(Number(input.value)); p.number = n >= 1 && n <= 99 ? n : p.number; input.value = String(p.number) }
     this.save()
     this.render(`[name="${input.name}"]`)
@@ -103,8 +123,19 @@ export class CareerDesk {
       return this.render(`[data-theme="${theme}"]`)
     }
     if (act === 'close') return this.close()
-    if (tab) { this.tab = tab as Tab; return this.render(`[data-tab="${tab}"]`) }
-    if (quartier) { this.career.profile.quartier = quartier as Quartier; this.save(); return this.render(`[data-quartier="${quartier}"]`) }
+    if (tab) {
+      this.tab = tab as Tab
+      if (tab === 'online' && this.net.rows === null) return this.loadBoard(`[data-tab="${tab}"]`)
+      return this.render(`[data-tab="${tab}"]`)
+    }
+    if (quartier) {
+      this.career.profile.quartier = quartier as Quartier; this.save()
+      void moveQuartier(quartier as Quartier)
+      return this.render(`[data-quartier="${quartier}"]`)
+    }
+    if (btn.dataset.net) return this.network(btn.dataset.net)
+    if (btn.dataset.board) { this.net.board = btn.dataset.board as Board; return this.loadBoard(`[data-board="${this.net.board}"]`) }
+    if (btn.dataset.period) { this.net.period = btn.dataset.period as Period; return this.loadBoard(`[data-period="${this.net.period}"]`) }
     if (field) {
       if (value && !unlocked(this.career, field as keyof Look, Number(value) || value) && !buy(this.career, field as keyof Look, Number(value) || value)) return
       const look: Look = { ...this.career.profile.look }
@@ -122,7 +153,7 @@ export class CareerDesk {
 
   private render(focus = '') {
     const c = this.career, p = c.profile, lv = levelProgress(c.xp)
-    const tabs = ([['profile', bi('Profil', 'Profile')], ['progress', bi('Progression', 'Progress')], ['history', bi('Historique', 'History')]] as const)
+    const tabs = ([['profile', bi('Profil', 'Profile')], ['progress', bi('Progression', 'Progress')], ['history', bi('Historique', 'History')], ['online', bi('En ligne', 'Online')]] as const)
       .map(([id, label]) => `<button data-tab="${id}" aria-pressed="${this.tab === id}">${label}</button>`).join('')
     this.root.setAttribute('aria-label', bi('Ton profil', 'Your profile'))
     this.root.innerHTML = `<div class="cdHead"><span class="cdFace">${avatarSvg(p)}</span>
@@ -131,7 +162,7 @@ export class CareerDesk {
         <i class="csBar" style="--p:${Math.round(lv.ratio * 100)}%"></i><small>${c.xp - lv.from} / ${lv.to - lv.from} XP</small></div>
         <button class="cdClose" data-act="close" aria-label="${bi('Fermer', 'Close')}">✕</button></div>
       <nav class="cdTabs">${tabs}</nav>
-      <section class="cdBody">${this.tab === 'profile' ? this.profile() : this.tab === 'progress' ? this.progress() : this.history()}</section>`
+      <section class="cdBody">${this.tab === 'profile' ? this.profile() : this.tab === 'progress' ? this.progress() : this.tab === 'online' ? this.online() : this.history()}</section>`
     ;(focus ? this.root.querySelector<HTMLElement>(focus) : null)?.focus({ preventScroll: true })
   }
 
@@ -179,6 +210,84 @@ export class CareerDesk {
       <h3>${bi('Accessoire', 'Accessory')}</h3>
       <div class="cdRow">${chip('accessory', '', bi('Aucun', 'None'))}${chip('accessory', 'headband', bi('Bandeau', 'Headband'))}
         ${bands.map(([color, fr, en]) => dot('band', color, color, bi(fr, en))).join('')}</div>`
+  }
+
+  private netNote(note: string) {
+    this.net.note = note
+    if (this.root.open && this.tab === 'online') this.render()
+  }
+
+  private async network(action: string) {
+    if (this.net.busy) return
+    const p = this.career.profile
+    this.net.busy = true; this.net.note = ''; this.render(`[data-net="${action}"]`)
+    try {
+      if (action === 'join') {
+        if (!p.pseudo) { this.net.note = bi('Choisis d’abord un pseudo dans l’onglet Profil.', 'Pick a nickname in the Profile tab first.'); return }
+        const status = await goOnline(p.pseudo, p.quartier)
+        this.net.note = status === 201 ? bi('Ton profil est en ligne. Tes matchs à deux comptent maintenant pour toi et pour ', 'Your profile is online. Your two-player matches now count for you and for ') + p.quartier + '.' : netMessage(status)
+        if (status === 201) measure({ name: 'online' })
+      }
+      if (action === 'code') {
+        const r = await transferCode()
+        if (r.status === 201 && 'body' in r && r.body) this.net.code = r.body.code
+        else this.net.note = netMessage(r.status)
+      }
+      if (action === 'claim') {
+        const value = this.root.querySelector<HTMLInputElement>('[name="claim"]')?.value ?? ''
+        const r = await claimProfile(value)
+        if (r.status === 200) {
+          if (r.pseudo) p.pseudo = r.pseudo
+          if (r.quartier) p.quartier = r.quartier
+          this.save()
+          this.net.note = bi('Profil récupéré : bienvenue ', 'Profile restored: welcome ') + (r.pseudo ?? '') + ' !'
+        } else this.net.note = netMessage(r.status)
+      }
+    } finally {
+      this.net.busy = false
+      if (this.root.open) this.render(`[data-net="${action}"]`)
+    }
+  }
+
+  private async loadBoard(focus: string) {
+    this.net.rows = null
+    this.render(focus)
+    const { board, period } = this.net
+    const r = await fetchBoard(board, period)
+    if (board !== this.net.board || period !== this.net.period) return
+    this.net.rows = r.status === 200 && r.body ? r.body.rows : 'error'
+    if (this.root.open && this.tab === 'online') this.render(focus)
+  }
+
+  private online() {
+    const me = loadOnline(), p = this.career.profile, n = this.net
+    const account = me
+      ? `<p class="cdOnline">✅ ${bi('En ligne sous le pseudo', 'Online as')} <b>${me.pseudo}</b> · ${p.quartier}</p>
+        <p class="cdNote">${bi('Pour jouer avec ce profil sur un autre téléphone, demande un code de transfert (valable dix minutes, une seule fois).', 'To use this profile on another phone, get a transfer code (valid ten minutes, once).')}</p>
+        <div class="cdRow"><button data-net="code"${n.busy ? ' disabled' : ''}>${bi('Code de transfert', 'Transfer code')}</button>${n.code ? `<strong class="cdCode">${n.code}</strong>` : ''}</div>`
+      : `<p class="cdNote">${bi('Mets ton profil en ligne pour entrer dans les classements. Pas de compte ni d’e-mail : ton téléphone garde une clé secrète. Seuls les matchs à deux joués sur deux appareils et confirmés par les deux comptent.', 'Put your profile online to enter the rankings. No account or e-mail: your phone keeps a secret key. Only two-player matches on two devices, confirmed by both, count.')}</p>
+        <div class="cdRow"><button class="cdMain" data-net="join"${n.busy ? ' disabled' : ''}>${bi('Mettre mon profil en ligne', 'Put my profile online')}</button></div>
+        <h3>${bi('Déjà un profil sur un autre appareil ?', 'Already a profile on another device?')}</h3>
+        <div class="cdForm"><label>${bi('Code de transfert', 'Transfer code')}<input name="claim" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABCD2345"></label>
+          <button data-net="claim"${n.busy ? ' disabled' : ''}>${bi('Récupérer', 'Restore')}</button></div>`
+    const toggle = (attr: string, list: [string, string][], current: string) =>
+      list.map(([id, label]) => `<button data-${attr}="${id}" aria-pressed="${current === id}">${label}</button>`).join('')
+    const boards = toggle('board', [['quartiers', bi('Quartiers', 'Neighbourhoods')], ['players', bi('Joueurs', 'Players')]], n.board)
+    const periods = toggle('period', [['week', bi('Semaine', 'Week')], ['month', bi('Mois', 'Month')], ['all', bi('Toujours', 'All time')]], n.period)
+    const place = (q: number | null) => q == null ? '—' : QUARTIERS[q] ?? '—'
+    const table = n.rows === null ? `<p class="cdNote">${bi('Chargement…', 'Loading…')}</p>`
+      : n.rows === 'error' ? `<p class="cdNote">${netMessage(0)}</p>`
+      : !n.rows.length ? `<p class="cdNote">${bi('Aucun match classé sur cette période. Invite un ami à jouer à deux !', 'No ranked match in this period. Invite a friend to play!')}</p>`
+      : `<table class="cdBoard"><thead><tr><th>#</th><th>${n.board === 'players' ? bi('Joueur', 'Player') : bi('Quartier', 'Neighbourhood')}</th>
+          <th>${n.board === 'players' ? bi('Quartier', 'Area') : bi('Joueurs', 'Players')}</th><th>${bi('J', 'P')}</th><th>${bi('V', 'W')}</th><th>${bi('Buts', 'Goals')}</th><th>Pts</th></tr></thead>
+        <tbody>${n.rows.map((r, i) => `<tr class="${n.board === 'players' ? (me && r.pseudo === me.pseudo ? 'me' : '') : (place(r.quartier) === p.quartier ? 'me' : '')}"><td>${i + 1}</td>
+          <td>${n.board === 'players' ? escape(r.pseudo ?? '') : place(r.quartier)}</td><td>${n.board === 'players' ? place(r.quartier) : r.players}</td>
+          <td>${r.played}</td><td>${r.wins}</td><td>${r.goals_for}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table>`
+    return `${account}${n.note ? `<p class="cdOnlineNote" role="status">${n.note}</p>` : ''}
+      <h3>${bi('Classements', 'Rankings')}</h3>
+      <div class="cdRow">${boards}</div><div class="cdRow">${periods}</div>
+      ${table}
+      <p class="cdNote">${bi('3 points la victoire, 1 le nul. Au plus trois matchs par jour comptent contre le même adversaire. Les matchs contre l’ordinateur rapportent de l’XP mais restent hors classement.', '3 points a win, 1 a draw. At most three matches a day count against the same opponent. Matches against the computer earn XP but stay out of the rankings.')}</p>`
   }
 
   private progress() {

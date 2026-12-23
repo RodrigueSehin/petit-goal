@@ -28,6 +28,7 @@
   "@fontsource/barlow-condensed": "5.3.1",
   "@fontsource/kalam": "5.3.1",
   "@fontsource/permanent-marker": "5.3.1",
+  "@neondatabase/serverless": "1.2.2",
   "@vercel/analytics": "^2.0.1",
   "flag-icons": "^7.9.0",
   "meshoptimizer": "^0.25.0",

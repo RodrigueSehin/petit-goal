@@ -9,7 +9,7 @@ export type Metric =
   | { name: 'visit'; cohort: string; age: number }
   | { name: 'start' | 'left'; mode: MetricMode }
   | { name: 'end'; mode: MetricMode; result: 'win' | 'draw' | 'loss' }
-  | { name: 'share' | 'invite' }
+  | { name: 'share' | 'invite' | 'online' }
 
 let enabled = false
 

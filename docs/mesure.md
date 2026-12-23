@@ -21,6 +21,7 @@ Les événements personnalisés de Vercel (`track`) demandent une offre payante,
 | `left` | Retour à l’accueil avant la fin | Mode |
 | `share` | Photo souvenir d’une victoire en coupe | — |
 | `invite` | Création d’un code d’invitation | — |
+| `online` | Profil mis en ligne (onglet En ligne du profil) | — |
 
 Le serveur n’incrémente que des totaux par jour (`pg:m:<jour>:…`) et par cohorte de premier jour (`pg:r:<cohorte>:<0|1|7|30>`). Les clés expirent après 400 jours.
 
