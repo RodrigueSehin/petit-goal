@@ -1,13 +1,14 @@
 // Profil et progression du joueur gardés dans le navigateur (plan produit, phase 1) : pseudo,
 // numéro, quartier, avatar, XP, POTO COINS, historique des 50 derniers matchs et défis en cours.
 import type { Look } from '../squads.ts'
+import { levelUnlocks, type Theme } from './unlocks.ts'
 import { DAILY_MATCH_XP, challengeText, dailyChallenges, levelOf, weekOf, weeklyChallenge, xpFor, type Challenge, type MatchSummary } from './progress.ts'
 
 const KEY = 'pg.career.v1'
 export const QUARTIERS = ['Yopougon', 'Cocody', 'Abobo', 'Adjamé', 'Treichville', 'Koumassi', 'Marcory', 'Port-Bouët', 'Bingerville'] as const
 export type Quartier = typeof QUARTIERS[number]
 
-export interface Profile { pseudo: string; number: number; quartier: Quartier; look: Look }
+export interface Profile { pseudo: string; number: number; quartier: Quartier; look: Look; theme: Theme }
 export interface HistoryEntry extends MatchSummary { xp: number }
 export interface Totals { matches: number; wins: number; draws: number; losses: number; goals: number; assists: number; combos: number; cleanSheets: number }
 export interface Career {
@@ -15,6 +16,8 @@ export interface Career {
   profile: Profile
   xp: number
   coins: number
+  /** Éléments cosmétiques achetés en POTO COINS. */
+  owned: string[]
   totals: Totals
   history: HistoryEntry[]
   /** Par jour : XP de match comptée, avancée et défis réclamés. */
@@ -30,10 +33,12 @@ export interface Reward {
   before: number
   after: number
   completed: { label: string; xp: number; coins: number }[]
+  /** Éléments débloqués par le passage de niveau. */
+  unlocks: string[]
 }
 
 const fresh = (): Career => ({
-  v: 1, profile: { pseudo: '', number: 10, quartier: 'Yopougon', look: {} }, xp: 0, coins: 0,
+  v: 1, profile: { pseudo: '', number: 10, quartier: 'Yopougon', look: {}, theme: 'nuit' }, xp: 0, coins: 0, owned: [],
   totals: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, combos: 0, cleanSheets: 0 },
   history: [], days: {}, weeks: {},
 })
@@ -50,8 +55,9 @@ export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Care
     profile.pseudo = cleanPseudo(String(profile.pseudo ?? ''))
     profile.number = Number.isInteger(profile.number) && profile.number >= 1 && profile.number <= 99 ? profile.number : 10
     if (!QUARTIERS.includes(profile.quartier)) profile.quartier = base.profile.quartier
+    if (!['nuit', 'pagne', 'lagune', 'or'].includes(profile.theme)) profile.theme = 'nuit'
     return { ...base, ...data, profile, totals: { ...base.totals, ...data.totals },
-      history: Array.isArray(data.history) ? data.history.slice(0, 50) : [], xp: Math.max(0, Number(data.xp) || 0), coins: Math.max(0, Number(data.coins) || 0) }
+      history: Array.isArray(data.history) ? data.history.slice(0, 50) : [], owned: Array.isArray(data.owned) ? data.owned.filter((x: unknown) => typeof x === 'string') : [], xp: Math.max(0, Number(data.xp) || 0), coins: Math.max(0, Number(data.coins) || 0) }
   } catch { return fresh() }
 }
 
@@ -95,7 +101,8 @@ export function recordMatch(career: Career, s: MatchSummary): Reward {
   // On ne garde que les deux dernières semaines de défis.
   for (const d of Object.keys(career.days).sort().slice(0, -14)) delete career.days[d]
   for (const w of Object.keys(career.weeks).sort().slice(0, -3)) delete career.weeks[w]
-  return { xp: xp + bonus, parts, capped: xp < total, coins, before, after: levelOf(career.xp), completed }
+  const after = levelOf(career.xp)
+  return { xp: xp + bonus, parts, capped: xp < total, coins, before, after, completed, unlocks: levelUnlocks(before, after).map(u => u.id) }
 }
 
 /** Défis du jour et de la semaine avec leur avancée. */

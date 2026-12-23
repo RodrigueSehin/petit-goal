@@ -40,6 +40,7 @@ import { CareerDesk } from './career/profile.ts'
 import { loadCareer, recordMatch, saveCareer, type Reward } from './career/store.ts'
 import { localDay, type MatchSummary } from './career/progress.ts'
 import { shareCard, whatsappLink } from './career/resultImage.ts'
+import { unlockLabel } from './career/unlocks.ts'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
 import { stage, reveal, spin } from './loading'
@@ -103,6 +104,7 @@ function careerBlock(m:Match){
   return `<div class="pgCareer"><div><strong>+${r.xp} XP</strong><span>+${r.coins} POTO COINS</span>${r.after>r.before?`<em>${bi('Niveau','Level')} ${r.after} !</em>`:''}</div>
     <small>${r.parts.map(([label,xp])=>label+' +'+xp).join(' · ')}${r.capped?' · '+bi('plafond du jour atteint','daily cap reached'):''}</small>
     ${r.completed.map(c=>`<b>✓ ${c.label} · +${c.xp} XP</b>`).join('')}
+    ${r.unlocks.map(id=>`<b class="pgUnlock">🔓 ${bi('Débloqué','Unlocked')} · ${unlockLabel(id)}</b>`).join('')}
     <p><button id="pgShare">${bi('Partager mon résultat','Share my result')}</button><a href="${whatsappLink(loadCareer().history[lastReward.index]??loadCareer().history[0])}" target="_blank" rel="noopener">WhatsApp</a></p></div>`
 }
 function metricMode():MetricMode{

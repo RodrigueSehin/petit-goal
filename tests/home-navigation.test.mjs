@@ -9,7 +9,8 @@ import {chromium} from 'playwright-core'
 import {homeItems,navigateHome} from '../src/ui/homeNavigation.ts'
 
 test('Accueil • chaque ligne se parcourt dans les deux sens, même sans plein écran',()=>{
-  const path=['clubs','rules','levels','start','duo','cup','roster','train','guide','sound','fullscreen','dusk']
+  // Le bandeau du profil (plan produit, phase 1) ouvre la colonne de jeu.
+  const path=['careerStrip','clubs','rules','levels','start','duo','cup','roster','train','guide','sound','fullscreen','dusk']
   assert.deepEqual(homeItems,path)
   for(const items of [path,path.filter(id=>id!=='fullscreen')]){
     for(const [i,id] of items.entries()){

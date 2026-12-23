@@ -10,6 +10,7 @@ import { avatarSvg } from './avatar.ts'
 import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
+import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
 import './profile.css'
 
 type Tab = 'profile' | 'progress' | 'history'
@@ -94,11 +95,18 @@ export class CareerDesk {
   }
 
   private async action(btn: HTMLButtonElement) {
-    const { tab, act, quartier, field, value, share } = btn.dataset
+    const { tab, act, quartier, field, value, share, theme } = btn.dataset
+    if (theme) {
+      // Thème de carte : acheté en POTO COINS s'il le faut, puis choisi.
+      if (!unlocked(this.career, 'theme', theme) && !buy(this.career, 'theme', theme)) return
+      this.career.profile.theme = theme as Theme; this.save()
+      return this.render(`[data-theme="${theme}"]`)
+    }
     if (act === 'close') return this.close()
     if (tab) { this.tab = tab as Tab; return this.render(`[data-tab="${tab}"]`) }
     if (quartier) { this.career.profile.quartier = quartier as Quartier; this.save(); return this.render(`[data-quartier="${quartier}"]`) }
     if (field) {
+      if (value && !unlocked(this.career, field as keyof Look, Number(value) || value) && !buy(this.career, field as keyof Look, Number(value) || value)) return
       const look: Look = { ...this.career.profile.look }
       if (value === '') delete look[field as keyof Look]
       else (look as Record<string, unknown>)[field] = field === 'shade' || field === 'face' ? Number(value) : value
@@ -130,10 +138,29 @@ export class CareerDesk {
   private profile() {
     const p = this.career.profile, look = p.look
     const pressed = (field: keyof Look, value: string | number) => (look[field] ?? '') === value
-    const chip = (field: keyof Look, value: string | number, label: string) => `<button data-field="${field}" data-value="${value}" aria-pressed="${pressed(field, value)}">${label}</button>`
-    const dot = (field: keyof Look, value: string | number, color: string, label: string) =>
-      `<button class="cdDot" data-field="${field}" data-value="${value}" aria-pressed="${pressed(field, value)}" title="${label}" aria-label="${label}"><i style="background:${color}"></i></button>`
-    return `<div class="cdForm">
+    // Élément verrouillé : niveau à atteindre (bouton inactif) ou prix en POTO COINS (achat au clic).
+    const lockTag = (field: keyof Look, value: string | number) => {
+      if (value === '' || unlocked(this.career, field, value)) return { tag: '', off: false }
+      const lock = lockOf(field, value)!
+      return lock.level ? { tag: `<span class="cdLock">🔒 ${bi('Niv.', 'Lv')} ${lock.level}</span>`, off: true }
+        : { tag: `<span class="cdLock">${lock.coins} 🪙</span>`, off: this.career.coins < lock.coins! }
+    }
+    const chip = (field: keyof Look, value: string | number, label: string) => {
+      const { tag, off } = lockTag(field, value)
+      return `<button data-field="${field}" data-value="${value}" aria-pressed="${pressed(field, value)}"${off ? ' disabled' : ''}>${label}${tag}</button>`
+    }
+    const dot = (field: keyof Look, value: string | number, color: string, label: string) => {
+      const { tag, off } = lockTag(field, value)
+      return `<button class="cdDot${tag ? ' locked' : ''}" data-field="${field}" data-value="${value}" aria-pressed="${pressed(field, value)}" title="${label}" aria-label="${label}"${off ? ' disabled' : ''}><i style="background:${color}"></i>${tag}</button>`
+    }
+    const themes = THEMES.map(t => {
+      const free = unlocked(this.career, 'theme', t.id), lock = lockOf('theme', t.id)
+      const tag = free ? '' : `<span class="cdLock">${lock?.level ? `🔒 ${bi('Niv.', 'Lv')} ${lock.level}` : `${lock?.coins} 🪙`}</span>`
+      const off = !free && (!!lock?.level || this.career.coins < (lock?.coins ?? 0))
+      return `<button class="cdTheme" data-theme="${t.id}" aria-pressed="${p.theme === t.id}"${off ? ' disabled' : ''}><i style="background:linear-gradient(135deg,${t.colors[0]},${t.colors[1]},${t.colors[2] || '#e85d2a'})"></i>${t.label()}${tag}</button>`
+    }).join('')
+    return `<p class="cdCoins">${bi('Tes POTO COINS', 'Your POTO COINS')} : <b>${this.career.coins} 🪙</b> · ${bi('gagnés en jouant et avec les défis, pour débloquer des styles. Aucun achat réel.', 'earned by playing and with challenges, to unlock styles. No real purchases.')}</p>
+      <div class="cdForm">
         <label>${bi('Pseudo', 'Nickname')}<input name="pseudo" maxlength="16" value="${p.pseudo}" autocomplete="off" spellcheck="false" placeholder="RODRIGUE_10"></label>
         <label>${bi('Numéro', 'Number')}<input name="number" type="number" min="1" max="99" value="${p.number}"></label>
       </div>
@@ -147,6 +174,8 @@ export class CareerDesk {
       <div class="cdRow">${chip('face', '', bi('Par défaut', 'Default'))}${Array.from({ length: 5 }, (_, k) => chip('face', k + 1, bi('Visage ', 'Face ') + (k + 1))).join('')}</div>
       <h3>${bi('Couleur des cheveux', 'Hair colour')}</h3>
       <div class="cdRow">${dyes.map(([color, fr, en]) => dot('dye', color, color, bi(fr, en))).join('')}</div>
+      <h3>${bi('Thème de la carte de résultat', 'Result image theme')}</h3>
+      <div class="cdRow">${themes}</div>
       <h3>${bi('Accessoire', 'Accessory')}</h3>
       <div class="cdRow">${chip('accessory', '', bi('Aucun', 'None'))}${chip('accessory', 'headband', bi('Bandeau', 'Headband'))}
         ${bands.map(([color, fr, en]) => dot('band', color, color, bi(fr, en))).join('')}</div>`

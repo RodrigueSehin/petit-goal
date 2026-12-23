@@ -7,6 +7,7 @@ import { avatarSvg, QUARTIER_COLORS } from './avatar.ts'
 import { levelOf } from './progress.ts'
 import type { Career, HistoryEntry } from './store.ts'
 import type { MetricMode } from '../audience.ts'
+import { THEMES } from './unlocks.ts'
 
 const logo = new URL('../logo.webp', import.meta.url).href
 
@@ -23,9 +24,11 @@ export async function drawCard(career: Career, match: HistoryEntry) {
   const size = 1080, c = document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d')!
-  const color = QUARTIER_COLORS[career.profile.quartier]
+  // Thème de carte choisi (Nuit par défaut, aux couleurs du quartier ; les autres se débloquent).
+  const theme = THEMES.find(t => t.id === career.profile.theme) ?? THEMES[0]
+  const color = theme.colors[2] || QUARTIER_COLORS[career.profile.quartier]
   const bg = ctx.createLinearGradient(0, 0, size, size)
-  bg.addColorStop(0, '#062a36'); bg.addColorStop(.6, '#0b3b2e'); bg.addColorStop(1, color)
+  bg.addColorStop(0, theme.colors[0]); bg.addColorStop(.6, theme.colors[1]); bg.addColorStop(1, color)
   ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size)
   // Bandes aux couleurs du drapeau, en bas.
   for (const [i, col] of ['#f77f00', '#ffffff', '#009e60'].entries()) { ctx.fillStyle = col; ctx.fillRect(i * size / 3, size - 18, size / 3, 18) }

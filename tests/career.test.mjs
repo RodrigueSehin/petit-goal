@@ -58,3 +58,33 @@ test('Pseudo : nettoyé et limité à 16 caractères', () => {
   assert.equal(cleanPseudo('  <b>Rodrigue_10</b> '), 'bRodrigue_10b')
   assert.equal(cleanPseudo('Kouamé du Plateau 2026').length, 16)
 })
+
+import { unlocked, buy, levelUnlocks, lockOf } from '../src/career/unlocks.ts'
+
+test('Déblocages : par niveau ou en POTO COINS, jamais pour le teint', () => {
+  const career = loadCareer({ getItem: () => null })
+  for (let shade = 1; shade <= 10; shade++) assert.equal(unlocked(career, 'shade', shade), true, 'teint libre')
+  assert.equal(unlocked(career, 'hair', 'afro'), true)
+  assert.equal(unlocked(career, 'hair', 'locks'), false)
+  career.xp = xpToReach(5)
+  assert.equal(unlocked(career, 'hair', 'locks'), true, 'débloqué au niveau 5')
+  assert.equal(unlocked(career, 'hair', 'cornrows'), false)
+  assert.equal(buy(career, 'hair', 'cornrows'), false, 'pas assez de POTO COINS')
+  career.coins = 100
+  assert.equal(buy(career, 'hair', 'cornrows'), true)
+  assert.equal(career.coins, 40)
+  assert.equal(unlocked(career, 'hair', 'cornrows'), true)
+  assert.equal(buy(career, 'hair', 'cornrows'), false, 'déjà acheté')
+  assert.equal(buy(career, 'hair', 'locks'), false, 'les éléments de niveau ne s’achètent pas')
+  assert.equal(lockOf('theme', 'or').coins, 150)
+  assert.deepEqual(levelUnlocks(2, 3).map(u => u.id).sort(), ['accessory:headband', 'hair:crête'])
+})
+
+test('Déblocages : passer un niveau en fin de match annonce ce qui se débloque', () => {
+  const career = loadCareer({ getItem: () => null })
+  career.xp = xpToReach(3) - 10
+  const reward = recordMatch(career, match())
+  assert.equal(reward.before, 2)
+  assert.ok(reward.after >= 3)
+  assert.ok(reward.unlocks.includes('hair:crête'))
+})

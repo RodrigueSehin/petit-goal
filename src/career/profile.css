@@ -61,3 +61,12 @@
 .pgCareer p{display:flex;gap:.5em;margin:.2em 0 0}
 .pgCareer p button,.pgCareer p a{padding:.4em .9em;border-radius:.4em;border:1px solid #fff3b0;background:linear-gradient(171deg,#ffea72 40%,#ffcf2c 41%,#ffb11c);color:#1b1300;font:700 .95em var(--bold);text-transform:uppercase;text-decoration:none;cursor:pointer}
 .pgCareer p a{background:#1f8a4c;color:#fff;border-color:#9ff0c4}
+/* Déblocages : cadenas, prix et thèmes de carte. */
+.cdLock{margin-left:.35em;padding:.05em .3em;border-radius:.25em;background:#031b29;color:#ffd465;font-size:.75em;white-space:nowrap}
+#careerDesk button:disabled{opacity:.55;cursor:default}
+#careerDesk .cdDot.locked{display:inline-flex;align-items:center;border-radius:1em;padding-right:.3em}
+#careerDesk .cdTheme{display:inline-flex;align-items:center;gap:.4em}
+.cdTheme i{width:1.6em;height:1.1em;border-radius:.25em;box-shadow:0 0 0 1px #fff6}
+.cdCoins{margin:0 0 .5em;font:700 .88em var(--bold);color:#bfe3d6}
+.cdCoins b{color:#ffd465}
+.pgCareer b.pgUnlock{color:#ffd23f}
