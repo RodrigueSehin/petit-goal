@@ -80,3 +80,38 @@ export async function findOpponent(mode:Duel,rule:number,abort:AbortSignal,waiti
       .finally(()=>abort.removeEventListener('abort',cancel))
   })
 }
+
+// Salon privé : un code à partager pour enchaîner les matchs entre amis, où
+// qu'ils soient (le match passe par le relais). Le créateur garde sa clé sur
+// cet appareil pour reprendre sa place d'hôte s'il revient.
+export type Salon={code:string,role:'host'|'guest',rule:number,relay:RelayPass}
+const SALON_KEY='pg.salon.v1'
+const salonFormat=/^[A-HJ-NP-Z2-9]{6}$/
+export function salonURL(code:string){
+  return location.origin+location.pathname+'#salon='+code
+}
+export function readSalon(value:string){
+  const code=/[#&]salon=([A-Za-z0-9]{6})(?:&|$)/.exec(value)?.[1]?.toUpperCase()
+  return code&&salonFormat.test(code)?code:null
+}
+function salonKey(code:string){
+  try{
+    const saved=JSON.parse(localStorage.getItem(SALON_KEY)??'null')
+    return saved?.code===code&&saved.until>Date.now()&&typeof saved.key==='string'?saved.key as string:undefined
+  }catch{return undefined}
+}
+export async function openSalon(rule:number,abort?:AbortSignal):Promise<Salon>{
+  const reply=await ask('salon',{mode:'versus',rule},abort)
+  const {code,key,relay}=reply.body as {code?:string,key?:string,relay?:RelayPass}
+  if(reply.status!==201||!code||!salonFormat.test(code)||!key)throw new InvitationError(()=>unavailable)
+  try{localStorage.setItem(SALON_KEY,JSON.stringify({code,key,until:Date.now()+3*3600e3}))}catch{/* navigation privée */}
+  return {code,role:'host',rule,relay:checked(relay,'host').relay}
+}
+export async function enterSalon(code:string,abort?:AbortSignal):Promise<Salon|null>{
+  const key=salonKey(code)
+  const reply=await ask('enter',{code,...(key?{key}:{})},abort)
+  if(reply.status===404||reply.status===400)return null
+  const {role,rule,relay}=reply.body as {role?:string,rule?:number,relay?:RelayPass}
+  if(reply.status!==200||(role!=='host'&&role!=='guest')||!Number.isInteger(rule))throw new InvitationError(()=>unavailable)
+  return {code,role,rule:rule!,relay:checked(relay,role).relay}
+}

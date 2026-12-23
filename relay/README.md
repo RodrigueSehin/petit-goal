@@ -89,6 +89,8 @@ Puis redéployer. Sans ces deux variables, **En ligne** affiche « Le jeu en lig
 
 **2J → En ligne → Trouver un adversaire** appelle [api/quick.js](../api/quick.js). Le premier qui cherche devient l’hôte et garde ses réglages (règle, niveau, terrain). Les deux reçoivent leur laissez-passer, se connectent au relais avec [RelayLink](../src/relayLink.ts), puis choisissent leur club comme sur le Wi-Fi. `Room` ne change pas : il reçoit les mêmes `{"kind":"linked"}` et `{"kind":"lost"}`. **Sur le même Wi-Fi** garde la connexion directe, gratuite et plus rapide.
 
+**2J → En ligne → Ouvrir un salon privé** passe aussi par [api/quick.js](../api/quick.js) (`action:'salon'`). Le serveur garde trois heures, sous un code de six caractères, une salle du relais et l’empreinte d’une clé que seul le créateur reçoit. L’ami entre le code (ou ouvre le lien `#salon=CODE` reçu sur WhatsApp) avec `action:'enter'` et reçoit la place d’invité ; le créateur qui revient avec sa clé reprend la place d’hôte. Les matchs s’enchaînent avec la revanche, sans nouvelle mise en relation.
+
 ## Limites
 
 - **Latence.** Les paquets font un détour par Cloudflare. La salle s’installe près du premier joueur connecté. L’invité garde son recul de 100 ms et sa correction, et le regroupement ajoute jusqu’à 50 ms à ses commandes.

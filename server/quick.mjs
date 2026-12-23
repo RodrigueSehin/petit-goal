@@ -1,4 +1,4 @@
-import {createHmac, randomBytes} from 'node:crypto'
+import {createHmac, randomBytes, randomInt} from 'node:crypto'
 import {network} from './invitations.mjs'
 
 // « Jouer en ligne » : met en relation deux inconnus, où qu'ils soient.
@@ -8,6 +8,12 @@ import {network} from './invitations.mjs'
 // les 1,5 s : sans relance, son ticket disparaît après 30 s.
 // Le match passe ensuite par le relais, jamais par cette fonction.
 const WAIT=30
+// Salon privé : un code de six caractères à partager (WhatsApp, QR), valable
+// trois heures, pour enchaîner les matchs entre amis où qu'ils soient. Le
+// créateur garde une clé qui lui rend sa place d'hôte s'il revient.
+export const SALON_TTL=3*3600
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const salonCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
 const token=()=>randomBytes(24).toString('base64url')
 
 export function relayPass(relay,room,role,ttl=7200) {
@@ -17,7 +23,8 @@ export function relayPass(relay,room,role,ttl=7200) {
 }
 
 // store : limit(id,max), enqueue(queue,id,owner,room,ttl) -> id de l'hôte pris
-// ou null, ticket(id,ttl) -> {owner,status,room} ou null, drop(queue,id).
+// ou null, ticket(id,ttl) -> {owner,status,room} ou null, drop(queue,id),
+// openSalon(code,value,ttl) -> vrai si le code était libre, salon(code) -> value ou null.
 // relay : {url, secret}.
 export function quick(store,secret,relay) {
   const digest=value=>createHmac('sha256',secret).update(value).digest('base64url')
@@ -36,7 +43,7 @@ export function quick(store,secret,relay) {
     try {body=req.body} catch {return reply(400)}
     if (!body || typeof body!=='object' || JSON.stringify(body).length>2000) return reply(400)
     const {action,mode,rule,ticket,key}=body
-    if ((action==='join'||action==='leave') &&
+    if ((action==='join'||action==='leave'||action==='salon') &&
         (mode!=='versus'||!Number.isInteger(rule)||rule<0||rule>9)) return reply(400)
     const scope=digest(headers.host+'|'+address)
     try {
@@ -47,6 +54,26 @@ export function quick(store,secret,relay) {
         const host=await store.enqueue('pg:queue:'+mode+':'+rule,id,digest(key),room,WAIT)
         if (host) return reply(200,{role:'guest',relay:relayPass(relay,room,'guest')})
         return reply(201,{role:'host',ticket:id,key})
+      }
+      if (action==='salon') {
+        if (!await store.limit('pg:qsalon:'+scope,6)) return reply(429)
+        const key=token(),room='s-'+token().slice(0,22)
+        for (let attempt=0;attempt<4;attempt++) {
+          const code=salonCode()
+          if (await store.openSalon(code,{room,owner:digest(key),rule},SALON_TTL))
+            return reply(201,{code,key,rule,relay:relayPass(relay,room,'host',SALON_TTL)})
+        }
+        return reply(503)
+      }
+      if (action==='enter') {
+        const code=typeof body.code==='string'?body.code.toUpperCase():''
+        if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code) || (body.key!==undefined&&(typeof body.key!=='string'||body.key.length>64))) return reply(400)
+        if (!await store.limit('pg:qenter:'+scope,20)) return reply(429)
+        const found=await store.salon(code)
+        if (!found) return reply(404)
+        // Le créateur qui revient avec sa clé reprend la place d'hôte.
+        const role=body.key&&digest(body.key)===found.owner?'host':'guest'
+        return reply(200,{role,rule:found.rule,relay:relayPass(relay,found.room,role,SALON_TTL)})
       }
       if (typeof ticket!=='string' || !/^[A-Za-z0-9_-]{16}$/.test(ticket) ||
           typeof key!=='string' || key.length>64) return reply(400)
@@ -105,13 +132,18 @@ export function redisQuickStore(redis) {
       if (found.status==='waiting') await redis.command('EXPIRE','pg:ticket:'+id,ttl)
       return found
     },
-    drop:(queue,id)=>redis.transaction(['ZREM',queue,id],['DEL','pg:ticket:'+id])
+    drop:(queue,id)=>redis.transaction(['ZREM',queue,id],['DEL','pg:ticket:'+id]),
+    openSalon:async(code,value,ttl)=>await redis.command('SET','pg:salon:'+code,JSON.stringify(value),'EX',String(ttl),'NX')==='OK',
+    async salon(code) {
+      const raw=await redis.command('GET','pg:salon:'+code)
+      try {return raw?JSON.parse(raw):null} catch {return null}
+    }
   }
 }
 
 // Même comportement en mémoire, pour Vite en local et pour les tests.
 export function memoryQuickStore(now=Date.now) {
-  const queues=new Map(),tickets=new Map(),hits=new Map()
+  const queues=new Map(),tickets=new Map(),hits=new Map(),salons=new Map()
   const alive=id=>{
     const t=tickets.get(id)
     if (t && t.expires>now()) return t
@@ -147,6 +179,16 @@ export function memoryQuickStore(now=Date.now) {
     drop(queue,id) {
       queues.set(queue,(queues.get(queue)??[]).filter(t=>t!==id))
       tickets.delete(id)
+    },
+    openSalon(code,value,ttl) {
+      const old=salons.get(code)
+      if (old&&old.expires>now()) return false
+      salons.set(code,{value,expires:now()+ttl*1000})
+      return true
+    },
+    salon(code) {
+      const found=salons.get(code)
+      return found&&found.expires>now()?found.value:null
     }
   }
 }
