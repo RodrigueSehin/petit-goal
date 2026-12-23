@@ -19,6 +19,7 @@ import { duelPose } from './duels'
 import { locks } from './haircuts'
 import * as pc from 'playcanvas'
 import { MeshoptDecoder } from 'meshoptimizer'
+import { prepareTrophyStage } from './ui/trophyStage.ts'
 pc.meshoptInitialize({decoder:MeshoptDecoder})
 const legacy=typeof location!=='undefined'&&new URLSearchParams(location.search).get('anim')==='legacy'&&!('__pg' in window)
 import { attention, expression,gaze } from './expression'
@@ -148,6 +149,8 @@ function rig(root:pc.Entity,id:number,pitch:ReturnType<typeof makePitch>) {
 export type PlayerRig=ReturnType<typeof rig>
 export async function createScene(canvas:HTMLCanvasElement,stage:(percent:number,text:string)=>void,home:HomeBackdrop=HOME_STADIUM) {
   stage(0,bi('On trace les lignes…','Marking out the pitch…'))
+  // Le trophée 3D des écrans a sa propre scène : elle se crée avant celle du jeu (voir ui/trophyStage.ts).
+  prepareTrophyStage()
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false,preserveDrawingBuffer:false}})
   const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
   let lowerResolution=false

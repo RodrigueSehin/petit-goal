@@ -8,7 +8,7 @@ body:has(#worldWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!impo
 .wwGlow{--size:min(90vw,90dvh);position:absolute;left:50%;top:42%;width:var(--size);height:var(--size);margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2);scale:.4;opacity:0;
   background:radial-gradient(closest-side,#fff0aeb8,#fdcb6066 47%,transparent),repeating-conic-gradient(#ffde8680 0deg,transparent 5deg 14deg);
   mask-image:radial-gradient(closest-side,black,transparent);transition:scale 1.4s ease-out,opacity 1s;animation:wwTurn 90s linear infinite}
-.wwTrophy{position:absolute;left:50%;top:44%;height:min(58dvh,30em);transform:translate(-50%,40%) scale(.7);opacity:0;z-index:2;
+.wwTrophy{position:absolute;left:50%;top:44%;height:min(58dvh,30em);width:min(46dvh,26em);transform:translate(-50%,40%) scale(.7);opacity:0;z-index:2;
   filter:drop-shadow(0 0 2em #ffc94a88) drop-shadow(0 1em 1.2em #000c);transition:transform 1.5s cubic-bezier(.2,.9,.3,1.1),opacity .8s}
 #worldWin[open] .wwTrophy{transform:translate(-50%,-50%) scale(1);opacity:1}
 #worldWin.lifted .wwGlow{scale:1;opacity:1}
@@ -36,3 +36,9 @@ body:has(#worldWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!impo
 #worldWin button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #worldWin.quiet :is(.wwGlow,.wwTrophy,h2,.wwNation,.wwFinal,.wwSquad,.wwActions){transition:none;animation:none}
 @keyframes wwTurn{to{rotate:360deg}}
+
+/* Trophée 3D (ui/trophyStage.ts) : le canevas remplit le bloc ; l'image fixe reste en repli. */
+.wwTrophy img{width:100%;height:100%;object-fit:contain;transition:opacity .5s}
+.wwTrophy canvas.trophyCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity .5s}
+.wwTrophy.live canvas.trophyCanvas{opacity:1}
+.wwTrophy.live img{opacity:0}

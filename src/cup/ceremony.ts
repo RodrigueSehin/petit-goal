@@ -9,7 +9,7 @@ import {localAsset} from '../streams.ts'
 
 // Le ciel bleu, la ligne sombre du quartier et les deux rampes de lumière
 // se reflètent dans l'or suivant la normale et l’angle réel de la caméra.
-const gold=`
+export const goldShader=`
 vec3 combineColor(vec3 albedo,vec3 sheenSpecularity,float clearcoatSpecularity) {
   vec3 n=normalize(litArgs_worldNormal);
   vec3 v=normalize(dViewDirW);
@@ -81,7 +81,7 @@ function prize(app:pc.Application){
         const chunks=mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL)
         if(mat.name.startsWith('Ruban '))chunks.set('transformCoreVS',ribbons)
         if(metal){
-          chunks.set('combinePS',gold)
+          chunks.set('combinePS',goldShader)
           mat.metalness=.11
         }else{
           mat.emissive.copy(mat.diffuse)

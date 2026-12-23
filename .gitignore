@@ -11,3 +11,6 @@ public/tribunes/*.tmp
 src/recordings.ts.tmp
 docs/renders/personnages/apercus/
 .neon
+
+# Modèles sources trop lourds pour le dépôt (voir art/maracana/trophy.py)
+/source/

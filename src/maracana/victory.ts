@@ -12,6 +12,7 @@ import { flagUrl } from './flagArt.ts'
 import type { WorldCup } from './competition.ts'
 import { measure } from '../audience.ts'
 import './victory.css'
+import { mountTrophy } from '../ui/trophyStage.ts'
 
 const trophy = new URL('./trophy.webp', import.meta.url).href
 const world = new URL('./world.webp', import.meta.url).href
@@ -47,7 +48,7 @@ export class WorldVictory {
     d.className = ''
     d.innerHTML = `<canvas aria-hidden="true"></canvas>
       <div class="wwGlow" aria-hidden="true"></div>
-      <img class="wwTrophy" src="${trophy}" alt="">
+      <div class="wwTrophy"><img src="${trophy}" alt=""></div>
       <div class="wwText">
         <h2>${bi('Champions du monde !', 'World champions!')}</h2>
         <p class="wwNation"><img src="${flagUrl(nation.flag)}" alt=""><strong>${nationName(nation)}</strong></p>
@@ -59,6 +60,7 @@ export class WorldVictory {
         </div>
       </div>`
     this.confetti = d.querySelector('canvas')!
+    mountTrophy(d.querySelector<HTMLElement>('.wwTrophy'), 'maracana')
     d.querySelector<HTMLButtonElement>('#wwPhoto')!.onclick = () => this.download()
     d.querySelector<HTMLButtonElement>('#wwContinue')!.onclick = () => this.continue()
     d.setAttribute('aria-label', bi('Remise du trophée de la Coupe du Monde de Maracana', 'Maracana World Cup trophy ceremony'))

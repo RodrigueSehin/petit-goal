@@ -315,3 +315,10 @@ body:has(#cupWin[open]) :is(#tools,#hud,#pgEnds,.replaySkip){display:none!import
 @media(orientation:landscape) and (max-height:350px){
  .cupSixteen{--tree:18.5em}
 }
+
+/* Trophée en 3D (ui/trophyStage.ts) : le canevas recouvre l'image, qui reste en repli tant qu'il n'est pas prêt. */
+.cupHero img{transition:opacity .5s}
+.cupHero canvas.trophyCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s;
+  filter:drop-shadow(0 .54em .35em #010d2f8f)}
+.cupHero.live canvas.trophyCanvas{opacity:1}
+.cupHero.live img{opacity:0}

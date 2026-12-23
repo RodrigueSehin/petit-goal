@@ -11,6 +11,7 @@ import {localAsset} from '../streams.ts'
 const trophy=localAsset('cup/trophy.webp'),spin=localAsset('cup/spin.webp')
 import {NameEditor} from '../ui/nameEditor.ts'
 import './desk.css'
+import {mountTrophy} from '../ui/trophyStage.ts'
 
 type Level=MatchOptions['difficulty']
 type Page='pick'|'tree'|'recap'|'records'|'quit'
@@ -320,6 +321,8 @@ export class CupDesk{
       </div>`
     const hero=root.querySelector<HTMLImageElement>('.cupHero img')!
     if(!quiet)hero.onerror=()=>{hero.onerror=null;hero.src=trophy}
+    // Le trophée en vrai 3D remplace l'image qui tourne ; elle reste en repli.
+    mountTrophy(root.querySelector<HTMLElement>('.cupHero'),'tchin')
     if(page==='pick')this.updatePick()
     const tree=root.querySelector<HTMLElement>('.cupSixteen')
     if(tree&&c&&tree.scrollWidth>tree.clientWidth){
