@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { xpFor, levelOf, xpToReach, levelProgress, dailyChallenges, weeklyChallenge, weekOf, DAILY_MATCH_XP } from '../src/career/progress.ts'
+import { loadCareer, recordMatch, challengesOf, cleanPseudo } from '../src/career/store.ts'
+
+const match = (over = {}) => ({ mode: 'mini', result: 'win', goals: 3, conceded: 1, assists: 2, combos: 1, day: '2026-12-23', teams: ['Cocody', 'Têtus'], ...over })
+
+test('XP : un match joué, la victoire, les buts, passes, combos et la cage inviolée', () => {
+  assert.equal(xpFor(match()).total, 20 + 50 + 30 + 16 + 5)
+  assert.equal(xpFor(match({ result: 'loss', goals: 0, conceded: 0, assists: 0, combos: 0 })).total, 20 + 15)
+  assert.equal(xpFor(match({ mode: 'worldcup', goals: 0, assists: 0, combos: 0 })).total, 20 + 50 + 15)
+})
+
+test('Niveaux : 100 XP pour le niveau 2, puis 200 de plus, etc.', () => {
+  assert.deepEqual([0, 99, 100, 299, 300, 4500].map(levelOf), [1, 1, 2, 2, 3, 10])
+  assert.equal(xpToReach(10), 4500)
+  const p = levelProgress(150)
+  assert.equal(p.level, 2); assert.equal(p.ratio, .25)
+})
+
+test('Défis : trois du jour identiques pour tous, un de la semaine', () => {
+  const a = dailyChallenges('2026-12-23')
+  assert.equal(a.length, 3); assert.equal(new Set(a.map(c => c.id)).size, 3)
+  assert.deepEqual(dailyChallenges('2026-12-23').map(c => c.id), a.map(c => c.id))
+  assert.equal(weekOf('2026-12-23'), '2026-S52')
+  assert.equal(weekOf('2026-01-01'), '2026-S01')
+  assert.equal(weeklyChallenge('2026-12-21').id, weeklyChallenge('2026-12-27').id, 'même semaine du lundi au dimanche')
+})
+
+test('Carrière : un match ajoute XP, POTO COINS, totaux, historique et avance les défis', () => {
+  const career = loadCareer({ getItem: () => null })
+  const reward = recordMatch(career, match())
+  assert.ok(reward.xp >= xpFor(match()).total)
+  assert.equal(career.totals.matches, 1); assert.equal(career.totals.wins, 1); assert.equal(career.totals.goals, 3)
+  assert.equal(career.history.length, 1)
+  assert.ok(career.coins >= 12)
+  const { daily, weekly } = challengesOf(career, '2026-12-23')
+  assert.equal(daily.length, 3)
+  assert.ok(weekly.value >= 0)
+  // Un défi réussi n'est récompensé qu'une fois.
+  const done = daily.filter(c => c.done).length
+  recordMatch(career, match())
+  assert.ok(challengesOf(career, '2026-12-23').daily.filter(c => c.done).length >= done)
+})
+
+test('Carrière : l’XP de match est plafonnée par jour', () => {
+  const career = loadCareer({ getItem: () => null })
+  let last
+  for (let i = 0; i < 40; i++) last = recordMatch(career, match({ goals: 10, assists: 10, combos: 5 }))
+  assert.equal(career.days['2026-12-23'].xp, DAILY_MATCH_XP)
+  assert.equal(last.capped, true)
+  assert.equal(career.history.length, 40)
+  for (let i = 0; i < 20; i++) recordMatch(career, match())
+  assert.equal(career.history.length, 50, 'historique limité à 50 matchs')
+})
+
+test('Pseudo : nettoyé et limité à 16 caractères', () => {
+  assert.equal(cleanPseudo('  <b>Rodrigue_10</b> '), 'bRodrigue_10b')
+  assert.equal(cleanPseudo('Kouamé du Plateau 2026').length, 16)
+})

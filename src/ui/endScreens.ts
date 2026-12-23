@@ -10,6 +10,9 @@ import {bi,english} from '../i18n.ts'
 
 type Hooks={
   rematch:(pointer:boolean)=>void
+  /** Bloc de progression du joueur (XP, défis) affiché sous le résultat, s'il y en a un. */
+  career?:(m:Match)=>string
+  share?:()=>void
   change:()=>void
   menu:()=>void
   skip:()=>void
@@ -25,6 +28,7 @@ type View={
 }
 
 const teams=[0,1] as const
+let careerBlock:((m:Match)=>string)|undefined
 const icons={
   rematch:'M20 11a8 8 0 1 0-2.2 6.4 M20 4v7h-7',
   next:'M4 12h15M13 6l6 6-6 6',
@@ -152,6 +156,7 @@ export function finalMarkup(m:Match,v:View){
       </div>
       ${summary(r)}${timeline(m,r)}
     </div>
+    ${careerBlock?.(m)??''}
     <div class="pgButtons">
       ${cup?`<button id="pgAgain">${bi("Tableau de la coupe","Cup bracket")}</button>`:
       // Coupe du Monde de Maracana : « Suivant » ramène aux matchs et résultats.
@@ -170,6 +175,7 @@ function banner(m:Match,step:Step){
 }
 
 export function endScreens(hooks:Hooks){
+  careerBlock=hooks.career
   const root=document.createElement('div')
   root.id='pgEnds'
   root.hidden=true
@@ -209,6 +215,7 @@ export function endScreens(hooks:Hooks){
       case 'pgAgain':hooks.rematch(e.detail>0);break
       case 'pgChange':hooks.change();break
       case 'pgHome':hooks.menu();break
+      case 'pgShare':hooks.share?.();break
       default:if(canSkip&&e.timeStamp-lastGrip>200)hooks.skip()
     }
   })

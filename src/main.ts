@@ -36,6 +36,10 @@ import { buttonIcon, glyph, hints, touchLabels, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
 import { enableAnalytics } from './analytics'
 import { enableMetrics, measure, measureVisit, type MetricMode } from './audience.ts'
+import { CareerDesk } from './career/profile.ts'
+import { loadCareer, recordMatch, saveCareer, type Reward } from './career/store.ts'
+import { localDay, type MatchSummary } from './career/progress.ts'
+import { shareCard, whatsappLink } from './career/resultImage.ts'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
 import { stage, reveal, spin } from './loading'
@@ -81,6 +85,26 @@ enableMetrics(import.meta.env.PROD,location.origin,'__pg' in window)
 measureVisit()
 // Matchs lancés et terminés, pour la mesure anonyme (plan produit, phase 0).
 const started=new WeakMap<Match,MetricMode>(),ended=new WeakSet<Match>()
+// Progression du joueur (plan produit, phase 1) : combos comptés pendant le match, récompense du dernier match.
+const combos=new WeakMap<Match,number>()
+let lastReward:{game:Match,reward:Reward,index:number}|undefined
+const career=new CareerDesk(document.querySelector('#setup .brand'))
+/** Résumé du match pour la carrière, vu de l'équipe du joueur (premier camp). */
+function summary(m:Match,mode:MetricMode):MatchSummary{
+  const [a,b]=m.shootout?m.penaltyScore:m.score
+  const name=(side:number)=>club(side).flag?club(side).name:club(side).short
+  return {mode,result:a>b?'win':a<b?'loss':'draw',goals:m.score[0],conceded:m.score[1],
+    assists:m.players.filter(p=>p.team===0).reduce((n,p)=>n+(m.report.assists[p.id]??0),0),combos:combos.get(m)??0,
+    day:localDay(),teams:[name(0),name(1)],penalties:m.shootout?[m.penaltyScore[0],m.penaltyScore[1]]:null}
+}
+function careerBlock(m:Match){
+  if(!lastReward||lastReward.game!==m)return ''
+  const r=lastReward.reward
+  return `<div class="pgCareer"><div><strong>+${r.xp} XP</strong><span>+${r.coins} POTO COINS</span>${r.after>r.before?`<em>${bi('Niveau','Level')} ${r.after} !</em>`:''}</div>
+    <small>${r.parts.map(([label,xp])=>label+' +'+xp).join(' · ')}${r.capped?' · '+bi('plafond du jour atteint','daily cap reached'):''}</small>
+    ${r.completed.map(c=>`<b>✓ ${c.label} · +${c.xp} XP</b>`).join('')}
+    <p><button id="pgShare">${bi('Partager mon résultat','Share my result')}</button><a href="${whatsappLink(loadCareer().history[lastReward.index]??loadCareer().history[0])}" target="_blank" rel="noopener">WhatsApp</a></p></div>`
+}
 function metricMode():MetricMode{
   return worldMatch?'worldcup':ticket?'cup':duo.mode?'duo':practice?'training':game.options.rule
 }
@@ -439,6 +463,7 @@ window.addEventListener('pointerdown',event=>{
 window.addEventListener('keydown',e=>{
   if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
+  if(career.active){career.key(e);return}
   if(maracana.active){maracana.key(e);return}
   if(maracanaPick.active){maracanaPick.key(e);return}
   if(maracanaGroups.active){maracanaGroups.key(e);return}
@@ -977,6 +1002,8 @@ function rematch(seat=1){
 }
 replay.onclick=advanceShow
 const ends=endScreens({
+  career:careerBlock,
+  share:()=>{const data=loadCareer();if(data.history[0])void shareCard(data,data.history[0]).then(done=>{if(done!=='cancel')measure({name:'share'})})},
   rematch:source=>rematch(source&&duo.shared&&localVotes===1?2:1),menu:home,
   change:()=>{homeItem='clubs';home();clubs.open()},skip:advanceShow,
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
@@ -1103,6 +1130,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     input.pick=touched;touched=undefined
     if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
+    if(career.active){career.read(input);return}
     if(maracana.active){maracana.read(input);return}
     if(maracanaPick.active){maracanaPick.read(input);return}
     if(maracanaGroups.active){maracanaGroups.read(input);return}
@@ -1197,6 +1225,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         impact(game)
         audio.update(game,dt,power.value)
         gradeBanner(game,performance.now()/1000)
+        if(game.events.includes('combo')&&game.lastKicker>=0&&game.players[game.lastKicker]?.team===0)combos.set(game,(combos.get(game)??0)+1)
         if(worldMatch&&game.maracana){
           worldMatch.bench.update(game,dt)
           if(!benchLine.isConnected)document.querySelector('.score')?.append(benchLine)
@@ -1214,6 +1243,12 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         ended.add(game)
         const [a,b]=game.shootout?game.penaltyScore:game.score
         measure({name:'end',mode:started.get(game)!,result:a>b?'win':a<b?'loss':'draw'})
+        const mode=started.get(game)!
+        if(mode!=='duo'&&mode!=='training'){
+          const data=loadCareer(),reward=recordMatch(data,summary(game,mode))
+          saveCareer(data);career.refresh()
+          lastReward={game,reward,index:0}
+        }
       }
       if(worldMatch&&game.phase==='end'&&!worldMatch.recorded){
         const cup=maracanaGroups.complete(game,[...worldMatch.bench.sentOff])

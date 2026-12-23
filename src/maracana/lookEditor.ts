@@ -9,14 +9,14 @@ import { lookOf, originOf, saveLook } from './looks.ts'
 import { portraitOf } from '../portraits.ts'
 import './lookEditor.css'
 
-const cutNames: Record<string, [string, string]> = {
+export const cutNames: Record<string, [string, string]> = {
   taper: ['Dégradé', 'Taper fade'], court: ['Court', 'Short'], afro: ['Afro', 'Afro'], crête: ['Crête', 'Mohawk'],
   cornrows: ['Nattes collées', 'Cornrows'], vanilles: ['Vanilles', 'Twists'], locks: ['Locks', 'Locs'], boucles: ['Boucles', 'Curls'],
   tresses: ['Tresses', 'Braids'], chignon: ['Chignon', 'Bun'], couettes: ['Couettes', 'Bunches'], queue: ['Queue de cheval', 'Ponytail'],
 }
-const dyes: [string, string, string][] = [['#15121c', 'Noir', 'Black'], ['#4a2e20', 'Brun', 'Brown'], ['#6b4226', 'Châtain', 'Chestnut'],
+export const dyes: [string, string, string][] = [['#15121c', 'Noir', 'Black'], ['#4a2e20', 'Brun', 'Brown'], ['#6b4226', 'Châtain', 'Chestnut'],
   ['#b8894a', 'Blond', 'Blond'], ['#d96a2b', 'Roux', 'Ginger'], ['#e8e2d5', 'Platine', 'Platinum'], ['#2f6fd6', 'Bleu', 'Blue']]
-const bands: [string, string, string][] = [['#ffffff', 'Blanc', 'White'], ['#f77f00', 'Orange', 'Orange'], ['#009e60', 'Vert', 'Green'],
+export const bands: [string, string, string][] = [['#ffffff', 'Blanc', 'White'], ['#f77f00', 'Orange', 'Orange'], ['#009e60', 'Vert', 'Green'],
   ['#ffd23f', 'Or', 'Gold'], ['#1d4fa0', 'Bleu', 'Blue'], ['#ce1126', 'Écarlate', 'Scarlet'], ['#15121c', 'Noir', 'Black']]
 
 export class LookEditor {

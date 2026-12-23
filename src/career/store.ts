@@ -1,0 +1,107 @@
+// Profil et progression du joueur gardés dans le navigateur (plan produit, phase 1) : pseudo,
+// numéro, quartier, avatar, XP, POTO COINS, historique des 50 derniers matchs et défis en cours.
+import type { Look } from '../squads.ts'
+import { DAILY_MATCH_XP, challengeText, dailyChallenges, levelOf, weekOf, weeklyChallenge, xpFor, type Challenge, type MatchSummary } from './progress.ts'
+
+const KEY = 'pg.career.v1'
+export const QUARTIERS = ['Yopougon', 'Cocody', 'Abobo', 'Adjamé', 'Treichville', 'Koumassi', 'Marcory', 'Port-Bouët', 'Bingerville'] as const
+export type Quartier = typeof QUARTIERS[number]
+
+export interface Profile { pseudo: string; number: number; quartier: Quartier; look: Look }
+export interface HistoryEntry extends MatchSummary { xp: number }
+export interface Totals { matches: number; wins: number; draws: number; losses: number; goals: number; assists: number; combos: number; cleanSheets: number }
+export interface Career {
+  v: 1
+  profile: Profile
+  xp: number
+  coins: number
+  totals: Totals
+  history: HistoryEntry[]
+  /** Par jour : XP de match comptée, avancée et défis réclamés. */
+  days: Record<string, { xp: number; progress: Record<string, number>; done: string[] }>
+  weeks: Record<string, { progress: Record<string, number>; done: string[] }>
+}
+
+export interface Reward {
+  xp: number
+  parts: [string, number][]
+  capped: boolean
+  coins: number
+  before: number
+  after: number
+  completed: { label: string; xp: number; coins: number }[]
+}
+
+const fresh = (): Career => ({
+  v: 1, profile: { pseudo: '', number: 10, quartier: 'Yopougon', look: {} }, xp: 0, coins: 0,
+  totals: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, combos: 0, cleanSheets: 0 },
+  history: [], days: {}, weeks: {},
+})
+
+/** Pseudo : lettres, chiffres, espaces, tirets et points, 16 caractères au plus. */
+export const cleanPseudo = (text: string) => text.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
+
+export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Career {
+  try {
+    const data = JSON.parse(store.getItem(KEY) ?? 'null')
+    if (!data || data.v !== 1) return fresh()
+    const base = fresh()
+    const profile = { ...base.profile, ...data.profile }
+    profile.pseudo = cleanPseudo(String(profile.pseudo ?? ''))
+    profile.number = Number.isInteger(profile.number) && profile.number >= 1 && profile.number <= 99 ? profile.number : 10
+    if (!QUARTIERS.includes(profile.quartier)) profile.quartier = base.profile.quartier
+    return { ...base, ...data, profile, totals: { ...base.totals, ...data.totals },
+      history: Array.isArray(data.history) ? data.history.slice(0, 50) : [], xp: Math.max(0, Number(data.xp) || 0), coins: Math.max(0, Number(data.coins) || 0) }
+  } catch { return fresh() }
+}
+
+export function saveCareer(career: Career, store: Pick<Storage, 'setItem'> = localStorage) {
+  try { store.setItem(KEY, JSON.stringify(career)); return true } catch { return false }
+}
+
+function advance(list: readonly Challenge[], slot: { progress: Record<string, number>; done: string[] }, s: MatchSummary, out: Reward['completed']) {
+  for (const c of list) {
+    if (slot.done.includes(c.id)) continue
+    slot.progress[c.id] = Math.min(c.goal, (slot.progress[c.id] ?? 0) + c.step(s))
+    if (slot.progress[c.id] >= c.goal) {
+      slot.done.push(c.id)
+      out.push({ label: challengeText(c), xp: c.xp, coins: c.coins })
+    }
+  }
+}
+
+/** Ajoute un match terminé : XP (plafonnée par jour), totaux, historique, défis. */
+export function recordMatch(career: Career, s: MatchSummary): Reward {
+  const before = levelOf(career.xp)
+  const { total, parts } = xpFor(s)
+  const day = career.days[s.day] ??= { xp: 0, progress: {}, done: [] }
+  const week = career.weeks[weekOf(s.day)] ??= { progress: {}, done: [] }
+  const xp = Math.max(0, Math.min(total, DAILY_MATCH_XP - day.xp))
+  day.xp += xp
+  const completed: Reward['completed'] = []
+  advance(dailyChallenges(s.day), day, s, completed)
+  advance([weeklyChallenge(s.day)], week, s, completed)
+  const bonus = completed.reduce((n, c) => n + c.xp, 0)
+  const coins = Math.floor(xp / 10) + completed.reduce((n, c) => n + c.coins, 0)
+  career.xp += xp + bonus
+  career.coins += coins
+  const t = career.totals
+  t.matches++
+  if (s.result === 'win') t.wins++; else if (s.result === 'draw') t.draws++; else t.losses++
+  t.goals += s.goals; t.assists += s.assists; t.combos += s.combos
+  if (!s.conceded) t.cleanSheets++
+  career.history.unshift({ ...s, xp: xp + bonus })
+  career.history.length = Math.min(career.history.length, 50)
+  // On ne garde que les deux dernières semaines de défis.
+  for (const d of Object.keys(career.days).sort().slice(0, -14)) delete career.days[d]
+  for (const w of Object.keys(career.weeks).sort().slice(0, -3)) delete career.weeks[w]
+  return { xp: xp + bonus, parts, capped: xp < total, coins, before, after: levelOf(career.xp), completed }
+}
+
+/** Défis du jour et de la semaine avec leur avancée. */
+export function challengesOf(career: Career, day: string) {
+  const d = career.days[day], w = career.weeks[weekOf(day)]
+  const row = (c: Challenge, slot?: { progress: Record<string, number>; done: string[] }) =>
+    ({ id: c.id, label: challengeText(c), goal: c.goal, value: slot?.progress[c.id] ?? 0, done: !!slot?.done.includes(c.id), xp: c.xp, coins: c.coins })
+  return { daily: dailyChallenges(day).map(c => row(c, d)), weekly: row(weeklyChallenge(day), w) }
+}
