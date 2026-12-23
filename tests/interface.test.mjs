@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {enableAnalytics} from '../src/analytics.ts'
+import {SITE_URL} from '../src/site.ts'
 import {buttonIcon,glyph,hints,commands,touchLabels} from '../src/glyphs.ts'
 import {setLanguage} from '../src/i18n.ts'
 import {lightLevel,nextPeriod,periods,readPeriod,periodLabels} from '../src/ui/daylight.ts'
@@ -129,7 +130,7 @@ test('DualSense • croix, cercle, triangle et carré correspondent aux bonnes a
 
 test('Statistiques • un seul script sur le domaine publié, aucun en local, sur Wi-Fi ou en mode autonome',()=>{
   const tags=[]
-  const origin='https://petitgoal.lndev.me'
+  const origin=new URL(SITE_URL).origin
   globalThis.window={}
   globalThis.document={createElement:()=>({dataset:{}}),head:{querySelector:()=>tags[0],appendChild:s=>tags.push(s)}}
   try{

@@ -29,6 +29,8 @@ export function xpFor(s: MatchSummary): { total: number; parts: [string, number]
   if (combos) parts.push([bi('Combos', 'Combos') + ' × ' + combos, combos * 5])
   if (!s.conceded) parts.push([bi('Cage inviolée', 'Clean sheet'), 15])
   if (s.mode === 'cup' || s.mode === 'worldcup') parts.push([bi('Match de coupe', 'Cup match'), 15])
+  // Face à un ami sur un autre appareil (Wi-Fi, en ligne ou salon privé).
+  if (s.mode === 'duo') parts.push([bi('Match contre un ami', 'Match vs a friend'), 15])
   return { total: parts.reduce((n, [, x]) => n + x, 0), parts }
 }
 
