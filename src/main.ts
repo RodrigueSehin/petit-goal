@@ -95,12 +95,21 @@ const career=new CareerDesk(document.querySelector('#setup .brand'))
 // Compteur de joueurs en ligne sous le profil, sur le site de production seulement.
 startPresence(metricsEnabled(),document.getElementById('careerStrip'))
 /** Résumé du match pour la carrière, vu de l'équipe du joueur (premier camp). */
-function summary(m:Match,mode:MetricMode):MatchSummary{
-  const [a,b]=m.shootout?m.penaltyScore:m.score
-  const name=(side:number)=>club(side).flag?club(side).name:club(side).short
-  return {mode,result:a>b?'win':a<b?'loss':'draw',goals:m.score[0],conceded:m.score[1],
-    assists:m.players.filter(p=>p.team===0).reduce((n,p)=>n+(m.report.assists[p.id]??0),0),combos:combos.get(m)??0,
-    day:localDay(),teams:[name(0),name(1)],penalties:m.shootout?[m.penaltyScore[0],m.penaltyScore[1]]:null}
+// Équipe du joueur de cet appareil : la 0, sauf à deux sur deux appareils où
+// l'invité peut tenir la 1. À deux sur le même écran, personne n'est seul
+// propriétaire du match : -1, pas de carrière.
+function careerSide():number{
+  if(!duo.mode)return 0
+  return duo.ranked?duo.ranked.side:-1
+}
+function summary(m:Match,mode:MetricMode,side=0):MatchSummary{
+  const other=1-side
+  const pick=(pair:readonly number[])=>[pair[side],pair[other]] as [number,number]
+  const [a,b]=pick(m.shootout?m.penaltyScore:m.score)
+  const name=(team:number)=>club(team).flag?club(team).name:club(team).short
+  return {mode,result:a>b?'win':a<b?'loss':'draw',goals:m.score[side],conceded:m.score[other],
+    assists:m.players.filter(p=>p.team===side).reduce((n,p)=>n+(m.report.assists[p.id]??0),0),combos:combos.get(m)??0,
+    day:localDay(),teams:[name(side),name(other)],penalties:m.shootout?pick(m.penaltyScore):null}
 }
 function careerBlock(m:Match){
   if(!lastReward||lastReward.game!==m)return ''
@@ -1233,7 +1242,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         impact(game)
         audio.update(game,dt,power.value)
         gradeBanner(game,performance.now()/1000)
-        if(game.events.includes('combo')&&game.lastKicker>=0&&game.players[game.lastKicker]?.team===0)combos.set(game,(combos.get(game)??0)+1)
+        if(game.events.includes('combo')&&game.lastKicker>=0&&game.players[game.lastKicker]?.team===careerSide())combos.set(game,(combos.get(game)??0)+1)
         if(worldMatch&&game.maracana){
           worldMatch.bench.update(game,dt)
           if(!benchLine.isConnected)document.querySelector('.score')?.append(benchLine)
@@ -1256,8 +1265,10 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         // classement en ligne ne le compte que si les deux résultats concordent.
         const ranked=mode==='duo'?duo.ranked:undefined
         if(ranked)void reportMatch(ranked,[game.score[0],game.score[1]],game.shootout?[game.penaltyScore[0],game.penaltyScore[1]]:null,game.time)
-        if(mode!=='duo'&&mode!=='training'){
-          const data=loadCareer(),reward=recordMatch(data,summary(game,mode))
+        // XP pour tous les matchs, sauf l'entraînement et le duel sur un seul écran.
+        const side=careerSide()
+        if(mode!=='training'&&side>=0){
+          const data=loadCareer(),reward=recordMatch(data,summary(game,mode,side))
           saveCareer(data);career.refresh()
           lastReward={game,reward,index:0}
         }

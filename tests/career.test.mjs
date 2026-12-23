@@ -88,3 +88,18 @@ test('Déblocages : passer un niveau en fin de match annonce ce qui se débloque
   assert.ok(reward.after >= 3)
   assert.ok(reward.unlocks.includes('hair:crête'))
 })
+
+test('XP : un match contre un ami sur un autre appareil rapporte un bonus', () => {
+  const duo = xpFor(match({ mode: 'duo', goals: 0, assists: 0, combos: 0 }))
+  assert.equal(duo.total, 20 + 50 + 15)
+  assert.ok(duo.parts.some(([label]) => /ami|friend/.test(label)))
+})
+
+test('Fin de match : XP du côté joué, jamais pour l’entraînement ni l’écran partagé', async () => {
+  const fs = await import('node:fs')
+  const main = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+  // L'invité d'un match à deux tient l'équipe 1 : score, passes et combos sont lus de son côté.
+  assert.match(main, /return duo\.ranked\?duo\.ranked\.side:-1/)
+  assert.match(main, /if\(mode!=='training'&&side>=0\)/)
+  assert.match(main, /goals:m\.score\[side\],conceded:m\.score\[other\]/)
+})
