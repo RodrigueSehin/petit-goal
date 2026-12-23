@@ -14,9 +14,10 @@ export interface BoardRow { pseudo?: string; quartier: number | null; players?: 
 export interface KingRow { quartier: number; pseudo: string; points: number; played: number; wins: number; eligible?: boolean; month?: string }
 export interface ChampionRow { season: string; pseudo: string; quartier: number | null; points: number; played: number }
 /** Réponse du classement : rows (joueurs, quartiers, rois) ou kings et champions (Hall of Fame). */
-export interface BoardData { id?: string | null; since?: string; until?: string | null; eligible?: number; rows?: (BoardRow & KingRow)[]; kings?: KingRow[]; champions?: ChampionRow[] }
+export interface WeekendRow { weekend: string; pseudo: string; quartier: number | null; points: number; played: number }
+export interface BoardData { id?: string | null; since?: string; until?: string | null; eligible?: number; rows?: (BoardRow & KingRow)[]; kings?: KingRow[]; champions?: ChampionRow[]; weekends?: WeekendRow[] }
 export interface Window { id: string; played: number; points: number }
-export interface Me { pseudo: string; quartier: number | null; played: number; wins: number; season: Window; previous: Window; weekend: Window }
+export interface Me { pseudo: string; quartier: number | null; played: number; wins: number; season: Window; previous: Window; weekend: Window; awards?: unknown[] }
 /** Réponse d'une route : statut HTTP, ou 0 quand le réseau ou le service manque. */
 export type Reply<T> = { status: number; body?: T }
 

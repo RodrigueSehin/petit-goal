@@ -7,13 +7,14 @@ import { moveFocus } from '../cup/desk.ts'
 import { CUTS, skinSwatch, type Look } from '../squads.ts'
 import { bands, cutNames, dyes } from '../maracana/lookEditor.ts'
 import { measure } from '../audience.ts'
-import { avatarSvg } from './avatar.ts'
+import { QUARTIER_COLORS, avatarSvg } from './avatar.ts'
 import { levelProgress, localDay } from './progress.ts'
 import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, unlocked, type Theme } from './unlocks.ts'
 import { claimProfile, fetchBoard, fetchMe, goOnline, loadOnline, moveQuartier, renameOnline, transferCode, type Board, type BoardData, type Me, type Period } from './online.ts'
 import { DIVISIONS, divisionOf, seasonName } from './divisions.ts'
+import { JERSEYS, awardBadge, has, mergeAwards, type Jersey } from './rewards.ts'
 import './profile.css'
 
 type Tab = 'profile' | 'progress' | 'history' | 'online'
@@ -125,6 +126,16 @@ export class CareerDesk {
       this.career.profile.theme = theme as Theme; this.save()
       return this.render(`[data-theme="${theme}"]`)
     }
+    if (btn.dataset.crown) {
+      this.career.profile.crown = btn.dataset.crown === 'on' && has(this.career.awards, 'king'); this.save()
+      return this.render(`[data-crown="${btn.dataset.crown}"]`)
+    }
+    if (btn.dataset.jersey) {
+      const j = JERSEYS.find(v => v.id === btn.dataset.jersey)
+      if (!j || (j.needs && !has(this.career.awards, j.needs))) return
+      this.career.profile.jersey = j.id as Jersey; this.save()
+      return this.render(`[data-jersey="${j.id}"]`)
+    }
     if (act === 'close') return this.close()
     if (tab) {
       this.tab = tab as Tab
@@ -212,7 +223,25 @@ export class CareerDesk {
       <div class="cdRow">${themes}</div>
       <h3>${bi('Accessoire', 'Accessory')}</h3>
       <div class="cdRow">${chip('accessory', '', bi('Aucun', 'None'))}${chip('accessory', 'headband', bi('Bandeau', 'Headband'))}
-        ${bands.map(([color, fr, en]) => dot('band', color, color, bi(fr, en))).join('')}</div>`
+        ${bands.map(([color, fr, en]) => dot('band', color, color, bi(fr, en))).join('')}</div>
+      ${this.rewards()}`
+  }
+
+  /** Titres gagnés en ligne : badges permanents, couronne et maillots spéciaux. */
+  private rewards() {
+    const c = this.career, p = c.profile, king = has(c.awards, 'king')
+    const lock = (text: string) => `<span class="cdLock">🔒 ${text}</span>`
+    const badges = c.awards.length
+      ? `<ul class="cdBadges">${[...c.awards].reverse().map(a => { const b = awardBadge(a); return `<li><i>${b.icon}</i><b>${b.title}</b><small>${b.when}</small></li>` }).join('')}</ul>`
+      : `<p class="cdNote">${bi('Gagne des titres en ligne pour les débloquer : ROI DU QUARTIER (le meilleur de ton quartier sur un mois), champion de saison, podium du tournoi du week-end. Ils restent à toi pour toujours.', 'Win online titles to unlock them: neighbourhood king (best of your area over a month), season champion, weekend tournament podium. They are yours forever.')}</p>`
+    const crown = `<button data-crown="off" aria-pressed="${!p.crown}">${bi('Sans couronne', 'No crown')}</button>
+      <button data-crown="on" aria-pressed="${p.crown}"${king ? '' : ' disabled'}>👑 ${bi('Couronne', 'Crown')}${king ? '' : lock(bi('Roi du quartier', 'Neighbourhood king'))}</button>`
+    const jerseys = JERSEYS.map(j => {
+      const open = !j.needs || has(c.awards, j.needs)
+      return `<button class="cdTheme" data-jersey="${j.id}" aria-pressed="${p.jersey === j.id}"${open ? '' : ' disabled'}><i style="background:${j.color ?? QUARTIER_COLORS[p.quartier]}"></i>${j.label()}${open ? '' : lock(j.hint())}</button>`
+    }).join('')
+    return `<h3>${bi('Récompenses', 'Rewards')}</h3>${badges}
+      <div class="cdRow">${crown}</div><div class="cdRow">${jerseys}</div>`
   }
 
   private netNote(note: string) {
@@ -258,7 +287,15 @@ export class CareerDesk {
     const { board, period } = this.net
     // Bilan du joueur (division) chargé une fois avec le premier classement.
     if (!this.net.me && loadOnline()) void fetchMe().then(r => {
-      if (r.status === 200 && r.body) { this.net.me = r.body; if (this.root.open && this.tab === 'online') this.render() }
+      if (r.status !== 200 || !r.body) return
+      this.net.me = r.body
+      const added = mergeAwards(this.career.awards, Array.isArray(r.body.awards) ? r.body.awards : [])
+      if (added.length) {
+        this.save()
+        this.net.note = bi('🎉 Nouvelle récompense : ', '🎉 New reward: ') + added.map(a => { const b = awardBadge(a); return `${b.icon} ${b.title} (${b.when})` }).join(' · ') +
+          bi('. Couronne, maillot et badge sont dans l’onglet Profil.', '. Crown, shirt and badge are in the Profile tab.')
+      }
+      if (this.root.open && this.tab === 'online') this.render()
     })
     const r = await fetchBoard(board, period)
     if (board !== this.net.board || period !== this.net.period) return
@@ -337,10 +374,11 @@ export class CareerDesk {
 
   private hall(data: BoardData) {
     const month = (id: string) => new Date(id + '-01T00:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    const kings = data.kings ?? [], champions = data.champions ?? []
-    if (!kings.length && !champions.length) return `<p class="cdNote">${bi('Le Hall of Fame se remplit à la fin de chaque mois (rois du quartier) et de chaque saison (champions).', 'The Hall of Fame fills up at the end of each month (neighbourhood kings) and each season (champions).')}</p>`
+    const kings = data.kings ?? [], champions = data.champions ?? [], weekends = data.weekends ?? []
+    if (!kings.length && !champions.length && !weekends.length) return `<p class="cdNote">${bi('Le Hall of Fame se remplit à la fin de chaque mois (rois du quartier) et de chaque saison (champions).', 'The Hall of Fame fills up at the end of each month (neighbourhood kings) and each season (champions).')}</p>`
     return `${champions.length ? `<h3>${bi('Champions de saison', 'Season champions')}</h3><ul class="cdHall">${champions.map(c => `<li><span>🏆 ${seasonName(c.season)}</span><b>${escape(c.pseudo)}</b><small>${c.quartier != null ? QUARTIERS[c.quartier] + ' · ' : ''}${c.points} pts</small></li>`).join('')}</ul>` : ''}
-      ${kings.length ? `<h3>${bi('Rois du quartier', 'Neighbourhood kings')}</h3><ul class="cdHall">${kings.map(k => `<li><span>👑 ${month(k.month!)}</span><b>${escape(k.pseudo)}</b><small>${QUARTIERS[k.quartier]} · ${k.points} pts</small></li>`).join('')}</ul>` : ''}`
+      ${kings.length ? `<h3>${bi('Rois du quartier', 'Neighbourhood kings')}</h3><ul class="cdHall">${kings.map(k => `<li><span>👑 ${month(k.month!)}</span><b>${escape(k.pseudo)}</b><small>${QUARTIERS[k.quartier]} · ${k.points} pts</small></li>`).join('')}</ul>` : ''}
+      ${weekends.length ? `<h3>${bi('Tournois du week-end', 'Weekend tournaments')}</h3><ul class="cdHall">${weekends.map(w => `<li><span>🥇 ${new Date(w.weekend + 'T12:00:00Z').toLocaleDateString(bi('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span><b>${escape(w.pseudo)}</b><small>${w.quartier != null ? QUARTIERS[w.quartier] + ' · ' : ''}${w.points} pts</small></li>`).join('')}</ul>` : ''}`
   }
 
   private progress() {

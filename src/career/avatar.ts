@@ -3,6 +3,7 @@
 import { restyle, squads, type Member } from '../squads.ts'
 import { portraitOf } from '../portraits.ts'
 import type { Profile, Quartier } from './store.ts'
+import { CROWN, JERSEYS } from './rewards.ts'
 
 export const QUARTIER_COLORS: Record<Quartier, string> = {
   Yopougon: '#e85d2a', Cocody: '#d8341b', Abobo: '#0b7d3d', Adjamé: '#c8312d', Treichville: '#1f7a8c',
@@ -17,4 +18,9 @@ export function avatarMember(profile: Profile): Member {
   return me
 }
 
-export const avatarSvg = (profile: Profile) => portraitOf(avatarMember(profile), QUARTIER_COLORS[profile.quartier])
+/** Portrait de l'avatar : maillot du quartier ou maillot spécial, couronne du roi par-dessus. */
+export function avatarSvg(profile: Profile) {
+  const shirt = JERSEYS.find(j => j.id === profile.jersey)?.color ?? QUARTIER_COLORS[profile.quartier]
+  const svg = portraitOf(avatarMember(profile), shirt)
+  return profile.crown ? svg.replace(/<\/svg>\s*$/, CROWN + '</svg>') : svg
+}

@@ -2,13 +2,18 @@
 // numéro, quartier, avatar, XP, POTO COINS, historique des 50 derniers matchs et défis en cours.
 import type { Look } from '../squads.ts'
 import { levelUnlocks, type Theme } from './unlocks.ts'
+import { keepEarned, validAward, type Award, type Jersey } from './rewards.ts'
 import { DAILY_MATCH_XP, challengeText, dailyChallenges, levelOf, weekOf, weeklyChallenge, xpFor, type Challenge, type MatchSummary } from './progress.ts'
 
 const KEY = 'pg.career.v1'
 export const QUARTIERS = ['Yopougon', 'Cocody', 'Abobo', 'Adjamé', 'Treichville', 'Koumassi', 'Marcory', 'Port-Bouët', 'Bingerville'] as const
 export type Quartier = typeof QUARTIERS[number]
 
-export interface Profile { pseudo: string; number: number; quartier: Quartier; look: Look; theme: Theme }
+export interface Profile {
+  pseudo: string; number: number; quartier: Quartier; look: Look; theme: Theme
+  /** Récompenses de titres (phase 3) : couronne de roi et maillot de l'avatar. */
+  crown: boolean; jersey: Jersey
+}
 export interface HistoryEntry extends MatchSummary { xp: number }
 export interface Totals { matches: number; wins: number; draws: number; losses: number; goals: number; assists: number; combos: number; cleanSheets: number }
 export interface Career {
@@ -18,6 +23,8 @@ export interface Career {
   coins: number
   /** Éléments cosmétiques achetés en POTO COINS. */
   owned: string[]
+  /** Titres gagnés en ligne (roi du quartier, champion, podium du week-end), gardés pour toujours. */
+  awards: Award[]
   totals: Totals
   history: HistoryEntry[]
   /** Par jour : XP de match comptée, avancée et défis réclamés. */
@@ -38,7 +45,7 @@ export interface Reward {
 }
 
 const fresh = (): Career => ({
-  v: 1, profile: { pseudo: '', number: 10, quartier: 'Yopougon', look: {}, theme: 'nuit' }, xp: 0, coins: 0, owned: [],
+  v: 1, profile: { pseudo: '', number: 10, quartier: 'Yopougon', look: {}, theme: 'nuit', crown: false, jersey: 'quartier' }, xp: 0, coins: 0, owned: [], awards: [],
   totals: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, combos: 0, cleanSheets: 0 },
   history: [], days: {}, weeks: {},
 })
@@ -56,7 +63,10 @@ export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Care
     profile.number = Number.isInteger(profile.number) && profile.number >= 1 && profile.number <= 99 ? profile.number : 10
     if (!QUARTIERS.includes(profile.quartier)) profile.quartier = base.profile.quartier
     if (!['nuit', 'pagne', 'lagune', 'or'].includes(profile.theme)) profile.theme = 'nuit'
-    return { ...base, ...data, profile, totals: { ...base.totals, ...data.totals },
+    const awards = Array.isArray(data.awards) ? data.awards.filter(validAward) : []
+    profile.crown = profile.crown === true
+    keepEarned(profile, awards)
+    return { ...base, ...data, profile, awards, totals: { ...base.totals, ...data.totals },
       history: Array.isArray(data.history) ? data.history.slice(0, 50) : [], owned: Array.isArray(data.owned) ? data.owned.filter((x: unknown) => typeof x === 'string') : [], xp: Math.max(0, Number(data.xp) || 0), coins: Math.max(0, Number(data.coins) || 0) }
   } catch { return fresh() }
 }

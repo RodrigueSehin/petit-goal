@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {digest, limit, token, uint, uuid} from './http.mjs'
 import {range} from './periods.mjs'
+import {awardsOf} from './awards.mjs'
 
 // Profils sans compte ni e-mail : un pseudo et une clé que le navigateur
 // garde (localStorage). Perdre la clé, c'est perdre le profil, sauf si on a
@@ -123,7 +124,8 @@ export async function players({sql,body,scope,secret,now=new Date()}) {
     const before=new Date(range('season',now).since.getTime()-1)
     return [200,{...me,season:{id:range('season',now).id,...await window('season')},
       previous:{id:range('season',before).id,...await window('season',before)},
-      weekend:{id:range('weekend',now).id,...await window('weekend')}}]
+      weekend:{id:range('weekend',now).id,...await window('weekend')},
+      awards:await awardsOf(sql,id,now)}]
   }
   if (action==='delete') {
     await sql`DELETE FROM players WHERE id = ${id}`
