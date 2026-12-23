@@ -11,13 +11,15 @@ import { drawGroups, firstMatch, groupLetter, nationById, type Groups } from './
 import { alternate, squadOf } from './squads.ts'
 import { flagShield, flagUrl } from './flagArt.ts'
 import { loadPrefs, savePrefs, type Level } from './store.ts'
-import { loadCup, nextMatch, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
+import { ROUND_SIZES, loadCup, nextMatch, startersOf, venueOf, qualifiers, record, roundName, saveCup, standings, startCup, winner, type Fixture, type WorldCup } from './competition.ts'
 import { addCup } from './records.ts'
+import { STADIUMS, stadiumById, type StadiumId } from '../stadiums.ts'
+import { LookEditor } from './lookEditor.ts'
 import './groups.css'
 
 interface Hooks {
   /** Lance un match de la nation dans le maillot choisi ; en phase finale, une égalité va aux tirs au but. */
-  play(home: Club, away: Club, level: Level, knockout: boolean): void
+  play(home: Club, away: Club, level: Level, knockout: boolean, starters: number[], barred: number[], stadium: StadiumId): void
   /** Retour : au choix de la nation avant le départ, au menu de la Coupe du Monde ensuite. */
   back(running: boolean): void
   reset(): void
@@ -37,6 +39,8 @@ export function shirt(team: Club) {
 }
 
 const name = (id: string) => nationName(nationById(id)!)
+/** Terrain du prochain match : un terrain différent à chaque match, la finale au Palais du Maracana. */
+const venue = (cup: WorldCup | null) => stadiumById(cup ? venueOf(cup, STADIUMS.map(s => s.id), 'salle') : STADIUMS[0].id)
 const flag = (id: string) => `<img src="${flagUrl(nationById(id)!.flag)}" alt="" loading="lazy">`
 const dayName = (d: number) => bi(`Journée ${d + 1}`, `Matchday ${d + 1}`)
 const stageLabel = (knockout: boolean, round: number) => knockout ? roundName(round, !english) : dayName(round)
@@ -51,6 +55,12 @@ export class MaracanaGroups {
   private cup: WorldCup | null = null
   /** Équipe dont la composition est affichée. */
   private shown = NATIONS[0].id
+  /** Titulaires choisis avant le départ de la coupe (ensuite gardés dans la coupe). */
+  private lineup = [0, 1, 2, 3, 4, 5]
+  /** Joueur choisi pour un échange titulaire-remplaçant (indice dans l'effectif). */
+  private swap = -1
+  // Apparence des joueurs (teint, visage, coiffure, accessoire).
+  private looks = new LookEditor()
   /** En phase finale, affiche les poules au lieu du tableau. */
   private showGroups = false
 
@@ -97,10 +107,10 @@ export class MaracanaGroups {
   }
 
   /** Enregistre le résultat du match de la nation qui vient de se terminer. Renvoie la coupe mise à jour. */
-  complete(g: Match) {
+  complete(g: Match, sentOff: number[] = []) {
     const cup = loadCup()
     if (!cup || !nextMatch(cup)) return null
-    record(cup, [g.score[0], g.score[1]], g.shootout ? [g.penaltyScore[0], g.penaltyScore[1]] : null)
+    record(cup, [g.score[0], g.score[1]], g.shootout ? [g.penaltyScore[0], g.penaltyScore[1]] : null, Math.random, sentOff)
     saveCup(cup)
     // Une coupe terminée (titre ou élimination) entre au palmarès.
     if (cup.stage === 'done') addCup(cup)
@@ -127,12 +137,14 @@ export class MaracanaGroups {
   }
 
   read(input: ControlsState) {
+    if (this.looks.active) return
     if (input.back || input.pause) this.leave()
     else if (input.navX || input.navY) moveFocus(this.root, input.navX, input.navY)
     else if (input.confirm && document.activeElement instanceof HTMLButtonElement && this.root.contains(document.activeElement)) document.activeElement.click()
   }
 
   key(e: KeyboardEvent) {
+    if (this.looks.active) return
     if (!e.key.startsWith('Arrow')) return
     e.preventDefault()
     moveFocus(this.root, Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'), Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))
@@ -145,7 +157,9 @@ export class MaracanaGroups {
   }
 
   private action(btn: HTMLButtonElement) {
-    const { act, kit, team } = btn.dataset
+    const { act, kit, team, player } = btn.dataset
+    if (player != null) return this.pickPlayer(Number(player))
+    if (act === 'looks') return this.looks.open(this.nation.id, () => this.render('[data-act="looks"]'))
     if (act === 'back') return this.leave()
     if (kit != null) {
       this.kit = Number(kit) as 0 | 1
@@ -176,6 +190,7 @@ export class MaracanaGroups {
     if (act === 'play') {
       if (!this.cup) {
         this.cup = startCup(this.nation.id, this.level, this.kit, this.groups)
+        this.cup.lineup = this.lineup.slice()
         saveCup(this.cup)
       }
       const next = nextMatch(this.cup)
@@ -184,7 +199,8 @@ export class MaracanaGroups {
       const away = squadOf(nationById(fixture.a === this.nation.id ? fixture.b : fixture.a)!)
       const home = this.home(), level = this.level
       this.close()
-      this.hooks.play(home, away, level, knockout)
+      const starters = startersOf(this.cup, home.players.length)
+      this.hooks.play(home, away, level, knockout, starters, Object.keys(this.cup.suspended ?? {}).map(Number), venue(this.cup).id)
     }
   }
 
@@ -238,12 +254,61 @@ export class MaracanaGroups {
     }).join('')
   }
 
-  /** Tableau de la phase finale, un tour par colonne. */
+  /**
+   * Tableau de la phase finale, disposé comme celui de la Coupe TCHIN-TCHIN (styles .cupTree de
+   * src/cup/desk.css) : quatre tours reliés, les matchs à venir vides, le prochain match en or.
+   */
   private bracket(cup: WorldCup) {
-    const score = (f: Fixture) => f.score ? `${f.score[0]}–${f.score[1]}${f.pens ? ` <small>(${f.pens[0]}–${f.pens[1]} ${bi('t.a.b.', 'pens')})</small>` : ''}` : '–'
-    const side = (f: Fixture, id: string) => `<span class="${winner(f) === id ? 'won' : ''}${id === this.nation.id ? ' me' : ''}">${flag(id)}${nationById(id)!.id.toUpperCase()}</span>`
-    return `<div class="mgBracket">${cup.rounds.map((round, r) => `<section><h3>${roundName(r, !english)}</h3>
-      ${round.map(f => `<div class="mgTie">${side(f, f.a)}<b>${score(f)}</b>${side(f, f.b)}</div>`).join('')}</section>`).join('')}</div>`
+    const mine = this.nation.id, next = nextMatch(cup)?.fixture
+    const side = (f: Fixture | null, id: string | null, i: 0 | 1) => {
+      if (!f || !id) return '<div class="cupSide"><i></i><span>—</span></div>'
+      const won = winner(f), me = id === mine
+      return `<div class="cupSide${me ? ' isMine' : ''}${won === id ? ' through' : f.score ? ' out' : ''}">
+        <img class="pgBadge mgFlag" src="${flagUrl(nationById(id)!.flag)}" alt=""><span title="${name(id)}">${id.toUpperCase()}</span>
+        ${me ? `<span class="cupTag">${bi('Toi', 'You')}</span>` : ''}
+        ${f.pens ? `<small title="${bi('Tirs au but', 'Penalties')}">(${f.pens[i]})</small>` : ''}<b>${f.score?.[i] ?? ''}</b></div>`
+    }
+    const rounds = ROUND_SIZES.map((size, r) => cup.rounds[r] ?? Array.from({ length: size }, () => null))
+    return `<div class="cupTree cupSixteen">${rounds.map((round, r) => `<section><h3>${roundName(r, !english)}</h3>
+      <div class="cupColumn">${round.map(f => `<article class="cupGame${f && f === next ? ' isNext' : ''}">
+        ${side(f, f?.a ?? null, 0)}${side(f, f?.b ?? null, 1)}</article>`).join('')}</div></section>`).join('')}</div>`
+  }
+
+  /** Titulaires en cours : ceux de la coupe, sinon ceux choisis avant le départ ; un suspendu laisse sa place. */
+  private starters() {
+    return startersOf(this.cup, squadOf(this.nation).players.length, this.cup?.lineup ?? this.lineup)
+  }
+
+  /** Effectif de la nation du joueur : un titulaire puis un remplaçant (ou l'inverse) échangent leur place. */
+  private pickPlayer(index: number) {
+    const starters = this.starters(), out = this.cup?.suspended ?? {}
+    if (this.swap < 0 || this.swap === index) {
+      this.swap = this.swap === index ? -1 : index
+      return this.render(`[data-player="${index}"]`)
+    }
+    const a = this.swap, b = index
+    this.swap = -1
+    const ia = starters.indexOf(a), ib = starters.indexOf(b)
+    // Deux titulaires ou deux remplaçants : rien à échanger. Un suspendu ne peut pas entrer.
+    if ((ia < 0) === (ib < 0) || out[ia < 0 ? a : b]) return this.render(`[data-player="${b}"]`)
+    if (ia >= 0) starters[ia] = b
+    else starters[ib] = a
+    if (this.cup) { this.cup.lineup = starters; saveCup(this.cup) } else this.lineup = starters
+    this.render(`[data-player="${b}"]`)
+  }
+
+  private mySquad() {
+    const squad = squadOf(this.nation), starters = this.starters(), out = this.cup?.suspended ?? {}
+    const row = (i: number) => {
+      const p = squad.players[i]
+      return `<li><button data-player="${i}" aria-pressed="${this.swap === i}"><b>${p.number}</b><span>${p.name}</span>${out[i] ?
+        `<em>${bi('Suspendu', 'Suspended')}</em>` : `<small>${roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small>`}</button></li>`
+    }
+    const bench = squad.players.map((_, i) => i).filter(i => !starters.includes(i))
+    return `<p class="mgHint">${bi('Touche un titulaire puis un remplaçant pour les échanger.', 'Tap a starter then a substitute to swap them.')}
+        <button class="mgLooks" data-act="looks">${bi('Apparence', 'Looks')}</button></p>
+      <ol class="mgPlayers mgPick">${starters.map(row).join('')}</ol>
+      <h4>${bi('Remplaçants', 'Substitutes')}</h4><ol class="mgPlayers mgPick">${bench.map(row).join('')}</ol>`
   }
 
   private side() {
@@ -256,7 +321,7 @@ export class MaracanaGroups {
       `<button data-kit="${i}" aria-pressed="${i === this.kit}">${shirt(t)}<span>${i ? bi('Maillot 2', 'Kit 2') : bi('Maillot 1', 'Kit 1')}</span></button>`).join('')
     const lineup = `<div class="mgCard"><h3>${bi('Composition', 'Line-up')}</h3>
       <div class="mgTeam">${flagShield(shown.flag, 'line-' + shown.id)}<b>${nationName(shown)}</b>${shirt(shown.id === mine ? this.home() : squad)}</div>
-      <ol class="mgPlayers">${squad.players.map(p => `<li><b>${p.number}</b><span>${p.name}</span><small>${roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small></li>`).join('')}</ol></div>`
+      ${shown.id === mine ? this.mySquad() : `<ol class="mgPlayers">${squad.players.map(p => `<li><b>${p.number}</b><span>${p.name}</span><small>${roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small></li>`).join('')}</ol>`}</div>`
     const kitCard = `<div class="mgCard"><h3>${bi('Ton maillot', 'Your kit')}</h3><div class="mgKits" role="group" aria-label="${bi('Maillot', 'Kit')}">${kits}</div></div>`
     if (cup && cup.stage === 'done' || cup?.out) {
       const champion = cup.champion
@@ -273,6 +338,7 @@ export class MaracanaGroups {
     const label = next ? stageLabel(next.knockout, next.round) : bi('Journée 1', 'Matchday 1')
     return `${kitCard}${lineup}
       <button class="cupGo" data-act="play"><span class="mgGo">${cup ? bi('Jouer', 'Play') : bi('Lancer la coupe', 'Start the cup')} ${arrow}</span>
-        <small>${label} · ${nationName(this.nation)} – ${name(opponent)}</small></button>`
+        <small>${label} · ${nationName(this.nation)} – ${name(opponent)}</small>
+        ${cup ? `<small class="mgVenue">${venue(cup).name} · ${venue(cup).city}</small>` : ''}</button>`
   }
 }

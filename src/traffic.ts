@@ -16,8 +16,9 @@ import rose from './routes/rose.ts'
 import dakar from './routes/dakar.ts'
 import abidjan from './routes/abidjan.ts'
 import atlas from './routes/atlas.ts'
+import salle from './routes/salle.ts'
 
-const sheets={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln,quartier,rose,dakar,abidjan,atlas}
+const sheets={biyem,douala,dschang,kribi,paris,rio,naples,buenos,london,tokyo,chezln,quartier,rose,dakar,abidjan,atlas,salle}
 type Trip=typeof sheets[StadiumId][number]
 export const gate=160
 export const streetClock=new WeakMap<Match,number>()

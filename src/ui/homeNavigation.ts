@@ -1,4 +1,4 @@
-export const homeItems=['clubs','rules','levels','start','duo','cup','roster','train','guide','sound','fullscreen','dusk'] as const
+export const homeItems=['careerStrip','clubs','rules','levels','start','duo','cup','roster','train','guide','sound','fullscreen','dusk'] as const
 export type HomeItem=typeof homeItems[number]
 type Action={focus:HomeItem}|{row:0|1,delta:number}|{activate:HomeItem}
 

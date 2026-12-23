@@ -127,15 +127,20 @@ export const catalog=[
 
 export type Signature=typeof catalog[number]
 const byPlayer=new Map(catalog.map(skill=>[skill.player,skill]))
+// Les gestes sont rattachés aux joueurs par leur nom d'origine : un nom modifié par le joueur
+// (src/customNames.ts) ne change pas le répertoire, seulement le nom affiché.
+const bornAs=new Map(squads.flatMap(team=>team.players.map(p=>[p,p.name] as const)))
 // team sélectionne le répertoire de gestes et le combo. club identifie
 // le maillot et la palette du match, même si le menu affiche un autre duo.
 // Hériter du geste conserve les textes dynamiques au changement de langue.
 const assignments=new Map(squads.flatMap(team=>{
   const base=techniqueSquads[techniqueClub(team.id)]
   return team.players.map((player,i)=>{
-    const move=byPlayer.get(base.players[i].name)!
+    const move=byPlayer.get(bornAs.get(base.players[i])!)!
+    // Le club d'origine garde la fiche du catalogue ; son nom de joueur suit un éventuel renommage.
+    if(team===base)Object.defineProperty(move,'player',{get:()=>player.name,enumerable:true,configurable:true})
     const skill:Signature=team===base?move:Object.create(move,{
-      player:{value:player.name,enumerable:true},club:{value:team.id,enumerable:true}
+      player:{get:()=>player.name,enumerable:true},club:{value:team.id,enumerable:true}
     })
     return [player,skill] as const
   })
@@ -148,7 +153,7 @@ function guest(id:number){
   if(known)return known
   const team=club(sideOf(id)),slot=team.players.indexOf(player)
   const base=techniqueSquads[(team.id+slot)%techniqueSquads.length]
-  const move=byPlayer.get(base.players[[0,1,3][slot%3]].name)!
+  const move=byPlayer.get(bornAs.get(base.players[[0,1,3][slot%3]])!)!
   const skill:Signature=Object.create(move,{player:{value:player.name,enumerable:true},club:{value:team.id,enumerable:true}})
   guests.set(player,skill)
   return skill

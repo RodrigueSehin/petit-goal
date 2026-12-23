@@ -35,6 +35,14 @@ import { guidePage, devices } from './guide'
 import { buttonIcon, glyph, hints, touchLabels, type Device } from './glyphs'
 import { setupFullscreen } from './fullscreen'
 import { enableAnalytics } from './analytics'
+import { enableMetrics, measure, measureVisit, metricsEnabled, type MetricMode } from './audience.ts'
+import { refreshPresenceText, setPlace, startPresence } from './presence.ts'
+import { CareerDesk } from './career/profile.ts'
+import { loadCareer, recordMatch, saveCareer, type Reward } from './career/store.ts'
+import { localDay, type MatchSummary } from './career/progress.ts'
+import { shareCard, whatsappLink } from './career/resultImage.ts'
+import { reportMatch } from './career/online.ts'
+import { unlockLabel } from './career/unlocks.ts'
 import { SIGNATURES } from './signatures'
 import { roster, playerCard, impact, names as players } from './roster'
 import { stage, reveal, spin } from './loading'
@@ -56,13 +64,19 @@ import { localAsset } from './streams'
 import { Sound } from './sound'
 import { CupDesk,stageName } from './cup/desk'
 import { CompetitionChoice } from './ui/competitions.ts'
+import { applyNames } from './customNames.ts'
+import { applyLooks } from './maracana/looks.ts'
 import { MaracanaMenu } from './maracana/menu.ts'
 import { MaracanaPick } from './maracana/pick.ts'
 import { matchPair } from './maracana/squads.ts'
 import { MaracanaGroups } from './maracana/groups.ts'
 import { WorldVictory } from './maracana/victory.ts'
+import { Bench } from './maracana/bench.ts'
+import { benchInfo, benchMarkup } from './maracana/benchPane.ts'
+import { addGoals } from './maracana/records.ts'
+import { loadPrefs as maracanaPrefs } from './maracana/store.ts'
 import type { WorldCup } from './maracana/competition.ts'
-import { playNations } from './squads.ts'
+import { playNations, member } from './squads.ts'
 import { createGradeBanner } from './ui/gradeBanner.ts'
 import { cupStage,cupStadium,currentGame } from './cup/competition'
 import { Victory } from './cup/victory'
@@ -70,6 +84,36 @@ import { CupIntro } from './cup/intro'
 import './ui/buttons.css'
 
 enableAnalytics(import.meta.env.PROD,location.origin,'__pg' in window)
+enableMetrics(import.meta.env.PROD,location.origin,'__pg' in window)
+measureVisit()
+// Matchs lancés et terminés, pour la mesure anonyme (plan produit, phase 0).
+const started=new WeakMap<Match,MetricMode>(),ended=new WeakSet<Match>()
+// Progression du joueur (plan produit, phase 1) : combos comptés pendant le match, récompense du dernier match.
+const combos=new WeakMap<Match,number>()
+let lastReward:{game:Match,reward:Reward,index:number}|undefined
+const career=new CareerDesk(document.querySelector('#setup .brand'))
+// Compteur de joueurs en ligne sous le profil, sur le site de production seulement.
+startPresence(metricsEnabled(),document.getElementById('careerStrip'))
+/** Résumé du match pour la carrière, vu de l'équipe du joueur (premier camp). */
+function summary(m:Match,mode:MetricMode):MatchSummary{
+  const [a,b]=m.shootout?m.penaltyScore:m.score
+  const name=(side:number)=>club(side).flag?club(side).name:club(side).short
+  return {mode,result:a>b?'win':a<b?'loss':'draw',goals:m.score[0],conceded:m.score[1],
+    assists:m.players.filter(p=>p.team===0).reduce((n,p)=>n+(m.report.assists[p.id]??0),0),combos:combos.get(m)??0,
+    day:localDay(),teams:[name(0),name(1)],penalties:m.shootout?[m.penaltyScore[0],m.penaltyScore[1]]:null}
+}
+function careerBlock(m:Match){
+  if(!lastReward||lastReward.game!==m)return ''
+  const r=lastReward.reward
+  return `<div class="pgCareer"><div><strong>+${r.xp} XP</strong><span>+${r.coins} POTO COINS</span>${r.after>r.before?`<em>${bi('Niveau','Level')} ${r.after} !</em>`:''}</div>
+    <small>${r.parts.map(([label,xp])=>label+' +'+xp).join(' · ')}${r.capped?' · '+bi('plafond du jour atteint','daily cap reached'):''}</small>
+    ${r.completed.map(c=>`<b>✓ ${c.label} · +${c.xp} XP</b>`).join('')}
+    ${r.unlocks.map(id=>`<b class="pgUnlock">🔓 ${bi('Débloqué','Unlocked')} · ${unlockLabel(id)}</b>`).join('')}
+    <p><button id="pgShare">${bi('Partager mon résultat','Share my result')}</button><a href="${whatsappLink(loadCareer().history[lastReward.index]??loadCareer().history[0])}" target="_blank" rel="noopener">WhatsApp</a></p></div>`
+}
+function metricMode():MetricMode{
+  return worldMatch?'worldcup':ticket?'cup':duo.mode?'duo':practice?'training':game.options.rule
+}
 const el=(id:string)=>document.getElementById(id)!
 const set=(id:string,s:string)=>{if(el(id).textContent!==s)el(id).textContent=s}
 // Un seul tirage par chargement, indépendant du terrain choisi pour le match.
@@ -245,9 +289,18 @@ const cup=new CupDesk({
   }
 })
 // Match d'essai de la Coupe du Monde de Maracana, en attendant la compétition à 24 nations.
+// Noms de joueurs choisis par le joueur pour les clubs TCHIN-TCHIN.
+applyNames()
+applyLooks()
 let friendly:EngineRule|undefined,friendlyLevel:MatchOptions['difficulty']=1
 // Match de la Coupe du Monde de Maracana en cours : son résultat est enregistré à la fin.
-let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup}|undefined
+let worldMatch:{rules:MatchRules,recorded:boolean,champion?:WorldCup,bench:Bench,stadium:Match['stadium']['id'],
+  weather?:MatchOptions['weather'],season:MatchOptions['season']}|undefined
+// Échange en cours dans la pause : poste sur le terrain et remplaçant choisis.
+const subPick={slot:-1,index:-1}
+const benchLine=document.createElement('div')
+benchLine.id='benchInfo'
+benchLine.setAttribute('aria-live','polite')
 const gradeBanner=createGradeBanner()
 const maracanaName=()=>'Maracana'
 const competitions=new CompetitionChoice({
@@ -263,9 +316,13 @@ const maracanaPick=new MaracanaPick({
 })
 const maracanaGroups=new MaracanaGroups({
   // Premier match de poule ; la visiteuse passe en tenue de rechange si les maillots se confondent.
-  play(home,away,level,knockout){
-    playNations(matchPair(home,away))
-    worldMatch={rules:matchRules('maracana',{penalties:knockout},knockout),recorded:false}
+  play(home,away,level,knockout,starters,barred,stadium){
+    playNations(matchPair(home,away),[starters,[0,1,2,3,4,5]])
+    // Paramètres de la Coupe du Monde : durée des mi-temps, moment de la journée, météo et saison.
+    const prefs=maracanaPrefs()
+    worldMatch={rules:matchRules('maracana',{seconds:prefs.half*120,halves:true,penalties:knockout},knockout),recorded:false,
+      bench:new Bench(barred),stadium,weather:prefs.weather==='auto'?undefined:prefs.weather,season:prefs.season}
+    cupLight=prefs.light;updateLight()
     friendly='maracana';friendlyLevel=level;openMatch()
   },
   back(running){if(running)maracana.open(friendlyLevel);else maracanaPick.open()},
@@ -412,6 +469,7 @@ window.addEventListener('pointerdown',event=>{
 window.addEventListener('keydown',e=>{
   if(settingsDesk.active)return
   if(cup.active){cup.key(e);return}
+  if(career.active){career.key(e);return}
   if(maracana.active){maracana.key(e);return}
   if(maracanaPick.active){maracanaPick.key(e);return}
   if(maracanaGroups.active){maracanaGroups.key(e);return}
@@ -468,6 +526,20 @@ function selectCard(event:Event){
 }
 rosterPane.addEventListener('focusin',selectCard)
 rosterPane.addEventListener('click',selectCard)
+// Remplacements de la Maracana : un joueur sur le terrain puis un remplaçant, dans un ordre ou l'autre.
+rosterPane.addEventListener('click',e=>{
+  const btn=(e.target as Element).closest<HTMLButtonElement>('[data-sub-field],[data-sub-bench]')
+  if(!btn||!worldMatch)return
+  const {subField,subBench}=btn.dataset
+  if(subField!=null)subPick.slot=subPick.slot===Number(subField)?-1:Number(subField)
+  if(subBench!=null)subPick.index=subPick.index===Number(subBench)?-1:Number(subBench)
+  if(subPick.slot>=0&&subPick.index>=0){
+    worldMatch.bench.substitute(game,0,subPick.slot,subPick.index)
+    subPick.slot=subPick.index=-1
+  }
+  rosterPane.innerHTML=benchMarkup(game,worldMatch.bench,subPick)
+  rosterPane.querySelector<HTMLButtonElement>(subField!=null?`[data-sub-field="${subField}"]`:`[data-sub-bench="${subBench}"]`)?.focus()
+})
 el('drillPicker').addEventListener('focusin',e=>{
   if(state!=='pause'||!practice)return
   const i=buttons().indexOf((e.target as HTMLElement).id)
@@ -496,12 +568,14 @@ function mode(s:typeof state){
   modal.classList.toggle('quiet',preferences.motion)
   if(s==='pause'){
     el('drillPicker').hidden=!practice
-    set('tabPlayers',practice?bi('Exercices','Drills'):bi('Joueurs','Players'))
-    rosterPane.innerHTML=practice?'':pauseMarkup(game,inputType(),duo.secondSeat)
+    set('tabPlayers',practice?bi('Exercices','Drills'):worldMatch?bi('Remplacements','Substitutions'):bi('Joueurs','Players'))
+    subPick.slot=subPick.index=-1
+    rosterPane.innerHTML=practice?'':worldMatch?benchMarkup(game,worldMatch.bench,subPick):pauseMarkup(game,inputType(),duo.secondSeat)
     rosterPane.scrollTop=0
     showPlayers(false)
   }
   state=s;choice=0;modal.hidden=['home','play','lineup'].includes(s)
+  setPlace(s==='home'||s==='guide'?'menu':'match')
   pitchLabel()
   el('lineup').hidden=s!=='lineup'
   document.body.dataset.view=s==='guide'?guideFrom:s
@@ -570,11 +644,13 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   audio.stop();audio.enable(enabled)
   desk.hide();ends.hide();finishAge=localVotes=0
   replay.hidden=true
-  game=new Match({stadium:ticket?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
+  game=new Match({stadium:ticket?.stadium??worldMatch?.stadium??(rematch?game.stadium.id:chooseStadium(selectedStadium())),
     difficulty:ticket?.level??(friendly?friendlyLevel:difficulty as MatchOptions['difficulty']),rule:ticket?.rule??friendly??modes[index][0],
     rules:ticket?.rules??(practiceKicks?undefined:duoRules??(rematch?game.rules:friendly?worldMatch?.rules??matchRules(friendly):formats[modes[index][0]])),
-    cupRound:ticket?.round,control:'team',duo:duo.mode})
+    cupRound:ticket?.round,control:'team',duo:duo.mode,weather:worldMatch?.weather,season:worldMatch?.season})
   if(practiceKicks)game.startShootoutForTesting()
+  started.set(game,metricMode())
+  measure({name:'start',mode:started.get(game)!})
   if(!ticket&&testThrow&&index===PETIT_GOAL)game.startThrowForTesting(testThrow==='face'?-1:1)
   count=practiceKicks?0:3.1
   previous='';mode('play');hud()
@@ -584,7 +660,9 @@ function openMatch(rematch=false,direct=false,duoRules?:MatchRules){
   else spin(()=>(game.maracana?maracanaName():modes[index][1])+'  ·  '+levels()[difficulty],()=>descriptionFor(game.options.rule,game.rules),game.stadium)
 }
 function home(){
+  if(started.has(game)&&!ended.has(game)){ended.add(game);measure({name:'left',mode:started.get(game)!})}
   friendly=undefined
+  if(worldMatch){cupLight=undefined;updateLight()}
   worldMatch=undefined
   playNations(null)
   ;(document.getElementById('gradeBanner') as HTMLElement|null)?.setAttribute('hidden','')
@@ -641,7 +719,7 @@ function panel(s:'guide'|'end'|'pause'){
   el('details').scrollTop=0
   el('details').parentElement!.scrollTop=0
   el('continue').querySelector('span')!.textContent=s==='guide'?(guideFrom==='pause'?bi('Retour à la pause','Back to pause menu'):bi('Retour','Back')):
-    s==='end'?duo.stopped?bi('Terminer','Finish'):bi('Revanche','Rematch'):bi('Reprendre','Resume')
+    s==='end'?duo.stopped?bi('Terminer','Finish'):worldMatch?bi('Suivant','Next'):bi('Revanche','Rematch'):bi('Reprendre','Resume')
   el('retry').hidden=s!=='pause'||!!ticket
   el('matchGuide').hidden=s!=='pause'
   el('leave').hidden=s==='guide'
@@ -931,6 +1009,8 @@ function rematch(seat=1){
 }
 replay.onclick=advanceShow
 const ends=endScreens({
+  career:careerBlock,
+  share:()=>{const data=loadCareer();if(data.history[0])void shareCard(data,data.history[0]).then(done=>{if(done!=='cancel')measure({name:'share'})})},
   rematch:source=>rematch(source&&duo.shared&&localVotes===1?2:1),menu:home,
   change:()=>{homeItem='clubs';home();clubs.open()},skip:advanceShow,
   reorder:(t,a,b)=>duo.rank(game,t,a,b)
@@ -953,6 +1033,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
   light()
   onLanguageChange(()=>{
     fragments.clear();previous=''
+    refreshPresenceText()
     change(0,0);locationLabel();pitchLabel();sound();lens();tactile();light()
     replay.textContent=bi('Ralenti   ››   Passer','Replay   ››   Skip')
     if(ready)play.querySelector('span')!.textContent=bi('Jouer','Play')
@@ -1057,6 +1138,7 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
     input.pick=touched;touched=undefined
     if(settingsDesk.active){settingsDesk.read(input);return}
     if(cup.active){cup.read(input);return}
+    if(career.active){career.read(input);return}
     if(maracana.active){maracana.read(input);return}
     if(maracanaPick.active){maracanaPick.read(input);return}
     if(maracanaGroups.active){maracanaGroups.read(input);return}
@@ -1151,6 +1233,13 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         impact(game)
         audio.update(game,dt,power.value)
         gradeBanner(game,performance.now()/1000)
+        if(game.events.includes('combo')&&game.lastKicker>=0&&game.players[game.lastKicker]?.team===0)combos.set(game,(combos.get(game)??0)+1)
+        if(worldMatch&&game.maracana){
+          worldMatch.bench.update(game,dt)
+          if(!benchLine.isConnected)document.querySelector('.score')?.append(benchLine)
+          const line=benchInfo(game)
+          if(benchLine.textContent!==line)benchLine.textContent=line
+        }else if(benchLine.textContent)benchLine.textContent=''
         const next=practice?.observe(dt)
         if(practice&&next!==undefined){
           const plan=course(practiceClubs![0])
@@ -1158,8 +1247,29 @@ createScene(el('pitch') as HTMLCanvasElement,stage,homeBackdrop).then(async scen
         }
         desk.draw(game)
       }
+      if(game.phase==='end'&&started.has(game)&&!ended.has(game)){
+        ended.add(game)
+        const [a,b]=game.shootout?game.penaltyScore:game.score
+        measure({name:'end',mode:started.get(game)!,result:a>b?'win':a<b?'loss':'draw'})
+        const mode=started.get(game)!
+        // Match à deux sur deux appareils : chacun envoie ce qu'il a vu ; le
+        // classement en ligne ne le compte que si les deux résultats concordent.
+        const ranked=mode==='duo'?duo.ranked:undefined
+        if(ranked)void reportMatch(ranked,[game.score[0],game.score[1]],game.shootout?[game.penaltyScore[0],game.penaltyScore[1]]:null,game.time)
+        if(mode!=='duo'&&mode!=='training'){
+          const data=loadCareer(),reward=recordMatch(data,summary(game,mode))
+          saveCareer(data);career.refresh()
+          lastReward={game,reward,index:0}
+        }
+      }
       if(worldMatch&&game.phase==='end'&&!worldMatch.recorded){
-        const cup=maracanaGroups.complete(game)
+        const cup=maracanaGroups.complete(game,[...worldMatch.bench.sentOff])
+        // Buteurs du match, pour le palmarès des nations.
+        for(const side of [0,1]){
+          const goals:Record<string,number>={}
+          for(let id=side*6;id<side*6+6;id++)if(game.report.goals[id])goals[member(id).name]=(goals[member(id).name]??0)+game.report.goals[id]
+          addGoals(club(side).short.toLowerCase(),goals)
+        }
         worldMatch.recorded=true
         if(cup?.champion&&cup.champion===cup.nation)worldMatch.champion=cup
       }

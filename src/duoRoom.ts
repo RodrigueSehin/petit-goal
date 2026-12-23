@@ -65,6 +65,9 @@ export class Room {
     if(role==='host')this.id=crypto.randomUUID?.()??crypto.getRandomValues(new Uint32Array(4)).join('-')
   }
   get guest(){return this.role==='guest'}
+  /** Séance partagée par l'hôte et manche en cours : identifient un match pour le classement. */
+  get session(){return this.id}
+  get roundNumber(){return this.round}
   get stepIn(){return this.viewer?.approach??0}
   get disconnected(){return this.lostAt!==null}
   attach(pipe:Pipe){

@@ -10,6 +10,7 @@ import { nationById } from './draw.ts'
 import { squadOf } from './squads.ts'
 import { flagUrl } from './flagArt.ts'
 import type { WorldCup } from './competition.ts'
+import { measure } from '../audience.ts'
 import './victory.css'
 
 const trophy = new URL('./trophy.webp', import.meta.url).href
@@ -118,6 +119,7 @@ export class WorldVictory {
 
   /** Photo souvenir : fond de la carte du monde, trophée, nation, score et confettis. */
   private async download() {
+    measure({ name: 'share' })
     const load = (src: string) => new Promise<HTMLImageElement>((ok, fail) => {
       const img = new Image()
       img.onload = () => ok(img)

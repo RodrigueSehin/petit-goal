@@ -61,7 +61,12 @@ export const STADIUMS = [
   {id:'atlas',name:'Parc de l’Atlas',city:'Casablanca',get country(){return bi('Maroc','Morocco')},surface:'Pelouse striée',
    get description(){return bi('Tribunes couvertes et mosaïques vertes.','Covered stands and green mosaics.')},
    home:'Atlas Casablanca',color:'#0e7446',
-   a:.275,b:1.48,rebound:.49,run:1,fence:0,post:'#ffffff',net:'#eaf9ff',soil:'#237047',light:'#fff4de',elevation:52,dusk:.04}
+   a:.275,b:1.48,rebound:.49,run:1,fence:0,post:'#ffffff',net:'#eaf9ff',soil:'#237047',light:'#fff4de',elevation:52,dusk:.04},
+  // Salle couverte de la finale de la Coupe du Monde de Maracana : parquet, tribunes pleines, projecteurs.
+  {id:'salle',name:'Palais du Maracana',city:'Abidjan',get country(){return bi('Côte d’Ivoire','Ivory Coast')},surface:'Parquet',
+   get description(){return bi('Salle couverte, parquet bleu et tribunes pleines pour la finale.','Indoor arena, blue hardwood and packed stands for the final.')},
+   home:'Coupe du Monde de Maracana',color:'#1d4fa0',
+   a:.24,b:1.3,rebound:.58,run:1,fence:0,post:'#ffffff',net:'#f2f6ff',soil:'#13233d',light:'#f3f1ff',elevation:60,dusk:1}
 ] as const satisfies readonly Profile[]
 export type StadiumId=typeof STADIUMS[number]['id']
 export const isStreetPitch=(id:StadiumId)=>id==='quartier'||id==='rose'||id==='dakar'||id==='abidjan'
@@ -78,14 +83,16 @@ const surfaces:Record<Stadium['surface'],string>={
   'Terre ocre':'Ochre clay','Sable tassé':'Packed sand','Terre fauve':'Tawny earth','Pelouse striée':'Striped grass',
   'Latérite et herbe':'Red earth and grass','Terre humide':'Wet dirt','Herbe rase':'Short grass',
   Sable:'Sand',Bitume:'Asphalt',Béton:'Concrete',Pavés:'Cobblestones','Terre sèche':'Dry dirt',
-  'Béton en cage':'Fenced concrete court','Gazon synthétique':'Artificial turf','Terre battue':'Packed red earth'
+  'Béton en cage':'Fenced concrete court','Gazon synthétique':'Artificial turf','Terre battue':'Packed red earth',Parquet:'Hardwood floor'
 }
 export const surfaceLabel=(surface:Stadium['surface'])=>english?surfaces[surface]:surface
 export function stadiumById(id?:string):Stadium {
   return STADIUMS.find(s=>s.id===id)??STADIUMS[0]
 }
+/** La salle est réservée à la finale de la Coupe du Monde : le hasard ne la tire pas. */
+export const OPEN_AIR=STADIUMS.filter(s=>s.id!=='salle')
 export function chooseStadium(id:StadiumId|'random'):StadiumId{
-  return (id==='random'?STADIUMS[Math.floor(Math.random()*STADIUMS.length)]:stadiumById(id)).id
+  return (id==='random'?OPEN_AIR[Math.floor(Math.random()*OPEN_AIR.length)]:stadiumById(id)).id
 }
 
 // Le dessin du sol et la simulation partagent ces ellipses, en mètres sur les deux formats.

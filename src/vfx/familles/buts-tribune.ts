@@ -56,7 +56,9 @@ const table:Record<string,Ambiance>={
   naples:ambiance('fumigènes et drapeaux',5,2,CONFETTI,none,3,.5),
   buenos:ambiance('papelitos',2,14,CONFETTI,three('#ffffff','#9fd4f2','#f5f0dc'),0,.4,{size:.22,lift:1.4}),
   london:ambiance('écharpes et pluie soulevée',5,4,GOUTTE,three('#bfe3f2','#e6eef2','#ff9827'),0,.8,{size:.16}),
-  tokyo:ambiance('bâtons lumineux et pétales',6,5,PETALE,three('#ffb7d9','#fff2f8','#d64996'),0,1.3,{sticks:true,size:.2})
+  tokyo:ambiance('bâtons lumineux et pétales',6,5,PETALE,three('#ffb7d9','#fff2f8','#d64996'),0,1.3,{sticks:true,size:.2}),
+  // Finale de la Coupe du Monde : drapeaux de toutes les nations et confettis tricolores sous les projecteurs.
+  salle:ambiance('drapeaux des nations et confettis de la finale',7,10,CONFETTI,three('#f77f00','#ffffff','#009e60'),0,1.1,{other:ETOILE,size:.2})
 }
 /** Une ambiance par stade, dans l'ordre de STADIUMS. */
 export const AMBIANCES=STADIUMS.map(s=>{

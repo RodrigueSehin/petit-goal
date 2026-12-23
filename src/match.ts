@@ -31,6 +31,10 @@ export type MatchOptions = {
   duo?: 'versus' | 'coop'
   cupRound?: number
   classicPenalties?: boolean // relecture des entrées 0.6.0
+  /** Météo choisie (Maracana) : sans pluie, pluie tout le match, ou tirage selon la saison. */
+  weather?: 'dry' | 'rain'
+  /** Saison (Maracana) : la saison des pluies rend les averses plus fréquentes. */
+  season?: 'dry' | 'wet'
 }
 export type Input = {
   x: number; z: number; pass: boolean; shoot: boolean; sprint: boolean; swap: boolean
@@ -240,6 +244,10 @@ export class Match {
   private availableTrick=[0,0]
   private lastKick = -1
   readonly discipline = new Discipline(12)
+  /** Endurance de chaque corps à la Maracana, de 1 (frais) à 0 (épuisé). Un joueur fatigué court moins vite. */
+  readonly stamina: number[] = Array(12).fill(1)
+  /** Corps revenus en jeu après leur temps hors du terrain pendant le dernier update (remplacement à faire). */
+  readonly rejoined: number[] = []
   get lastCard() { return this.discipline.last }
   // Position du ballon à la dernière frappe : le tir doit partir de l'intérieur des 9 m (Maracana).
   private kickFrom: { x: number; z: number } | null = null
@@ -483,6 +491,7 @@ export class Match {
   // Les impulsions persistent même lorsqu’une image fait moins de 1/120 s.
   update(dt: number, input: Input = defaultInput, second: Input = defaultInput) {
     this.events.length = 0
+    this.rejoined.length = 0
     if (!Number.isFinite(dt) || dt < 0 || this.phase === 'end') return
     for(const [from,to] of [[input,this.pending],[second,this.secondKeys]]){
       if(from.gesture)to.gesture=from.gesture
@@ -2214,6 +2223,12 @@ export class Match {
     const field = this.stadium
     speed *= field.run
     const pace = Math.min(1, norm(p.vx, p.vz) / 5.8)
+    if (this.maracana) {
+      // Course et sprint usent l'endurance, la marche en rend un peu ; à bout, la vitesse baisse d'un cinquième.
+      const use = pace < 0.25 ? -0.0035 : 0.0009 + 0.0022 * pace * pace + (p.sprinting ? 0.0025 : 0)
+      this.stamina[p.id] = clamp(this.stamina[p.id] - use * STEP, 0, 1)
+      speed *= 0.8 + 0.2 * this.stamina[p.id]
+    }
     const intent = norm(p.dx, p.dz)
     const desired = intent * speed
     if (field.id === 'douala' && desired > 0 && !(p.jump && p.dodge)) {
@@ -2514,7 +2529,10 @@ export class Match {
   /** Chronomètre du retrait pendant le jeu et placement des joueurs retirés à la zone de remplacement. */
   private park(paused: boolean) {
     if (!paused && this.phase === 'play') {
-      for (const id of this.discipline.tick(STEP)) this.players[id].recovery = 0.5
+      for (const id of this.discipline.tick(STEP)) {
+        this.players[id].recovery = 0.5
+        this.rejoined.push(id)
+      }
     }
     const rank = [0, 0]
     for (const p of this.players) {

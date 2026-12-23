@@ -1,5 +1,5 @@
 import {kitFor} from './kits.ts'
-import { member, sideOf, onSquads, squads, tone } from './squads.ts'
+import { member, sideOf, onSquads, squads, tone, type Member } from './squads.ts'
 // Portraits de Petit Poto. Les tracés sont dans le repère du visage de face.
 // L’ordre des huit études suit les racines P0 à P7 du modèle Blender.
 const ink='#1a1423', hair='#271f31', sheen='#504158', gloss='#896370'
@@ -343,9 +343,16 @@ const rows=cap+Array.from({length:9},(_,j)=>line(
 const newCuts={cornrows:rows,court:cap,taper:ln,boucles:brice,vanilles:yvan,
   chignon:aicha,afro:loic,tresses:melissa,queue:cap,crête:nono,couettes:grace,
   locks:ln+sideBraid()+group(flip,sideBraid())}
+// Couleur provisoire du bandeau, remplacée après la recoloration du portrait.
+const BAND='#a1b2c3'
 function draw(id:number,keeper=false) {
-  const m=member(id),side=sideOf(id)
-  const shirt=kitFor(id,keeper).shirt
+  return paint(member(id),kitFor(id,keeper).shirt,sideOf(id))
+}
+
+/** Portrait d'un joueur quelconque, de face, dans le maillot donné (aperçu de l'apparence). */
+export const portraitOf=(m:Member,shirt:string)=>paint(m,shirt,0)
+
+function paint(m:Member,shirt:string,side:number) {
   // Lors d’un échange, conserver le même dessin pour les huit de Biyem.
   const source=[0,1,2,6,3,4,5,7].find(i=>squads[sideOf(i)].players[i>=6?3:i%3]===m)
   const base=source!==undefined
@@ -354,7 +361,10 @@ function draw(id:number,keeper=false) {
   const turn=(shapes:string)=>side===0?shapes:group(flip,shapes)
   const back=m.hair==='chignon'?bun:m.hair==='queue'||m.hair==='tresses'?pony:m.hair==='couettes'?doubleBun:''
   const width=base?[1,.97,.99,1.03,.97,.99,1.04,.98][i]:1+m.face.skull*.062
-  const portrait=group(poses[i],group('translate(100 0) scale('+width+' 1) translate(-100 0)',face(i)+features(i)+(base?cuts[i]:newCuts[m.hair])))
+  // Bandeau choisi (Maracana) : posé sur le front, dans le repère du visage pour suivre la pose.
+  const headband=m.accessory==='headband'||m.accessory==='both'?
+    '<path d="M50 72Q100 52 152 72L151 85Q100 65 51 85Z" fill="'+BAND+'" stroke="#1a1020" stroke-width="2.6"/>':''
+  const portrait=group(poses[i],group('translate(100 0) scale('+width+' 1) translate(-100 0)',face(i)+features(i)+(base?cuts[i]:newCuts[m.hair])+headband))
   // Le style sur la racine neutralise les réglages des icônes du jeu.
   // Aucun identifiant ou lien externe lors des insertions multiples.
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%;overflow:hidden;fill:none;stroke:none;stroke-width:0;stroke-linecap:round;stroke-linejoin:round">'+
@@ -362,11 +372,11 @@ function draw(id:number,keeper=false) {
   // Le changement de maillot ne doit pas recolorer le visage d'origine.
   if(base){
     for(const [j,color] of [shirt,tone(shirt,.57),tone(shirt,1.43)].entries())svg=svg.replaceAll(people[i][j+4],color)
-    return svg
+    return svg.replaceAll(BAND,m.band)
   }
   const palette=[m.skin,tone(m.skin,.8),tone(m.skin,.58),tone(m.skin,1.36),shirt,tone(shirt,.57),tone(shirt,1.43)]
   for(const [j,color] of people[i].entries())svg=svg.replaceAll(color,palette[j])
-  return svg.replaceAll(hair,m.dye).replaceAll(sheen,tone(m.dye,1.67))
+  return svg.replaceAll(hair,m.dye).replaceAll(sheen,tone(m.dye,1.67)).replaceAll(BAND,m.band)
 }
 
 export const portraits: string[] = people.map((_,i)=>draw(i))

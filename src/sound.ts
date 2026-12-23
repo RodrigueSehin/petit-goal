@@ -401,10 +401,15 @@ export class Sound {
   }
 
   private whistle(final: boolean) {
+    this.blow(final ? [0, 0.215, 0.63] : [0], delay => !final ? 0.17 : delay>0 ? .315 : .095)
+  }
+
+  /** Coups de sifflet de l'arbitre : un par délai, d'une durée donnée. */
+  private blow(delays: number[], duration: (delay: number) => number) {
     const ctx = this.context!
-    for (const delay of final ? [0, 0.215, 0.63] : [0]) {
+    for (const delay of delays) {
       const start = ctx.currentTime + delay
-      const length = !final ? 0.17 : delay>0 ? .315 : .095
+      const length = duration(delay)
       for (const hz of [2388, 2431, 2945]) {
         const osc = ctx.createOscillator()
         const gain = this.route(osc, -0.10).gain
@@ -625,6 +630,15 @@ export class Sound {
         for (const [hz, gain] of [[491, 0.18], [1230, 0.115], [2070, 0.065]]) {
           this.tone(x, 0, hz, hz * 0.985, gain, 0.64)
         }
+      } else if (event === 'grade') {
+        // Maracana : deux coups secs pour une décision de l'arbitre, la tribune réagit.
+        this.blow([0, .2], () => .11)
+        this.tone(x, .32, 300, 220, .035 * this.mix.crowd, .55)
+      } else if (event === 'refused') {
+        // But refusé : un long coup de sifflet, puis la tribune retombe.
+        this.blow([0], () => .5)
+        this.tone(x, .2, 360, 180, .05 * this.mix.crowd, .8)
+        this.hiss(x, .25, 900, .06 * this.mix.crowd, .7)
       } else if (event === 'goal') {
         this.hiss(x,0,3560,.108,.27)
         this.effort(m,'joy')

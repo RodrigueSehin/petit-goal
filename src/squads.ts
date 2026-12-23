@@ -21,14 +21,37 @@ export function tone(value:string,bias:number){return '#'+channels(value).map(x=
 
 // Le modelé de peau est réchauffé pour la palette du jeu. L'indice de
 // carnation n'intervient pas dans les traits, la carrure ni les aptitudes.
+const variation=(seed:number)=>(k:number)=>Math.sin(seed*4.318+k*2.7+.6)*Math.cos(k+.21*seed)
+const skinOf=(shade:number,seed:number)=>{
+  const vary=variation(seed)
+  return '#'+channels('#'+monk[shade-1]).map((v,i)=>hex(v*([1.02,.848,.752][i]+.05*vary(i))+[13,1,3][i])).join('')
+}
+const faceOf=(seed:number)=>{
+  const vary=variation(seed)
+  return {jaw:vary(1),cheeks:vary(2),nose:vary(3),bridge:vary(4),ears:vary(5),
+    lips:vary(6),mouth:vary(7),skull:vary(8),lid:vary(9),brow:vary(10)}
+}
+export type Accessory='none'|'headband'|'wristbands'|'both'
 function person([name,gender,shade,hair,build,dye]:Entry,team:number,slot:number){
   const seed=team*4+slot
-  const vary=(k:number)=>Math.sin(seed*4.318+k*2.7+.6)*Math.cos(k+.21*seed)
-  const skin=team<2?['#ba603f','#8a4835','#d97e49','#743e30','#a05438','#793f32','#dc8658','#b96742'][seed]:
-    '#'+channels('#'+monk[shade-1]).map((v,i)=>hex(v*([1.02,.848,.752][i]+.05*vary(i))+[13,1,3][i])).join('')
-  const face={jaw:vary(1),cheeks:vary(2),nose:vary(3),bridge:vary(4),ears:vary(5),
-    lips:vary(6),mouth:vary(7),skull:vary(8),lid:vary(9),brow:vary(10)}
-  return {name,gender,number:[9,10,1,7][slot],role:positions[slot],skin,shade,hair,build,dye:'#'+dye,face}
+  const skin=team<2?['#ba603f','#8a4835','#d97e49','#743e30','#a05438','#793f32','#dc8658','#b96742'][seed]:skinOf(shade,seed)
+  return {name,gender,number:[9,10,1,7][slot],role:positions[slot],skin,shade,hair,build,dye:'#'+dye,face:faceOf(seed),
+    accessory:'none' as Accessory,band:'#ffffff'}
+}
+export const CUTS:readonly Cut[]=['taper','court','afro','crête','cornrows','vanilles','locks','boucles','tresses','chignon','couettes','queue']
+/** Apparence choisie par le joueur pour un joueur d'équipe nationale : teint, visage, coiffure, accessoire. */
+export type Look={shade?:number;face?:number;hair?:Cut;dye?:string;accessory?:Accessory;band?:string}
+/** Applique une apparence ; les champs absents reprennent la valeur d'origine du joueur. */
+export function restyle(p:Member,origin:Member,team:number,slot:number,look:Look){
+  const seed=team*4+slot
+  const shade=look.shade&&look.shade>=1&&look.shade<=10?Math.round(look.shade):origin.shade
+  p.shade=shade
+  p.skin=shade===origin.shade?origin.skin:skinOf(shade,seed)
+  p.face=look.face?faceOf(seed+37*look.face):origin.face
+  p.hair=look.hair&&CUTS.includes(look.hair)?look.hair:origin.hair
+  p.dye=look.dye&&/^#[0-9a-f]{6}$/i.test(look.dye)?look.dye:origin.dye
+  p.accessory=look.accessory&&['none','headband','wristbands','both'].includes(look.accessory)?look.accessory:'none'
+  p.band=look.band&&/^#[0-9a-f]{6}$/i.test(look.band)?look.band:'#ffffff'
 }
 export type Member=ReturnType<typeof person>
 export type Club={
@@ -105,16 +128,32 @@ const selected=defaultSquads('timed')
 export const getSquads=():[number,number]=>[...selected]
 // Pendant un match de la Coupe du Monde de Maracana, les deux équipes nationales remplacent les clubs.
 let nations:[Club,Club]|null=null
+/** Joueurs titulaires des deux équipes nationales : indice dans l'effectif pour chacun des six postes. */
+const STARTERS=[0,1,2,3,4,5]
+let lineups:[number[],number[]]=[STARTERS.slice(),STARTERS.slice()]
+let lineupVersion=0
+export const getLineup=(side:number)=>lineups[side].slice()
+/** Change un titulaire (remplacement) : les corps sont repeints et les gestes réattribués. */
+export function setLineup(side:number,slots:number[]){
+  lineups[side]=slots.slice()
+  lineupVersion++
+  for(const listener of listeners)listener()
+}
+/** Change à chaque remplacement, pour repeindre les tenues. */
+export const lineupKey=()=>lineupVersion
 export const club=(side:number)=>nations?nations[side]:squads[selected[side]]
 export const playingNations=()=>!!nations
 export const sideOf=(i:number)=>layout.size>3?(i<layout.size?0:1):i<3||i===6?0:1
 // À six, chaque poste reprend l'un des trois joueurs de champ du club.
 export const member=(id:number)=>{
   const team=club(sideOf(id))
-  return team.players[layout.size>3?(team.players.length>=layout.size?id%layout.size:id%layout.size%3):id<6?id%3:3]
+  if(layout.size>3&&team.players.length>=layout.size)return team.players[nations?lineups[sideOf(id)][id%layout.size]:id%layout.size]
+  return team.players[layout.size>3?id%layout.size%3:id<6?id%3:3]
 }
 const listeners=new Set<()=>void>()
 export function onSquads(change:()=>void){listeners.add(change);return ()=>listeners.delete(change)}
+/** Prévient les écrans qu'un nom de joueur a changé. */
+export function refreshSquads(){for(const listener of listeners)listener()}
 export function setSquads(home:number,away:number){
   if(![home,away].every(i=>Number.isInteger(i)&&squads[i])||home===away)return false
   if(home!==selected[0]||away!==selected[1]){
@@ -124,15 +163,17 @@ export function setSquads(home:number,away:number){
   return true
 }
 /** Met en jeu deux équipes nationales, ou rend la main aux clubs avec null. */
-export function playNations(pair:[Club,Club]|null){
-  if(nations===pair)return
+export function playNations(pair:[Club,Club]|null,starters?:[number[],number[]]){
+  lineups=starters?[starters[0].slice(),starters[1].slice()]:[STARTERS.slice(),STARTERS.slice()]
+  lineupVersion++
+  if(nations===pair&&!starters)return
   nations=pair
   for(const listener of listeners)listener()
 }
 
-const nationRoles=['Pointe','Relais','Appui','Relais','Appui','Pointe'] as const
-const nationNumbers=[9,10,8,7,5,11]
-/** Équipe nationale de six joueurs de champ, sans gardien. */
+const nationRoles=['Pointe','Relais','Appui','Relais','Appui','Pointe','Relais','Appui','Pointe'] as const
+const nationNumbers=[9,10,8,7,5,11,12,14,6]
+/** Équipe nationale : six titulaires de champ, sans gardien, puis les remplaçants. */
 export function nationTeam(id:number,name:string,short:string,flag:[string,string,string],flagCode:string,players:Entry[]):Club{
   const [primary,secondary,accent]=flag
   return {id,name,short,city:name,home:'maracana',primary,secondary,accent,pattern:'galon',flag,flagCode,
@@ -150,3 +191,6 @@ export function paintDraft(sides:[number,number],paint:()=>void){
   try{selected[0]=sides[0];selected[1]=sides[1];paint()}
   finally{selected[0]=old[0];selected[1]=old[1]}
 }
+
+/** Teinte d’échantillon pour une carnation de 1 (claire) à 10 (foncée). */
+export const skinSwatch=(shade:number)=>skinOf(shade,0)

@@ -25,6 +25,10 @@ export interface WorldCup {
   champion: string | null
   /** La nation du joueur est éliminée : le reste est simulé d'un coup. */
   out: boolean
+  /** Titulaires choisis (indices dans l'effectif de la nation). */
+  lineup?: number[]
+  /** Joueurs suspendus : nombre de matchs restant à purger. */
+  suspended?: Record<string, number>
 }
 
 const PAIRS = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]
@@ -164,9 +168,14 @@ function advance(cup: WorldCup, rand: () => number) {
  * Enregistre le match du joueur (score vu de sa nation), simule les autres matchs du tour et passe
  * au tour suivant. Si la nation est éliminée, la suite de la compétition est simulée jusqu'au bout.
  */
-export function record(cup: WorldCup, mine: [number, number], pens: [number, number] | null, rand: () => number = Math.random) {
+export function record(cup: WorldCup, mine: [number, number], pens: [number, number] | null, rand: () => number = Math.random, sentOff: number[] = []) {
   const next = nextMatch(cup)
   if (!next) return cup
+  // Une exclusion vaut un match de suspension ; le match joué en purge un.
+  const suspended: Record<string, number> = {}
+  for (const [i, n] of Object.entries(cup.suspended ?? {})) if (n > 1) suspended[i] = n - 1
+  for (const i of sentOff) suspended[i] = 1
+  cup.suspended = suspended
   const f = next.fixture, home = f.a === cup.nation
   f.score = home ? mine : [mine[1], mine[0]]
   f.pens = pens ? (home ? pens : [pens[1], pens[0]]) : null
@@ -174,6 +183,29 @@ export function record(cup: WorldCup, mine: [number, number], pens: [number, num
   advance(cup, rand)
   while (cup.out && cup.stage !== 'done') advance(cup, rand)
   return cup
+}
+
+/** Titulaires du prochain match : un suspendu cède sa place au remplaçant disponible suivant. */
+export function startersOf(cup: WorldCup | null, size: number, lineup: number[] = cup?.lineup ?? [0, 1, 2, 3, 4, 5]) {
+  const out = new Set(Object.keys(cup?.suspended ?? {}).map(Number))
+  const starters = lineup.slice(0, 6)
+  const spare = Array.from({ length: size }, (_, i) => i).filter(i => !starters.includes(i) && !out.has(i))
+  return starters.map(i => out.has(i) ? spare.shift() ?? i : i)
+}
+
+/**
+ * Terrain du prochain match : chaque coupe tire son ordre de terrains (jamais deux fois de suite le
+ * même), et la finale se joue toujours dans la salle `final`.
+ */
+export function venueOf(cup: WorldCup, ids: readonly string[], final: string) {
+  const next = nextMatch(cup)
+  const index = !next ? 0 : next.knockout ? 3 + next.round : next.round
+  if (next?.knockout && next.round === ROUND_SIZES.length - 1) return final
+  let seed = 0
+  for (const c of cup.groups.flat().join('')) seed = (seed * 31 + c.charCodeAt(0)) >>> 0
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296)
+  const order = ids.filter(id => id !== final).map(id => ({ id, k: rand() })).sort((a, b) => a.k - b.k).map(v => v.id)
+  return order[index % order.length]
 }
 
 export const roundName = (r: number, fr: boolean) =>

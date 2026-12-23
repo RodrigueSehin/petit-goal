@@ -33,7 +33,8 @@ export function placeLayers({g,wind,lit,id,X,Z,random,motion}:Layers){
     chezln:[9,.54,.77,0x90c750],
     biyem:[8,.52,.73,0x8ac254],douala:[9,.67,.63,0x52a058],dschang:[11,.23,.89,0xb2bc53],
     kribi:[8,.64,.82,0x519352],paris:[12,.32,.92,0x85967b],rio:[6,.58,.52,0xadad43],
-    naples:[10,.61,.72,0x76a148],buenos:[9,.29,.84,0xc7bd5a],london:[8,.53,.64,0x66996a],tokyo:[6,.39,.82,0x57ae96]
+    naples:[10,.61,.72,0x76a148],buenos:[9,.29,.84,0xc7bd5a],london:[8,.53,.64,0x66996a],tokyo:[6,.39,.82,0x57ae96],
+    salle:[8,.5,.7,0x2a4f8a]
   }[id]
   function plant(x:number,y:number,z:number,h:number){
     const phase=random()*6.28

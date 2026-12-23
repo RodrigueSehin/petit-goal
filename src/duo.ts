@@ -10,7 +10,7 @@ import {orderChange} from './shootout/link'
 import type { Match, Side } from './match'
 import { DirectLink, type Route } from './duoLink'
 import { RelayLink } from './relayLink.ts'
-import { findOpponent } from './online.ts'
+import { enterSalon, findOpponent, openSalon, readSalon, salonURL } from './online.ts'
 import { InvitationSession, InvitationError, blocked, codeFormat, failure, inviteURL, needInternet, readInvite, unavailable, unknownCode } from './invitation'
 import { squads } from './squads'
 import { badge } from './badges'
@@ -18,6 +18,8 @@ import { Room } from './duoRoom'
 import { mountDuoHome } from './ui/duoHome'
 import { WarmupBar } from './ui/warmupBar'
 import type { Setup } from './duoProtocol'
+import type { Ranked } from './career/online'
+import { measure } from './audience'
 
 type Hooks={
   choices:()=>Pick<Setup,'rule'|'rules'|'level'|'fixture'>
@@ -36,6 +38,8 @@ const twoPlayers=()=>bi('Deux joueurs','Two players')
 const versus=()=>bi('Face à face','Head-to-head')
 const createGame=()=>bi('Créer une partie','Create game')
 const joinGame=()=>bi('Rejoindre','Join')
+const salonTitle=()=>bi('Salon privé','Private room')
+const salonJoin=()=>bi('Rejoindre un salon','Join a room')
 const wifiHint=()=>bi('Ouvrez le jeu sur les deux appareils, sur le même Wi-Fi.','Open the game on both devices using the same Wi-Fi network.')
 const searching=()=>bi('Recherche sur ton Wi-Fi…','Searching your Wi-Fi network…')
 const onlineHint=()=>bi('Échauffe-toi avec ton équipe pendant la recherche.','Warm up with your team while we find an opponent.')
@@ -68,6 +72,11 @@ const menu=`
   <section id="duoNet" hidden>
     <p id="duoNetHint"></p>
     <button id="duoFind" class="duoLaunch"></button>
+    <div class="duoSalon">
+      <p id="duoSalonHint"></p>
+      <button id="duoSalonNew"></button>
+      <button id="duoSalonJoin"></button>
+    </div>
   </section>
 </div>
 <section id="duoCodes" hidden>
@@ -75,6 +84,7 @@ const menu=`
     <strong id="duoCode"></strong>
     <canvas id="duoQR"></canvas>
     <p id="duoExplain"></p>
+    <a id="duoWhatsApp" target="_blank" rel="noopener"></a>
   </div>
   <form id="duoEnter" hidden>
     <p id="duoNearby"></p>
@@ -121,6 +131,8 @@ export class Duo {
   private disconnected=false
   private captions=new WeakMap<Element,Caption>()
   private playing?:{game:Match,names:string[]}
+  // Le formulaire de code sert au Wi-Fi et aux salons privés.
+  private salonForm=false
   constructor(main:Controls,hooks:Hooks){
     this.main=main;this.hooks=hooks
     const button=document.createElement('button')
@@ -159,6 +171,8 @@ export class Duo {
     el('duoWifi').onclick=()=>this.tabs('wifi')
     el('duoOnline').onclick=()=>this.tabs('online')
     el('duoFind').onclick=()=>this.online()
+    el('duoSalonNew').onclick=()=>this.salon()
+    el('duoSalonJoin').onclick=()=>this.salonEntry()
     el('duoGo').onclick=()=>this.chooseLocal()
     el('duoOffer').onclick=()=>this.connect('host')
     el('duoJoin').onclick=()=>this.discover()
@@ -167,7 +181,8 @@ export class Duo {
     el('duoEnter').onsubmit=e=>{
       e.preventDefault()
       if(!codeFormat.test(field.value)){this.message(()=>unknownCode);return}
-      this.connect('guest',field.value)
+      if(this.salonForm)this.enter(field.value)
+      else this.connect('guest',field.value)
     }
     el('duoScan').onclick=()=>this.scan()
     el('duoScan').hidden=!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia
@@ -195,6 +210,9 @@ export class Duo {
     el('duoWifi').querySelector('span')!.textContent=bi('Même Wi-Fi','Same Wi-Fi')
     el('duoOnline').querySelector('span')!.textContent=bi('En ligne','Online')
     el('duoFind').textContent=bi('Trouver un adversaire','Find an opponent')
+    el('duoSalonHint').textContent=bi('Ou joue avec un ami, où qu’il soit : ouvre un salon privé et envoie-lui le code. Vous pouvez enchaîner les matchs pendant trois heures.','Or play a friend anywhere: open a private room and send them the code. Play as many matches as you like for three hours.')
+    el('duoSalonNew').textContent=bi('Ouvrir un salon privé','Open a private room')
+    el('duoSalonJoin').textContent=bi('Rejoindre un salon','Join a room')
     const choose=bi('Choisir les équipes et le terrain','Choose teams and pitch')
     el('duoGo').setAttribute('aria-label',choose)
     el('duoGo').textContent=choose+' \u00a0 →'
@@ -231,6 +249,12 @@ export class Duo {
     const aim=this.local&&this.primarySeat&&this.keys?this.keys:input
     return game.passPreview(aim.x,aim.z,this.secondSeat)
   }
+  /** Match en face à face sur deux appareils : de quoi envoyer le résultat au classement en ligne. */
+  get ranked():Ranked|undefined{
+    const room=this.room,setup=this.active
+    if(!room||this.local||!setup||setup.mode!=='versus'||!room.session)return undefined
+    return {session:room.session,round:room.roundNumber,side:this.secondSeat?1:0,rule:setup.rule,ground:setup.fixture.ground,clubs:[setup.fixture.home,setup.fixture.away]}
+  }
   get charge(){return this.power.value}
   get stopped(){return this.disconnected}
   get stepIn(){return this.guest?this.room!.stepIn:undefined}
@@ -239,6 +263,14 @@ export class Duo {
     return {...this.hooks.choices(),mode:'versus',flipped:false}
   }
   afterLoad(){
+    const salon=readSalon(location.href)
+    if(salon){
+      history.replaceState(null,'',location.pathname)
+      this.open(true)
+      this.tabs('online')
+      this.enter(salon)
+      return
+    }
     const code=readInvite(location.href)
     if(!code)return
     history.replaceState(null,'',location.pathname)
@@ -291,7 +323,7 @@ export class Duo {
     const online=navigator.onLine&&location.protocol!=='file:'&&!('__pg' in window)
     el('duoHint').textContent=online?wifiHint():needInternet
     el('duoNetHint').textContent=online?onlineHint():needInternet
-    for(const id of ['duoOffer','duoJoin','duoFind'])(el(id) as HTMLButtonElement).disabled=!online
+    for(const id of ['duoOffer','duoJoin','duoFind','duoSalonNew','duoSalonJoin'])(el(id) as HTMLButtonElement).disabled=!online
     el('duoLocal').setAttribute('aria-pressed',String(way==='local'))
     el('duoWifi').setAttribute('aria-pressed',String(way==='wifi'))
     el('duoOnline').setAttribute('aria-pressed',String(way==='online'))
@@ -365,6 +397,9 @@ export class Duo {
   }
   private discover(){
     const session=this.panel(joinGame)
+    this.salonForm=false
+    el('duoEnter').classList.remove('salon')
+    this.caption(el('duoEnter').querySelector('label')!,()=>bi('Code de la partie','Game code'))
     el('duoEnter').hidden=false
     ;(el('duoText') as HTMLInputElement).value=''
     el('duoRooms').replaceChildren()
@@ -458,6 +493,11 @@ export class Duo {
         await QR.toCanvas(el('duoQR') as HTMLCanvasElement,inviteURL(code),{width:360,margin:4})
         if(session.closed)return
         el('duoCode').textContent=code
+        // Lien d'invitation à envoyer sur WhatsApp : il ouvre directement la partie
+        // (l'invitation reste limitée au même Wi-Fi, comme le code).
+        const wa=el('duoWhatsApp') as HTMLAnchorElement
+        wa.textContent=bi('Envoyer sur WhatsApp','Send on WhatsApp')
+        wa.href='https://wa.me/?text='+encodeURIComponent(bi('On joue à Petit Poto ? Rejoins ma partie (même Wi-Fi, 2 min) : ','Up for Petit Poto? Join my game (same Wi-Fi, 2 min): ')+inviteURL(code))
         const name=squads[setup.fixture.home].players[0].name
         this.caption(el('duoExplain'),()=>gameOf(name)+' · '+
           bi('Sur l’autre appareil, touche Rejoindre ou scanne ce QR. Invitation valable 2 min.','On the other device, tap Join or scan this QR code. The invitation expires in 2 minutes.'))
@@ -523,6 +563,75 @@ export class Duo {
       const room=this.room=this.newRoom(found.role,found.role==='host'?setup:undefined,'online')
       room.attach(new RelayLink(found.relay,room.receive))
       this.timer=window.setTimeout(()=>failed(()=>bi('Ton adversaire ne répond pas.','Your opponent isn’t responding.')),15000)
+    }catch(e){
+      if(!session.closed)failed(()=>failure(e))
+    }
+  }
+  // Salon privé : le code passe par /api/quick, le match par le relais, comme
+  // « Trouver un adversaire », mais entre amis et sans limite de réseau.
+  private async salon(){
+    const session=this.panel(salonTitle)
+    const failed=(msg:Caption)=>{
+      if(this.session!==session)return
+      this.resetPanel('online')
+      this.message(msg)
+    }
+    if(!navigator.onLine){failed(()=>needInternet);return}
+    if(!window.WebSocket){failed(()=>bi('Ouvre le site du jeu dans un navigateur à jour.','Open the game website in an up-to-date browser.'));return}
+    this.message(()=>bi('Ouverture du salon…','Opening the room…'))
+    const setup=this.settings()
+    try{
+      const salon=await openSalon(setup.rule,session.signal)
+      if(session.closed)return
+      await QR.toCanvas(el('duoQR') as HTMLCanvasElement,salonURL(salon.code),{width:360,margin:4})
+      if(session.closed)return
+      el('duoCode').textContent=salon.code
+      const wa=el('duoWhatsApp') as HTMLAnchorElement
+      wa.textContent=bi('Envoyer sur WhatsApp','Send on WhatsApp')
+      wa.href='https://wa.me/?text='+encodeURIComponent(bi('On joue à Petit Poto ? Rejoins mon salon (code ','Up for Petit Poto? Join my room (code ')+salon.code+') : '+salonURL(salon.code))
+      this.caption(el('duoExplain'),()=>bi('Envoie ce code à ton ami, même sur un autre réseau. Il touche En ligne, puis Rejoindre un salon. Le salon reste ouvert trois heures.','Send this code to your friend, even on another network. They tap Online, then Join a room. The room stays open for three hours.'))
+      el('duoInvite').hidden=false
+      measure({name:'invite'})
+      this.message(()=>bi('En attente de ton ami…','Waiting for your friend…'))
+      const room=this.room=this.newRoom('host',setup,'online')
+      room.attach(new RelayLink(salon.relay,room.receive))
+    }catch(e){
+      if(!session.closed)failed(()=>failure(e))
+    }
+  }
+  private salonEntry(){
+    this.panel(salonJoin)
+    this.salonForm=true
+    el('duoEnter').classList.add('salon')
+    this.caption(el('duoEnter').querySelector('label')!,()=>bi('Code du salon','Room code'))
+    el('duoEnter').hidden=false
+    ;(el('duoText') as HTMLInputElement).value=''
+    el('duoText').focus()
+  }
+  private async enter(code:string){
+    const session=this.panel(salonJoin)
+    this.salonForm=true
+    el('duoEnter').classList.add('salon')
+    const failed=(msg:Caption)=>{
+      if(this.session!==session)return
+      this.room?.close()
+      this.room=undefined
+      this.salonEntry()
+      this.message(msg)
+    }
+    if(!navigator.onLine){failed(()=>needInternet);return}
+    if(!window.WebSocket){failed(()=>bi('Ouvre le site du jeu dans un navigateur à jour.','Open the game website in an up-to-date browser.'));return}
+    this.message(()=>bi('Connexion au salon…','Joining the room…'))
+    try{
+      const salon=await enterSalon(code,session.signal)
+      if(session.closed)return
+      if(!salon){failed(()=>bi('Salon introuvable ou fermé. Vérifie le code avec ton ami.','Room not found or closed. Check the code with your friend.'));return}
+      // Le créateur qui revient reprend sa place d'hôte avec la règle du salon.
+      const setup=salon.role==='host'?{...this.settings(),rule:salon.rule}:undefined
+      const room=this.room=this.newRoom(salon.role,setup,'online')
+      room.attach(new RelayLink(salon.relay,room.receive))
+      if(salon.role==='guest')this.timer=window.setTimeout(()=>failed(()=>bi('Ton ami n’est pas dans le salon pour le moment.','Your friend isn’t in the room right now.')),20000)
+      else this.message(()=>bi('En attente de ton ami…','Waiting for your friend…'))
     }catch(e){
       if(!session.closed)failed(()=>failure(e))
     }

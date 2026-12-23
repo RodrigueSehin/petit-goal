@@ -1,3 +1,4 @@
+import {measure} from './audience.ts'
 import { bi, onLanguageChange } from './i18n.ts'
 
 export const codeFormat=/^[A-HJ-NP-Z2-9]{6}$/
@@ -66,6 +67,7 @@ export class InvitationSession {
     const {code,key}=await this.request('create',{sdp,club,mode})
     if(!code||!codeFormat.test(code)||!key)throw new InvitationError(()=>unavailable)
     this.host={code,key}
+    measure({name:'invite'})
     return code
   }
   async answer(){

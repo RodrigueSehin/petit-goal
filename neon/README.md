@@ -1,20 +1,21 @@
 # Petit Poto sur Neon
 
-Ce dossier prépare tout ce que [Neon](https://neon.com/) (Postgres serverless) peut apporter à Petit Poto. **Rien n’est branché au jeu** : aucun fichier du jeu n’importe ce dossier, et Vercel ne publie comme fonctions que le dossier `api/` de la racine. Les invitations « Sur le même Wi-Fi » passent toujours par [api/duo.js](../api/duo.js) et Upstash.
+Ce dossier rassemble tout ce que [Neon](https://neon.com/) (Postgres serverless) apporte à Petit Poto. **Trois routes sont branchées** depuis la phase 2 du plan produit : `/api/players`, `/api/matches` et `/api/leaderboard` (fichiers de [api/](../api/) à la racine, qui importent `neon/lib`). Les autres (invitations, joueurs en ligne, partie rapide) restent en réserve : les invitations « Sur le même Wi-Fi » passent toujours par [api/duo.js](../api/duo.js) et Upstash.
 
 ## Ce qui est prêt
 
 | Partie | Fichiers | Ce que ça fait |
 | --- | --- | --- |
 | Schéma | [migrations/0001_init.sql](migrations/0001_init.sql) | Six tables et une vue : invitations, limites de débit, joueurs en ligne, file de partie rapide, profils, matchs. |
+| Quartiers | [migrations/0002_quartiers.sql](migrations/0002_quartiers.sql) | Quartier du joueur (gardé avec chaque match), codes de transfert, vue `counted_sides` (trois matchs au plus par jour contre le même adversaire), bornes élargies à 16 clubs et 17 terrains. |
 | Invitations Wi-Fi | [lib/store.mjs](lib/store.mjs), [api/duo.js](api/duo.js) | Le même service qu’aujourd’hui, mais sur Neon au lieu d’Upstash. Il réutilise tel quel [server/invitations.mjs](../server/invitations.mjs). |
 | Joueurs en ligne | [lib/presence.mjs](lib/presence.mjs), [api/presence.js](api/presence.js) | Compte les onglets ouverts dans les 45 dernières secondes, et combien sont en match ou dans la file. |
 | Partie rapide | [lib/quick.mjs](lib/quick.mjs), [api/quick.js](api/quick.js) | Met en relation avec la première personne en attente, sur tout le site ou sur le même réseau. Deux personnes ne prennent jamais le même adversaire. |
-| Profils | [lib/players.mjs](lib/players.mjs), [api/players.js](api/players.js) | Un pseudo sans compte ni e-mail. Le navigateur garde une clé secrète, la base n’en garde que l’empreinte. |
+| Profils | [lib/players.mjs](lib/players.mjs), [api/players.js](api/players.js) | Un pseudo sans compte ni e-mail, gros mots refusés. Le navigateur garde une clé secrète, la base n’en garde que l’empreinte. Un code de transfert (huit caractères, dix minutes, une fois) déplace le profil sur un autre appareil. |
 | Matchs et historique | [lib/matches.mjs](lib/matches.mjs), [api/matches.js](api/matches.js) | Chaque appareil envoie le résultat. Le match compte seulement si les deux résultats concordent. |
-| Classements | [lib/leaderboard.mjs](lib/leaderboard.mjs), [api/leaderboard.js](api/leaderboard.js) | Classement des joueurs et des 11 clubs, sur la semaine, le mois ou depuis le début. 3 points la victoire, 1 le nul. Les tirs au but départagent un nul. |
+| Classements | [lib/leaderboard.mjs](lib/leaderboard.mjs), [api/leaderboard.js](api/leaderboard.js) | Joueurs, quartiers et clubs, sur la semaine, le mois ou depuis le début. 3 points la victoire, 1 le nul. Les tirs au but départagent un nul. Joueurs et quartiers ne comptent que les matchs entre deux profils, trois au plus par jour contre le même adversaire. |
 | Nettoyage | [lib/cleanup.mjs](lib/cleanup.mjs) | Neon ne fait pas expirer les lignes seul. Une requête sur 40 efface les invitations, tickets et présences périmés. |
-| Tests | [tests/](tests/) | 11 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
+| Tests | [tests/](tests/) | 14 tests sur un vrai Postgres en mémoire (PGlite), sans base Neon. |
 
 ## Ce que Neon ne fait pas ici
 
@@ -23,13 +24,13 @@ Le match lui-même ne passe jamais par Neon. Aujourd’hui, l’hôte envoie 20 
 ## Créer la base
 
 1. Dans Vercel, projet Petit Poto → **Storage** → **Neon** → formule **Free**, région la plus proche des joueurs (Francfort pour l’Afrique centrale et l’Europe). Relier la base au projet. Vercel ajoute `DATABASE_URL`.
-2. Dans la console Neon, ouvrir **SQL Editor**, coller tout le fichier [migrations/0001_init.sql](migrations/0001_init.sql) et l’exécuter. Variante en terminal : `cd neon && npm install && DATABASE_URL=… npm run migrate`.
+2. Dans la console Neon, ouvrir **SQL Editor**, coller le fichier [migrations/0001_init.sql](migrations/0001_init.sql) et l’exécuter, puis [migrations/0002_quartiers.sql](migrations/0002_quartiers.sql). Variante en terminal : `cd neon && npm install && DATABASE_URL=… npm run migrate`.
 3. Dans Vercel → **Settings → Environment Variables**, ajouter `PETIT_GOAL_SECRET` : une longue chaîne aléatoire (`openssl rand -base64 32`). Elle signe les empreintes de réseau, de clés et d’onglets. Ne jamais la préfixer par `VITE_`.
 4. Seulement pour la partie rapide par relais : ajouter `RELAY_SECRET`, la même valeur que dans Cloudflare (voir [relay/README.md](../relay/README.md)).
 
 ## Brancher plus tard
 
-Côté serveur, pour chaque fonction voulue :
+Déjà fait pour les profils, les matchs et les classements (onglet **En ligne** du profil, envoi des matchs à deux depuis [src/career/online.ts](../src/career/online.ts)). Pour les autres routes, côté serveur :
 
 1. Copier le fichier de [neon/api](api/) dans `api/` à la racine. Les chemins d’import sont déjà écrits pour cet emplacement.
 2. Ajouter `"@neondatabase/serverless": "^1.2.2"` aux dépendances du `package.json` racine.

@@ -78,6 +78,8 @@ export const CHANTS:Record<StadiumId,Chant>={
   }),
   dakar:{...neutral,locale:'fr-SN',traffic:.49,wind:489,chime:421},
   atlas:{...neutral,locale:'fr-MA',traffic:.3,wind:312,chime:447},
+  // Salle couverte : ni circulation ni vent, le public résonne sous le toit.
+  salle:{...neutral,locale:'fr-CI',traffic:0,wind:180,chime:392},
   paris:{locale:'fr-FR',wind:262,traffic:.61,chime:370,lines:{
     chance:['Allez !','Vas-y !','Poussez !'],
     score:['Buuut !','Ouiii !','Paris, Paris !'],

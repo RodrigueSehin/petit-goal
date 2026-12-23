@@ -35,6 +35,37 @@ export function paintCourt(c:CanvasRenderingContext2D,pitch:Pitch,stadium:Stadiu
       c.fillStyle='#ffdfdb4f';c.fillRect(x,z,.54,.022)
       c.fillStyle='#332739aa';c.fillRect(x+.55,z,.025,.33)
     }
+  }else if(id==='salle'){
+    // Parquet bleu de la salle : lames décalées, veinage clair, zones de 6 m peintes en orange.
+    c.fillStyle='#173f86';c.fillRect(-X-12,-Z-12,2*X+24,2*Z+24)
+    c.fillStyle='#1d4fa0';c.fillRect(-X,-Z,2*X,2*Z)
+    for(let row=0;row*.24<2*Z;row++){
+      const z=-Z+row*.24,shift=(row*1.37)%2.4
+      for(let x=-X-shift;x<X;x+=2.4){
+        c.fillStyle=['#1d4fa0','#2156ab','#1a4996','#2359b0'][Math.floor(rand()*4)]
+        c.fillRect(Math.max(-X,x),z,Math.min(2.38,X-x),.228)
+      }
+    }
+    for(let i=0;i<500;i++){
+      const x=(rand()-.5)*2*X,z=(rand()-.5)*2*Z
+      line([x,z,x+.5+rand(),z+.01],'#ffffff0d',.03)
+    }
+    if(pitch===MARACANA_PITCH){
+      const post=pitch.goalHalfWidth
+      for(const s of [-1,1]){
+        c.beginPath()
+        for(let i=0;i<=32;i++){
+          const t=Math.PI/2*i/32
+          c.lineTo(s*(X-6*Math.sin(t)),post+6*Math.cos(t))
+        }
+        for(let i=32;i>=0;i--){
+          const t=Math.PI/2*i/32
+          c.lineTo(s*(X-6*Math.sin(t)),-(post+6*Math.cos(t)))
+        }
+        c.closePath();c.fillStyle='#f07a14';c.fill()
+      }
+      oval(0,0,3,3,'#13366f')
+    }
   }else if(id==='tokyo'||id==='paris'||id==='rio'||id==='london'){
     const blue=id==='tokyo',rio=id==='rio'
     c.fillStyle=blue?'#087763':rio?'#78a696':id==='london'?'#566b75':'#70787b';c.fillRect(-X,-Z,X*2,Z*2)

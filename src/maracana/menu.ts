@@ -8,7 +8,13 @@ import { rules } from './rules.ts'
 import { flagUrl } from './flagArt.ts'
 import { groupLetter, nationById } from './draw.ts'
 import { loadCup, roundName, standings, type Fixture, type WorldCup } from './competition.ts'
-import { loadRecords } from './records.ts'
+import { loadRecords, topScorers } from './records.ts'
+import { HALVES, loadPrefs, savePrefs, type MaracanaPrefs } from './store.ts'
+import { LookEditor } from './lookEditor.ts'
+import { squadOf } from './squads.ts'
+import { strength, qualifiers as qualified } from './competition.ts'
+import { roleLabel } from '../squads.ts'
+import { flagShield } from './flagArt.ts'
 import './menu.css'
 
 const crest = new URL('./crest.webp', import.meta.url).href
@@ -42,6 +48,9 @@ const swatch = (nation: Nation) => `<img class="mSwatch" src="${flagUrl(nation.f
 export class MaracanaMenu {
   private root = document.createElement('dialog')
   private page: Page = 'home'
+  /** Nation ouverte dans l'écran des équipes (identifiant), ou null pour la grille. */
+  private nation: string | null = null
+  private looks = new LookEditor()
   private level: Level = 1
   private opener = 'play'
   private hooks: Hooks
@@ -63,7 +72,7 @@ export class MaracanaMenu {
   get active() { return this.root.open }
 
   open(level: number) {
-    this.level = Math.max(0, Math.min(2, level)) as Level
+    this.level = loadPrefs().level ?? (Math.max(0, Math.min(2, level)) as Level)
     this.page = 'home'
     this.opener = 'play'
     this.hooks.reset()
@@ -78,18 +87,21 @@ export class MaracanaMenu {
   }
 
   private back() {
+    if (this.page === 'teams' && this.nation) { this.nation = null; return this.render() }
     if (this.page === 'home') return this.close()
     this.page = 'home'
     this.render()
   }
 
   read(input: ControlsState) {
+    if (this.looks.active) return
     if (input.back || input.pause) this.back()
     else if (input.navX || input.navY) moveFocus(this.root, input.navX, input.navY)
     else if (input.confirm && document.activeElement instanceof HTMLButtonElement && this.root.contains(document.activeElement)) document.activeElement.click()
   }
 
   key(e: KeyboardEvent) {
+    if (this.looks.active) return
     if (e.key.startsWith('Arrow')) {
       e.preventDefault()
       moveFocus(this.root, Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'), Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))
@@ -97,13 +109,24 @@ export class MaracanaMenu {
   }
 
   private action(btn: HTMLButtonElement) {
-    const { act, level } = btn.dataset
-    if (level != null) {
-      this.level = Number(level) as Level
-      this.page = 'home'
-      this.opener = 'play'
-      return this.render()
+    const { act, level, nation } = btn.dataset
+    if (nation != null) {
+      this.nation = nation || null
+      this.render()
+      const target = this.nation ? '[data-nation=""]' : `[data-nation="${nation}"]`
+      this.root.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
+      return
     }
+    const setting = btn.dataset.setting as keyof MaracanaPrefs | undefined
+    if (level != null || setting) {
+      // Paramètres des matchs : chaque choix est gardé et la page reste ouverte.
+      if (level != null) { this.level = Number(level) as Level; savePrefs({ level: this.level }) }
+      else savePrefs({ [setting!]: setting === 'half' ? Number(btn.dataset.value) : btn.dataset.value })
+      this.render()
+      this.root.querySelector<HTMLButtonElement>(level != null ? `[data-level="${level}"]` : `[data-setting="${setting}"][data-value="${btn.dataset.value}"]`)?.focus({ preventScroll: true })
+      return
+    }
+    if (act === 'looks') return this.looks.open(loadPrefs().nation, () => this.root.querySelector<HTMLButtonElement>('[data-act="looks"]')?.focus())
     if (act === 'play') {
       this.close()
       this.hooks.play(this.level)
@@ -126,7 +149,7 @@ export class MaracanaMenu {
           <img class="mLogo" src="${logo}" alt="Petit Poto">
           <span class="mSpacer"></span>
           <button class="mRound" data-act="records" aria-label="${bi('Palmarès', 'Roll of honour')}">${icon.standings}</button>
-          <button class="mRound" data-act="level" aria-label="${bi('Niveau', 'Level')} · ${levelName(this.level)}">${icon.rules}</button>
+          <button class="mRound" data-act="level" aria-label="${bi('Paramètres', 'Settings')}">${icon.rules}</button>
         </div>
         ${this.page === 'home' ? this.home() : `<section class="mPanel">${this.panel()}</section>`}
       </div>`
@@ -153,6 +176,46 @@ export class MaracanaMenu {
       </div>`
   }
 
+  /** Grille animée des 24 nations, par confédération : un clic ouvre la fiche de l'équipe. */
+  private nationGrid() {
+    const groups: Confederation[] = ['africa', 'europe', 'south', 'north', 'asia']
+    const r = loadRecords()
+    let k = 0
+    return `<h2>${bi('Les 24 nations', 'The 24 nations')}</h2><p class="mLead">${bi('Touche une équipe pour voir sa composition, son palmarès et ses meilleurs joueurs.', 'Tap a team to see its line-up, honours and best players.')}</p>` +
+      groups.map(c => `<h3>${confederationName(c)}</h3><div class="mNationGrid">${NATIONS.filter(x => x.confederation === c).map(x => {
+        const titles = r.champions[x.id] ?? 0
+        return `<button class="mNationCard" data-nation="${x.id}" style="--i:${k++}"><span class="mFlagWave"><img src="${flagUrl(x.flag)}" alt=""></span>
+          <b>${nationName(x)}</b><small>${x.pot === 1 ? bi('Tête de série', 'Seed') : bi('Chapeau ', 'Pot ') + x.pot}${titles ? ' · ' + '★'.repeat(Math.min(titles, 5)) : ''}</small></button>`
+      }).join('')}</div>`).join('')
+  }
+
+  /** Fiche d'une nation : force, composition, palmarès, meilleurs joueurs et parcours dans la coupe en cours. */
+  private nationCard(id: string) {
+    const n = NATIONS.find(x => x.id === id)!
+    const team = squadOf(n), r = loadRecords(), cup = loadCup()
+    const force = Math.max(1, Math.min(5, Math.round((strength(id) - 64) / 5)))
+    const scorers = topScorers(r, id)
+    const best = scorers.length ? scorers.map(([name, goals]) => `<li><b>${goals}</b><span>${name}</span><small>${goals > 1 ? bi('buts', 'goals') : bi('but', 'goal')}</small></li>`).join('') :
+      [team.players[1], team.players[0]].map((p, i) => `<li><b>${p.number}</b><span>${p.name}</span><small>${i ? bi('Buteur', 'Striker') : bi('Meneur de jeu', 'Playmaker')}</small></li>`).join('')
+    let journey = ''
+    if (cup) {
+      const g = cup.groups.findIndex(group => group.includes(id))
+      const row = standings(cup, g).findIndex(x => x.id === id) + 1
+      const ko = cup.rounds.map(round => round.some(f => f.a === id || f.b === id)).lastIndexOf(true)
+      journey = `<p class="mNote">${bi('Coupe en cours', 'Current cup')} · ${bi('Poule', 'Group')} ${groupLetter(g)}, ${row}${row === 1 ? bi('er', 'st') : bi('e', row === 2 ? 'nd' : row === 3 ? 'rd' : 'th')}${
+        ko >= 0 ? ' · ' + roundName(ko, !english) : cup.stage !== 'groups' && !qualified(cup).seeds.includes(id) ? ' · ' + bi('éliminée en poule', 'out in the groups') : ''}${cup.champion === id ? ' · ' + bi('championne du monde', 'world champion') : ''}</p>`
+    }
+    const titles = r.champions[id] ?? 0, finals = r.finalists[id] ?? 0
+    return `<div class="mNationHead">${flagShield(n.flag, 'fiche-' + id, '0 0 32 34')}<div><h2>${nationName(n)}</h2>
+        <p class="mLead">${confederationName(n.confederation)} · ${n.pot === 1 ? bi('Tête de série', 'Seed') : bi('Chapeau ', 'Pot ') + n.pot} · <span class="mForce" aria-label="${bi('Force', 'Strength')} ${force}/5">${'★'.repeat(force)}<i>${'★'.repeat(5 - force)}</i></span></p></div>
+        <button class="mClose" data-nation="">${bi('Toutes les nations', 'All nations')}</button></div>${journey}
+      <div class="mNationBody">
+        <section><h3>${bi('Composition', 'Line-up')}</h3><ol class="mSquad">${team.players.map((p, i) => `<li${i > 5 ? ' class="sub"' : ''}><b>${p.number}</b><span>${p.name}</span><small>${i > 5 ? bi('Remplaçant', 'Substitute') : roleLabel(p.role as Parameters<typeof roleLabel>[0])}</small></li>`).join('')}</ol></section>
+        <section><h3>${bi('Palmarès', 'Honours')}</h3><div class="mStats"><div><strong>${titles}</strong><small>${bi('Titres', 'Titles')}</small></div><div><strong>${finals}</strong><small>${bi('Finales', 'Finals')}</small></div></div>
+          <h3>${scorers.length ? bi('Meilleurs buteurs', 'Top scorers') : bi('Joueurs clés', 'Key players')}</h3><ol class="mSquad mBest">${best}</ol></section>
+      </div>`
+  }
+
   /** Matchs de la nation du joueur : trois journées puis la phase finale. */
   private fixtures(cup: WorldCup) {
     const me = (f: Fixture) => f.a === cup.nation || f.b === cup.nation
@@ -169,12 +232,7 @@ export class MaracanaMenu {
 
   private panel() {
     const head = (title: string, sub: string) => `<h2>${title}</h2><p class="mLead">${sub}</p>`
-    if (this.page === 'teams') {
-      const groups: Confederation[] = ['africa', 'europe', 'south', 'north', 'asia']
-      return head(bi('Les 24 nations', 'The 24 nations'), bi('Pays réels, joueurs fictifs. Les effectifs de six arrivent avec la compétition.', 'Real countries, fictional players. Six-player squads arrive with the competition.')) +
-        groups.map(c => `<h3>${confederationName(c)}</h3><ul class="mNations">${NATIONS.filter(x => x.confederation === c)
-          .map(x => `<li>${swatch(x)}${nationName(x)}${x.pot === 1 ? `<em>${bi('Tête de série', 'Seed')}</em>` : ''}</li>`).join('')}</ul>`).join('')
-    }
+    if (this.page === 'teams') return this.nation ? this.nationCard(this.nation) : this.nationGrid()
     const cup = loadCup()
     if (this.page === 'calendar' && cup) return head(bi('Calendrier', 'Fixtures'), bi('Les matchs de ta nation et leurs résultats.', 'Your nation’s matches and results.')) + this.fixtures(cup)
     if (this.page === 'standings' && cup) return head(bi('Classements', 'Standings'), bi('Les six poules, mises à jour après chaque journée.', 'The six groups, updated after every matchday.')) +
@@ -213,7 +271,17 @@ export class MaracanaMenu {
         bi('Aucun titre pour l’instant. Ton premier titre de champion du monde s’inscrira ici.', 'No title yet. Your first world title will be listed here.')) + stats +
         (won.length ? `<ul class="mNations">${won.map(n => `<li>${swatch(n)}${nationName(n)}<em>${'★'.repeat(Math.min(5, r.titles[n.id]))}${r.titles[n.id] > 5 ? ' ×' + r.titles[n.id] : ''}</em></li>`).join('')}</ul>` : '')
     }
-    return head(bi('Niveau', 'Level'), bi('Le niveau de l’IA pour les matchs de la Coupe du Monde.', 'AI level for World Cup matches.')) +
-      `<div class="mLevels">${([0, 1, 2] as const).map(l => `<button data-level="${l}" aria-pressed="${l === this.level}">${levelName(l)}</button>`).join('')}</div>`
+    const prefs = loadPrefs()
+    const group = (title: string, key: keyof MaracanaPrefs, options: [string | number, string][]) =>
+      `<h3>${title}</h3><div class="mLevels" role="group" aria-label="${title}">${options.map(([value, label]) =>
+        `<button data-setting="${key}" data-value="${value}" aria-pressed="${prefs[key] === value}">${label}</button>`).join('')}</div>`
+    return head(bi('Paramètres', 'Settings'), bi('Pour tous les matchs de la Coupe du Monde de Maracana.', 'For every Maracana World Cup match.')) +
+      `<h3>${bi('Niveau', 'Level')}</h3><div class="mLevels">${([0, 1, 2] as const).map(l => `<button data-level="${l}" aria-pressed="${l === this.level}">${levelName(l)}</button>`).join('')}</div>` +
+      group(bi('Durée des mi-temps', 'Half length'), 'half', HALVES.map(m => [m, m === 10 ? bi('10 min (officiel)', '10 min (official)') : `${m} min`])) +
+      group(bi('Moment de la journée', 'Time of day'), 'light', [['day', bi('Jour', 'Day')], ['afternoon', bi('Après-midi', 'Afternoon')], ['dusk', bi('Soir', 'Evening')]]) +
+      group(bi('Météo', 'Weather'), 'weather', [['auto', bi('Selon la saison', 'By season')], ['dry', bi('Temps sec', 'Dry')], ['rain', bi('Pluie', 'Rain')]]) +
+      group(bi('Saison', 'Season'), 'season', [['dry', bi('Saison sèche', 'Dry season')], ['wet', bi('Saison des pluies', 'Rainy season')]]) +
+      `<h3>${bi('Joueurs', 'Players')}</h3><div class="mLevels"><button data-act="looks">${bi('Apparence des joueurs de ta nation', 'Your nation’s player looks')}</button></div>` +
+      `<p class="mNote">${bi('La finale se joue en salle : la météo n’y entre pas.', 'The final is played indoors: weather stays outside.')} ${bi('Mi-temps de', 'Halves of')} ${prefs.half} min · ${bi('match de', 'match of')} ${prefs.half * 2} min.</p>`
   }
 }

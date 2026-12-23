@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as pc from 'playcanvas'
 import {Match} from '../src/match.ts'
-import {STADIUMS,HOME_STADIUM,MINI_STADIUM,chooseHomeBackdrop,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
+import {STADIUMS,OPEN_AIR,HOME_STADIUM,MINI_STADIUM,chooseHomeBackdrop,chooseStadium,stadiumById,puddles,wet} from '../src/stadiums.ts'
 import {buildTown} from '../src/stadiumTown.ts'
 import {animateNeighborhood} from '../src/neighborhood.ts'
 import {paintCourt} from '../src/stadiumFloor.ts'
@@ -20,7 +20,8 @@ const release=(id,x,z,vy=0)=>{
 }
 test('Stades • catalogue, couleur, sélection explicite et tirage avant création du match',()=>{
   const keys=new Set(STADIUMS.map(v=>v.id))
-  assert.equal(keys.size,16)
+  // 16 terrains en plein air et le Palais du Maracana, salle de la finale de la Coupe du Monde.
+  assert.equal(keys.size,17)
   assert.equal(STADIUMS[0].name,'Chez Tantie Adjoua')
   assert.equal(STADIUMS[10].name,'Chez DJESS')
   assert.equal(STADIUMS[11].id,'quartier')
@@ -30,6 +31,7 @@ test('Stades • catalogue, couleur, sélection explicite et tirage avant créat
     assert.match(s.color,/^#[0-9a-f]{6}$/)
     assert.equal(chooseStadium(s.id),s.id)
     assert.ok(keys.has(chooseStadium('random')))
+    assert.notEqual(chooseStadium('random'),'salle')
     for(const rule of ['timed','mini'])assert.equal(game(s.id,rule).stadium,s)
     assert.ok(s.home&&s.surface&&s.city&&s.country)
   }
@@ -40,7 +42,7 @@ test('Stades • Le Terrain Rouge ouvre Petit Poto et reste disponible en La San
   assert.equal(game('quartier','timed').stadium,MINI_STADIUM)
   assert.equal(game('chezln','mini').stadium,HOME_STADIUM)
   assert.equal(MINI_STADIUM.surface,'Terre battue')
-  t.mock.method(Math,'random',()=>11.5/STADIUMS.length)
+  t.mock.method(Math,'random',()=>11.5/OPEN_AIR.length)
   assert.equal(chooseStadium('random'),'quartier')
 })
 

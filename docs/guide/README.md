@@ -24,6 +24,7 @@ Pour un face-à-face, choisis **Deux joueurs** à côté de **Jouer**.
 
 - **Même Wi-Fi** s’ouvre par défaut sans manette. Sur le premier appareil, touche **Créer une partie**. Sur le second, touche **Rejoindre** ou scanne le QR. Chacun choisit ensuite son équipe. Les invitations demandent Internet et un [service de mise en relation configuré](../reseau.md#hébergement).
 - **En ligne** te permet d’affronter un inconnu. Touche **Trouver un adversaire** et échauffe-toi avec tes coéquipiers, sans adversaire, score ni chrono. Dès que la connexion est établie, choisis ton club.
+- **Salon privé** : dans **En ligne**, touche **Ouvrir un salon privé** et envoie le code (ou le lien WhatsApp) à ton ami, même s’il est sur un autre réseau. Il touche **Rejoindre un salon** et entre le code. Le salon reste ouvert trois heures : enchaînez les revanches.
 - **Sur cet appareil** permet de jouer à deux hors connexion et s’ouvre dès que le jeu détecte une manette. Avec une manette, J1 joue au clavier et J2 à la manette. Avec deux manettes, chacun a la sienne. Sélectionne **Choisir les équipes et le terrain**, ajuste l’affiche proposée, puis choisis **Lancer le match**.
 
 Pendant la recherche, **Jouer contre l’IA** (Entrée, L2 ou LT) lance tout de suite une partie solo. **Retour** (Échap ou le bouton de pause) te ramène à l’onglet **En ligne**. Dans les deux cas, tu quittes la file d’attente. Si la connexion échoue, **Réessayer** (R, L3 ou LS) relance la recherche sans interrompre ton échauffement.

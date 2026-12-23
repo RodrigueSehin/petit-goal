@@ -95,13 +95,13 @@ import { playNations, member, club } from '../src/squads.ts'
 import { palette } from '../src/contrast.ts'
 import { signature } from '../src/specials/catalog.ts'
 
-test('Nations : 24 effectifs de six joueurs, prénoms et numéros distincts', () => {
+test('Nations : 24 effectifs de neuf joueurs (six titulaires, trois remplaçants), prénoms et numéros distincts', () => {
   assert.equal(nationSquads.length, 24)
   assert.equal(NATIONS.filter(n => n.pot === 1).length, 6)
   for (const team of nationSquads) {
-    assert.equal(team.players.length, 6, team.short)
-    assert.equal(new Set(team.players.map(p => p.name)).size, 6, team.short)
-    assert.equal(new Set(team.players.map(p => p.number)).size, 6, team.short)
+    assert.equal(team.players.length, 9, team.short)
+    assert.equal(new Set(team.players.map(p => p.name)).size, 9, team.short)
+    assert.equal(new Set(team.players.map(p => p.number)).size, 9, team.short)
     assert.ok(team.players.every(p => p.role !== 'Gardien'), team.short)
     assert.ok(team.id >= 100, 'identifiant hors des clubs')
   }
@@ -122,8 +122,8 @@ test('Nations : un match de Maracana fait jouer les douze joueurs des deux natio
     assert.equal(club(0).short, 'CIV')
     assert.equal(club(1).short, 'BRA')
     const names = m.players.map(p => member(p.id).name)
-    assert.deepEqual(names.slice(0, 6), home.players.map(p => p.name))
-    assert.deepEqual(names.slice(6), away.players.map(p => p.name))
+    assert.deepEqual(names.slice(0, 6), home.players.slice(0, 6).map(p => p.name))
+    assert.deepEqual(names.slice(6), away.players.slice(0, 6).map(p => p.name))
     for (let id = 0; id < 12; id++) assert.ok(signature(id)?.kind, 'geste pour le joueur ' + id)
     for (let i = 0; i < 120 * 30; i++) m.update(1 / 120, i < 240 ? { ...idle, x: 1 } : idle)
     for (const p of m.players) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z))

@@ -29,6 +29,8 @@ export class Discipline {
   }
 
   isAway(id: number) { return this.away[id] > 0 }
+  /** Les décisions de l'arbitre, sous un nom neutre pour le reste du jeu. */
+  get decisions(): readonly Card[] { return this.cards }
 
   /** Joueurs de l'équipe actuellement exclus. */
   awayCount(team: 0 | 1, teamOf: (id: number) => number) {

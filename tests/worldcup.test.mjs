@@ -102,3 +102,25 @@ test('Palmarès : une coupe terminée compte, un titre est inscrit pour la natio
     assert.equal(r.finals, 2)
   } finally { delete globalThis.localStorage }
 })
+
+import { venueOf } from '../src/maracana/competition.ts'
+import { STADIUMS, chooseStadium } from '../src/stadiums.ts'
+
+test('Terrains : un terrain différent à chaque match, la finale au Palais du Maracana', () => {
+  const ids = STADIUMS.map(s => s.id)
+  assert.ok(ids.includes('salle'))
+  const rand = seeded(21)
+  const cup = startCup('civ', 1, 0, drawGroups(rand))
+  const seen = []
+  while (nextMatch(cup)) {
+    const v = venueOf(cup, ids, 'salle')
+    const last = nextMatch(cup).knockout && nextMatch(cup).round === 3
+    assert.equal(v === 'salle', last, 'la salle est réservée à la finale')
+    if (seen.length) assert.notEqual(v, seen.at(-1), 'jamais deux fois de suite le même terrain')
+    seen.push(v)
+    record(cup, [3, 0], null, rand)
+  }
+  assert.equal(seen.length, 7)
+  assert.equal(new Set(seen).size, 7)
+  for (let i = 0; i < 200; i++) assert.notEqual(chooseStadium('random'), 'salle')
+})

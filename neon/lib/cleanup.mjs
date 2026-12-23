@@ -7,6 +7,7 @@ export function clean(sql) {
     sql`DELETE FROM rate_limits WHERE expires_at < now()`,
     sql`DELETE FROM presence WHERE seen_at < now() - interval '10 minutes'`,
     sql`DELETE FROM quick_tickets WHERE expires_at < now() - interval '10 minutes'`,
+    sql`DELETE FROM player_transfers WHERE expires_at < now()`,
     sql`DELETE FROM matches WHERE status <> 'confirmed' AND reported_at < now() - interval '2 days'`,
   ])
 }
