@@ -53,10 +53,10 @@ const fresh = (): Career => ({
 /** Pseudo : lettres, chiffres, espaces, tirets et points, 16 caractères au plus. */
 export const cleanPseudo = (text: string) => text.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
 
-export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Career {
+/** Remet en forme des données lues (stockage ou sauvegarde importée) : rien d'invalide n'entre. `null` si ce n'est pas une carrière. */
+export function sanitizeCareer(data: any): Career | null {
   try {
-    const data = JSON.parse(store.getItem(KEY) ?? 'null')
-    if (!data || data.v !== 1) return fresh()
+    if (!data || typeof data !== 'object' || data.v !== 1) return null
     const base = fresh()
     const profile = { ...base.profile, ...data.profile }
     profile.pseudo = cleanPseudo(String(profile.pseudo ?? ''))
@@ -68,7 +68,30 @@ export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Care
     keepEarned(profile, awards)
     return { ...base, ...data, profile, awards, totals: { ...base.totals, ...data.totals },
       history: Array.isArray(data.history) ? data.history.slice(0, 50) : [], owned: Array.isArray(data.owned) ? data.owned.filter((x: unknown) => typeof x === 'string') : [], xp: Math.max(0, Number(data.xp) || 0), coins: Math.max(0, Number(data.coins) || 0) }
-  } catch { return fresh() }
+  } catch { return null }
+}
+
+export function loadCareer(store: Pick<Storage, 'getItem'> = localStorage): Career {
+  try { return sanitizeCareer(JSON.parse(store.getItem(KEY) ?? 'null')) ?? fresh() } catch { return fresh() }
+}
+
+const MARK = 'PP1:'
+
+/** Sauvegarde du profil : un texte à garder ou à coller sur un autre appareil. La clé secrète du profil en ligne n'en fait pas partie. */
+export function exportCareer(career: Career): string {
+  let bin = ''
+  for (const b of new TextEncoder().encode(JSON.stringify(career))) bin += String.fromCharCode(b)
+  return MARK + btoa(bin)
+}
+
+/** Relit une sauvegarde : `null` si le texte est abîmé ou n'est pas une sauvegarde Petit Poto. */
+export function importCareer(text: string): Career | null {
+  try {
+    const t = text.replace(/\s+/g, '')
+    if (!t.startsWith(MARK)) return null
+    const bin = atob(t.slice(MARK.length))
+    return sanitizeCareer(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))))
+  } catch { return null }
 }
 
 export function saveCareer(career: Career, store: Pick<Storage, 'setItem'> = localStorage) {

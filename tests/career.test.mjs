@@ -231,3 +231,23 @@ test('Boutique : jamais de hasard ni d’argent réel, achats comptés sans nom 
   assert.match(profile, /else if \(verb === 'ask'\) this\.shop\.confirm = key/)
   assert.match(profile, /measure\(\{ name: 'buy' \}\)/)
 })
+
+test('Sauvegarde du profil : export puis import redonnent la même carrière', async () => {
+  const { exportCareer, importCareer } = await import('../src/career/store.ts')
+  const c = loadCareer({ getItem: () => null })
+  c.profile.pseudo = 'Zoé Kouamé'; c.coins = 42
+  recordMatch(c, match())
+  const text = exportCareer(c)
+  assert.ok(text.startsWith('PP1:'))
+  assert.deepEqual(importCareer(text), loadCareer({ getItem: () => JSON.stringify(c) }))
+  assert.equal(importCareer('PP1:\n' + text.slice(4).replace(/(.{20})/g, '$1\n')).profile.pseudo, 'Zoé Kouamé', 'les retours à la ligne sont ignorés')
+})
+
+test('Sauvegarde du profil : un texte abîmé ou étranger est refusé, une valeur invalide est corrigée', async () => {
+  const { exportCareer, importCareer } = await import('../src/career/store.ts')
+  for (const bad of ['', 'bonjour', 'PP1:', 'PP1:!!!', 'PP1:' + btoa('pas du json'), 'PP1:' + btoa('{"v":2}')]) assert.equal(importCareer(bad), null, bad)
+  const c = loadCareer({ getItem: () => null })
+  c.xp = -50; c.profile.pseudo = '<b>x</b>'
+  const back = importCareer(exportCareer(c))
+  assert.equal(back.xp, 0); assert.equal(back.profile.pseudo, 'bxb')
+})

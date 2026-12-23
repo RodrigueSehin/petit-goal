@@ -9,7 +9,7 @@ import { bands, cutNames, dyes } from '../maracana/lookEditor.ts'
 import { measure } from '../audience.ts'
 import { QUARTIER_COLORS, avatarSvg } from './avatar.ts'
 import { levelProgress, localDay } from './progress.ts'
-import { QUARTIERS, challengesOf, cleanPseudo, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
+import { QUARTIERS, challengesOf, cleanPseudo, exportCareer, importCareer, loadCareer, saveCareer, type Career, type Quartier } from './store.ts'
 import { modeName, shareCard, whatsappLink } from './resultImage.ts'
 import { THEMES, buy, lockOf, shopItems, unlocked, wear, type Theme } from './unlocks.ts'
 import { describe, freshShop, shopMarkup } from './shop.ts'
@@ -40,6 +40,8 @@ export class CareerDesk {
   private onClose: () => void = () => {}
   // Boutique : article à l'essai, achat en attente de confirmation, dernier message.
   private shop = freshShop()
+  /** Sauvegarde du profil : texte affiché, note, et sauvegarde relue en attente de confirmation. */
+  private backup: { text: string; note: string; pending: Career | null } = { text: '', note: '', pending: null }
   // État de l'onglet En ligne.
   private net: { busy: boolean; note: string; code: string; board: Board | 'calendar'; period: Period; rows: BoardData | null | 'error'; me: Me | null } =
     { busy: false, note: '', code: '', board: 'quartiers', period: 'season', rows: null, me: null }
@@ -86,6 +88,7 @@ export class CareerDesk {
     this.career = loadCareer()
     this.tab = tab
     this.shop = freshShop()
+    this.backup = { text: '', note: '', pending: null }
     // Classement et saison relus à chaque ouverture : un match a pu être confirmé entre-temps.
     this.net.rows = null; this.net.me = null
     this.onClose = onClose
@@ -101,23 +104,23 @@ export class CareerDesk {
   }
 
   read(input: ControlsState) {
-    if (document.activeElement instanceof HTMLInputElement) return
+    if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return
     if (input.back || input.pause) this.close()
     else if (input.navX || input.navY) moveFocus(this.root, input.navX, input.navY)
     else if (input.confirm && document.activeElement instanceof HTMLButtonElement && this.root.contains(document.activeElement)) document.activeElement.click()
   }
 
   key(e: KeyboardEvent) {
-    if (!e.key.startsWith('Arrow') || e.target instanceof HTMLInputElement) return
+    if (!e.key.startsWith('Arrow') || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
     e.preventDefault()
     moveFocus(this.root, Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'), Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))
   }
 
   private save() { saveCareer(this.career) }
 
-  private edit(input: HTMLInputElement) {
+  private edit(input: HTMLInputElement | HTMLTextAreaElement) {
     const p = this.career.profile
-    if (input.name === 'claim') return
+    if (input.name === 'claim' || input.name === 'backup') return
     if (input.name === 'pseudo') {
       p.pseudo = cleanPseudo(input.value); input.value = p.pseudo
       if (p.pseudo && loadOnline()) void renameOnline(p.pseudo).then(status => { if (status !== 200) this.netNote(netMessage(status)) })
@@ -146,6 +149,7 @@ export class CareerDesk {
       return this.render(`[data-jersey="${j.id}"]`)
     }
     if (btn.dataset.shop) return this.shopAction(btn.dataset.shop)
+    if (btn.dataset.backup) return this.backupAction(btn.dataset.backup)
     if (act === 'close') return this.close()
     if (tab) {
       this.tab = tab as Tab
@@ -235,7 +239,18 @@ export class CareerDesk {
       <h3>${bi('Accessoire', 'Accessory')}</h3>
       <div class="cdRow">${chip('accessory', '', bi('Aucun', 'None'))}${chip('accessory', 'headband', bi('Bandeau', 'Headband'))}
         ${bands.map(([color, fr, en]) => dot('band', color, color, bi(fr, en))).join('')}</div>
-      ${this.rewards()}`
+      ${this.rewards()}
+      ${this.backupBlock()}`
+  }
+
+  private backupBlock() {
+    const b = this.backup
+    return `<h3>${bi('Sauvegarde du profil', 'Profile backup')}</h3>
+      <p class="cdNote">${bi('Ton profil vit dans ce navigateur : exporte-le pour le garder ou le copier sur un autre appareil. La clé secrète du profil en ligne n’y est pas : pour jouer en ligne ailleurs, utilise le code de transfert.', 'Your profile lives in this browser: export it to keep it or copy it to another device. The online profile secret key is not in it: to play online elsewhere, use the transfer code.')}</p>
+      <textarea name="backup" class="cdBackup" rows="3" spellcheck="false" autocomplete="off" placeholder="PP1:…">${escape(b.text)}</textarea>
+      <div class="cdRow"><button data-backup="export">${bi('Exporter', 'Export')}</button><button data-backup="import">${bi('Importer', 'Import')}</button>
+        ${b.pending ? `<button class="cdMain" data-backup="confirm">${bi('Remplacer mon profil', 'Replace my profile')}</button><button data-backup="cancel">${bi('Annuler', 'Cancel')}</button>` : ''}</div>
+      ${b.note ? `<p class="cdOnlineNote" role="status">${b.note}</p>` : ''}`
   }
 
   /** Titres gagnés en ligne : badges permanents, couronne et maillots spéciaux. */
@@ -253,6 +268,28 @@ export class CareerDesk {
     }).join('')
     return `<h3>${bi('Récompenses', 'Rewards')}</h3>${badges}
       <div class="cdRow">${crown}</div><div class="cdRow">${jerseys}</div>`
+  }
+
+  /** Sauvegarde du profil : exporter en texte, relire, remplacer après confirmation. */
+  private async backupAction(verb: string) {
+    const b = this.backup, box = this.root.querySelector<HTMLTextAreaElement>('[name="backup"]')
+    if (verb === 'export') {
+      b.text = exportCareer(this.career); b.pending = null
+      b.note = bi('Sauvegarde prête. Garde ce texte : colle-le sur un autre appareil pour retrouver ton profil.', 'Backup ready. Keep this text: paste it on another device to get your profile back.')
+      try { await navigator.clipboard.writeText(b.text); b.note += bi(' Elle est aussi copiée.', ' It is also copied.') } catch { /* copie impossible : le texte reste affiché */ }
+    } else if (verb === 'import') {
+      b.text = box?.value ?? b.text
+      const next = importCareer(b.text)
+      b.pending = next
+      b.note = next
+        ? bi('Cette sauvegarde remplacera ton profil actuel : ', 'This backup will replace your current profile: ') + `${bi('niveau', 'level')} ${levelProgress(next.xp).level}, ${next.coins} POTO COINS, ${next.totals.matches} ${bi('matchs', 'matches')}.`
+        : bi('Ce texte n’est pas une sauvegarde Petit Poto valide.', 'This text is not a valid Petit Poto backup.')
+    } else if (verb === 'confirm' && b.pending) {
+      this.career = b.pending; this.save()
+      b.note = bi('Profil remplacé : bienvenue ', 'Profile replaced: welcome ') + (this.career.profile.pseudo || '') + ' !'
+      b.pending = null; b.text = ''
+    } else if (verb === 'cancel') { b.pending = null; b.note = '' }
+    this.render(`[data-backup="${verb === 'confirm' ? 'export' : verb}"]`)
   }
 
   /** Boutique : essayer, acheter (en deux temps), porter. Un essai ne s'enregistre jamais ; la fermeture le vide. */

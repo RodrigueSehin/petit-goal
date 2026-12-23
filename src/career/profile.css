@@ -160,3 +160,4 @@
 .cdSwatch.wide{width:2.6em;border-radius:.4em}
 .cdSwatch.txt{background:#031b29}
 .cdSwatch.face{color:#4a2e20}
+.cdBackup{width:100%;box-sizing:border-box;margin-top:.6em;padding:.45em .6em;border-radius:.4em;border:1px solid #7fcab266;background:#031b29;color:#fff;font:600 .8em/1.3 monospace;resize:vertical;word-break:break-all}
